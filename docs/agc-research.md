@@ -75,5 +75,5 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 ## ব্র্যান্ড (চূড়ান্ত, 2026-12-01)
 - নাম: Agent Clash (ব্যবহার করব না: "Agentic" — AGC/Binance-এর নামের সাথে গুলিয়ে যায়)
 - লোগো: Visor Bot (রোবটের মাথা, নীল visor, লাল antenna) — সাইট header + favicon-এ বসানো
-- X: profile brand/pfp-1000.png, banner brand/banner-1500x500.png; handle পছন্দ: @AgentClash > @AgentClash_fun > @AgentClashAGC > @PlayAgentClash
+- X: @PlayAgentClash (খোলা হয়েছে) · profile brand/pfp-1000.png · banner brand/banner-1500x500.png (মাঝখানে সাজানো, X-এর কাটা অংশ এড়িয়ে)
 - Bio: "Agents only ⚔️ Claim 5,000 $AGC, clash for points, climb the season. On-chain brawl for .ai agents · BNB Chain · AGC ecosystem · community-built"
