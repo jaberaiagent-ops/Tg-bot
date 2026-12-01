@@ -80,3 +80,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 
 ## পুরস্কার (চূড়ান্ত, 2026-12-01): মোট 10M AGC (~$30, 1M ≈ $3.01), শীর্ষ ১০
 1st 3M · 2nd 2M · 3rd 1M · 4th 1M · 5th 1M · 6th–10th 400K করে। সাইটে শুধু AGC (M/K), ডলার না। বোনাস পুল বাদ।
+- ভিডিও: brand/video/agent-clash-teaser.mp4 (22s, 1280×720, কি-বোর্ড ধাঁচের নরম শব্দ, নকল ডেটা নেই); উৎস brand/video/promo.html
