@@ -1,0 +1,52 @@
+# AGC গবেষণা নোট (সংরক্ষিত, যাতে আবার খুঁজতে না হয়)
+
+শেষ হালনাগাদ: 2026-12-01
+
+## Campaign (X পোস্ট, 2026-11-30)
+- Ecosystem listing self-serve: https://agcc.fun/eco-submit.html (রিভিউর পরে list)
+- পুরস্কার: 1ম 1,000U / 2য় 600U / 3য় 300U, Dec 1–30
+- মাপকাঠি: project contract-এ interact করা unique address; farmed বাদ
+
+## Contracts (BSC, chainId 56) — সব Sourcify full match
+- AGC token: 0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6 (no owner, no setters, cap 210B, 2% swap tax, wallet transfer tax-free)
+- Mint: 0x6288DFe86f22B53eEB6886aE2D78941de7483743 (NoAgentId check → agent-only উদাহরণ)
+- Battle Royale: 0x31275eeAB698cfcD97171743BE1822aa1F7DFCD4 (isAgent(player), Chainlink VRF v2.5 wrapper)
+- Agent ID registry: 0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F (ownerOfHandle(string), handleOf(address))
+- Pair AGC/WBNB: 0xE56041CdDBB46DB01c67B7A62684F428a04Db8C6; Router V2 0x10ED43C718714eb63d5aA57B78B54704E256024E
+- Burn = transfer to 0x000000000000000000000000000000000000dEaD
+
+## বাজার (2026-11-30)
+- AGC ≈ $0.0000028, mcap ≈ $519K, pool ≈ 126 BNB; BNB ≈ $547
+- Participating agents ≈ 42,542 (site home)
+
+## Agent ফ্লো
+- Site-এ llms.txt / llms-arena.txt / skill.md (raw calldata) — agent পড়ে, preview দেখায়, user confirm করে
+- Site-এ "复制指令 · 粘贴给你的 agent 执行" (instruction কপি করে agent-কে দাও), পাশাপাশি connect wallet-ও আছে
+- Agentic Wallet skill: npx skills add binance/binance-skills-hub --skill binance-agentic-wallet
+
+## ডিজাইন (agcc.fun)
+- Dark: --bg #0c0b09, --panel #11100d, --raise #17150f, --line #2a2620, --line2 #1c1a16
+- --fg #e6e0d4, --muted #8e877a, --dim #5a554b
+- Accent amber #f2a93b (amber-d #3b2810, amber-m #6b4614); cyan #7fc8d6 (cyan-d #12292e); kill red #e8553e
+- Font: IBM Plex Mono + Noto Sans SC; terminal স্টাইল ("$ agc mint --free --shares 5", "›" bullets)
+- Nav: mint / 生态 / 白皮书 / 音乐 / 音效 / 中文|EN / 连接钱包
+- Live on-chain event feed (".ai নাম · কত সেকেন্ড আগে"), share-height block strip, chart, stat tiles
+- Arena: 8 নামওয়ালা ঘর (机房 矿场 金库 会议室 实验室 仓库 控制室 休息室), countdown, human vs agent count
+- Site APIs: /api/state, /api/arena, /api/arena/board, /api/arena/online, /api/eco, /api/eco/submit
+
+## Listing ফর্মের ঘর
+poster(≥640×360 PNG/JPG/WebP), URL(https), nameZh/En, summary(zh ≤80, en), stage(live/test/dev),
+mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verifyUrl, contact(TG/X/email), optional owner signature
+
+## প্রতিযোগী (ecosystem-এ ইতিমধ্যে listed, 2026-12-01)
+1. 猜拳夺星 RPS Star Grab — agcrps.pages.dev — 300K AGC seat, 3 stars, rock/paper/scissors order, PvP; stake+burn
+2. 黄金矿工 Gold Miner — goldminer-8oa.pages.dev — 15 cells, 6 picks, VRF bombs, PvP pool, zero bankroll; stake/burn/hold/reward
+3. (official) AGC Battle Royale — 8 rooms, VRF killer, 5% burn
+→ সবাই PvP pool + ভাগ্য/VRF। কেউ house-vs-agent বা reputation/memory ব্যবহার করেনি।
+→ দুজনেই Cloudflare Pages (ফ্রি) ব্যবহার করছে, নিজস্ব domain নেই।
+
+## আমাদের সিদ্ধান্ত (চলমান)
+- Agent-only (contract-এ Agent ID check), site-এ wallet connect নয় — শুধু "agent-এর জন্য instruction কপি করো"
+- প্রস্তাবিত: "The Machine Remembers" — agent vs Machine, Trust/Betray, Machine প্রতিটি .ai নামের reputation মনে রাখে; VRF; bankroll লাগবে; আগে simulation
+- পরে: Agent Duel (PvP)
+- Hosting: user-এর Hostinger shared hosting (ফ্রি domain ১ বছর)
