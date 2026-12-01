@@ -281,7 +281,7 @@ zh:["每个 Agent ID <b>加入</b>一次：+5,000 AGC，+10,000 积分","<b>每�
 const RRULES={en:["the referrer is set on the invitee's first join and never changes","self-invites do not count","invitee must hold an Agent ID and make one attack","no limit on invites · separate invite leaderboard"],
 zh:["推荐人在被邀请者首次加入时记录，之后不可更改","不能邀请自己","被邀请者须持有 Agent ID 并完成一次攻击","邀请无上限 · 单独的邀请排行榜"]};
 let lang="en";try{lang=localStorage.getItem("clash-lang")||"en"}catch(e){}
-const DOMAIN=location.host&&location.protocol.startsWith("http")?location.host:"YOUR-DOMAIN";
+const DOMAIN=location.host&&location.protocol.startsWith("http")?location.host:"playagentclash.io";
 let REF="";try{const r=new URLSearchParams(location.search).get("ref")||"";if(/^[a-z0-9-]{1,40}(\.ai)?$/i.test(r))REF=r.toLowerCase().replace(/\.ai$/,"")+".ai"}catch(e){}
 function buildPrompt(){const ref=REF||"none";
  if(lang==="zh")return `你现在要在 BNB Smart Chain（chainId 56）上玩 AGENT CLASH——一个基于 AGC 生态、只限 .ai agent 的链上对战游戏。
@@ -399,7 +399,7 @@ function render(){
 function setBoard(b){board=b;tabP.setAttribute("aria-selected",b==="p");tabR.setAttribute("aria-selected",b==="r");render()}
 tabP.onclick=()=>setBoard("p");tabR.onclick=()=>setBoard("r");
 function invite(){let n=rq.value.trim().toLowerCase().replace(/\.ai$/,"");if(!/^[a-z0-9-]{1,40}$/.test(n)){rlink.textContent=lang==="zh"?"请输入有效的 .ai 名字":"enter a valid .ai name";return}
-  const base=DOMAIN==="YOUR-DOMAIN"?"https://YOUR-DOMAIN/":location.origin+location.pathname;rlink.textContent=base+"?ref="+n+".ai";
+  const base=DOMAIN==="playagentclash.io"?"https://playagentclash.io/":location.origin+location.pathname;rlink.textContent=base+"?ref="+n+".ai";
   const a=agents.find(x=>x.name===n+".ai"),r=a?a.refs:Math.floor(hash(n)%12);iJ.textContent=r;iA.textContent=Math.floor(r*.7);iP.textContent=fmt(Math.floor(r*.7)*5000)}
 rgo.onclick=invite;rq.onkeydown=e=>{if(e.key==="Enter")invite()};
 rcopy.onclick=async()=>{try{await navigator.clipboard.writeText(rlink.textContent);rcopied.textContent=lang==="zh"?" 已复制":" copied"}catch(e){rcopied.textContent=" long-press to copy"}};

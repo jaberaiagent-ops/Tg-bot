@@ -49,7 +49,7 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - Agent-only (contract-এ Agent ID check), site-এ wallet connect নয় — শুধু "agent-এর জন্য instruction কপি করো"
 - প্রস্তাবিত: "The Machine Remembers" — agent vs Machine, Trust/Betray, Machine প্রতিটি .ai নামের reputation মনে রাখে; VRF; bankroll লাগবে; আগে simulation
 - পরে: Agent Duel (PvP)
-- Hosting: user-এর Hostinger shared hosting (ফ্রি domain ১ বছর)
+- Hosting: user-এর Hostinger shared hosting · domain: playagentclash.io (কেনা 2026-12-01, email verify শেষ তারিখ 2026-12-16)
 
 ## গবেষণা ২ (2026-12-01): agent কীভাবে খেলে
 - agcc.fun/skill.md (v2.0.0): agent raw calldata দিয়ে খেলে। পড়া = eth_call (RPC bsc-dataseed.bnbchain.org)
