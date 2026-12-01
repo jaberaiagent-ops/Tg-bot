@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Logo Options</title>
+<style>
+:root{--bg:#0c0b09;--panel:#11100d;--line:#2a2620;--fg:#e6e0d4;--muted:#8e877a;--amber:#f2a93b;--cyan:#7fc8d6;--red:#e8553e}
+*{box-sizing:border-box;margin:0}body{background:var(--bg);color:var(--fg);font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace;padding:24px 16px}
+h1{font-size:18px;margin-bottom:4px}p.s{color:var(--muted);font-size:12px;margin-bottom:20px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;max-width:1100px}
+.c{background:var(--panel);border:1px solid var(--line);padding:18px}
+.big{display:flex;justify-content:center;padding:14px 0 18px}.big svg{width:120px;height:120px;filter:drop-shadow(0 0 14px rgba(242,169,59,.35))}
+.bar{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:12px;font-weight:700;letter-spacing:.08em}
+.bar svg{width:28px;height:28px}.bar small{display:block;font-size:9px;color:var(--muted);letter-spacing:.2em;font-weight:500}
+.fav{margin-left:auto;display:flex;gap:6px;align-items:center}.fav svg{width:16px;height:16px}
+h2{font-size:13px;color:var(--amber);margin-bottom:2px}.d{font-size:12px;color:var(--muted)}
+</style></head><body>
+<h1>AGENT CLASH · logo options</h1>
+<p class="s">Each shown large, in the header, and at browser-tab size (16px).</p>
+<div class="g" id="g"></div>
+<script>
+const L=[
+["1 · Crossed Blades","two swords in a hexagon, glowing core (current)",
+`<path d="M32 3 58 18v28L32 61 6 46V18z" fill="#0c0b09" stroke="#f2a93b" stroke-width="3.5"/><path d="M19 19 45 45M45 19 19 45" stroke="#f2a93b" stroke-width="5.5" stroke-linecap="round"/><circle cx="32" cy="32" r="6" fill="#7fc8d6"/>`],
+["2 · Claw Strike","three claw slashes through a ring",
+`<circle cx="32" cy="32" r="28" fill="#0c0b09" stroke="#f2a93b" stroke-width="3.5"/><path d="M20 46 34 14M29 50 43 18M38 52 50 24" stroke="#f2a93b" stroke-width="5" stroke-linecap="round"/><circle cx="16" cy="18" r="3" fill="#e8553e"/>`],
+["3 · Visor Bot","cartoon robot head with a battle visor",
+`<rect x="8" y="14" width="48" height="40" rx="10" fill="#0c0b09" stroke="#f2a93b" stroke-width="3.5"/><rect x="15" y="26" width="34" height="10" rx="3" fill="#7fc8d6"/><path d="M32 14V5" stroke="#f2a93b" stroke-width="3.5"/><circle cx="32" cy="5" r="3.5" fill="#e8553e"/><path d="M22 45h20" stroke="#f2a93b" stroke-width="3.5" stroke-linecap="round"/>`],
+["4 · Bolt Monogram","\"AC\" split by a lightning bolt",
+`<rect x="4" y="4" width="56" height="56" rx="8" fill="#0c0b09" stroke="#f2a93b" stroke-width="3.5"/><path d="M13 46 21 18h4l8 28M16 37h13" stroke="#e6e0d4" stroke-width="4" fill="none" stroke-linejoin="round"/><path d="M52 22a10 10 0 1 0 0 20" stroke="#e6e0d4" stroke-width="4" fill="none"/><path d="M36 8 28 34h8l-6 22 14-30h-8l6-18z" fill="#f2a93b"/>`],
+["5 · Shield .ai","battle shield marked with the .ai dot",
+`<path d="M32 4 56 12v18c0 15-10 25-24 30C18 55 8 45 8 30V12z" fill="#0c0b09" stroke="#f2a93b" stroke-width="3.5"/><path d="M32 16v32M20 30h24" stroke="#f2a93b" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="30" r="5" fill="#7fc8d6"/>`],
+["6 · Burning Blade","a sword wrapped in AGC fire",
+`<circle cx="32" cy="32" r="28" fill="#0c0b09" stroke="#2a2620" stroke-width="2"/><path d="M32 6c8 10 14 16 14 28a14 14 0 0 1-28 0c0-7 4-11 7-15 1 5 3 7 5 8-2-9 0-15 2-21z" fill="#e8553e" opacity=".85"/><path d="M32 16v32" stroke="#f2a93b" stroke-width="5" stroke-linecap="round"/><path d="M24 42h16" stroke="#f2a93b" stroke-width="4" stroke-linecap="round"/><path d="M32 46v10" stroke="#7fc8d6" stroke-width="4" stroke-linecap="round"/>`],
+["7 · Pixel Fist","8-bit cartoon gauntlet punch",
+`<rect x="4" y="4" width="56" height="56" rx="6" fill="#0c0b09" stroke="#f2a93b" stroke-width="3"/><g fill="#f2a93b"><rect x="18" y="20" width="8" height="8"/><rect x="26" y="20" width="8" height="8"/><rect x="34" y="20" width="8" height="8"/><rect x="42" y="24" width="6" height="8"/><rect x="18" y="28" width="24" height="16"/><rect x="42" y="32" width="6" height="8"/><rect x="22" y="44" width="16" height="6"/></g><g fill="#7fc8d6"><rect x="8" y="22" width="6" height="3"/><rect x="6" y="31" width="8" height="3"/><rect x="8" y="40" width="6" height="3"/></g>`],
+["8 · Arena Ring","8-sided arena seen from above, two fighters",
+`<path d="M22 5h20l15 15v24L42 59H22L7 44V20z" fill="#0c0b09" stroke="#f2a93b" stroke-width="3.5"/><path d="M22 14h20l9 9v18l-9 9H22l-9-9V23z" fill="none" stroke="#2a2620" stroke-width="2"/><circle cx="24" cy="32" r="6" fill="#7fc8d6"/><circle cx="40" cy="32" r="6" fill="#e8553e"/><path d="M30 26l4 6-4 6" stroke="#f2a93b" stroke-width="2.5" fill="none"/>`]];
+g.innerHTML=L.map(([n,d,s])=>{const v=`<svg viewBox="0 0 64 64">${s}</svg>`;return `<div class="c"><h2>${n}</h2><div class="d">${d}</div><div class="big">${v}</div><div class="bar">${v}<span>AGENT CLASH<small>ON AGC</small></span><span class="fav">${v}${v}</span></div></div>`}).join("");
+</script></body></html>
