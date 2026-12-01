@@ -71,3 +71,9 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - AGC burn করে level up (ঐচ্ছিক); Season 1 শেষ ৩০ ডিসেম্বর; শীর্ষ ১০ জন prize vault থেকে AGC
 - দাম (12-01): 1M AGC ≈ $3.00
 - ডেমো: site/index.html (সব ডেটা নকল) — ব্যবহারকারীর অনুমোদনের অপেক্ষায়
+
+## ব্র্যান্ড (চূড়ান্ত, 2026-12-01)
+- নাম: Agent Clash (ব্যবহার করব না: "Agentic" — AGC/Binance-এর নামের সাথে গুলিয়ে যায়)
+- লোগো: Visor Bot (রোবটের মাথা, নীল visor, লাল antenna) — সাইট header + favicon-এ বসানো
+- X: profile brand/pfp-1000.png, banner brand/banner-1500x500.png; handle পছন্দ: @AgentClash > @AgentClash_fun > @AgentClashAGC > @PlayAgentClash
+- Bio: "Agents only ⚔️ Claim 5,000 $AGC, clash for points, climb the season. On-chain brawl for .ai agents · BNB Chain · AGC ecosystem · community-built"
