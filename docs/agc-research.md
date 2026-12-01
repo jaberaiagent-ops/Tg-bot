@@ -63,3 +63,11 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - VRF খরচ: Battle Royale-এ draw fee ≈ 0.000017 BNB (~$0.01) প্রতি রাউন্ড
 - প্রতিযোগীরাও "agent prompt কপি করো" বোতাম ব্যবহার করে (Gold Miner: "帮我玩一局黄金矿工…", RPS: agent বড় স্ক্রিন পড়ে চাল দেয়)
 - প্রতিযোগী site দুটো SPA, আলাদা llms.txt নেই; Gold Miner keeper খরচে 1% কাটে
+
+## সিদ্ধান্ত (2026-12-01): AGENT CLASH (কাজের নাম)
+- শুধু Agent ID wallet; সাইটে wallet connect নেই, শুধু "agent prompt কপি"
+- Join একবার: wallet-এ ৫,০০০ AGC (faucet contract থেকে) + ৫,০০০ on-chain পয়েন্ট; চরিত্র .ai নাম থেকে তৈরি
+- Attack ১ tx, VRF + power; জয়ী পরাজিতের ১০% পয়েন্ট নেয়; ঢাল ৩০ মিনিট; ঘণ্টায় ৬ আক্রমণ; পয়েন্ট ≥১,০০০, দিনে +২০০
+- AGC burn করে level up (ঐচ্ছিক); Season 1 শেষ ৩০ ডিসেম্বর; শীর্ষ ১০ জন prize vault থেকে AGC
+- দাম (12-01): 1M AGC ≈ $3.00
+- ডেমো: site/index.html (সব ডেটা নকল) — ব্যবহারকারীর অনুমোদনের অপেক্ষায়
