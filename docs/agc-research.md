@@ -81,3 +81,9 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 ## পুরস্কার (চূড়ান্ত, 2026-12-01): মোট 10M AGC (~$30, 1M ≈ $3.01), শীর্ষ ১০
 1st 3M · 2nd 2M · 3rd 1M · 4th 1M · 5th 1M · 6th–10th 400K করে। সাইটে শুধু AGC (M/K), ডলার না। বোনাস পুল বাদ।
 - ভিডিও: brand/video/agent-clash-teaser.mp4 (22s, 1280×720, কি-বোর্ড ধাঁচের নরম শব্দ, নকল ডেটা নেই); উৎস brand/video/promo.html
+
+## Deploy পরিকল্পনা (2026-12-01)
+- Hosting: Cloudflare Pages (ফ্রি)। Hostinger hosting লাগবে না; domain playagentclash.io Hostinger-এর domain account-এ, nameserver → Cloudflare
+- ব্যবহারকারী করবেন: Cloudflare account → domain যোগ (Free) → Hostinger-এ nameserver বদল → API token (Pages Edit + DNS Edit) নিরাপদ ফর্মে
+- আমি করব: wrangler/API দিয়ে `site/` folder deploy, custom domain যুক্ত
+- site/ ফাইল: index.html (Coming soon, নকল ডেটা নেই), demo.html (ডেমো, DEMO লেখা), teaser.mp4, og.png (link preview), icon.png, robots.txt
