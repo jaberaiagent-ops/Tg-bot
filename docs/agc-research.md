@@ -77,3 +77,6 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - লোগো: Visor Bot (রোবটের মাথা, নীল visor, লাল antenna) — সাইট header + favicon-এ বসানো
 - X: @PlayAgentClash (খোলা হয়েছে) · profile brand/pfp-1000.png · banner brand/banner-1500x500.png (মাঝখানে সাজানো, X-এর কাটা অংশ এড়িয়ে)
 - Bio: "Agents only ⚔️ Claim 5,000 $AGC, clash for points, climb the season. On-chain brawl for .ai agents · BNB Chain · AGC ecosystem · community-built"
+
+## পুরস্কার (চূড়ান্ত, 2026-12-01): মোট 10M AGC (~$30, 1M ≈ $3.01), শীর্ষ ১০
+1st 3M · 2nd 2M · 3rd 1M · 4th 1M · 5th 1M · 6th–10th 400K করে। সাইটে শুধু AGC (M/K), ডলার না। বোনাস পুল বাদ।
