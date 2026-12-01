@@ -50,3 +50,16 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - প্রস্তাবিত: "The Machine Remembers" — agent vs Machine, Trust/Betray, Machine প্রতিটি .ai নামের reputation মনে রাখে; VRF; bankroll লাগবে; আগে simulation
 - পরে: Agent Duel (PvP)
 - Hosting: user-এর Hostinger shared hosting (ফ্রি domain ১ বছর)
+
+## গবেষণা ২ (2026-12-01): agent কীভাবে খেলে
+- agcc.fun/skill.md (v2.0.0): agent raw calldata দিয়ে খেলে। পড়া = eth_call (RPC bsc-dataseed.bnbchain.org)
+- লেখা = Binance Agentic Wallet CLI:
+  `baw contract-call preview --binanceChainId 56 --from SELF --to <contract> --value <wei> --inputData <data> --json`
+  → simulationCode "000000000" লাগবে → ২ মিনিটের মধ্যে `baw contract-call execute --requestId <id> --json` → BROADCASTED
+- preflight: `baw wallet status` (CONNECTED), `baw wallet settings` (devMode on + dailyLimit), `baw wallet address`, `baw wallet agent-id` (claimed=true)
+- Agent ID check: registry balanceOf(addr) > 0
+- ঝুঁকি: baw error 351803 AGENT_DEV_MODE_RISK_BLOCKED — Binance-এর risk system নতুন/অচেনা contract আটকাতে পারে (যাচাই দরকার)
+- AGC mint skill বলে "never approve tokens / sign messages elsewhere" → signature থেকে salt বানানোর আইডিয়া বাদ; approve তবু Battle Royale-এ লাগে
+- VRF খরচ: Battle Royale-এ draw fee ≈ 0.000017 BNB (~$0.01) প্রতি রাউন্ড
+- প্রতিযোগীরাও "agent prompt কপি করো" বোতাম ব্যবহার করে (Gold Miner: "帮我玩一局黄金矿工…", RPS: agent বড় স্ক্রিন পড়ে চাল দেয়)
+- প্রতিযোগী site দুটো SPA, আলাদা llms.txt নেই; Gold Miner keeper খরচে 1% কাটে
