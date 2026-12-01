@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="52%" r="55%"><stop offset="0" stop-color="#f2a93b" stop-opacity=".30"/><stop offset=".55" stop-color="#f2a93b" stop-opacity=".06"/><stop offset="1" stop-color="#0c0b09" stop-opacity="0"/></radialGradient>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#1c1a16" stroke-width="1"/></pattern>
+    <linearGradient id="visor" x1="0" x2="1"><stop offset="0" stop-color="#7fc8d6"/><stop offset="1" stop-color="#b9eef7"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="#0c0b09"/>
+  <rect width="400" height="400" fill="url(#grid)"/>
+  <rect width="400" height="400" fill="url(#glow)"/>
+  <!-- crossed blades behind -->
+  <g stroke="#6b4614" stroke-width="12" stroke-linecap="round"><path d="M95 305 305 95"/><path d="M305 305 95 95"/></g>
+  <!-- head -->
+  <rect x="110" y="128" width="180" height="150" rx="34" fill="#17150f" stroke="#f2a93b" stroke-width="10"/>
+  <!-- antenna -->
+  <path d="M200 128V88" stroke="#f2a93b" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="200" cy="80" r="14" fill="#e8553e"/>
+  <circle cx="200" cy="80" r="24" fill="#e8553e" opacity=".18"/>
+  <!-- ears -->
+  <rect x="92" y="180" width="18" height="46" rx="6" fill="#f2a93b"/>
+  <rect x="290" y="180" width="18" height="46" rx="6" fill="#f2a93b"/>
+  <!-- visor -->
+  <rect x="134" y="170" width="132" height="40" rx="12" fill="url(#visor)"/>
+  <rect x="146" y="178" width="38" height="8" rx="4" fill="#ffffff" opacity=".7"/>
+  <!-- grin -->
+  <path d="M160 245h80" stroke="#f2a93b" stroke-width="10" stroke-linecap="round"/>
+  <path d="M175 245v10M200 245v10M225 245v10" stroke="#f2a93b" stroke-width="6" stroke-linecap="round"/>
+  <!-- sparks -->
+  <path d="M318 150l10-22 4 16 14-4-12 20" fill="#f2a93b"/>
+  <path d="M78 262l-12 16 15-2-3 14 12-18" fill="#7fc8d6"/>
+</svg>
