@@ -96,3 +96,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - Prize reserve 10M; faucetLeft = balance − 10M; payPrizes() season শেষের ১ দিন পরে যে কেউ; অপূরিত প্রাইজ burn; owner শুধু prizes-এর পরে বাকি faucet ফেরত নিতে পারে
 - টেস্ট: contracts/test/fork-test.js — BSC mainnet fork (ganache), আসল AGC/registry/router, ২৯টা পাস
 - Cloudflare nameservers (playagentclash.io): chan.ns.cloudflare.com, jermaine.ns.cloudflare.com (Hostinger domain account-এ বসাতে হবে)
+- 2026-12-01: Hostinger Connector দিয়ে nameserver বদলানো হয়েছে → chan/jermaine.ns.cloudflare.com (যাচাই করা)
