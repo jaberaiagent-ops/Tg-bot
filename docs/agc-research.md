@@ -97,3 +97,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - টেস্ট: contracts/test/fork-test.js — BSC mainnet fork (ganache), আসল AGC/registry/router, ২৯টা পাস
 - Cloudflare nameservers (playagentclash.io): chan.ns.cloudflare.com, jermaine.ns.cloudflare.com (Hostinger domain account-এ বসাতে হবে)
 - 2026-12-01: Hostinger Connector দিয়ে nameserver বদলানো হয়েছে → chan/jermaine.ns.cloudflare.com (যাচাই করা)
+- 2026-12-01: পাওনা AGC (owedAgc): faucet খালি থাকলে join-এ বাকি অংশ মনে রাখা হয়; ভাণ্ডার ভরলে claimAgc()/attack/claimDaily/resolve-এ নিজে থেকে পরিশোধ, আগের পাওনাদার আগে (faucetFree)। টেস্ট ৩৭/৩৭ পাস

@@ -72,6 +72,7 @@ contract AgentClash {
         uint32 lastAttackDay;
         uint32 lastDailyDay;
         address referrer;
+        uint128 owedAgc; // join AGC not paid yet because the faucet was empty
         // pending fight
         address pendingTarget;
         uint64 pendingBlock;
@@ -83,6 +84,7 @@ contract AgentClash {
     uint256 public totalBurned; // AGC burned through levelUp
     uint256 public fights;
     bool public prizesPaid;
+    uint256 public totalOwed; // AGC owed to players who joined while the faucet was empty
 
     // ---------------------------------------------------------------- events
     event Joined(address indexed player, address indexed referrer, uint256 agcPaid);
@@ -94,6 +96,7 @@ contract AgentClash {
     event LevelUp(address indexed player, uint8 level, uint256 bnbSpent, uint256 agcBurned);
     event PrizePaid(uint256 rank, address indexed player, uint256 amount);
     event FaucetRecovered(uint256 amount);
+    event OwedPaid(address indexed player, uint256 amount);
 
     // ---------------------------------------------------------------- errors
     error NoAgentId();
@@ -132,11 +135,17 @@ contract AgentClash {
 
     uint256 public constant PRIZE_TOTAL = 10_000_000e18;
 
-    /// AGC available for join payouts (contract balance above the prize reserve).
+    /// AGC in the faucet (contract balance above the prize reserve).
     function faucetLeft() public view returns (uint256) {
         uint256 bal = agc.balanceOf(address(this));
         uint256 reserve = prizesPaid ? 0 : PRIZE_TOTAL;
         return bal > reserve ? bal - reserve : 0;
+    }
+
+    /// Faucet AGC still free for new joins after everything owed is covered.
+    function faucetFree() public view returns (uint256) {
+        uint256 f = faucetLeft();
+        return f > totalOwed ? f - totalOwed : 0;
     }
 
     // ---------------------------------------------------------------- modifiers
@@ -161,8 +170,13 @@ contract AgentClash {
         playerList.push(msg.sender);
         _updateTop(msg.sender);
 
-        uint256 pay = faucetLeft();
+        // players who joined earlier and are still owed AGC are paid first
+        uint256 pay = faucetFree();
         if (pay > JOIN_AGC) pay = JOIN_AGC;
+        if (pay < JOIN_AGC) {
+            p.owedAgc = uint128(JOIN_AGC - pay);
+            totalOwed += JOIN_AGC - pay;
+        }
         if (pay > 0) require(agc.transfer(msg.sender, pay), "transfer");
         emit Joined(msg.sender, p.referrer, pay);
     }
@@ -171,6 +185,7 @@ contract AgentClash {
         Player storage a = players[msg.sender];
         if (!a.joined) revert NotJoined();
         _resolve(msg.sender);
+        _payOwed(msg.sender);
         if (block.timestamp >= a.hourStart + 1 hours) {
             a.hourStart = uint64(block.timestamp);
             a.hourCount = 0;
@@ -191,9 +206,15 @@ contract AgentClash {
         emit Attack(msg.sender, target, block.number);
     }
 
-    /// Settle your pending fight (needs at least one block after the attack).
+    /// Settle your pending fight (needs at least one block after the attack) and collect any AGC owed to you.
     function resolve() external {
         _resolve(msg.sender);
+        _payOwed(msg.sender);
+    }
+
+    /// Collect join AGC that could not be paid while the faucet was empty. Also happens automatically on attack and claimDaily.
+    function claimAgc() external {
+        _payOwed(msg.sender);
     }
 
     /// Anyone can settle anyone's pending fight; it only uses the stored block hash.
@@ -205,6 +226,7 @@ contract AgentClash {
         Player storage p = players[msg.sender];
         if (!p.joined) revert NotJoined();
         _resolve(msg.sender);
+        _payOwed(msg.sender);
         uint32 today = uint32(block.timestamp / 1 days);
         if (p.lastAttackDay != today) revert AttackFirst();
         if (p.lastDailyDay == today) revert AlreadyClaimed();
@@ -305,6 +327,19 @@ contract AgentClash {
     }
 
     // ---------------------------------------------------------------- internal
+    function _payOwed(address player) internal {
+        Player storage p = players[player];
+        uint256 owed = p.owedAgc;
+        if (owed == 0) return;
+        uint256 avail = faucetLeft();
+        if (avail == 0) return;
+        uint256 pay = owed < avail ? owed : avail;
+        p.owedAgc = uint128(owed - pay);
+        totalOwed -= pay;
+        require(agc.transfer(player, pay), "transfer");
+        emit OwedPaid(player, pay);
+    }
+
     function _resolve(address attacker) internal {
         Player storage a = players[attacker];
         address target = a.pendingTarget;

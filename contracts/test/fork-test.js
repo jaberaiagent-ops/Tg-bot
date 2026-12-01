@@ -18,11 +18,13 @@ let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log((c?'PASS ':'FAIL 
  const now=parseInt((await rq('eth_getBlockByNumber',['latest',false])).timestamp,16);
  const f=new ethers.ContractFactory(art.abi,art.bytecode);const dtx=await f.getDeployTransaction(AGC,REG,ROUTER,now-10);
  const h=await rq('eth_sendTransaction',[{from:DEP,data:dtx.data,gas:'0x989680'}]);addr=(await rq('eth_getTransactionReceipt',[h])).contractAddress;console.log('deployed',addr);
- ok(await tx(PAIR,'transfer',[addr,ethers.parseEther('10500000')],0n,AGC,E)==='ok','fund contract');
+ ok(await tx(PAIR,'transfer',[DEP,ethers.parseEther('20000000')],0n,AGC,E)==='ok','owner wallet gets AGC (test setup)');
+ ok(await tx(DEP,'transfer',[addr,ethers.parseEther('10007500')],0n,AGC,E)==='ok','fund contract: 10M prizes + 7,500 faucet');
  const PI=new ethers.Interface(['function sync()']);ok(await tx(DEP,'sync',[],0n,PAIR,PI)==='ok','pool synced (test setup)');
  ok((await call(addr,I,'faucetLeft'))[0]>0n,'faucet > 0 above 10M prize reserve');
  ok(await tx(HUMAN,'join',[ethers.ZeroAddress])==='NoAgentId','wallet without Agent ID rejected');
- for(let i=0;i<AG.length;i++){const b0=await bal(AG[i]);const r=await tx(AG[i],'join',[i==1?AG[0]:ethers.ZeroAddress]);if(i<2)ok(r==='ok'&&(await bal(AG[i]))-b0==ethers.parseEther('5000'),`agent${i} joined, +5,000 AGC`)}
+ for(let i=0;i<AG.length;i++){const b0=await bal(AG[i]);const r=await tx(AG[i],'join',[i==1?AG[0]:ethers.ZeroAddress]);const got=(await bal(AG[i]))-b0;if(i==0)ok(r==='ok'&&got==ethers.parseEther('5000'),'agent0 joined, +5,000 AGC');if(i==1)ok(got==ethers.parseEther('2500'),'agent1 got only 2,500 (faucet ran dry)');if(i==2)ok(r==='ok'&&got==0n,'agent2 joined with empty faucet, 0 AGC now')}
+ ok((await call(addr,I,'totalOwed'))[0]==ethers.parseEther('22500'),'owed recorded: 22,500 AGC');
  ok(await tx(AG[0],'join',[ethers.ZeroAddress])==='AlreadyJoined','cannot join twice');
  ok(await tx(AG[1],'claimDaily')==='AttackFirst','daily needs an attack first');
  ok(await tx(AG[1],'attack',[AG[1]])==='BadTarget','cannot attack self');
@@ -33,6 +35,11 @@ let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log((c?'PASS ':'FAIL 
  const shielded=a1.wins==1n?AG[0]:null;if(shielded)ok(await tx(AG[2],'attack',[AG[0]])==='TargetShielded','shield works');
  ok(await tx(AG[1],'claimDaily')==='ok','daily claimed');ok((await P(AG[1])).points==a1.points+10000n,'daily +10,000');
  ok(await tx(AG[1],'claimDaily')==='AlreadyClaimed','daily once per day');
+ ok(await tx(DEP,'transfer',[addr,ethers.parseEther('30000')],0n,AGC,E)==='ok','owner refills faucet +30,000');
+ {const b=await bal(AG[1]);ok(await tx(AG[1],'claimAgc')==='ok'&&(await bal(AG[1]))-b==ethers.parseEther('2500'),'agent1 claims missing 2,500 after refill')}
+ {const b=await bal(AG[2]);await tx(AG[2],'claimAgc');ok((await bal(AG[2]))-b==ethers.parseEther('5000'),'agent2 gets owed 5,000 after refill')}
+ {const b=await bal(AG[5]);await tx(AG[5],'attack',[AG[4]]);ok((await bal(AG[5]))-b==ethers.parseEther('5000'),'owed AGC paid automatically on attack')}
+ ok((await call(addr,I,'totalOwed'))[0]==ethers.parseEther('10000'),'remaining owed 10,000');
  let done=0,skips=[];for(let k=0;k<40&&done<6;k++){const t=[AG[3],AG[4],AG[5],AG[0],AG[1]][k%5];const r=await tx(AG[2],'attack',[t]);r==='ok'?done++:skips.push(r);await rq('evm_mine',[])}
  ok(done==6,'6 attacks per hour ('+[...new Set(skips)].join(',')+')');
  let rl='';for(const t of [AG[3],AG[4],AG[5],AG[0],AG[1]]){rl=await tx(AG[2],'attack',[t]);if(rl==='RateLimited'||rl==='ok')break}
