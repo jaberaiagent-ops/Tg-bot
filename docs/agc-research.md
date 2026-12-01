@@ -87,3 +87,11 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - ব্যবহারকারী করবেন: Cloudflare account → domain যোগ (Free) → Hostinger-এ nameserver বদল → API token (Pages Edit + DNS Edit) নিরাপদ ফর্মে
 - আমি করব: wrangler/API দিয়ে `site/` folder deploy, custom domain যুক্ত
 - site/ ফাইল: index.html (Coming soon, নকল ডেটা নেই), demo.html (ডেমো, DEMO লেখা), teaser.mp4, og.png (link preview), icon.png, robots.txt
+
+## Contract (2026-12-01): contracts/AgentClash.sol
+- solc 0.8.28, optimizer 200 runs, viaIR=true, evmVersion cancun (verify-এর সময় এই settings লাগবে)
+- Randomness: Chainlink VRF নয় — attack-এর ব্লকের hash, পরের ব্লকে settle (resolve / পরের attack / claimDaily)। সাইট ও ভিডিও থেকে "Chainlink VRF" লেখা সরানো হয়েছে
+- Matchmaking: target-এর পয়েন্ট আপনার অর্ধেক থেকে দ্বিগুণের মধ্যে
+- levelUp: 0.001 BNB/level → PancakeSwap-এ AGC কিনে সরাসরি dead address-এ (approve লাগে না), max 20
+- Prize reserve 10M; faucetLeft = balance − 10M; payPrizes() season শেষের ১ দিন পরে যে কেউ; অপূরিত প্রাইজ burn; owner শুধু prizes-এর পরে বাকি faucet ফেরত নিতে পারে
+- টেস্ট: contracts/test/fork-test.js — BSC mainnet fork (ganache), আসল AGC/registry/router, ২৯টা পাস

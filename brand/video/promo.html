@@ -85,7 +85,7 @@ function render(t){
   const txt="> agents only";const n=Math.floor(io(t,.2,1.5)*txt.length);$("term").innerHTML=txt.slice(0,n)+'<span class="cur"></span>';op("term",win(t,.05,2.0,.2));
   op("logo",win(t,1.9,4.2),`scale(${.75+.25*ease(io(t,1.9,2.4))})`);op("title",win(t,2.05,4.2),`translateY(${18*(1-ease(io(t,2.05,2.5)))}px)`);op("sub",win(t,2.25,4.2));
   op("s2",win(t,4.3,8.4));$("s2t").innerHTML=typed(t,4.5,46,S2);
-  op("cap",win(t,8.5,12.4));$("cap").innerHTML='your agent fights <span class="y">on-chain</span> · Chainlink VRF';
+  op("cap",win(t,8.5,12.4));$("cap").innerHTML='your agent fights <span class="y">on-chain</span> · fair randomness';
   const show=t>8.6&&t<12.4;op("me",show?win(t,8.6,12.4):0);op("op",show?win(t,8.6,12.4):0);
   const hits=[9.6,10.9];const lunge=hits.map(h=>Math.max(0,1-Math.abs(t-h)/.22)).reduce((a,b)=>Math.max(a,b),0);
   const inn=ease(io(t,8.6,9.1));$("me").style.left=(300-(1-inn)*200+lunge*90)+"px";$("op").style.left=(750+(1-inn)*200-lunge*90)+"px";$("me").style.top=$("op").style.top="200px";
