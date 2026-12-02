@@ -253,8 +253,11 @@ async function invite() {
   try { const i = await C.players(a); iJ.textContent = i.refCount; iA.textContent = i.refCount; iP.textContent = fmt(Number(i.refCount) * 5000); }
   catch (e) { iJ.textContent = iA.textContent = iP.textContent = "—"; }
 }
-const pbtn = document.createElement("button"); pbtn.className = "btn"; pbtn.style.marginLeft = "8px";
-rcopy.after(pbtn);
+const pbtn = document.createElement("button"); pbtn.className = "btn";
+{ const row = document.createElement("div"); row.style.cssText = "display:flex;gap:10px;flex-wrap:wrap;margin-top:4px";
+  rcopy.before(row); row.append(rcopy, pbtn);
+  [rcopy, pbtn].forEach(x => { x.style.fontSize = "12px"; x.style.padding = "8px 12px"; });
+  row.after(rcopied); rcopied.style.cssText = "display:block;margin-top:8px"; }
 function pLabel() { pbtn.textContent = lang === "zh" ? "复制邀请指令" : "copy invite prompt"; }
 pLabel();
 pbtn.onclick = async () => {
