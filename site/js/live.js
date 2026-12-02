@@ -221,7 +221,7 @@ function render() {
   sAgents.textContent = fmt(stats.count);
   sBattles.textContent = fmt(stats.fights);
   sBurn.textContent = short(stats.burned);
-  sFaucet.innerHTML = fmt(Math.floor(stats.free / 5000)) + `<small>${zh ? "人可领" : "joins"}</small>`;
+  sFaucet.innerHTML = stats.free >= 5000 ? fmt(Math.floor(stats.free / 5000)) + `<small>${zh ? "人可领" : "joins"}</small>` : `FREE<small>${zh ? "免费加入 · 积分" : "to join · +10K pts"}</small>`;
   recent = recent.filter(t => Date.now() - t < 60000); fpm.textContent = recent.length;
   c3.textContent = board === "p" ? (zh ? "胜场" : "wins") : (zh ? "已加入" : "joined");
   c4.textContent = board === "p" ? (zh ? "积分" : "points") : (zh ? "奖励积分" : "bonus pts");
