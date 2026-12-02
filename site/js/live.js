@@ -40,10 +40,20 @@ const real = new Map();           // addr -> {addr, pts, shield, refs, wins}
 const info = new Map();           // addr -> {referrer, refs, wins} cached from players(); refreshed when points change
 let first = true, stats = { count: 0, fights: 0, burned: 0, free: 0 }, topList = [], board = "p", recent = [];
 
+// .ai names: remembered in the browser, failures retried, empty answers re-checked after 5 minutes
+const noName = new Map();         // addr -> time an empty name was seen
+try { const saved = JSON.parse(localStorage.getItem("clash-names") || "{}"); for (const k in saved) names.set(k, saved[k]); } catch (e) {}
+function saveNames() { try { const o = {}; names.forEach((v, k) => { if (v) o[k] = v; }); localStorage.setItem("clash-names", JSON.stringify(o)); } catch (e) {} }
+const needName = a => !names.get(a) && (!noName.has(a) || Date.now() - noName.get(a) > 300000);
 async function nameOf(addr) {
-  if (names.has(addr)) return names.get(addr) || shortAddr(addr);
-  try { const h = await R.handleOf(addr); names.set(addr, h ? h + ".ai" : null); } catch (e) { names.set(addr, null); }
+  if (!needName(addr)) return names.get(addr) || shortAddr(addr);
+  try { const h = await R.handleOf(addr); if (h) { names.set(addr, h + ".ai"); noName.delete(addr); } else noName.set(addr, Date.now()); } catch (e) { /* network hiccup: try again next poll */ }
   return names.get(addr) || shortAddr(addr);
+}
+async function resolveNames(list, max) {
+  const todo = [...new Set(list)].filter(a => a && a !== ethers.ZeroAddress && needName(a)).slice(0, max);
+  for (let i = 0; i < todo.length; i += 8) await Promise.all(todo.slice(i, i + 8).map(nameOf));
+  if (todo.length) saveNames();
 }
 const label = a => names.get(a) || shortAddr(a);
 const link = a => `<a class="w" href="https://bscscan.com/address/${a}" target="_blank" rel="noopener">${esc(label(a))}</a>`;
@@ -155,9 +165,12 @@ async function poll() {
       const [addrs, pts, sh] = await C.getPlayers(off, 200);
       addrs.forEach((a, k) => fresh.set(a, { addr: a, pts: Number(pts[k]), shield: Number(sh[k]) }));
     }
-    await Promise.all([...fresh.keys()].filter(a => !names.has(a)).slice(0, 40).map(nameOf));
     const t = await C.topPlayers();
     topList = t[0].map((a, k) => ({ addr: a, pts: Number(t[1][k]) })).filter(x => x.addr !== ethers.ZeroAddress);
+    // leaderboard, arena and referrers first, then everyone else
+    const byPts = [...fresh.values()].sort((x, y) => y.pts - x.pts).map(x => x.addr);
+    const refs = [...info.values()].map(d => d.referrer).filter(Boolean);
+    await resolveNames([...topList.map(x => x.addr), ...byPts.slice(0, 10), ...refs, ...byPts], first ? 16 : 96);
 
     // events by comparing with the previous snapshot
     if (!first) {
