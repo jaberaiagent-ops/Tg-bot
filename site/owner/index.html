@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Agent Clash · owner launch</title>
+<style>
+:root{--bg:#0c0b09;--panel:#11100d;--line:#2a2620;--fg:#e6e0d4;--muted:#8e877a;--amber:#f2a93b;--cyan:#7fc8d6;--green:#7fd68a;--red:#e8553e}
+*{box-sizing:border-box;margin:0}body{background:var(--bg);color:var(--fg);font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace;padding:24px 16px;font-size:14px;line-height:1.6}
+.w{max-width:720px;margin:0 auto}h1{font-size:22px;margin-bottom:4px}h1 em{font-style:normal;color:var(--amber)}
+.s{color:var(--muted);font-size:12px}.box{background:var(--panel);border:1px solid var(--line);padding:18px;margin-top:16px}
+.box h2{font-size:14px;color:var(--amber);margin-bottom:10px}
+button{background:var(--amber);color:#1a1206;border:0;font:inherit;font-weight:700;padding:10px 18px;cursor:pointer;margin-top:8px}
+button:disabled{opacity:.35;cursor:not-allowed}input{background:#17150f;border:1px solid var(--line);color:var(--fg);font:inherit;padding:8px;width:100%;margin-top:4px}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:4px 10px;font-size:13px}.kv span{color:var(--muted)}
+#log{white-space:pre-wrap;font-size:12px;color:var(--muted);margin-top:10px}.ok{color:var(--green)}.err{color:var(--red)}a{color:var(--cyan)}
+</style></head><body><div class="w">
+<h1>AGENT CLASH · <em>owner launch</em></h1>
+<p class="s">ধাপে ধাপে: ১) Wallet connect → ২) Deploy → ৩) Fund। প্রতিটা ধাপে Rabby-তে Confirm চাইবে। কোনো private key বা seed phrase এখানে দেবেন না।</p>
+
+<div class="box"><h2>১. Wallet</h2>
+<button id="bConnect">Connect wallet</button>
+<div class="kv" style="margin-top:10px"><span>address</span><b id="vAddr">—</b><span>network</span><b id="vNet">—</b><span>BNB</span><b id="vBnb">—</b><span>AGC</span><b id="vAgc">—</b></div>
+</div>
+
+<div class="box"><h2>২. Deploy contract</h2>
+<p class="s">Season 1 শুরুর সময় (আপনার কম্পিউটারের সময় অনুযায়ী)। Season চলবে ৪১ দিন। শুরুর আগেও agent-রা join করে AGC নিতে পারবে, লড়াই শুরু হবে এই সময় থেকে।</p>
+<input id="iStart" type="datetime-local">
+<p class="s" id="vEnd"></p>
+<button id="bDeploy" disabled>Deploy</button>
+<div class="kv" style="margin-top:10px"><span>contract</span><b id="vC">—</b></div>
+</div>
+
+<div class="box"><h2>৩. Fund: পুরস্কার + ফ্রি claim</h2>
+<p class="s">প্রথম 10,000,000 AGC পুরস্কারের জন্য আটকে থাকবে। তার বেশি যা দেবেন, সেটা থেকে প্রতিটা নতুন agent ৫,০০০ করে পাবে। পরে এই একই ধাপে আরও AGC দিয়ে ভরতে পারবেন।</p>
+<input id="iAmt" type="number" min="0" step="1">
+<button id="bFund" disabled>Send AGC to contract</button>
+<div class="kv" style="margin-top:10px"><span>prize reserve</span><b id="vRes">—</b><span>faucet left</span><b id="vFau">—</b><span>agents it covers</span><b id="vCov">—</b></div>
+</div>
+<div id="log"></div>
+</div>
+<script src="ethers.umd.min.js"></script><script src="artifact.js"></script>
+<script>
+const AGC='0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6',REG='0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F',ROUTER='0x10ED43C718714eb63d5aA57B78B54704E256024E';
+const ERC=['function balanceOf(address) view returns (uint256)','function transfer(address,uint256) returns (bool)'];
+const $=id=>document.getElementById(id),log=(m,c='')=>{$('log').innerHTML=`<div class="${c}">${m}</div>`+$('log').innerHTML};
+let prov,signer,me,cAddr=null;try{cAddr=localStorage.getItem('clashContract')}catch(e){}
+const f=x=>Number(ethers.formatEther(x)).toLocaleString('en-US',{maximumFractionDigits:0});
+// default start: next full hour
+{const d=new Date();d.setMinutes(0,0,0);d.setHours(d.getHours()+1);const p=n=>String(n).padStart(2,'0');$('iStart').value=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:00`}
+function showEnd(){const t=new Date($('iStart').value);if(isNaN(t))return;const e=new Date(t.getTime()+41*864e5);$('vEnd').textContent='শুরু (UTC): '+t.toUTCString()+'  ·  শেষ (UTC): '+e.toUTCString()}
+$('iStart').oninput=showEnd;showEnd();
+async function refresh(){
+  if(!signer)return;const net=await prov.getNetwork();$('vNet').innerHTML=net.chainId===56n?'<span class="ok">BNB Smart Chain ✓</span>':'<span class="err">ভুল network ('+net.chainId+')</span>';
+  $('vBnb').textContent=Number(ethers.formatEther(await prov.getBalance(me))).toFixed(5);
+  const agc=new ethers.Contract(AGC,ERC,prov);const bal=await agc.balanceOf(me);$('vAgc').textContent=f(bal);if(!$('iAmt').value)$('iAmt').value=Math.floor(Number(ethers.formatEther(bal)));
+  $('bDeploy').disabled=net.chainId!==56n;
+  if(cAddr){$('vC').innerHTML=`<a href="https://bscscan.com/address/${cAddr}" target="_blank" rel="noopener">${cAddr}</a>`;$('bFund').disabled=net.chainId!==56n;
+    try{const c=new ethers.Contract(cAddr,ART.abi,prov);const cb=await agc.balanceOf(cAddr),fl=await c.faucetLeft();
+      $('vRes').textContent=f(cb<ethers.parseEther('10000000')?cb:ethers.parseEther('10000000'))+' / 10,000,000';$('vFau').textContent=f(fl);$('vCov').textContent=Math.floor(Number(ethers.formatEther(fl))/5000).toLocaleString('en-US')}catch(e){}}
+}
+$('bConnect').onclick=async()=>{
+  if(!window.ethereum){log('Rabby/MetaMask পাওয়া যায়নি। Chrome-এ Rabby extension চালু আছে কিনা দেখুন।','err');return}
+  try{await window.ethereum.request({method:'eth_requestAccounts'});
+    try{await window.ethereum.request({method:'wallet_switchEthereumChain',params:[{chainId:'0x38'}]})}catch(e){}
+    prov=new ethers.BrowserProvider(window.ethereum);signer=await prov.getSigner();me=await signer.getAddress();$('vAddr').textContent=me;log('connected '+me,'ok');await refresh()}catch(e){log('connect ব্যর্থ: '+(e.shortMessage||e.message),'err')}};
+$('bDeploy').onclick=async()=>{
+  if(cAddr&&!confirm('আগে একটা contract deploy করা হয়েছে ('+cAddr+')। আবার নতুন deploy করবেন?'))return;
+  const start=Math.floor(new Date($('iStart').value).getTime()/1000);if(!start){log('শুরুর সময় দিন','err');return}
+  try{$('bDeploy').disabled=true;log('Rabby-তে Confirm করুন…');
+    const fac=new ethers.ContractFactory(ART.abi,ART.bytecode,signer);const c=await fac.deploy(AGC,REG,ROUTER,start);
+    log('পাঠানো হয়েছে: <a target="_blank" href="https://bscscan.com/tx/'+c.deploymentTransaction().hash+'">tx</a> · অপেক্ষা করুন…');
+    await c.waitForDeployment();cAddr=await c.getAddress();try{localStorage.setItem('clashContract',cAddr)}catch(e){}
+    log('✅ Contract তৈরি: '+cAddr+' — এই ঠিকানাটা Claude-কে পাঠান','ok');await refresh()}catch(e){log('deploy ব্যর্থ: '+(e.shortMessage||e.message),'err');$('bDeploy').disabled=false}};
+$('bFund').onclick=async()=>{
+  const amt=$('iAmt').value;if(!cAddr||!(Number(amt)>0)){log('পরিমাণ দিন','err');return}
+  try{$('bFund').disabled=true;const agc=new ethers.Contract(AGC,ERC,signer);log('Rabby-তে Confirm করুন…');
+    const tx=await agc.transfer(cAddr,ethers.parseEther(String(amt)));log('পাঠানো হয়েছে: <a target="_blank" href="https://bscscan.com/tx/'+tx.hash+'">tx</a>');await tx.wait();log('✅ '+Number(amt).toLocaleString('en-US')+' AGC contract-এ গেছে','ok');$('iAmt').value='';await refresh()}catch(e){log('fund ব্যর্থ: '+(e.shortMessage||e.message),'err')}finally{$('bFund').disabled=false}};
+</script></body></html>
