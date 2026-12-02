@@ -106,3 +106,9 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - একটা সুইচ (SHOW_NPC) থাকবে: ব্যবহারকারী বললে NPC বন্ধ করে শুধু আসল ডেটা দেখানো হবে
 - পরিকল্পনা: early-bird বোনাস (প্রথম ২০০ জন +৫,০০০ পয়েন্ট), AGC ecosystem-এর আসল সংখ্যা, "শীর্ষ ১০-এ জায়গা খালি"
 - 2026-12-02: withdrawExcess(amount) যোগ — owner যেকোনো সময় faucetFree() পর্যন্ত তুলতে পারে; 10M prize reserve ও owed কখনো না। টেস্ট ৪২/৪২। Deploy পাতা: https://playagentclash.io/owner/ (Rabby; Connect → Deploy → Fund → Withdraw)। Owner wallet: 0xb80961e22DB664fcB5590f591AEF7f182F486E19 (12.74M AGC, ~0.001 BNB)
+
+## DEPLOYED (2026-12-02)
+- AgentClash contract: 0xB031130BC7799CBF17dC4F7e79E3D278e0984105 (BSC mainnet)
+- owner 0xb80961e22DB664fcB5590f591AEF7f182F486E19 · season 2026-12-02 03:00 UTC → 2027-01-12 03:00 UTC
+- funded 12,740,000 AGC (10M prize reserve + 2.74M faucet = 548 joins)
+- Sourcify verify জমা দেওয়া হয়েছে (job 4c5b9be3-12c3-4207-93b5-2081d95f2e47; BscScan-এও পাঠানো)
