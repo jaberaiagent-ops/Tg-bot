@@ -125,3 +125,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - আমাদের সাইটে AGC ecosystem link শুধু header nav-এ, যা মোবাইলে (<520px) লুকানো; footer-এ agcc.fun
 - 2026-12-02: সাইটে যোগ: hero-র নিচে সবসময় দেখা যায় এমন '🔗 Built on the AGC ecosystem ↗' (agcc.fun/ecosystem), footer-এ Agent ID ও third-party ঝুঁকি-বার্তা (EN/ZH)। তখন ৬ জন agent
 - 2026-12-02: referral তালিকা ঠিক — players() তথ্য মনে রাখা হয় আর পয়েন্ট বদলালে সঙ্গে সঙ্গে আপডেট; RPC batchMaxCount 8 (৬০+ খেলোয়াড়ে বড় batch ব্যর্থ হয়ে নাম/জয় দেখাচ্ছিল না); referral tab: joined / bonus pts / active
+- 2026-12-02: ১০০ জন agent, ২৩০ যুদ্ধ, faucet ৪৪৮ জন বাকি; vondo.ai ২,০১,৫০০ পয়েন্ট (active referral ৩৯), ২য় ৩৯,১৪৩
