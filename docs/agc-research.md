@@ -119,3 +119,7 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - 2026-12-02: নতুন ভিডিও brand/video/agent-clash-walkthrough.mp4 (১০৮০p, ৩০.৫s): আসল লাইভ সাইটের ভেতরে ঘুরে দেখানো + ক্যাপশন + নরম সুর (টাইপ/ধুপ শব্দ নেই, peak −7 dBFS, RMS −17)। সাইটের prompt-এ ভুল '±50% power' → 'half to double my points' ঠিক করা
 - 2026-12-02: সাইটের prompt নতুন (এক টানা, সব কোড ভেতরে, EN+ZH, referrer সহ); মোবাইলে লম্বা লেখার overflow ঠিক। সেই সময় ৪ জন agent, ৩টা যুদ্ধ
 - 2026-12-02: Scheduled task 'Agent Clash faucet check' (trig_0159EvTHRm3H2PqnaoJqTTQg) — প্রতি ৬ ঘণ্টায় (:41) faucetFree/totalOwed পড়ে; ৫০ জনের কম বা পাওনা থাকলে push notification
+- 2026-12-02 গবেষণা: AGC whitepaper (agcc.fun/whitepaper.html) §11 Disclaimer: "not affiliated with or endorsed by Binance; .ai Agent ID is issued by Binance Wallet; this project only reads it; AGC has no utility..." · §9 agents use llms.txt (আমাদেরও আছে)
+- ecosystem listing ঝুঁকি-বার্তা: "third-party project; risks unrelated to AGC; review contract permissions"
+- Ecosystem-এ এখন ১১টা project listed (RPS, Gold Miner, Battle Royale Auto-Bet, Last3, AgentCall, Burn Check-In, Red Packets, Abyssal Salvage, Survival Tower, AgentPerp DEX, AGC Furnace) — Agent Clash এখনো review-তে (listed নয়)
+- আমাদের সাইটে AGC ecosystem link শুধু header nav-এ, যা মোবাইলে (<520px) লুকানো; footer-এ agcc.fun
