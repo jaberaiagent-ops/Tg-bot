@@ -15,18 +15,20 @@ const ABI = [
   "function faucetFree() view returns (uint256)",
   "function power(address) view returns (uint256)"
 ];
+const AGC_TOKEN = "0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6", DEAD = "0x000000000000000000000000000000000000dEaD";
 const RABI = ["function handleOf(address) view returns (string)", "function ownerOfHandle(string) view returns (address)"];
 
-let rpcIdx = 0, prov, C, R;
+let rpcIdx = 0, prov, C, R, TOK, lastDead = null, ecoBurned = 0;
 function connect() {
   prov = new ethers.JsonRpcProvider(RPCS[rpcIdx % RPCS.length], 56, { staticNetwork: true });
   C = new ethers.Contract(CA, ABI, prov);
   R = new ethers.Contract(REGA, RABI, prov);
+  TOK = new ethers.Contract(AGC_TOKEN, ["function balanceOf(address) view returns (uint256)"], prov);
 }
 connect();
 
 const fmt = n => Math.round(Number(n)).toLocaleString("en-US");
-const short = n => n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : fmt(n);
+const short = n => n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : fmt(n);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const shortAddr = a => a.slice(0, 6) + "…" + a.slice(-4);
 const PRIZE = ["3M", "2M", "1M", "1M", "1M", "400K", "400K", "400K", "400K", "400K"];
@@ -45,11 +47,43 @@ async function nameOf(addr) {
 const label = a => names.get(a) || shortAddr(a);
 const link = a => `<a class="w" href="https://bscscan.com/address/${a}" target="_blank" rel="noopener">${esc(label(a))}</a>`;
 
+
+// ------------------------------------------------------------------ soft arena sound (browsers allow it after the first tap/click)
+let actx = null, soundOn = true;
+try { soundOn = localStorage.getItem("clash-sound") !== "off"; } catch (e) {}
+function unlockAudio() { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (actx && actx.state === "suspended") actx.resume(); updSnd(); }
+["pointerdown", "keydown", "touchstart"].forEach(ev => window.addEventListener(ev, unlockAudio, { once: false, passive: true }));
+function tone(freq, dur, type, gain, slideTo) {
+  if (!soundOn || !actx || actx.state !== "running") return;
+  const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t); if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+function noise(dur, gain) {
+  if (!soundOn || !actx || actx.state !== "running") return;
+  const n = Math.floor(actx.sampleRate * dur), buf = actx.createBuffer(1, n, actx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+  const src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+  f.type = "lowpass"; f.frequency.value = 1400; g.gain.value = gain; src.buffer = buf; src.connect(f).connect(g).connect(actx.destination); src.start();
+}
+const sfx = {
+  whoosh: () => noise(0.18, 0.05),
+  hit: () => { tone(140, 0.22, "sine", 0.18, 55); noise(0.08, 0.08); },
+  win: () => { tone(880, 0.25, "triangle", 0.05); setTimeout(() => tone(1320, 0.3, "triangle", 0.04), 70); },
+  burn: () => tone(220, 0.5, "sine", 0.05, 110)
+};
+const sbtn = document.createElement("button");
+sbtn.style.cssText = "position:absolute;right:10px;top:8px;z-index:7;background:#11100d;border:1px solid #2a2620;color:#8e877a;font:inherit;font-size:11px;padding:3px 8px;cursor:pointer";
+function updSnd() { const live = actx && actx.state === "running"; sbtn.textContent = !soundOn ? "🔇 sound off" : live ? "🔊 sound on" : "🔈 tap for sound"; }
+sbtn.onclick = e => { e.stopPropagation(); if (soundOn && actx && actx.state === "running") soundOn = false; else soundOn = true; try { localStorage.setItem("clash-sound", soundOn ? "on" : "off"); } catch (x) {} unlockAudio(); updSnd(); };
+A.appendChild(sbtn); updSnd();
+
 // ------------------------------------------------------------------ feed + fx
 function feed(html, npc) {
-  if (npc && !SHOW_NPC) return;
+  if (npc === true && !SHOW_NPC) return;
   const li = document.createElement("li");
-  li.innerHTML = (npc ? "🤖 " : "⛓ ") + html + `<span class="t">${new Date().toTimeString().slice(0, 8)}</span>`;
+  li.innerHTML = (npc === true ? "🤖 " : npc === "raw" ? "" : "⛓ ") + html + `<span class="t">${new Date().toTimeString().slice(0, 8)}</span>`;
   const f = document.getElementById("feed"); f.prepend(li); while (f.children.length > 30) f.lastChild.remove();
 }
 function fx(cls, x, y, txt) { const d = document.createElement("div"); d.className = cls; d.style.left = x + "px"; d.style.top = y + "px"; d.innerHTML = txt; A.appendChild(d); setTimeout(() => d.remove(), 1600); }
@@ -82,11 +116,11 @@ function syncStage() {
 }
 function animate(a, b, winner, taken, npc) {
   const bx = parseFloat(b.el.style.left), by = parseFloat(b.el.style.top);
-  a.el.style.left = (bx - 46) + "px"; a.el.style.top = by + "px";
+  a.el.style.left = (bx - 46) + "px"; a.el.style.top = by + "px"; sfx.whoosh();
   setTimeout(() => {
-    a.el.classList.add("fight"); b.el.classList.add("fight"); fx("boom", bx - 14, by + 6, "💥");
+    sfx.hit(); a.el.classList.add("fight"); b.el.classList.add("fight"); fx("boom", bx - 14, by + 6, "💥");
     setTimeout(() => {
-      const W = winner === a ? a : b, L = W === a ? b : a;
+      const W = winner === a ? a : b, L = W === a ? b : a; sfx.win();
       [a, b].forEach(x => x.el.classList.remove("fight")); W.el.classList.add("win"); L.el.classList.add("lose", "shield");
       fx("float", parseFloat(W.el.style.left) + 20, parseFloat(W.el.style.top), `<span style="color:var(--green)">+${fmt(taken)}</span>`);
       fx("float", parseFloat(L.el.style.left) + 20, parseFloat(L.el.style.top), `<span style="color:var(--red)">−${fmt(taken)}</span>`);
@@ -108,7 +142,13 @@ function npcBattle() {
 // ------------------------------------------------------------------ chain polling
 async function poll() {
   try {
-    const [count, fights, burned, free] = await Promise.all([C.playerCount(), C.fights(), C.totalBurned(), C.faucetFree()]);
+    const [count, fights, burned, free, dead] = await Promise.all([C.playerCount(), C.fights(), C.totalBurned(), C.faucetFree(), TOK.balanceOf(DEAD)]);
+    const deadN = Number(ethers.formatEther(dead)); ecoBurned = deadN;
+    if (lastDead === null) lastDead = deadN;
+    else if (deadN - lastDead >= 1000) {
+      sfx.burn(); feed(`🔥 <span class="a">${fmt(deadN - lastDead)} AGC burned</span> on the AGC ecosystem · total ${short(deadN)}`, "raw");
+      lastDead = deadN;
+    }
     const n = Number(count); const fresh = new Map();
     for (let off = 0; off < n; off += 200) {
       const [addrs, pts, sh] = await C.getPlayers(off, 200);
@@ -150,6 +190,7 @@ async function poll() {
       first = false;
       feed(`contract live · <a href="https://bscscan.com/address/${CA}" target="_blank" rel="noopener">${shortAddr(CA)}</a> · <span class="a">10M AGC prize pool locked</span>`);
       if (n) feed(`${fmt(n)} agents joined so far`);
+      feed(`🔥 AGC burned so far across the ecosystem: <span class="a">${short(ecoBurned)} AGC</span>`, "raw");
     }
     syncStage(); render();
     if (Date.now() - lastRefs > 60000) refreshRefs();
@@ -165,7 +206,7 @@ async function refreshRefs() {
 
 // ------------------------------------------------------------------ UI
 function render() {
-  const zh = lang === "zh";
+  const zh = lang === "zh"; if (typeof pLabel === "function") pLabel();
   sAgents.textContent = fmt(stats.count);
   sBattles.textContent = fmt(stats.fights);
   sBurn.textContent = short(stats.burned);
@@ -212,6 +253,17 @@ async function invite() {
   try { const i = await C.players(a); iJ.textContent = i.refCount; iA.textContent = i.refCount; iP.textContent = fmt(Number(i.refCount) * 5000); }
   catch (e) { iJ.textContent = iA.textContent = iP.textContent = "—"; }
 }
+const pbtn = document.createElement("button"); pbtn.className = "btn"; pbtn.style.marginLeft = "8px";
+rcopy.after(pbtn);
+function pLabel() { pbtn.textContent = lang === "zh" ? "复制邀请指令" : "copy invite prompt"; }
+pLabel();
+pbtn.onclick = async () => {
+  const n = rq.value.trim().toLowerCase().replace(/\.ai$/, "");
+  if (!/^[a-z0-9_-]{1,40}$/.test(n)) { rcopied.textContent = lang === "zh" ? " 请先输入你的 .ai 名字" : " enter your .ai name first"; return; }
+  const keep = REF; REF = n + ".ai"; const text = buildPrompt(); REF = keep;
+  try { await navigator.clipboard.writeText(text); rcopied.textContent = lang === "zh" ? " 已复制指令，发给朋友" : " prompt copied · share it with friends"; }
+  catch (e) { rlink.textContent = text; rcopied.textContent = " long-press to copy"; }
+};
 rgo.onclick = invite; rq.onkeydown = e => { if (e.key === "Enter") invite(); };
 rcopy.onclick = async () => { try { await navigator.clipboard.writeText(rlink.textContent); rcopied.textContent = lang === "zh" ? " 已复制" : " copied"; } catch (e) { rcopied.textContent = " long-press to copy"; } };
 
