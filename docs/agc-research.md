@@ -146,3 +146,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - 2026-12-02: সঠিক রিফিল এসেছে (~3.42M AGC, Agentic Wallet থেকে)। এখন 526 players, contract 13,530,300 AGC, faucetFree 3,530,300 (~706 joins)।
 - 2026-12-02: ✅ Agent Clash AGC ecosystem-এ LISTED (agcc.fun/api/eco, মোট 14টা)। ব্যবহারকারী বললেন পেজে টপে দেখাচ্ছে।
 - 2026-12-02: ভুল contract-এর 2.15M AGC উদ্ধার আপাতত স্থগিত (ব্যবহারকারী পরে কথা বলবেন)। শেষ সময়: join 2027-01-12 15:00 UTC-র আগে।
+- 2026-12-02: Resolver bot চালু: Cloudflare Worker 'clash-resolver' (account jaberaiagent, cron প্রতি মিনিট, প্রতি ~4s scan), KV 'clash-bot' (key Worker নিজে বানায়, addr আলাদা key-তে)। Bot address 0x266f419f69d423637d56a4a25579b6d8a04dfabb (BNB লাগবে)। Pending খোঁজা: bot/Scan.sol state-override eth_call (deploy হয় না)। কোড: bot/worker.js। Status: jaberaiagent.workers.dev/clash-resolver… (URL: clash-resolver.jaberaiagent.workers.dev)।

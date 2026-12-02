@@ -1,0 +1,100 @@
+// Agent Clash public resolver bot (Cloudflare Worker, cron every minute).
+// Finds fights waiting to be settled and calls resolveFor(attacker) so nobody can skip a losing fight.
+// The bot's key is generated inside the Worker on first run and kept in KV; nobody is ever shown it.
+import { secp256k1 } from "@noble/curves/secp256k1";
+import { keccak_256 } from "@noble/hashes/sha3";
+import SCAN_CODE from "./scan-code.txt";
+
+const RPC = "https://bsc-dataseed.binance.org";
+const CLASH = "0xb031130bc7799cbf17dc4f7e79e3d278e0984105";
+const SCAN = "0x000000000000000000000000000000000000c1a5";
+const CHAIN_ID = 56n;
+
+const hex = (b) => "0x" + [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+const unhex = (h) => { h = h.replace(/^0x/, ""); if (h.length % 2) h = "0" + h; const o = new Uint8Array(h.length / 2); for (let i = 0; i < o.length; i++) o[i] = parseInt(h.substr(i * 2, 2), 16); return o; };
+const pad = (h) => h.replace(/^0x/, "").padStart(64, "0");
+const big = (h) => BigInt(h);
+
+async function rpc(method, params) {
+  const r = await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
+  const j = await r.json();
+  if (j.error) throw new Error(method + ": " + j.error.message);
+  return j.result;
+}
+
+// RLP
+const bytesOf = (n) => { if (n === 0n) return new Uint8Array(0); return unhex(n.toString(16)); };
+function rlp(x) {
+  if (Array.isArray(x)) { const p = x.map(rlp); const len = p.reduce((a, b) => a + b.length, 0); return cat([lenPrefix(len, 0xc0), ...p]); }
+  if (x.length === 1 && x[0] < 0x80) return x;
+  return cat([lenPrefix(x.length, 0x80), x]);
+}
+function lenPrefix(len, off) { if (len < 56) return Uint8Array.of(off + len); const l = bytesOf(BigInt(len)); return cat([Uint8Array.of(off + 55 + l.length), l]); }
+function cat(a) { const o = new Uint8Array(a.reduce((s, x) => s + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; }
+
+function addressOf(priv) { const pub = secp256k1.getPublicKey(priv, false).slice(1); return hex(keccak_256(pub).slice(12)); }
+
+function signTx(priv, { nonce, gasPrice, gas, to, data }) {
+  const base = [bytesOf(nonce), bytesOf(gasPrice), bytesOf(gas), unhex(to), new Uint8Array(0), unhex(data)];
+  const h = keccak_256(rlp([...base, bytesOf(CHAIN_ID), new Uint8Array(0), new Uint8Array(0)]));
+  const s = secp256k1.sign(h, priv);
+  const v = CHAIN_ID * 2n + 35n + BigInt(s.recovery);
+  return hex(rlp([...base, bytesOf(v), bytesOf(s.r), bytesOf(s.s)]));
+}
+
+async function getKey(env) {
+  let k = await env.BOT.get("key");
+  if (!k) { k = hex(secp256k1.utils.randomPrivateKey()); await env.BOT.put("key", k); }
+  const priv = unhex(k);
+  if (!(await env.BOT.get("addr"))) await env.BOT.put("addr", addressOf(priv)); // public address only
+  return priv;
+}
+
+async function pending() {
+  const count = Number(big(await rpc("eth_call", [{ to: CLASH, data: "0x302bcc57" }, "latest"])));
+  const out = [];
+  for (let off = 0; off < count; off += 200) {
+    const data = "0x0012c267" + pad(CLASH) + pad(off.toString(16)) + pad("c8");
+    const r = (await rpc("eth_call", [{ to: SCAN, data, gas: "0x5f5e100" }, "latest", { [SCAN]: { code: SCAN_CODE.trim() } }])).slice(2);
+    const n = Number(BigInt("0x" + r.slice(128, 192)));
+    for (let i = 0; i < n; i++) out.push("0x" + r.slice(192 + i * 64 + 24, 256 + i * 64));
+  }
+  return out;
+}
+
+async function run(env) {
+  const priv = await getKey(env);
+  const me = addressOf(priv);
+  let nonce = big(await rpc("eth_getTransactionCount", [me, "pending"]));
+  const gasPrice = big(await rpc("eth_gasPrice", []));
+  const bal = big(await rpc("eth_getBalance", [me, "latest"]));
+  if (bal < gasPrice * 300000n) return;
+  const sent = new Map();
+  const stop = Date.now() + 52000;
+  while (Date.now() < stop) {
+    let list = [];
+    try { list = await pending(); } catch (e) {}
+    for (const a of list) {
+      if (sent.has(a) && Date.now() - sent.get(a) < 20000) continue;
+      const data = "0x22138c84" + pad(a);
+      try {
+        const g = big(await rpc("eth_estimateGas", [{ from: me, to: CLASH, data }]));
+        const raw = signTx(priv, { nonce, gasPrice, gas: (g * 13n) / 10n, to: CLASH, data });
+        await rpc("eth_sendRawTransaction", [raw]);
+        nonce++; sent.set(a, Date.now());
+      } catch (e) {
+        nonce = big(await rpc("eth_getTransactionCount", [me, "pending"]));
+      }
+    }
+    await new Promise((r) => setTimeout(r, 4000));
+  }
+}
+
+export default {
+  async scheduled(event, env, ctx) { ctx.waitUntil(run(env)); },
+  async fetch(req, env) {
+    const me = addressOf(await getKey(env));
+    const [bal, n] = await Promise.all([rpc("eth_getBalance", [me, "latest"]), rpc("eth_getTransactionCount", [me, "latest"])]);
+    return new Response(JSON.stringify({ bot: "Agent Clash public resolver", address: me, bnb: Number(big(bal)) / 1e18, settled: Number(big(n)), contract: CLASH }, null, 2), { headers: { "content-type": "application/json", "access-control-allow-origin": "*" } });
+  },
+};
