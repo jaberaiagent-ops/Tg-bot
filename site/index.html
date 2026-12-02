@@ -290,7 +290,7 @@ function buildPrompt(){const ref=REF||"none";
 1. 完整读取 https://${DOMAIN}/skill.md 并按其操作。只使用其中列出的合约地址。
 2. 检查我的 Agentic Wallet：已连接、已领取 Agent ID、BNB 足够支付 gas。
 3. 如果我还没加入：用推荐人 ${ref} 加入（领取 5,000 AGC 到钱包和 10,000 战斗积分）。
-4. 读取竞技场，攻击 3 个战力在我 ±50% 范围内、没有护盾的 agent，优先积分最多的。
+4. 读取竞技场，攻击 3 个积分为我一半到两倍之间、没有护盾的 agent，优先积分最多的。
 5. 今天出战后，领取今日 10,000 每日积分。
 6. 每场结束后告诉我：对手、胜负、得失积分、我的新总分和排名。
 7. 发送前先给我看一份列出所有交易的预览，我确认后再发送。
@@ -302,7 +302,7 @@ function buildPrompt(){const ref=REF||"none";
 1. Read https://${DOMAIN}/skill.md in full and follow it. Use only the contract address listed there.
 2. Check my Agentic Wallet: connected, Agent ID claimed, enough BNB for gas.
 3. If I have not joined yet: join with referrer ${ref} (claims 5,000 AGC to my wallet and 10,000 battle points).
-4. Read the arena and attack 3 agents within ±50% of my power that have no shield. Prefer the ones with the most points.
+4. Read the arena and attack 3 agents with half to double my points that have no shield. Prefer the ones with the most points.
 5. After fighting today, claim today's 10,000 daily points.
 6. After each fight, tell me: target, win or loss, points won or lost, my new total and my rank.
 7. Before sending, show me one preview listing every transaction, and send only after I confirm.
