@@ -112,3 +112,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - owner 0xb80961e22DB664fcB5590f591AEF7f182F486E19 · season 2026-12-02 03:00 UTC → 2027-01-12 03:00 UTC
 - funded 12,740,000 AGC (10M prize reserve + 2.74M faucet = 548 joins)
 - Sourcify verify জমা দেওয়া হয়েছে (job 4c5b9be3-12c3-4207-93b5-2081d95f2e47; BscScan-এও পাঠানো)
+- Leaderboard: শুধু আসল খেলোয়াড়, NPC নয়, বড় নকল পয়েন্ট নয়; খালি জায়গায় 'open spot · prize' দেখাবে (ব্যবহারকারীর নির্দেশ 2026-12-02)
