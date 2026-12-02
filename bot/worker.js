@@ -50,21 +50,29 @@ async function getKey(env) {
   return priv;
 }
 
+let pages = 4;
+// One batched request per scan (free Workers allow 50 subrequests per run).
 async function pending() {
-  const count = Number(big(await rpc("eth_call", [{ to: CLASH, data: "0x302bcc57" }, "latest"])));
+  const SCODE = SCAN_CODE.trim();
+  const reqs = [{ jsonrpc: "2.0", id: 0, method: "eth_call", params: [{ to: CLASH, data: "0x302bcc57" }, "latest"] }];
+  for (let i = 0; i < pages; i++) reqs.push({ jsonrpc: "2.0", id: i + 1, method: "eth_call", params: [{ to: SCAN, data: "0x0012c267" + pad(CLASH) + pad((i * 200).toString(16)) + pad("c8"), gas: "0x5f5e100" }, "latest", { [SCAN]: { code: SCODE } }] });
+  const res = await (await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(reqs) })).json();
+  const byId = Object.fromEntries(res.map((x) => [x.id, x]));
+  const count = Number(big(byId[0].result));
+  pages = Math.max(1, Math.ceil(count / 200) + 1);
   const out = [];
-  for (let off = 0; off < count; off += 200) {
-    const data = "0x0012c267" + pad(CLASH) + pad(off.toString(16)) + pad("c8");
-    const r = (await rpc("eth_call", [{ to: SCAN, data, gas: "0x5f5e100" }, "latest", { [SCAN]: { code: SCAN_CODE.trim() } }])).slice(2);
+  for (let i = 1; i < reqs.length; i++) {
+    const x = byId[i]; if (!x || !x.result) continue;
+    const r = x.result.slice(2);
     const n = Number(BigInt("0x" + r.slice(128, 192)));
-    for (let i = 0; i < n; i++) out.push("0x" + r.slice(192 + i * 64 + 24, 256 + i * 64));
+    for (let j = 0; j < n; j++) out.push("0x" + r.slice(192 + j * 64 + 24, 256 + j * 64));
   }
   return out;
 }
 
 async function run(env) {
   const priv = await getKey(env);
-  const me = addressOf(priv);
+  const me = (await env.BOT.get("addr")) || addressOf(priv);
   let nonce = big(await rpc("eth_getTransactionCount", [me, "pending"]));
   const gasPrice = big(await rpc("eth_gasPrice", []));
   const bal = big(await rpc("eth_getBalance", [me, "latest"]));
@@ -78,8 +86,7 @@ async function run(env) {
       if (sent.has(a) && Date.now() - sent.get(a) < 20000) continue;
       const data = "0x22138c84" + pad(a);
       try {
-        const g = big(await rpc("eth_estimateGas", [{ from: me, to: CLASH, data }]));
-        const raw = signTx(priv, { nonce, gasPrice, gas: (g * 13n) / 10n, to: CLASH, data });
+        const raw = signTx(priv, { nonce, gasPrice, gas: 300000n, to: CLASH, data });
         await rpc("eth_sendRawTransaction", [raw]);
         nonce++; sent.set(a, Date.now());
       } catch (e) {
