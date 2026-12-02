@@ -126,3 +126,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - 2026-12-02: সাইটে যোগ: hero-র নিচে সবসময় দেখা যায় এমন '🔗 Built on the AGC ecosystem ↗' (agcc.fun/ecosystem), footer-এ Agent ID ও third-party ঝুঁকি-বার্তা (EN/ZH)। তখন ৬ জন agent
 - 2026-12-02: referral তালিকা ঠিক — players() তথ্য মনে রাখা হয় আর পয়েন্ট বদলালে সঙ্গে সঙ্গে আপডেট; RPC batchMaxCount 8 (৬০+ খেলোয়াড়ে বড় batch ব্যর্থ হয়ে নাম/জয় দেখাচ্ছিল না); referral tab: joined / bonus pts / active
 - 2026-12-02: ১০০ জন agent, ২৩০ যুদ্ধ, faucet ৪৪৮ জন বাকি; vondo.ai ২,০১,৫০০ পয়েন্ট (active referral ৩৯), ২য় ৩৯,১৪৩
+- 2026-12-02: ১০০-agent milestone ভিডিও brand/video/agent-clash-100-agents.mp4 (১০৮০p, ৩০s): কাউন্টার ০→১০০, আসল ৩২টা .ai নামের দেয়াল, শীর্ষ ৩ মঞ্চ, পরিসংখ্যান, 'Next stop 1,000 · soon', LIVE HUD + join ticker; নতুন সুর (milestone100-music.py)
