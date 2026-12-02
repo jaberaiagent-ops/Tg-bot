@@ -155,3 +155,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
   - জমা: 2026-11-18 → 2026-12-09 16:00 UTC+8; রিভিউ → 12-17; ঘোষণা → 12-20; পুরস্কার ১৪ কর্মদিবসে। প্রজেক্ট জমার ফর্ম: https://app.binance.com/uni-qr/user-survey/fb26d2bd25e04329b1ba77c7b3811d23
   - Ecosystem Pioneer (on-chain: Agent ID addrs + tx): 10K/6K/4K/3K/2K/800×5 USDC। Innovation (judges, ≥30 Agent ID addrs): একই পুরস্কার। এক প্রজেক্ট এক পুরস্কার; ২০ বিজয়ী + দুই অঙ্কের Agent ID। Content: 20×100 USDC।
   - শর্ত: BSC contract, BscScan-এ source verified, Agent ID বাস্তবে ব্যবহার; শুধু জমার সময়ের ডেটা গোনা। Red lines: QR login নয়, confirm bypass নয়, owner ক্ষমতা প্রকাশ, private key নয়, আয়ের প্রতিশ্রুতি নয়, risk notice।
+- 2026-12-02: BscScan-এ AgentClash 'Source Code Verified · Exact Match' নিশ্চিত (ব্যবহারকারীর screenshot)। Hackathon ফর্ম ১–১১ পূরণ চলছে।
