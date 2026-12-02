@@ -135,3 +135,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - Boost: AGC (100, তারপর 150, 200… প্রতি level +10%), BNB (0.001/level), Lock 100K AGC ৭ দিন → +5 level (AGC ফেরত, team ছুঁতে পারবে না); max level 20
 - Boost টাকা: 80% treasury (team-নিয়ন্ত্রিত, "may fund future rewards, development and operations" — সৎ লেখা), 20% mining pool
 - ব্যবহারকারীর অনুরোধ ছিল "community reward দেওয়া হবে" লেখা কিন্তু না-ও দিতে পারেন — সেই প্রতিশ্রুতি লেখা হবে না
+- Agent Rig ডেমো v2: বেগুনি+সোনালি, রোবটের বদলে drill+রত্ন (নাম থেকে তৈরি); pool 10M, দিন ১-এ 400K, প্রতিদিন −4% (জ্যামিতিক যোগফল ≈ 10M); প্রতি rig দৈনিক সীমা 5,000 × (1+0.1×(level−1)), প্রতিদিন withdraw; Lock 100K AGC: 7 দিন +3 level, 14 দিন +6 level, contract-এ আটকে, কেউ তুলতে পারবে না; boost 80% treasury (owner তুলতে পারে) / 20% pool
