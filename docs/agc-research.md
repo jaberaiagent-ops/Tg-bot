@@ -99,3 +99,9 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - 2026-12-01: Hostinger Connector দিয়ে nameserver বদলানো হয়েছে → chan/jermaine.ns.cloudflare.com (যাচাই করা)
 - 2026-12-01: পাওনা AGC (owedAgc): faucet খালি থাকলে join-এ বাকি অংশ মনে রাখা হয়; ভাণ্ডার ভরলে claimAgc()/attack/claimDaily/resolve-এ নিজে থেকে পরিশোধ, আগের পাওনাদার আগে (faucetFree)। টেস্ট ৩৭/৩৭ পাস
 - 2026-12-02: সাইট লাইভ — https://playagentclash.io (Cloudflare Pages project playagentclash, GitHub jaberaiagent-ops/Tg-bot branch claude/x-post-analysis-ei9tdq, output dir site/, push করলেই auto-deploy; DNS: CNAME @ → playagentclash.pages.dev proxied; SSL চালু)
+
+## লঞ্চের পরের সাইট নিয়ম (2026-12-02, ব্যবহারকারীর সাথে ঠিক হয়েছে)
+- আসল ঘটনা ⛓ (contract থেকে, BscScan link সহ) + স্পষ্ট চিহ্নিত 🤖 NPC অনুশীলন লড়াই, যাতে অ্যারেনা ফাঁকা না লাগে
+- NPC পুরস্কারের leaderboard-এ থাকবে না; নকল খেলোয়াড়/invite/leaderboard আসল বলে দেখানো হবে না
+- একটা সুইচ (SHOW_NPC) থাকবে: ব্যবহারকারী বললে NPC বন্ধ করে শুধু আসল ডেটা দেখানো হবে
+- পরিকল্পনা: early-bird বোনাস (প্রথম ২০০ জন +৫,০০০ পয়েন্ট), AGC ecosystem-এর আসল সংখ্যা, "শীর্ষ ১০-এ জায়গা খালি"
