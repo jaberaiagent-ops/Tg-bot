@@ -40,6 +40,10 @@ let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log((c?'PASS ':'FAIL 
  {const b=await bal(AG[2]);await tx(AG[2],'claimAgc');ok((await bal(AG[2]))-b==ethers.parseEther('5000'),'agent2 gets owed 5,000 after refill')}
  {const b=await bal(AG[5]);await tx(AG[5],'attack',[AG[4]]);ok((await bal(AG[5]))-b==ethers.parseEther('5000'),'owed AGC paid automatically on attack')}
  ok((await call(addr,I,'totalOwed'))[0]==ethers.parseEther('10000'),'remaining owed 10,000');
+ ok(await tx(AG[0],'withdrawExcess',[1n])==='NotOwner','only owner can withdraw excess');
+ {const free=(await call(addr,I,'faucetFree'))[0];ok(await tx(DEP,'withdrawExcess',[free+1n])==='BadValue','cannot touch prize reserve / owed AGC');
+  const b=await bal(DEP);const half=free/2n;ok(await tx(DEP,'withdrawExcess',[half])==='ok'&&(await bal(DEP))-b==half,'owner withdrew spare '+ethers.formatEther(half));
+  const res=(await bal(addr))-(await call(addr,I,'totalOwed'))[0];ok(res>=ethers.parseEther('10000000'),'10M prize reserve + owed still intact');}
  let done=0,skips=[];for(let k=0;k<40&&done<6;k++){const t=[AG[3],AG[4],AG[5],AG[0],AG[1]][k%5];const r=await tx(AG[2],'attack',[t]);r==='ok'?done++:skips.push(r);await rq('evm_mine',[])}
  ok(done==6,'6 attacks per hour ('+[...new Set(skips)].join(',')+')');
  let rl='';for(const t of [AG[3],AG[4],AG[5],AG[0],AG[1]]){rl=await tx(AG[2],'attack',[t]);if(rl==='RateLimited'||rl==='ok')break}

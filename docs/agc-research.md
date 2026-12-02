@@ -105,3 +105,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - NPC পুরস্কারের leaderboard-এ থাকবে না; নকল খেলোয়াড়/invite/leaderboard আসল বলে দেখানো হবে না
 - একটা সুইচ (SHOW_NPC) থাকবে: ব্যবহারকারী বললে NPC বন্ধ করে শুধু আসল ডেটা দেখানো হবে
 - পরিকল্পনা: early-bird বোনাস (প্রথম ২০০ জন +৫,০০০ পয়েন্ট), AGC ecosystem-এর আসল সংখ্যা, "শীর্ষ ১০-এ জায়গা খালি"
+- 2026-12-02: withdrawExcess(amount) যোগ — owner যেকোনো সময় faucetFree() পর্যন্ত তুলতে পারে; 10M prize reserve ও owed কখনো না। টেস্ট ৪২/৪২। Deploy পাতা: https://playagentclash.io/owner/ (Rabby; Connect → Deploy → Fund → Withdraw)। Owner wallet: 0xb80961e22DB664fcB5590f591AEF7f182F486E19 (12.74M AGC, ~0.001 BNB)

@@ -15,7 +15,8 @@ pragma solidity 0.8.28;
     - Referral: +5,000 points to the referrer when the invitee's first fight is settled.
     - levelUp(minAgcOut): pay 0.001 BNB per level; the contract buys AGC on PancakeSwap and burns it.
     - Prizes: top 10 by points share 10M AGC after the season. Paid by anyone calling payPrizes().
-    - No admin power over points or prizes. The owner can only recover faucet AGC left after prizes are paid.
+    - No admin power over points or prizes. The owner can withdraw spare faucet AGC at any time (never the
+      10M prize reserve or AGC owed to players) and recover what is left after prizes are paid.
 */
 
 interface IERC20 {
@@ -97,6 +98,7 @@ contract AgentClash {
     event PrizePaid(uint256 rank, address indexed player, uint256 amount);
     event FaucetRecovered(uint256 amount);
     event OwedPaid(address indexed player, uint256 amount);
+    event ExcessWithdrawn(uint256 amount);
 
     // ---------------------------------------------------------------- errors
     error NoAgentId();
@@ -280,6 +282,14 @@ contract AgentClash {
         }
         // prizes nobody qualified for are burned
         if (unpaid > 0) require(agc.transfer(DEAD, unpaid), "transfer");
+    }
+
+    /// The owner may take back spare faucet AGC at any time. The 10M prize reserve and AGC owed to players are never withdrawable.
+    function withdrawExcess(uint256 amount) external {
+        if (msg.sender != owner) revert NotOwner();
+        if (amount == 0 || amount > faucetFree()) revert BadValue();
+        require(agc.transfer(owner, amount), "transfer");
+        emit ExcessWithdrawn(amount);
     }
 
     /// After prizes are paid, the owner may take back faucet AGC nobody claimed.

@@ -35,6 +35,12 @@ button:disabled{opacity:.35;cursor:not-allowed}input{background:#17150f;border:1
 <button id="bFund" disabled>Send AGC to contract</button>
 <div class="kv" style="margin-top:10px"><span>prize reserve</span><b id="vRes">—</b><span>faucet left</span><b id="vFau">—</b><span>agents it covers</span><b id="vCov">—</b></div>
 </div>
+<div class="box"><h2>৪. বাড়তি AGC ফেরত নেওয়া (ঐচ্ছিক)</h2>
+<p class="s">শুধু ফ্রি-claim-এর বাড়তি AGC তোলা যায়। পুরস্কারের 10,000,000 আর খেলোয়াড়দের পাওনা কখনো তোলা যায় না।</p>
+<div class="kv"><span>তোলা যাবে</span><b id="vFree">—</b></div>
+<input id="iW" type="number" min="0" step="1" placeholder="কত AGC">
+<button id="bW" disabled>Withdraw to my wallet</button>
+</div>
 <div id="log"></div>
 </div>
 <script src="ethers.umd.min.js"></script><script src="artifact.js"></script>
@@ -55,7 +61,7 @@ async function refresh(){
   $('bDeploy').disabled=net.chainId!==56n;
   if(cAddr){$('vC').innerHTML=`<a href="https://bscscan.com/address/${cAddr}" target="_blank" rel="noopener">${cAddr}</a>`;$('bFund').disabled=net.chainId!==56n;
     try{const c=new ethers.Contract(cAddr,ART.abi,prov);const cb=await agc.balanceOf(cAddr),fl=await c.faucetLeft();
-      $('vRes').textContent=f(cb<ethers.parseEther('10000000')?cb:ethers.parseEther('10000000'))+' / 10,000,000';$('vFau').textContent=f(fl);$('vCov').textContent=Math.floor(Number(ethers.formatEther(fl))/5000).toLocaleString('en-US')}catch(e){}}
+      $('vRes').textContent=f(cb<ethers.parseEther('10000000')?cb:ethers.parseEther('10000000'))+' / 10,000,000';$('vFau').textContent=f(fl);$('vCov').textContent=Math.floor(Number(ethers.formatEther(fl))/5000).toLocaleString('en-US');const fr=await c.faucetFree();$('vFree').textContent=f(fr);$('bW').disabled=false}catch(e){}}
 }
 $('bConnect').onclick=async()=>{
   if(!window.ethereum){log('Rabby/MetaMask পাওয়া যায়নি। Chrome-এ Rabby extension চালু আছে কিনা দেখুন।','err');return}
@@ -74,4 +80,6 @@ $('bFund').onclick=async()=>{
   const amt=$('iAmt').value;if(!cAddr||!(Number(amt)>0)){log('পরিমাণ দিন','err');return}
   try{$('bFund').disabled=true;const agc=new ethers.Contract(AGC,ERC,signer);log('Rabby-তে Confirm করুন…');
     const tx=await agc.transfer(cAddr,ethers.parseEther(String(amt)));log('পাঠানো হয়েছে: <a target="_blank" href="https://bscscan.com/tx/'+tx.hash+'">tx</a>');await tx.wait();log('✅ '+Number(amt).toLocaleString('en-US')+' AGC contract-এ গেছে','ok');$('iAmt').value='';await refresh()}catch(e){log('fund ব্যর্থ: '+(e.shortMessage||e.message),'err')}finally{$('bFund').disabled=false}};
+$('bW').onclick=async()=>{const amt=$('iW').value;if(!cAddr||!(Number(amt)>0)){log('পরিমাণ দিন','err');return}
+  try{$('bW').disabled=true;const c=new ethers.Contract(cAddr,ART.abi,signer);log('Rabby-তে Confirm করুন…');const tx=await c.withdrawExcess(ethers.parseEther(String(amt)));await tx.wait();log('✅ '+Number(amt).toLocaleString('en-US')+' AGC wallet-এ ফেরত এসেছে','ok');$('iW').value='';await refresh()}catch(e){log('withdraw ব্যর্থ: '+(e.shortMessage||e.message),'err')}finally{$('bW').disabled=false}};
 </script></body></html>
