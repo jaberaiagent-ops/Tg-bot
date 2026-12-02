@@ -123,3 +123,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - ecosystem listing ঝুঁকি-বার্তা: "third-party project; risks unrelated to AGC; review contract permissions"
 - Ecosystem-এ এখন ১১টা project listed (RPS, Gold Miner, Battle Royale Auto-Bet, Last3, AgentCall, Burn Check-In, Red Packets, Abyssal Salvage, Survival Tower, AgentPerp DEX, AGC Furnace) — Agent Clash এখনো review-তে (listed নয়)
 - আমাদের সাইটে AGC ecosystem link শুধু header nav-এ, যা মোবাইলে (<520px) লুকানো; footer-এ agcc.fun
+- 2026-12-02: সাইটে যোগ: hero-র নিচে সবসময় দেখা যায় এমন '🔗 Built on the AGC ecosystem ↗' (agcc.fun/ecosystem), footer-এ Agent ID ও third-party ঝুঁকি-বার্তা (EN/ZH)। তখন ৬ জন agent
