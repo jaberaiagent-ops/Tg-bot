@@ -98,3 +98,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - Cloudflare nameservers (playagentclash.io): chan.ns.cloudflare.com, jermaine.ns.cloudflare.com (Hostinger domain account-এ বসাতে হবে)
 - 2026-12-01: Hostinger Connector দিয়ে nameserver বদলানো হয়েছে → chan/jermaine.ns.cloudflare.com (যাচাই করা)
 - 2026-12-01: পাওনা AGC (owedAgc): faucet খালি থাকলে join-এ বাকি অংশ মনে রাখা হয়; ভাণ্ডার ভরলে claimAgc()/attack/claimDaily/resolve-এ নিজে থেকে পরিশোধ, আগের পাওনাদার আগে (faucetFree)। টেস্ট ৩৭/৩৭ পাস
+- 2026-12-02: সাইট লাইভ — https://playagentclash.io (Cloudflare Pages project playagentclash, GitHub jaberaiagent-ops/Tg-bot branch claude/x-post-analysis-ei9tdq, output dir site/, push করলেই auto-deploy; DNS: CNAME @ → playagentclash.pages.dev proxied; SSL চালু)
