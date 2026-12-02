@@ -141,3 +141,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - brand/promo-viral.html → brand/promo-viral-1600x900.png (live: 138 agents, 448 fights, 410 free spots)। ওভারল্যাপ হওয়া vega/echo fighter সরানো হয়েছে।
 - 2026-12-02: 298 players, faucetFree 1.25M AGC (~250 joins)। রিফিল = wallet থেকে contract-এ সরাসরি AGC transfer (কোনো function লাগে না, wallet transfer-এ tax নেই)।
 - 2026-12-02: agcc.fun/api/eco-তে 13টা প্রজেক্ট listed, Agent Clash নেই (নতুন: AgentPerp DEX, agc-furnace, TCG MEME, CrudeFi ইত্যাদি)। চেক: curl https://agcc.fun/api/eco
+- 2026-12-02 (পরে): 431 players, contract AGC 10,585,000 → faucetFree 585K (~117 joins)। ব্যবহারকারী রিফিল করেছেন বললেন কিন্তু contract-এ নতুন AGC আসেনি; owner wallet-এ AGC ~0। tx hash চাওয়া হয়েছে।
