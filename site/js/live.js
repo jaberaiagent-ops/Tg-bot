@@ -20,7 +20,7 @@ const RABI = ["function handleOf(address) view returns (string)", "function owne
 
 let rpcIdx = 0, prov, C, R, TOK, lastDead = null, ecoBurned = 0;
 function connect() {
-  prov = new ethers.JsonRpcProvider(RPCS[rpcIdx % RPCS.length], 56, { staticNetwork: true });
+  prov = new ethers.JsonRpcProvider(RPCS[rpcIdx % RPCS.length], 56, { staticNetwork: true, batchMaxCount: 8 });
   C = new ethers.Contract(CA, ABI, prov);
   R = new ethers.Contract(REGA, RABI, prov);
   TOK = new ethers.Contract(AGC_TOKEN, ["function balanceOf(address) view returns (uint256)"], prov);
@@ -37,6 +37,7 @@ const A = document.getElementById("arena");
 // ------------------------------------------------------------------ state
 const names = new Map();          // addr -> "name.ai" | null
 const real = new Map();           // addr -> {addr, pts, shield, refs, wins}
+const info = new Map();           // addr -> {referrer, refs, wins} cached from players(); refreshed when points change
 let first = true, stats = { count: 0, fights: 0, burned: 0, free: 0 }, topList = [], board = "p", recent = [];
 
 async function nameOf(addr) {
@@ -184,7 +185,10 @@ async function poll() {
         else feed(`${link(g.a)} · <span class="g">+${fmt(g.d)} pts</span>`);
       }
     }
-    real.clear(); fresh.forEach((v, k) => real.set(k, v));
+    // refresh per-player details only for new players or players whose points changed (cheap, and instant)
+    const changed = [...fresh.keys()].filter(a => !info.has(a) || !real.has(a) || real.get(a).pts !== fresh.get(a).pts);
+    await Promise.all(changed.map(async a => { try { const i = await C.players(a); info.set(a, { referrer: i.referrer, refs: Number(i.refCount), wins: Number(i.wins) }); } catch (e) {} }));
+    real.clear(); fresh.forEach((v, k) => { const d = info.get(k) || {}; real.set(k, { ...v, refs: d.refs || 0, wins: d.wins ?? 0, referrer: d.referrer }); });
     stats = { count: n, fights: Number(fights), burned: Number(ethers.formatEther(burned)), free: Number(ethers.formatEther(free)) };
     if (first) {
       first = false;
@@ -193,16 +197,10 @@ async function poll() {
       feed(`🔥 AGC burned so far across the ecosystem: <span class="a">${short(ecoBurned)} AGC</span>`, "raw");
     }
     syncStage(); render();
-    if (Date.now() - lastRefs > 60000) refreshRefs();
   } catch (e) { rpcIdx++; connect(); }
 }
-let lastRefs = 0;
-async function refreshRefs() {
-  lastRefs = Date.now();
-  const list = [...real.keys()].slice(0, 100);
-  await Promise.all(list.map(async a => { try { const i = await C.players(a); const p = real.get(a); if (p) { p.refs = Number(i.refCount); p.wins = Number(i.wins); } } catch (e) {} }));
-  render();
-}
+// invitees that joined with a given referrer (active ones are counted on-chain in refCount)
+const joinedVia = a => { let n = 0; for (const p of real.values()) if (p.referrer && p.referrer.toLowerCase() === a.toLowerCase()) n++; return n; };
 
 // ------------------------------------------------------------------ UI
 function render() {
@@ -212,9 +210,9 @@ function render() {
   sBurn.textContent = short(stats.burned);
   sFaucet.innerHTML = fmt(Math.floor(stats.free / 5000)) + `<small>${zh ? "人可领" : "joins"}</small>`;
   recent = recent.filter(t => Date.now() - t < 60000); fpm.textContent = recent.length;
-  c3.textContent = board === "p" ? (zh ? "胜场" : "wins") : (zh ? "已邀请" : "invited");
+  c3.textContent = board === "p" ? (zh ? "胜场" : "wins") : (zh ? "已加入" : "joined");
   c4.textContent = board === "p" ? (zh ? "积分" : "points") : (zh ? "奖励积分" : "bonus pts");
-  c5.textContent = zh ? "奖励" : "prize";
+  c5.textContent = board === "p" ? (zh ? "奖励" : "prize") : (zh ? "已出战" : "active");
   const open = zh ? "空位 · 等你来" : "open spot";
   let rows;
   if (board === "p") {
@@ -225,12 +223,13 @@ function render() {
       return `<tr class="${k < 3 ? "top" : ""}"><td>${k + 1}</td><td><span class="av">${f.svg.replace("<svg", '<svg width="26" height="26"')}</span>${link(t.addr)}</td><td class="num">${w ?? "—"}</td><td class="num">${fmt(t.pts)}</td><td class="num prize">${p}</td></tr>`;
     });
   } else {
-    const byRefs = [...real.values()].filter(p => p.refs > 0).sort((a, b) => b.refs - a.refs).slice(0, 10);
+    const byRefs = [...real.values()].map(p => ({ ...p, joined: joinedVia(p.addr) })).filter(p => p.joined > 0 || p.refs > 0)
+      .sort((a, b) => b.refs - a.refs || b.joined - a.joined).slice(0, 10);
     rows = Array.from({ length: 10 }, (_, k) => {
       const p = byRefs[k];
       if (!p) return `<tr><td>${k + 1}</td><td style="color:var(--dim)">${open}</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>`;
       const f = fighter(label(p.addr));
-      return `<tr class="${k < 3 ? "top" : ""}"><td>${k + 1}</td><td><span class="av">${f.svg.replace("<svg", '<svg width="26" height="26"')}</span>${link(p.addr)}</td><td class="num">${p.refs}</td><td class="num">${fmt(p.refs * 5000)}</td><td class="num">—</td></tr>`;
+      return `<tr class="${k < 3 ? "top" : ""}"><td>${k + 1}</td><td><span class="av">${f.svg.replace("<svg", '<svg width="26" height="26"')}</span>${link(p.addr)}</td><td class="num">${p.joined}</td><td class="num">${fmt(p.refs * 5000)}</td><td class="num">${p.refs}</td></tr>`;
     });
   }
   lb.innerHTML = rows.join("");
@@ -250,7 +249,7 @@ async function invite() {
   iJ.textContent = iA.textContent = iP.textContent = "…";
   const a = await lookup(n);
   if (!a) { iJ.textContent = iA.textContent = iP.textContent = "0"; return; }
-  try { const i = await C.players(a); iJ.textContent = i.refCount; iA.textContent = i.refCount; iP.textContent = fmt(Number(i.refCount) * 5000); }
+  try { const i = await C.players(a); iJ.textContent = Math.max(joinedVia(a), Number(i.refCount)); iA.textContent = i.refCount; iP.textContent = fmt(Number(i.refCount) * 5000); }
   catch (e) { iJ.textContent = iA.textContent = iP.textContent = "—"; }
 }
 const pbtn = document.createElement("button"); pbtn.className = "btn";
