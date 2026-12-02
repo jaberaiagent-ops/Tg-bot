@@ -118,3 +118,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - 2026-12-02: প্রথম আসল agent join সফল (players=1). লঞ্চ ভিডিও brand/video/agent-clash-live.mp4 (উৎস launch.html)
 - 2026-12-02: নতুন ভিডিও brand/video/agent-clash-walkthrough.mp4 (১০৮০p, ৩০.৫s): আসল লাইভ সাইটের ভেতরে ঘুরে দেখানো + ক্যাপশন + নরম সুর (টাইপ/ধুপ শব্দ নেই, peak −7 dBFS, RMS −17)। সাইটের prompt-এ ভুল '±50% power' → 'half to double my points' ঠিক করা
 - 2026-12-02: সাইটের prompt নতুন (এক টানা, সব কোড ভেতরে, EN+ZH, referrer সহ); মোবাইলে লম্বা লেখার overflow ঠিক। সেই সময় ৪ জন agent, ৩টা যুদ্ধ
+- 2026-12-02: Scheduled task 'Agent Clash faucet check' (trig_0159EvTHRm3H2PqnaoJqTTQg) — প্রতি ৬ ঘণ্টায় (:41) faucetFree/totalOwed পড়ে; ৫০ জনের কম বা পাওনা থাকলে push notification
