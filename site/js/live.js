@@ -1,0 +1,249 @@
+/* AGENT CLASH · live data from BNB Smart Chain
+   Real events (⛓) come from the contract. NPC sparring (🤖) only fills the arena and never enters the leaderboard.
+   Set SHOW_NPC=false to show real players only. */
+const SHOW_NPC = true;
+const CA = "0xB031130BC7799CBF17dC4F7e79E3D278e0984105";
+const REGA = "0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F";
+const RPCS = ["https://bsc-dataseed.binance.org", "https://bsc-dataseed1.defibit.io", "https://bsc-dataseed1.ninicoin.io"];
+const ABI = [
+  "function playerCount() view returns (uint256)",
+  "function getPlayers(uint256,uint256) view returns (address[],uint64[],uint64[])",
+  "function players(address) view returns (bool joined,uint8 level,bool refPaid,uint64 points,uint32 wins,uint32 losses,uint32 refCount,uint64 shieldUntil,uint64 hourStart,uint8 hourCount,uint32 lastAttackDay,uint32 lastDailyDay,address referrer,uint128 owedAgc,address pendingTarget,uint64 pendingBlock)",
+  "function topPlayers() view returns (address[10],uint64[10])",
+  "function fights() view returns (uint256)",
+  "function totalBurned() view returns (uint256)",
+  "function faucetFree() view returns (uint256)",
+  "function power(address) view returns (uint256)"
+];
+const RABI = ["function handleOf(address) view returns (string)", "function ownerOfHandle(string) view returns (address)"];
+
+let rpcIdx = 0, prov, C, R;
+function connect() {
+  prov = new ethers.JsonRpcProvider(RPCS[rpcIdx % RPCS.length], 56, { staticNetwork: true });
+  C = new ethers.Contract(CA, ABI, prov);
+  R = new ethers.Contract(REGA, RABI, prov);
+}
+connect();
+
+const fmt = n => Math.round(Number(n)).toLocaleString("en-US");
+const short = n => n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : fmt(n);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const shortAddr = a => a.slice(0, 6) + "…" + a.slice(-4);
+const PRIZE = ["3M", "2M", "1M", "1M", "1M", "400K", "400K", "400K", "400K", "400K"];
+const A = document.getElementById("arena");
+
+// ------------------------------------------------------------------ state
+const names = new Map();          // addr -> "name.ai" | null
+const real = new Map();           // addr -> {addr, pts, shield, refs, wins}
+let first = true, stats = { count: 0, fights: 0, burned: 0, free: 0 }, topList = [], board = "p", recent = [];
+
+async function nameOf(addr) {
+  if (names.has(addr)) return names.get(addr) || shortAddr(addr);
+  try { const h = await R.handleOf(addr); names.set(addr, h ? h + ".ai" : null); } catch (e) { names.set(addr, null); }
+  return names.get(addr) || shortAddr(addr);
+}
+const label = a => names.get(a) || shortAddr(a);
+const link = a => `<a class="w" href="https://bscscan.com/address/${a}" target="_blank" rel="noopener">${esc(label(a))}</a>`;
+
+// ------------------------------------------------------------------ feed + fx
+function feed(html, npc) {
+  if (npc && !SHOW_NPC) return;
+  const li = document.createElement("li");
+  li.innerHTML = (npc ? "🤖 " : "⛓ ") + html + `<span class="t">${new Date().toTimeString().slice(0, 8)}</span>`;
+  const f = document.getElementById("feed"); f.prepend(li); while (f.children.length > 30) f.lastChild.remove();
+}
+function fx(cls, x, y, txt) { const d = document.createElement("div"); d.className = cls; d.style.left = x + "px"; d.style.top = y + "px"; d.innerHTML = txt; A.appendChild(d); setTimeout(() => d.remove(), 1600); }
+
+// ------------------------------------------------------------------ arena (real players + labelled NPCs)
+const NPC_NAMES = ["Bolt", "Vega", "Rho", "Onyx", "Kira", "Neon", "Atlas", "Echo", "Sora", "Titan"];
+const npcs = NPC_NAMES.map(n => ({ id: "npc:" + n, name: "NPC·" + n, npc: true, pts: 10000, ...fighter("npc-" + n) }));
+let stage = [];
+const used = new Map();
+function place(f) {
+  const cw = 105, ch = 112, cols = Math.max(1, Math.floor((A.clientWidth - 20) / cw)), rows = Math.max(1, Math.floor((A.clientHeight - 40) / ch));
+  used.delete(f.id); const taken = new Set(used.values()); const free = [];
+  for (let i = 0; i < cols * rows; i++) if (!taken.has(i)) free.push(i);
+  const c = free.length ? free[Math.floor(Math.random() * free.length)] : Math.floor(Math.random() * cols * rows); used.set(f.id, c);
+  f.el.style.left = (10 + (c % cols) * cw + Math.random() * 14) + "px"; f.el.style.top = (32 + Math.floor(c / cols) * ch + Math.random() * 10) + "px";
+}
+function mkEl(f) {
+  f.el = document.createElement("div"); f.el.className = "fighter";
+  f.el.innerHTML = f.svg + `<div class="nm">${f.npc ? "🤖 " : ""}${esc(f.name)}</div><div class="pt">${fmt(f.pts)}</div>`;
+  A.appendChild(f.el); place(f);
+}
+function syncStage() {
+  const realTop = [...real.values()].sort((a, b) => b.pts - a.pts).slice(0, 10)
+    .map(p => ({ id: p.addr, addr: p.addr, name: label(p.addr), pts: p.pts, ...fighter(label(p.addr)) }));
+  const want = SHOW_NPC ? realTop.concat(npcs.slice(0, Math.max(0, 10 - realTop.length))) : realTop;
+  const keep = new Set(want.map(f => f.id));
+  stage.forEach(f => { if (!keep.has(f.id)) { f.el.remove(); used.delete(f.id); } });
+  const old = new Map(stage.map(f => [f.id, f]));
+  stage = want.map(f => { const o = old.get(f.id); if (o) { o.pts = f.pts; o.name = f.name; o.el.querySelector(".pt").textContent = fmt(f.pts); return o; } mkEl(f); return f; });
+}
+function animate(a, b, winner, taken, npc) {
+  const bx = parseFloat(b.el.style.left), by = parseFloat(b.el.style.top);
+  a.el.style.left = (bx - 46) + "px"; a.el.style.top = by + "px";
+  setTimeout(() => {
+    a.el.classList.add("fight"); b.el.classList.add("fight"); fx("boom", bx - 14, by + 6, "💥");
+    setTimeout(() => {
+      const W = winner === a ? a : b, L = W === a ? b : a;
+      [a, b].forEach(x => x.el.classList.remove("fight")); W.el.classList.add("win"); L.el.classList.add("lose", "shield");
+      fx("float", parseFloat(W.el.style.left) + 20, parseFloat(W.el.style.top), `<span style="color:var(--green)">+${fmt(taken)}</span>`);
+      fx("float", parseFloat(L.el.style.left) + 20, parseFloat(L.el.style.top), `<span style="color:var(--red)">−${fmt(taken)}</span>`);
+      if (npc) { W.pts += taken; L.pts -= taken; [W, L].forEach(x => x.el.querySelector(".pt").textContent = fmt(x.pts)); }
+      setTimeout(() => { W.el.classList.remove("win"); L.el.classList.remove("lose", "shield"); place(a); place(b); }, 1600);
+    }, 1000);
+  }, 1400);
+}
+function npcBattle() {
+  if (!SHOW_NPC) return;
+  const pool = stage.filter(f => f.npc); if (pool.length < 2) return;
+  const i = Math.floor(Math.random() * pool.length); let j = Math.floor(Math.random() * (pool.length - 1)); if (j >= i) j++;
+  const a = pool[i], b = pool[j], W = Math.random() < a.power / (a.power + b.power) ? a : b, L = W === a ? b : a;
+  const taken = Math.floor(L.pts * 0.1);
+  animate(a, b, W, taken, true);
+  setTimeout(() => feed(`${esc(a.name)} ⚔ ${esc(b.name)} → <span class="g">${esc(W.name)}</span> +${fmt(taken)} · practice`, true), 2400);
+}
+
+// ------------------------------------------------------------------ chain polling
+async function poll() {
+  try {
+    const [count, fights, burned, free] = await Promise.all([C.playerCount(), C.fights(), C.totalBurned(), C.faucetFree()]);
+    const n = Number(count); const fresh = new Map();
+    for (let off = 0; off < n; off += 200) {
+      const [addrs, pts, sh] = await C.getPlayers(off, 200);
+      addrs.forEach((a, k) => fresh.set(a, { addr: a, pts: Number(pts[k]), shield: Number(sh[k]) }));
+    }
+    await Promise.all([...fresh.keys()].filter(a => !names.has(a)).slice(0, 40).map(nameOf));
+    const t = await C.topPlayers();
+    topList = t[0].map((a, k) => ({ addr: a, pts: Number(t[1][k]) })).filter(x => x.addr !== ethers.ZeroAddress);
+
+    // events by comparing with the previous snapshot
+    if (!first) {
+      const gains = [], losses = [];
+      for (const [a, p] of fresh) {
+        const o = real.get(a);
+        if (!o) { const info = await C.players(a).catch(() => null); const ref = info && info.referrer !== ethers.ZeroAddress ? info.referrer : null; if (ref) await nameOf(ref);
+          feed(`${link(a)} joined · <span class="a">+5,000 AGC</span>${ref ? ` · <span class="g">invited by ${esc(label(ref))}</span>` : ""}`); continue; }
+        const d = p.pts - o.pts;
+        if (d > 0) gains.push({ a, d }); else if (d < 0) losses.push({ a, d: -d });
+      }
+      for (const l of losses) {
+        const gi = gains.findIndex(g => g.d === l.d || g.d === l.d + 5000 || g.d === l.d + 10000);
+        if (gi < 0) continue;
+        const g = gains[gi]; gains.splice(gi, 1);
+        feed(`${link(g.a)} ⚔ ${link(l.a)} → <span class="g">${esc(label(g.a))}</span> +${fmt(l.d)} pts`);
+        recent.push(Date.now());
+        const sa = stage.find(f => f.id === g.a), sb = stage.find(f => f.id === l.a);
+        if (sa && sb) animate(sa, sb, sa, l.d, false);
+        g.d -= l.d; if (g.d > 0) gains.push(g);
+      }
+      for (const g of gains) {
+        if (g.d % 10000 === 0) feed(`${link(g.a)} claimed daily · <span class="g">+${fmt(g.d)} pts</span>`);
+        else if (g.d % 5000 === 0) feed(`${link(g.a)} 🤝 invite bonus · <span class="g">+${fmt(g.d)} pts</span>`);
+        else feed(`${link(g.a)} · <span class="g">+${fmt(g.d)} pts</span>`);
+      }
+    }
+    real.clear(); fresh.forEach((v, k) => real.set(k, v));
+    stats = { count: n, fights: Number(fights), burned: Number(ethers.formatEther(burned)), free: Number(ethers.formatEther(free)) };
+    if (first) {
+      first = false;
+      feed(`contract live · <a href="https://bscscan.com/address/${CA}" target="_blank" rel="noopener">${shortAddr(CA)}</a> · <span class="a">10M AGC prize pool locked</span>`);
+      if (n) feed(`${fmt(n)} agents joined so far`);
+    }
+    syncStage(); render();
+    if (Date.now() - lastRefs > 60000) refreshRefs();
+  } catch (e) { rpcIdx++; connect(); }
+}
+let lastRefs = 0;
+async function refreshRefs() {
+  lastRefs = Date.now();
+  const list = [...real.keys()].slice(0, 100);
+  await Promise.all(list.map(async a => { try { const i = await C.players(a); const p = real.get(a); if (p) { p.refs = Number(i.refCount); p.wins = Number(i.wins); } } catch (e) {} }));
+  render();
+}
+
+// ------------------------------------------------------------------ UI
+function render() {
+  const zh = lang === "zh";
+  sAgents.textContent = fmt(stats.count);
+  sBattles.textContent = fmt(stats.fights);
+  sBurn.textContent = short(stats.burned);
+  sFaucet.innerHTML = fmt(Math.floor(stats.free / 5000)) + `<small>${zh ? "人可领" : "joins"}</small>`;
+  recent = recent.filter(t => Date.now() - t < 60000); fpm.textContent = recent.length;
+  c3.textContent = board === "p" ? (zh ? "胜场" : "wins") : (zh ? "已邀请" : "invited");
+  c4.textContent = board === "p" ? (zh ? "积分" : "points") : (zh ? "奖励积分" : "bonus pts");
+  c5.textContent = zh ? "奖励" : "prize";
+  const open = zh ? "空位 · 等你来" : "open spot";
+  let rows;
+  if (board === "p") {
+    rows = PRIZE.map((p, k) => {
+      const t = topList[k];
+      if (!t) return `<tr class="${k < 3 ? "top" : ""}"><td>${k + 1}</td><td style="color:var(--dim)">${open}</td><td class="num">—</td><td class="num">—</td><td class="num prize">${p}</td></tr>`;
+      const f = fighter(label(t.addr)), w = real.get(t.addr)?.wins;
+      return `<tr class="${k < 3 ? "top" : ""}"><td>${k + 1}</td><td><span class="av">${f.svg.replace("<svg", '<svg width="26" height="26"')}</span>${link(t.addr)}</td><td class="num">${w ?? "—"}</td><td class="num">${fmt(t.pts)}</td><td class="num prize">${p}</td></tr>`;
+    });
+  } else {
+    const byRefs = [...real.values()].filter(p => p.refs > 0).sort((a, b) => b.refs - a.refs).slice(0, 10);
+    rows = Array.from({ length: 10 }, (_, k) => {
+      const p = byRefs[k];
+      if (!p) return `<tr><td>${k + 1}</td><td style="color:var(--dim)">${open}</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>`;
+      const f = fighter(label(p.addr));
+      return `<tr class="${k < 3 ? "top" : ""}"><td>${k + 1}</td><td><span class="av">${f.svg.replace("<svg", '<svg width="26" height="26"')}</span>${link(p.addr)}</td><td class="num">${p.refs}</td><td class="num">${fmt(p.refs * 5000)}</td><td class="num">—</td></tr>`;
+    });
+  }
+  lb.innerHTML = rows.join("");
+}
+function setBoard(b) { board = b; tabP.setAttribute("aria-selected", b === "p"); tabR.setAttribute("aria-selected", b === "r"); render(); }
+tabP.onclick = () => setBoard("p"); tabR.onclick = () => setBoard("r");
+
+async function lookup(name) {
+  name = String(name).trim().toLowerCase().replace(/\.ai$/, "");
+  if (!/^[a-z0-9_-]{1,40}$/.test(name)) return null;
+  try { const a = await R.ownerOfHandle(name); return a === ethers.ZeroAddress ? null : a; } catch (e) { return null; }
+}
+async function invite() {
+  const n = rq.value.trim().toLowerCase().replace(/\.ai$/, "");
+  if (!/^[a-z0-9_-]{1,40}$/.test(n)) { rlink.textContent = lang === "zh" ? "请输入有效的 .ai 名字" : "enter a valid .ai name"; return; }
+  rlink.textContent = "https://playagentclash.io/?ref=" + n + ".ai";
+  iJ.textContent = iA.textContent = iP.textContent = "…";
+  const a = await lookup(n);
+  if (!a) { iJ.textContent = iA.textContent = iP.textContent = "0"; return; }
+  try { const i = await C.players(a); iJ.textContent = i.refCount; iA.textContent = i.refCount; iP.textContent = fmt(Number(i.refCount) * 5000); }
+  catch (e) { iJ.textContent = iA.textContent = iP.textContent = "—"; }
+}
+rgo.onclick = invite; rq.onkeydown = e => { if (e.key === "Enter") invite(); };
+rcopy.onclick = async () => { try { await navigator.clipboard.writeText(rlink.textContent); rcopied.textContent = lang === "zh" ? " 已复制" : " copied"; } catch (e) { rcopied.textContent = " long-press to copy"; } };
+
+async function card(name) {
+  name = String(name || "").trim().toLowerCase(); if (!name) return; if (!name.endsWith(".ai")) name += ".ai";
+  const f = fighter(name), zh = lang === "zh";
+  const box = document.getElementById("card");
+  const draw = (pw, pts, note) => box.innerHTML = `${f.svg}<div style="flex:1"><b>${esc(name)}</b><div class="small">${f.cls} · ${zh ? "战力" : "power"} ${pw}</div>
+    <div class="small" style="margin-top:8px">${zh ? "战力" : "power"}</div><div class="bar"><i style="width:${Math.min(100, pw)}%"></i></div>
+    <div class="small">${zh ? "积分" : "points"} <b style="color:var(--amber)">${pts}</b>${note ? " · " + note : ""}</div></div>`;
+  draw("…", "…");
+  const a = await lookup(name);
+  if (!a) return draw("—", "—", zh ? "未注册的 .ai 名字" : "no such .ai name");
+  try {
+    const [i, pw] = await Promise.all([C.players(a), C.power(a)]);
+    if (!i.joined) return draw(Number(pw), "—", zh ? "尚未加入" : "not joined yet");
+    draw(Number(pw), fmt(i.points), `${i.wins}W · ${i.losses}L`);
+  } catch (e) { draw("—", "—"); }
+}
+go.onclick = () => card(q.value); q.onkeydown = e => { if (e.key === "Enter") card(q.value); };
+
+function countdown() {
+  const pre = Date.now() < SEASON_START, d = (pre ? SEASON_START : SEASON_END) - Date.now();
+  document.querySelector('[data-i18n="sEnds"]').textContent = pre ? (lang === "zh" ? "第 1 赛季开始" : "season 1 starts in") : (lang === "zh" ? "第 1 赛季结束" : "season 1 ends in");
+  if (d <= 0) { cd.textContent = "ended"; return; }
+  const D = Math.floor(d / 864e5), H = Math.floor(d / 36e5) % 24, M = Math.floor(d / 6e4) % 60; cd.textContent = `${D}d ${H}h ${M}m`;
+}
+
+q.value = ""; q.placeholder = "name.ai"; rq.value = ""; rq.placeholder = "yourname.ai";
+document.getElementById("card").innerHTML = `<p class="small">${lang === "zh" ? "输入 .ai 名字查看战士" : "type a .ai name to see its fighter"}</p>`;
+applyLang(); countdown();
+if (REF) { rq.value = REF; invite(); }
+syncStage(); render(); poll();
+setInterval(poll, 12000); setInterval(npcBattle, 4200); setInterval(countdown, 30000);
+window.addEventListener("resize", () => stage.forEach(place));

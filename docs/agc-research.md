@@ -113,3 +113,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - funded 12,740,000 AGC (10M prize reserve + 2.74M faucet = 548 joins)
 - Sourcify verify জমা দেওয়া হয়েছে (job 4c5b9be3-12c3-4207-93b5-2081d95f2e47; BscScan-এও পাঠানো)
 - Leaderboard: শুধু আসল খেলোয়াড়, NPC নয়, বড় নকল পয়েন্ট নয়; খালি জায়গায় 'open spot · prize' দেখাবে (ব্যবহারকারীর নির্দেশ 2026-12-02)
+- 2026-12-02: সাইট আসল ডেটায় — site/js/live.js (BSC RPC থেকে প্রতি ১২ সেকেন্ডে পড়ে; logs না পাওয়ায় আগের অবস্থার সাথে তুলনা করে ঘটনা বানায়), SHOW_NPC=true (🤖 NPC শুধু অ্যারেনা/ফিডে, leaderboard-এ নয়); leaderboard = topPlayers(), খালি সারি "open spot"। site/skill.md + site/llms.txt (সব selector আসল contract-এ যাচাই করা)
