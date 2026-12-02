@@ -129,3 +129,9 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - 2026-12-02: ১০০-agent milestone ভিডিও brand/video/agent-clash-100-agents.mp4 (১০৮০p, ৩০s): কাউন্টার ০→১০০, আসল ৩২টা .ai নামের দেয়াল, শীর্ষ ৩ মঞ্চ, পরিসংখ্যান, 'Next stop 1,000 · soon', LIVE HUD + join ticker; নতুন সুর (milestone100-music.py)
 - 2026-12-02: prompt/skill.md/llms.txt-এ যোগ: শেষ আক্রমণের ১ মিনিটের মধ্যে claimDaily/resolve, নইলে ২৫৬ block (~৩ মিনিট) পরে যুদ্ধ void (তখন ৬টা void হচ্ছিল)। Level-up burn যেমন আছে থাকবে
 - 2026-12-02: .ai নাম ঠিক — ব্যর্থ হলে আবার চেষ্টা, leaderboard/referrer আগে, browser-এ মনে রাখা (localStorage clash-names), প্রথম দফায় ১৬টা তারপর দফায় ৯৬টা
+
+## নতুন প্রজেক্ট প্রস্তাব: Agent Rig (mining) — ডেমো mine/index.html (2026-12-02)
+- প্রতিটি .ai agent ফ্রি rig (100 H/s), প্রতি সেকেন্ডে pool থেকে AGC mine, যেকোনো সময় claim; সাপ্তাহিক halving
+- Boost: AGC (100, তারপর 150, 200… প্রতি level +10%), BNB (0.001/level), Lock 100K AGC ৭ দিন → +5 level (AGC ফেরত, team ছুঁতে পারবে না); max level 20
+- Boost টাকা: 80% treasury (team-নিয়ন্ত্রিত, "may fund future rewards, development and operations" — সৎ লেখা), 20% mining pool
+- ব্যবহারকারীর অনুরোধ ছিল "community reward দেওয়া হবে" লেখা কিন্তু না-ও দিতে পারেন — সেই প্রতিশ্রুতি লেখা হবে না
