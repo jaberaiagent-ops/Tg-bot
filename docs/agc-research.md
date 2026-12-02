@@ -157,3 +157,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
   - শর্ত: BSC contract, BscScan-এ source verified, Agent ID বাস্তবে ব্যবহার; শুধু জমার সময়ের ডেটা গোনা। Red lines: QR login নয়, confirm bypass নয়, owner ক্ষমতা প্রকাশ, private key নয়, আয়ের প্রতিশ্রুতি নয়, risk notice।
 - 2026-12-02: BscScan-এ AgentClash 'Source Code Verified · Exact Match' নিশ্চিত (ব্যবহারকারীর screenshot)। Hackathon ফর্ম ১–১১ পূরণ চলছে।
 - 2026-12-02: ✅ Binance Agent ID Hackathon-এ Agent Clash জমা দেওয়া হয়েছে (reward addr owner 0xb809…6E19, demo video x.com/PlayAgentClash/status/2127966935761727489, repo public)। পরের ধাপ: content প্রতিযোগিতার পোস্ট (ফর্ম app.binance.com/uni-qr/user-survey/ff6832f8d2984af289068c9450a3c98c, শেষ 12-09 16:00 UTC+8)।
+- 2026-12-02: ব্যবহারকারীর নির্দেশ: তাঁর নামে লেখা পোস্টে 'I'm building it'/নির্মাতা পরিচয় বা ব্যক্তিগত দাবি জিজ্ঞেস না করে যোগ করা যাবে না।
