@@ -1,0 +1,316 @@
+<!doctype html><html><head><meta charset="utf-8"><title>AGC Card Packs teaser</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0c0b09;--panel:#11100d;--raise:#17150f;--line:#2a2620;--fg:#e6e0d4;--muted:#8e877a;--dim:#5a554b;--amber:#f2a93b;--cyan:#7fc8d6;--red:#e8553e;--green:#7fd68a}
+@property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--fg);font-family:'IBM Plex Mono',monospace;min-height:100vh;padding:24px 16px}
+.wrap{max-width:1040px;margin:0 auto}
+.demo{font-size:11px;color:var(--red);border:1px solid var(--red);display:inline-block;padding:2px 8px;margin-bottom:14px}
+h1{font:800 28px Sora,sans-serif}h1 b{color:var(--amber)}
+.sub{color:var(--muted);margin:6px 0 20px;font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 330px;gap:18px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.box{background:var(--panel);border:1px solid var(--line);padding:18px}
+.stage{display:flex;flex-direction:column;align-items:center;position:relative;overflow:hidden;background:radial-gradient(circle at 50% 45%,#1d170c,var(--panel) 65%)}
+.left{font-size:13px;color:var(--muted);margin-bottom:14px;text-align:center}.left b{color:var(--amber);font-size:18px}
+.bar{height:5px;background:var(--raise);width:240px;margin:6px auto 0}.bar i{display:block;height:100%;background:var(--amber)}
+.slot{width:280px;height:420px;position:relative}
+/* pack */
+.pack{position:absolute;inset:20px 25px;cursor:pointer;transition:transform .6s,opacity .6s}
+.pack .face{position:absolute;inset:0;border-radius:12px;border:2px solid var(--amber);background:linear-gradient(160deg,#2a1f0d,#140f07);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;box-shadow:0 0 60px rgba(242,169,59,.22);overflow:hidden}
+.pack .face::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,#ffffff06 0 2px,transparent 2px 12px)}
+.pack .top{position:absolute;left:0;right:0;top:0;height:50px;border-radius:12px 12px 0 0;border:2px solid var(--amber);border-bottom:2px dashed var(--amber);background:#2e220e;transform-origin:left bottom;transition:transform .6s cubic-bezier(.5,-.3,.6,1),opacity .6s}
+.pack .logo{font:800 50px Sora;color:var(--amber);letter-spacing:.04em;text-shadow:0 0 24px #f2a93b80}
+.pack .t{font-size:12px;color:var(--muted);letter-spacing:.25em}
+.pack.shake{animation:shk .45s linear 2}
+@keyframes shk{0%,100%{transform:rotate(0)}25%{transform:rotate(-3deg) translateX(-5px)}75%{transform:rotate(3deg) translateX(5px)}}
+.pack.torn .top{transform:rotate(-35deg) translate(-30px,-60px);opacity:0}
+.pack.gone{transform:translateY(180px) scale(.8);opacity:0;pointer-events:none}
+/* card */
+.card{--rc:#9a9384;width:270px;height:410px;perspective:1100px;flex:none}
+.slot .card{position:absolute;left:5px;top:5px;opacity:0;pointer-events:none}
+.slot .card.show{opacity:1;pointer-events:auto}
+.in{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform 1s cubic-bezier(.3,1.4,.5,1)}
+.slot .card .in{transform:rotateY(180deg) scale(.6)}
+.slot .card.flip .in{transform:none}
+.card.tilt .in{transition:transform .1s}
+.f,.b{position:absolute;inset:0;backface-visibility:hidden;border-radius:16px;overflow:hidden}
+.b{transform:rotateY(180deg);background:repeating-linear-gradient(45deg,#1a140b 0 8px,#120e08 8px 16px);border:2px solid var(--amber)}
+.f{display:flex;flex-direction:column;padding:13px;background:linear-gradient(165deg,color-mix(in srgb,var(--rc) 16%,#16130d),#0b0a08 62%);box-shadow:0 0 calc(var(--lv)*14px) color-mix(in srgb,var(--rc) 55%,transparent)}
+.f::before{content:"";position:absolute;inset:0;border-radius:16px;padding:2px;background:conic-gradient(from var(--ang),var(--rc),#fff,var(--rc),#0000 40%,var(--rc));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spin calc(7s - var(--lv)*.7s) linear infinite;z-index:3;pointer-events:none}
+@keyframes spin{to{--ang:360deg}}
+.holo{position:absolute;inset:0;pointer-events:none;mix-blend-mode:color-dodge;opacity:calc(var(--lv)*.06);background:linear-gradient(115deg,transparent 20%,#ff8fb1 33%,#7fc8d6 43%,#7fd68a 53%,#f2a93b 63%,transparent 78%);background-size:260% 260%;background-position:var(--hx,30%) var(--hy,30%);z-index:2}
+.shine{position:absolute;top:0;bottom:0;width:55%;left:-80%;background:linear-gradient(100deg,transparent,#ffffff38,transparent);transform:skewX(-20deg);pointer-events:none;z-index:2}
+.flip .shine,.gal .shine{animation:sw 1.3s .9s ease-out}
+.gal .shine{animation:sw 4s ease-in-out infinite}
+@keyframes sw{to{left:140%}}
+.rar{font-size:11px;letter-spacing:.28em;color:var(--rc);display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.gem{display:inline-flex;gap:3px}.gem i{width:6px;height:6px;transform:rotate(45deg);background:var(--rc);display:block;box-shadow:0 0 6px var(--rc)}
+.art{height:168px;margin:9px 0 10px;border-radius:12px;position:relative;overflow:hidden;border:1px solid color-mix(in srgb,var(--rc) 35%,transparent)}
+.art svg{position:absolute;inset:0;width:100%;height:100%}
+.dna{position:absolute;left:8px;bottom:6px;font-size:9px;color:#ffffff80;letter-spacing:.12em}
+.nm{font:600 17px Sora;display:flex;justify-content:space-between;align-items:baseline}.nm small{font:500 10px 'IBM Plex Mono';color:var(--rc);letter-spacing:.15em}
+.ad{font-size:10px;color:var(--dim);margin:2px 0 8px}
+.st{display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;font-size:11px;color:var(--muted)}
+.st span{background:#ffffff09;padding:3px 7px;border-radius:5px;display:flex;justify-content:space-between}.st b{color:var(--fg)}
+.won{margin-top:auto;border-top:1px solid #ffffff14;padding-top:8px;display:flex;justify-content:space-between;align-items:baseline;font-size:10px;color:var(--muted);letter-spacing:.15em}
+.won b{font:800 21px Sora;color:var(--rc);text-shadow:0 0 18px var(--rc);letter-spacing:0}
+.btn{margin-top:18px;background:var(--amber);color:#1a1206;border:0;font:700 14px 'IBM Plex Mono';padding:12px 26px;cursor:pointer;letter-spacing:.08em;border-radius:4px}
+.btn:disabled{opacity:.4;cursor:default}
+.msg{margin:12px 0 4px;font-size:13px;min-height:18px;text-align:center}
+.spark{position:absolute;width:7px;height:7px;pointer-events:none;z-index:9}
+h3{font-size:12px;letter-spacing:.2em;color:var(--muted);margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:12px}td{padding:5px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right;color:var(--muted)}
+.dot{display:inline-block;width:8px;height:8px;margin-right:8px;transform:rotate(45deg)}
+.steps{font-size:12px;color:var(--muted);line-height:1.8;padding-left:18px}.steps b{color:var(--fg)}
+.note{font-size:11px;color:var(--dim);margin-top:14px;line-height:1.6}
+.galw{margin-top:18px}
+.gal{display:flex;gap:16px;overflow-x:auto;padding:10px 4px 16px}
+.gal .card{transform:scale(.82);transform-origin:top left;width:221px;height:336px}
+.gal .card .in{width:270px;height:410px}
+
+.cl{position:absolute;right:8px;top:7px;font-size:9px;letter-spacing:.2em;color:var(--rc);background:#0009;padding:2px 6px;border-radius:3px;border:1px solid color-mix(in srgb,var(--rc) 40%,transparent)}
+.st{grid-template-columns:repeat(3,1fr);gap:5px}
+.st span{flex-direction:column;align-items:center;padding:4px 0 3px;border:1px solid #ffffff0d;background:linear-gradient(#ffffff0a,#ffffff03)}
+.st em{font-style:normal;font-size:8px;letter-spacing:.18em;color:var(--dim)}.st b{font:700 13px Sora}
+.won{align-items:center;gap:9px;letter-spacing:.12em}
+.coin{width:30px;height:30px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font:800 8px Sora;color:#1a1206;background:radial-gradient(circle at 35% 30%,#fff3c4,var(--amber) 55%,#a86a14);box-shadow:0 0 12px #f2a93b80}
+.wl{line-height:1.2}.wl small{font-size:8px;color:var(--dim);letter-spacing:.05em}
+.won b{margin-left:auto;font-size:24px}
+/* fancier pack */
+.pack .face{border:0;background:linear-gradient(155deg,#3a2a0f,#1a1208 45%,#2a1d0a);box-shadow:0 0 70px rgba(242,169,59,.28),inset 0 0 0 2px #f2a93b,inset 0 0 40px #f2a93b30}
+.pack .face::before{content:"";position:absolute;left:-60%;top:0;bottom:0;width:50%;background:linear-gradient(100deg,transparent,#ffffff22,transparent);transform:skewX(-20deg);animation:sw 3.2s ease-in-out infinite}
+.crimp{position:absolute;left:0;right:0;height:10px;background:linear-gradient(135deg,#f2a93b 25%,transparent 25%) -5px 0/10px 10px,linear-gradient(225deg,#f2a93b 25%,transparent 25%) -5px 0/10px 10px;opacity:.9}
+.pfig{width:120px;height:120px;filter:drop-shadow(0 0 18px #f2a93b90);opacity:.95}
+.pk-brand{font-size:10px;letter-spacing:.35em;color:#f2a93bcc}
+.pack .logo{font-size:38px;line-height:1}
+.pgems{display:flex;gap:5px}.pgems i{width:7px;height:7px;transform:rotate(45deg);display:block}
+/* prompt box + steps */
+.pbox{margin-top:16px;width:100%;max-width:520px;border:1px solid var(--line);border-radius:8px;background:var(--raise);overflow:hidden}
+.tabs{display:flex}.tabs button{flex:1;background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);font:600 12px 'IBM Plex Mono';padding:10px;cursor:pointer}
+.tabs button.on{color:var(--amber);border-color:var(--amber);background:#f2a93b10}
+.ptxt{padding:12px 14px;font-size:12px;color:var(--cyan);line-height:1.6;min-height:60px}
+.copy{display:block;width:100%;background:var(--amber);border:0;color:#1a1206;font:700 13px 'IBM Plex Mono';padding:11px;cursor:pointer;letter-spacing:.08em}
+.prev{background:none;border:1px solid var(--line);color:var(--muted);font:500 11px 'IBM Plex Mono';padding:6px 12px;margin-top:10px;cursor:pointer;border-radius:4px}
+.steps{list-style:none;padding:0;display:grid;gap:8px}
+.steps li{display:flex;gap:10px;align-items:flex-start;background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:9px 10px;line-height:1.5}
+.steps li i{font:800 12px Sora;color:#1a1206;background:var(--amber);border-radius:50%;width:22px;height:22px;flex:none;display:flex;align-items:center;justify-content:center;font-style:normal}
+.note{border-left:2px solid var(--red);padding-left:10px}
+
+/* ---- card v3 ---- */
+.f{padding:9px;gap:0;background:linear-gradient(170deg,color-mix(in srgb,var(--rc) 22%,#15120c),#0a0907 70%)}
+.f::after{content:"";position:absolute;inset:5px;border-radius:12px;border:1px solid color-mix(in srgb,var(--rc) 45%,transparent);pointer-events:none;z-index:3}
+.art{height:236px;margin:0;border-radius:11px;border:0;box-shadow:inset 0 0 0 1px #ffffff14}
+.tp{position:absolute;left:8px;right:8px;top:8px;display:flex;justify-content:space-between;align-items:center;z-index:2}
+.badge{display:inline-flex;align-items:center;gap:6px;font:700 10px 'IBM Plex Mono';letter-spacing:.2em;color:#0b0a08;background:var(--rc);padding:4px 9px 4px 7px;border-radius:20px;box-shadow:0 0 14px color-mix(in srgb,var(--rc) 70%,transparent)}
+.badge i{width:7px;height:7px;background:#0b0a08;transform:rotate(45deg);display:block}
+.r6 .badge{background:linear-gradient(90deg,#ff8fb1,#ffe96a,#7fd68a,#7fc8d6,#b58cf2)}
+.no{font:600 10px 'IBM Plex Mono';color:#fff;background:#0008;padding:3px 7px;border-radius:10px;letter-spacing:.1em}
+.plate{position:absolute;left:0;right:0;bottom:0;padding:26px 12px 9px;background:linear-gradient(transparent,#000c 55%);z-index:2}
+.plate .nm{font:800 20px Sora;color:#fff;display:block;letter-spacing:-.2px;text-shadow:0 2px 10px #000}
+.r4 .plate .nm,.r5 .plate .nm,.r6 .plate .nm{background:linear-gradient(90deg,#fff,var(--rc),#fff);-webkit-background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 2px 6px #000)}
+.plate .ad{font:500 9.5px 'IBM Plex Mono';color:#ffffffa0;letter-spacing:.12em;margin:2px 0 0}
+.st{grid-template-columns:repeat(3,1fr);gap:5px;margin-top:8px}
+.st span{display:grid;grid-template-columns:14px 1fr;grid-template-rows:auto auto;column-gap:6px;align-items:center;padding:5px 7px;border-radius:7px;background:#ffffff08;border:1px solid #ffffff0f;text-align:left;flex-direction:initial}
+.st svg{width:14px;height:14px;color:var(--rc);grid-row:1/3}
+.st b{font:700 13px Sora;line-height:1.1;color:#fff}.st em{font:500 7.5px 'IBM Plex Mono';letter-spacing:.15em;color:var(--dim)}
+.won{margin-top:8px;padding:8px 10px;border-radius:9px;border:1px solid color-mix(in srgb,var(--rc) 35%,transparent);background:linear-gradient(90deg,color-mix(in srgb,var(--rc) 14%,transparent),transparent)}
+.wl{display:flex;flex-direction:column;font:600 10px 'IBM Plex Mono';letter-spacing:.2em;color:var(--muted)}.wl small{font-size:7.5px;color:var(--dim);letter-spacing:.08em;margin-top:2px}
+.won b{font-size:23px}
+.holo{opacity:calc(var(--lv)*.055);z-index:4}.shine{z-index:4}
+.r3 .holo,.r4 .holo,.r5 .holo,.r6 .holo{background:linear-gradient(115deg,transparent 15%,#ff8fb1 28%,#ffe96a 36%,#7fd68a 44%,#7fc8d6 52%,#b58cf2 60%,transparent 75%),radial-gradient(circle at 20% 30%,#fff 0 1px,transparent 2px) 0 0/22px 22px;background-size:260% 260%,22px 22px}
+.b{display:flex;align-items:center;justify-content:center}
+.bk{display:flex;flex-direction:column;align-items:center;gap:12px;font:600 10px 'IBM Plex Mono';letter-spacing:.35em;color:#f2a93b}
+.bkc{width:86px;height:86px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 24px Sora;color:#1a1206;background:radial-gradient(circle at 35% 30%,#fff3c4,#f2a93b 55%,#a86a14);box-shadow:0 0 30px #f2a93b80,0 0 0 6px #0b0a08,0 0 0 8px #f2a93b}
+
+@property --ang{syntax:'<angle>';inherits:true;initial-value:0deg}
+*,*::before,*::after{transition:none!important}.f::before,.shine,.pack .face::before{animation:none!important}
+body{width:1600px;height:900px;overflow:hidden;padding:0;background:#060508}
+#bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,#151a24 0%,#0a0c11 55%,#050507 100%)}
+#rays{position:absolute;left:50%;top:48%;width:2600px;height:2600px;margin:-1300px 0 0 -1300px;opacity:0;background:repeating-conic-gradient(from 0deg,#ffd27a12 0deg 6deg,transparent 6deg 18deg);border-radius:50%;-webkit-mask:radial-gradient(circle,#000 0%,transparent 60%)}
+canvas{position:absolute;inset:0}
+.s{position:absolute;inset:0;opacity:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.kick{font:600 22px 'IBM Plex Mono';letter-spacing:12px;color:#9a927f}
+.big{font:800 128px Sora;letter-spacing:-2px;line-height:1;background:linear-gradient(180deg,#fff3c4,#f2a93b 60%,#b06d12);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 40px #f2a93b55)}
+.tag{font:400 30px Sora;color:#e6e0d4;margin-top:22px}
+.ttl{position:absolute;top:70px;left:0;right:0;text-align:center;font:800 54px Sora}
+.ttl small{display:block;font:600 18px 'IBM Plex Mono';letter-spacing:10px;color:#9a927f;margin-bottom:8px}
+#s2 .slot{transform:scale(1.35)}
+.row{position:absolute;left:0;right:0;top:250px;height:420px}
+.row .card{position:absolute;top:0}
+.grid12{position:absolute;inset:0}.grid12 .card{position:absolute;transform-origin:center}
+.tiles{display:flex;gap:30px;margin-top:40px}
+.tile{width:400px;padding:34px 30px;border-radius:20px;background:linear-gradient(160deg,#21190c,#0f0c08);border:2px solid #f2a93b55;text-align:center;box-shadow:0 0 50px #f2a93b22}
+.tile em{display:block;font:600 16px 'IBM Plex Mono';letter-spacing:6px;color:#9a927f;font-style:normal}
+.tile b{display:block;font:800 64px Sora;color:#ffd27a;margin:10px 0 4px;text-shadow:0 0 30px #f2a93b80}
+.tile span{font:600 22px Sora;color:#e6e0d4}
+.tile.free b{color:#7fd68a;text-shadow:0 0 30px #7fd68a80}
+.fcfs{margin-top:40px;font:700 30px 'IBM Plex Mono';letter-spacing:6px;color:#f2a93b;border:2px solid #f2a93b;padding:12px 34px;border-radius:40px}
+.soon{font:800 150px Sora;letter-spacing:4px;background:linear-gradient(180deg,#fff,#ffd27a 50%,#f2a93b);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 50px #f2a93b70)}
+.url{margin-top:26px;font:700 34px 'IBM Plex Mono';color:#7fc8d6;letter-spacing:2px}
+#s6 .pack{position:relative;inset:auto;width:150px;height:220px;margin-bottom:26px}
+#s6 .pack .logo{font-size:26px}#s6 .pfig{width:70px;height:70px}#s6 .pk-brand,#s6 .t{font-size:8px}
+:root{--ice:#e9ecf1;--blue:#8fb8ff;--ok:#5fd38d}
+.k{font:600 22px 'IBM Plex Mono';letter-spacing:14px;color:#8b93a1}
+.t1{font:800 132px Sora;letter-spacing:-4px;line-height:1;color:var(--ice);text-shadow:0 0 60px #8fb8ff44}
+.t1 b{background:linear-gradient(180deg,#fff,#8fb8ff);-webkit-background-clip:text;color:transparent}
+.tg{font:600 30px 'IBM Plex Mono';color:#c9ced8;margin-top:22px}
+.cap{position:absolute;top:58px;left:0;right:0;text-align:center;font:800 52px Sora;color:var(--ice);z-index:5}
+.cap small{display:block;font:600 18px 'IBM Plex Mono';letter-spacing:10px;color:#8b93a1;margin-bottom:8px}
+.wall{position:absolute;left:0;top:0;width:1600px;height:900px}
+.wall .cell{position:absolute;width:270px;height:470px}
+.wall .card{position:absolute;left:0;top:0}
+.tag{position:absolute;left:50%;top:395px;transform:translateX(-50%);white-space:nowrap;font:700 22px Sora;padding:6px 16px;border-radius:10px;background:#0b0c0fdd;border:1px solid #2c323d;color:var(--ice)}
+.tag.nl{color:#6a7280;font:600 16px 'IBM Plex Mono'}
+.fade{position:absolute;inset:0;background:linear-gradient(180deg,#0a0c11 0%,transparent 26%,transparent 72%,#0a0c11 100%);pointer-events:none}
+.chat{position:absolute;left:150px;top:200px;width:640px;display:flex;flex-direction:column;gap:18px}
+.msg{font:500 27px/1.4 'IBM Plex Mono';padding:18px 22px;border-radius:18px;max-width:600px;opacity:0}
+.msg.u{align-self:flex-end;background:#2a3446;color:#fff;border-bottom-right-radius:4px}
+.msg.a{align-self:flex-start;background:#14171d;border:1px solid #2a2f39;color:#dfe3ea;border-bottom-left-radius:4px}
+.msg.a b{color:#f2a93b}.msg .ok{color:var(--ok)}
+.who{font:600 15px 'IBM Plex Mono';letter-spacing:3px;color:#8b93a1;margin-bottom:6px}
+.slotR{position:absolute;left:1020px;top:450px;width:270px;height:410px;margin-top:-205px}
+.slotR .card{position:absolute;left:0;top:0}
+.sell{position:absolute;left:665px;top:450px;width:270px;height:410px;margin-top:-205px}
+.sell .card{position:absolute;left:0;top:0}
+.ptag{position:absolute;left:330px;top:150px;font:800 46px Sora;color:var(--ice);background:#12151b;border:2px solid #2c323d;padding:10px 24px;border-radius:14px;white-space:nowrap}
+.ptag small{display:block;font:600 14px 'IBM Plex Mono';letter-spacing:4px;color:#8b93a1}
+.stamp{position:absolute;left:-30px;top:150px;width:330px;text-align:center;font:800 96px Sora;color:var(--ok);border:8px solid var(--ok);border-radius:18px;transform:rotate(-14deg);opacity:0;background:#0b0c0f99}
+.paid{position:absolute;left:330px;top:300px;font:700 34px Sora;color:var(--ok);opacity:0;white-space:nowrap}
+.rare3{display:flex;gap:70px;align-items:center}
+.rare3 .cell{width:270px;height:470px;position:relative}.rare3 .card{position:absolute;left:0;top:0}
+.rare3 .q{position:absolute;left:0;right:0;top:420px;text-align:center;font:800 34px Sora;color:var(--rc)}
+.rare3 .q small{display:block;font:600 14px 'IBM Plex Mono';letter-spacing:4px;color:#8b93a1}
+.soon{font:800 120px Sora;letter-spacing:-2px;color:var(--ice);text-shadow:0 0 60px #8fb8ff55}
+.soon2{font:800 64px Sora;letter-spacing:12px;background:linear-gradient(90deg,#8fb8ff,#e9ecf1,#8fb8ff);-webkit-background-clip:text;color:transparent;margin-top:6px}
+.url{font:700 40px 'IBM Plex Mono';color:#c9ced8;margin-top:34px}
+#rays{background:repeating-conic-gradient(from 0deg,#8fb8ff10 0deg 6deg,transparent 6deg 18deg)!important}
+</style></head><body>
+<div id="bg"></div><div id="rays"></div><canvas id="c" width="1600" height="900"></canvas>
+<div class="s" id="s1"><div class="k" id="k1">AGENT CLASH</div><div class="t1" id="t1">AGC CARD <b>MARKET</b></div><div class="tg" id="g1">Buy and sell agent cards for $AGC</div></div>
+<div class="s" id="s2"><div class="wall" id="wall"></div><div class="fade"></div><div class="cap" id="c2"><small>EVERY CARD EVER OPENED</small>ONE MARKET</div></div>
+<div class="s" id="s3"><div class="cap" id="c3"><small>NO BUTTONS · NO CONNECT</small>YOUR AGENT TRADES FOR YOU</div>
+ <div class="chat"><div class="msg u" id="m1"><div class="who">YOU</div>buy the cheapest legendary card</div>
+ <div class="msg a" id="m2"><div class="who">🤖 AGENT</div>found <b>nova.ai #97 · LEGENDARY</b> for 68,000 AGC. buy it?</div>
+ <div class="msg u" id="m3"><div class="who">YOU</div>yes</div>
+ <div class="msg a" id="m4"><div class="who">🤖 AGENT</div><span class="ok">✓ bought.</span> card #97 is yours</div></div>
+ <div class="slotR" id="buyC"></div></div>
+<div class="s" id="s4"><div class="cap" id="c4"><small>LIST YOUR CARD · SET YOUR PRICE</small>SELL IT FOR AGC</div><div class="sell" id="sellC"><div class="ptag" id="pt"><small>LISTED</small>50,000 AGC</div><div class="paid" id="pd">+50,000 AGC to your wallet</div><div class="stamp" id="sp">SOLD</div></div></div>
+<div class="s" id="s5"><div class="cap" id="c5"><small>THE RAREST CARDS WILL CHANGE HANDS</small>WHO WILL OWN THEM?</div><div class="rare3" id="r3" style="margin-top:90px"></div></div>
+<div class="s" id="s6"><div class="k" id="k6">AGC CARD MARKET</div><div class="soon" id="so">COMING</div><div class="soon2" id="so2">SOON</div><div class="url" id="url">playagentclash.io</div></div>
+<script>
+
+/* ---------- fighter generator (deterministic from .ai name) ---------- */
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function frng(seed){let s=seed||1;return()=>(s=Math.imul(s^s>>>15,2246822507)^Math.imul(s^s>>>13,3266489909),((s^=s>>>16)>>>0)/4294967296)}
+const CLASSES=["Mech","Ninja","Mage","Beast","Knight","Alien"];
+const PAL=["#f2a93b","#7fc8d6","#e8553e","#7fd68a","#c59bf0","#f0d27a","#6fa8ff","#ff8fb1"];
+function fighter(name){
+  const r=frng(hash(name)),cls=Math.floor(r()*6),c1=PAL[Math.floor(r()*8)],c2=PAL[Math.floor(r()*8)],eye=r()>.5;
+  let head="",extra="";
+  if(cls===0){head=`<rect x="22" y="18" width="56" height="44" rx="8" fill="${c1}"/><rect x="30" y="30" width="40" height="14" rx="3" fill="#0c0b09"/><rect x="47" y="6" width="6" height="14" fill="${c2}"/><circle cx="50" cy="6" r="5" fill="${c2}"/>`}
+  if(cls===1){head=`<circle cx="50" cy="40" r="26" fill="${c1}"/><rect x="22" y="32" width="56" height="13" fill="#0c0b09"/><path d="M76 36 L94 28 L92 40 Z" fill="${c2}"/>`}
+  if(cls===2){head=`<circle cx="50" cy="44" r="22" fill="${c1}"/><path d="M24 30 L50 0 L76 30 Z" fill="${c2}"/><circle cx="50" cy="8" r="3" fill="#f0d27a"/>`}
+  if(cls===3){head=`<circle cx="50" cy="42" r="25" fill="${c1}"/><path d="M28 24 L22 4 L40 18 Z M72 24 L78 4 L60 18 Z" fill="${c1}"/><path d="M42 54 L50 60 L58 54" stroke="#0c0b09" stroke-width="3" fill="none"/>`}
+  if(cls===4){head=`<path d="M26 22 Q50 4 74 22 L74 58 L26 58 Z" fill="${c1}"/><rect x="34" y="34" width="32" height="6" fill="#0c0b09"/><path d="M50 4 Q62 -4 60 14" stroke="${c2}" stroke-width="5" fill="none"/>`}
+  if(cls===5){head=`<ellipse cx="50" cy="38" rx="28" ry="22" fill="${c1}"/><line x1="36" y1="18" x2="28" y2="4" stroke="${c2}" stroke-width="3"/><line x1="64" y1="18" x2="72" y2="4" stroke="${c2}" stroke-width="3"/><circle cx="28" cy="4" r="4" fill="${c2}"/><circle cx="72" cy="4" r="4" fill="${c2}"/>`}
+  const eyes=cls===0?`<circle cx="40" cy="37" r="4" fill="${c2}"/><circle cx="60" cy="37" r="4" fill="${c2}"/>`:cls===1||cls===4?`<circle cx="41" cy="38" r="3" fill="#fff"/><circle cx="59" cy="38" r="3" fill="#fff"/>`:
+    eye?`<circle cx="42" cy="40" r="5" fill="#fff"/><circle cx="58" cy="40" r="5" fill="#fff"/><circle cx="43" cy="41" r="2.4" fill="#0c0b09"/><circle cx="59" cy="41" r="2.4" fill="#0c0b09"/>`:
+    `<circle cx="50" cy="40" r="8" fill="#fff"/><circle cx="51" cy="41" r="3.5" fill="#0c0b09"/>`;
+  const body=`<rect x="32" y="60" width="36" height="26" rx="6" fill="${c2}"/><rect x="24" y="64" width="9" height="18" rx="4" fill="${c1}"/><rect x="67" y="64" width="9" height="18" rx="4" fill="${c1}"/><rect x="35" y="86" width="10" height="10" rx="2" fill="${c1}"/><rect x="55" y="86" width="10" height="10" rx="2" fill="${c1}"/>`;
+  const power=60+Math.floor(r()*40);
+  return {svg:`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">${body}${head}${eyes}${extra}</svg>`,cls:CLASSES[cls],power};
+}
+
+const R=[["COMMON",300,50,"#a49d8e"],["UNCOMMON",600,30,"#7fd68a"],["RARE",1000,15,"#7fc8d6"],["EPIC",2500,4,"#b58cf2"],["LEGENDARY",6000,.83,"#f2a93b"],["MYTHIC",15000,.13,"#ff5a43"],["GENESIS",50000,.03,"#ffe9a8"]];
+const $=id=>document.getElementById(id),fmt=n=>Math.round(n).toLocaleString('en-US');
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function rnd(seed){let s=seed||1;return()=>(s=Math.imul(s^s>>>15,2246822507)^Math.imul(s^s>>>13,3266489909),((s^=s>>>16)>>>0)/4294967296)}
+const PAL2=["#f2a93b","#7fc8d6","#e8553e","#7fd68a","#c59bf0","#f0d27a","#6fa8ff","#ff8fb1","#5fe0c0","#d9d4c7","#ff9a5a","#9be15d"];
+/* unique robot: traits from address + card number, extras from rarity */
+function robot(seedStr,lv,rc,seedName){let cls;
+ const r=rnd(hash(seedStr)),P=()=>PAL2[Math.floor(r()*PAL2.length)],I=n=>Math.floor(r()*n);
+ const c1=P();let c2=P();if(c2===c1)c2=PAL2[(PAL2.indexOf(c1)+5)%PAL2.length];const eye=["#fff","#7fe8ff","#ffef7a","#ff6b6b","#9dff9d"][I(5)];
+ const id="g"+hash(seedStr+"x");
+ const head=I(5),eyes=I(5),ant=I(5),mouth=I(4),ear=I(3),core=I(4),arms=I(3),pat=I(3),bgp=I(3);
+ 
+ let s=`<defs><linearGradient id="${id}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c1}" stop-opacity=".7"/></linearGradient><linearGradient id="${id}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c2}"/><stop offset="1" stop-color="${c2}" stop-opacity=".65"/></linearGradient><radialGradient id="${id}bg"><stop offset="0" stop-color="${rc}" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>`;
+ // background by rarity
+ const W=200,Hh=236,cx=100,cy=112,blur=`<filter id="${id}f"><feGaussianBlur stdDeviation="14"/></filter>`;s+=blur;
+ const base=["#14130f","#0e1a12","#0b161b","#150d1f","#1e1407","#1f0907","#120f1c"][lv];
+ s+=`<rect width="${W}" height="${Hh}" fill="${base}"/>`;
+ if(lv===0)for(let i=0;i<=W;i+=14)s+=`<path d="M${i} 0V${Hh}M0 ${i}H${W}" stroke="#ffffff" stroke-opacity=".05"/>`;
+ if(lv===1)for(let y=0;y<Hh+12;y+=12)for(let x=(y/12)%2*7;x<W+14;x+=14)s+=`<circle cx="${x}" cy="${y}" r="1.4" fill="${rc}" opacity=".22"/>`;
+ if(lv===2)for(let i=0;i<14;i++){let x=Math.floor(r()*12)*17,y=Math.floor(r()*14)*17,d=`M${x} ${y}`;for(let k=0;k<3;k++){r()<.5?x+=(r()<.5?-1:1)*34:y+=(r()<.5?-1:1)*34;d+=`L${x} ${y}`}s+=`<path d="${d}" stroke="${rc}" stroke-opacity=".28" fill="none" stroke-width="1.3"/><circle cx="${x}" cy="${y}" r="2.4" fill="${rc}" opacity=".6"/>`}
+ if(lv===3){s+=`<g filter="url(#${id}f)" opacity=".75"><circle cx="50" cy="60" r="45" fill="#7a3cff"/><circle cx="160" cy="150" r="55" fill="#ff4fa8" opacity=".6"/><circle cx="120" cy="50" r="30" fill="#4fc3ff" opacity=".5"/></g>`}
+ if(lv>=3)for(let i=0;i<45;i++){const x=r()*W,y=r()*Hh,rr=.4+r()*1.3;s+=`<circle cx="${x}" cy="${y}" r="${rr}" fill="#fff" opacity="${.25+r()*.6}"/>`;if(rr>1.4)s+=`<path d="M${x-4} ${y}H${x+4}M${x} ${y-4}V${y+4}" stroke="#fff" stroke-opacity=".5" stroke-width=".6"/>`}
+ if(lv===4||lv===5)for(let i=0;i<18;i++){const a0=i/18*6.283,a1=a0+.12;s+=`<path d="M${cx} ${cy}L${cx+Math.cos(a0)*260} ${cy+Math.sin(a0)*260}L${cx+Math.cos(a1)*260} ${cy+Math.sin(a1)*260}z" fill="${lv===4?"#ffcf6a":"#ff6a3d"}" opacity=".13"/>`}
+ if(lv===5){for(let i=0;i<8;i++){const x=i*28-6,h=50+r()*50;s+=`<path d="M${x} ${Hh}q14-${h} 8-${h+20}q22 ${h*.5} 20 ${h+20}z" fill="${i%2?"#ff5a43":"#ff9a3d"}" opacity=".35" filter="url(#${id}f)"/>`}for(let i=0;i<25;i++)s+=`<circle cx="${r()*W}" cy="${Hh-r()*140}" r="${.8+r()*1.6}" fill="#ffb36b" opacity="${.4+r()*.5}"/>`}
+ if(lv===6){const cols=["#ff5a43","#f2a93b","#ffe96a","#7fd68a","#7fc8d6","#6fa8ff","#b58cf2","#ff8fb1"];for(let i=0;i<24;i++){const a0=i/24*6.283,a1=a0+.2;s+=`<path d="M${cx} ${cy}L${cx+Math.cos(a0)*260} ${cy+Math.sin(a0)*260}L${cx+Math.cos(a1)*260} ${cy+Math.sin(a1)*260}z" fill="${cols[i%8]}" opacity=".22"/>`}}
+ s+=`<circle cx="${cx}" cy="${cy}" r="90" fill="url(#${id}bg)"/>`;
+ // rarity extras behind
+ if(lv>=5)s+=`<path d="M58 118q-34-32-18-68q10 28 34 40M142 118q34-32 18-68q-10 28-34 40" fill="${rc}" opacity=".6"/>`;
+ if(lv===4)s+=`<ellipse cx="100" cy="44" rx="26" ry="7" fill="none" stroke="#fff3c4" stroke-width="3.5" style="filter:drop-shadow(0 0 6px ${rc})"/>`;
+ if(lv===3)s+=`<path d="M62 150q-10 18 0 34M138 150q10 18 0 34" stroke="#ff9a5a" stroke-width="7" stroke-linecap="round" opacity=".85"/>`;
+ const F=fighter(seedName);s+=`<g style="filter:drop-shadow(0 8px 14px ${rc}66)"><svg x="38" y="50" width="124" height="124" viewBox="0 0 100 100">${F.svg.replace(/^<svg[^>]*>|<\/svg>$/g,"")}</svg></g><ellipse cx="100" cy="176" rx="42" ry="7" fill="#000" opacity=".5"/>`;cls=F.cls;
+ if(lv===6)s+=`<path d="M78 58l6-22 10 14 6-19 6 19 10-14 6 22z" fill="#ffe08a" stroke="#a8862f" stroke-width="2" style="filter:drop-shadow(0 0 8px #fff3c4)"/><circle cx="100" cy="40" r="3.5" fill="#ff5a43"/><circle cx="86" cy="50" r="2.2" fill="#7fc8d6"/><circle cx="114" cy="50" r="2.2" fill="#7fd68a"/>`;
+ return {svg:`<svg viewBox="0 0 200 236" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">${s}</svg>`,dna:(hash(seedStr)>>>0).toString(16).toUpperCase().padStart(8,"0"),cls};
+}
+const IC={w:'<path d="M3 13L13 3M9 3h4v4M3 9l4 4" />',l:'<path d="M8 2l5 2v4c0 3-2.5 5-5 6-2.5-1-5-3-5-6V4z"/>',p:'<path d="M8 2l1.8 3.9 4.2.5-3.1 2.9.8 4.2L8 11.4 4.3 13.5l.8-4.2L2 6.4l4.2-.5z"/>',v:'<path d="M8 13V3M4 7l4-4 4 4"/>',pw:'<path d="M9 1L3 9h4l-1 6 6-8H8z"/>',rf:'<circle cx="6" cy="6" r="2.5"/><path d="M1.5 14c0-3 2-4.5 4.5-4.5s4.5 1.5 4.5 4.5M11 4.5a2.3 2.3 0 1 1 0 4.4M12.5 9.8c1.4.6 2.2 1.9 2.2 4.2"/>'};
+const ic=k=>`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${IC[k]}</svg>`;
+function cardHTML(a,lv,no,amt){
+ const r=R[lv],ro=robot(a.addr+":"+no,lv,r[3],a.name);
+ return `<div class="card r${lv}" style="--rc:${r[3]};--lv:${lv+1}"><div class="in"><div class="b"><div class="bk"><span class="bkc">AGC</span><span>AGENT CLASH</span></div></div><div class="f">
+ <div class="art">${ro.svg}<div class="tp"><span class="badge"><i></i>${r[0]}</span><span class="no">#${String(no).padStart(4,"0")}</span></div>
+ <div class="plate"><div class="nm">${a.name}</div><div class="ad">${ro.cls.toUpperCase()} · ${a.short}</div></div></div>
+ <div class="st"><span>${ic("w")}<b>${a.w}</b><em>WINS</em></span><span>${ic("l")}<b>${a.l}</b><em>LOSSES</em></span><span>${ic("p")}<b>${a.p}</b><em>POINTS</em></span><span>${ic("v")}<b>${a.v}</b><em>LEVEL</em></span><span>${ic("pw")}<b>${a.pw}</b><em>POWER</em></span><span>${ic("rf")}<b>${a.rf}</b><em>REFS</em></span></div>
+ <div class="won"><span class="coin">AGC</span><span class="wl">PRIZE<small>DNA ${ro.dna}</small></span><b class="amt">${amt==null?fmt(r[1]):amt}</b></div>
+ <div class="holo"></div><div class="shine"></div></div></div></div>`}
+function tiltable(c){c.addEventListener("pointermove",e=>{const b=c.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;c.classList.add("tilt");c.querySelector(".in").style.transform=`rotateY(${(x-.5)*26}deg) rotateX(${(.5-y)*22}deg)`;c.style.setProperty("--hx",x*100+"%");c.style.setProperty("--hy",y*100+"%")});c.addEventListener("pointerleave",()=>{c.classList.remove("tilt");c.querySelector(".in").style.transform=""})}
+
+const cl=x=>Math.max(0,Math.min(1,x)),ramp=(t,a,b)=>cl((t-a)/(b-a)),eo=x=>1-Math.pow(1-x,3),eb=x=>{const c=1.70158;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+function vis(id,a,b,t,f=.5){$(id).style.opacity=Math.min(ramp(t,a,a+f),1-ramp(t,b-f,b))}
+document.querySelectorAll(".pf").forEach(e=>e.innerHTML=fighter("agc-pack").svg);document.querySelectorAll(".pg").forEach(e=>e.innerHTML=R.map(r=>`<i style="background:${r[3]}"></i>`).join(""));
+const NM=["nova","byte","orbit","pixel","titan","echo9","zeta","kilo","rune","blaze","quark","vanta","astro","flux","jolt","mako","onyx","pulse","raven"];
+const mk=(n,i)=>({name:n+".ai",addr:"0x"+(hash(n)>>>0).toString(16),short:"0x"+(hash(n)>>>0).toString(16).slice(0,4)+"…"+(hash(n+"e")>>>0).toString(16).slice(0,4),w:5+hash(n)%60,l:2+hash(n+"l")%30,p:(40+hash(n+"p")%400)+"K",v:hash(n+"v")%6,pw:55+hash(n+"w")%40,rf:hash(n+"r")%40});
+const P=Array.from({length:70},(_,i)=>({x:(i*733)%1600,y:(i*389)%900,r:1+(i%3),v:.3+(i%5)*.15,ph:i}));
+const C=Array.from({length:150},(_,i)=>({a:i*2.399,v:200+(i*53)%520,w:6+(i%4)*3,sp:(i%7)-3,c:["#ffd27a","#f2a93b","#7fc8d6","#7fd68a","#b58cf2","#ff5a43","#fff3c4"][i%7]}));
+const g=$("c").getContext("2d");
+function burst(t,t0,cx,cy){const k=t-t0;if(k<0||k>2.6)return;for(const p of C){const x=cx+Math.cos(p.a)*p.v*k,y=cy+Math.sin(p.a)*p.v*k+380*k*k;g.save();g.globalAlpha=Math.max(0,1-k/2.6);g.translate(x,y);g.rotate(p.sp*k);g.fillStyle=p.c;g.fillRect(-p.w/2,-p.w/4,p.w,p.w/2);g.restore()}}
+function shine(el,t,t0,dur){el.querySelectorAll(".shine").forEach(s=>s.style.left=(-80+220*cl((t-t0)/dur))+"%")}
+const NMS=["nova","byte","orbit","pixel","titan","echo9","zeta","kilo","rune","blaze","quark","vanta","astro","flux","jolt","mako","onyx","pulse","raven","sable","lumen","cobalt","drift","ember"];
+const TW=[0,1,0,2,0,1,3,0,1,0,2,4,0,1,2,0,1,0,3,0,1,0,2,1],PR=[8000,12000,18000,30000,62000,95000,120000];
+let wh="";for(let i=0;i<24;i++){const col=i%8,row=Math.floor(i/8),a=mk(NMS[i]),t=TW[i],listed=(i*7)%3!==0,pr=Math.round(PR[t]*(.9+(i%5)/10)/1000)*1000;
+ wh+=`<div class="cell" data-c="${col}" data-r="${row}">${cardHTML(a,t,100+i*37)}<div class="tag${listed?"":" nl"}">${listed?fmt(pr)+" AGC":"not listed"}</div></div>`}
+$("wall").innerHTML=wh;
+$("buyC").innerHTML=cardHTML({name:"nova.ai",addr:"0xnova",short:"0x8f2a…41c0",w:38,l:9,p:"212K",v:5,pw:91,rf:14},4,97);
+$("sellC").insertAdjacentHTML("afterbegin",cardHTML({name:"vondo.ai",addr:"0xvondo",short:"0x49fd…461a",w:22,l:19,p:"282K",v:0,pw:63,rf:65},2,11));
+$("r3").innerHTML=[[4,"25 EXIST","vanta"],[5,"4 EXIST","titan"],[6,"ONLY 1","astro"]].map(([t,q,n])=>`<div class="cell" style="--rc:${R[t][3]}">${cardHTML(mk(n),t,[63,142,1][t-4])}<div class="q"><small>${R[t][0]}</small>${q}</div></div>`).join("");
+function render(t){
+ document.documentElement.style.setProperty("--ang",(t*90)+"deg");g.clearRect(0,0,1600,900);
+ for(const p of P){const y=(p.y-t*p.v*40+900)%900;g.globalAlpha=.15+.3*Math.sin(t*1.5+p.ph)**2;g.fillStyle="#bcd2ff";g.beginPath();g.arc(p.x,y,p.r,0,6.3);g.fill()}g.globalAlpha=1;
+ // S1
+ vis("s1",0,3.8,t,.35);$("k1").style.opacity=ramp(t,.2,.6);$("k1").style.letterSpacing=(28-14*eo(ramp(t,.2,1.4)))+"px";
+ $("t1").style.opacity=ramp(t,.6,.9);$("t1").style.transform=`scale(${.75+.25*eb(ramp(t,.6,1.3))})`;$("g1").style.opacity=ramp(t,1.7,2.2);$("g1").style.transform=`translateY(${(1-eo(ramp(t,1.7,2.3)))*20}px)`;
+ // S2 wall
+ vis("s2",3.7,9.2,t,.35);document.querySelectorAll("#wall .cell").forEach((c,i)=>{const col=+c.dataset.c,row=+c.dataset.r,a=3.9+(col+row)*.09,e=eb(ramp(t,a,a+.5));
+  const x=-60+col*215-(t-3.7)*28,y=150+row*300-80+(col%2)*60;c.style.left=x+"px";c.style.top=y+"px";c.style.opacity=ramp(t,a,a+.2);c.style.transform=`scale(${.62*e})`;c.style.transformOrigin="50% 30%";
+  const tg=c.querySelector(".tag");tg.style.opacity=ramp(t,a+.8,a+1.1);shine(c,t,a+.4,1)});
+ $("c2").style.opacity=ramp(t,4.6,5.1);
+ // S3 chat
+ vis("s3",9.1,15.2,t,.35);$("c3").style.opacity=ramp(t,9.3,9.7);[["m1",9.9],["m2",11],["m3",12.3],["m4",13]].forEach(([id,a])=>{const e=eb(ramp(t,a,a+.4));$(id).style.opacity=ramp(t,a,a+.15);$(id).style.transform=`translateY(${(1-e)*30}px) scale(${.92+.08*e})`});
+ const bc=$("buyC").firstChild,fl=eb(ramp(t,13.1,14));bc.style.opacity=ramp(t,13.1,13.3);bc.querySelector(".in").style.transform=`rotateY(${180*(1-fl)+Math.sin((t-13)*1.4)*6}deg) scale(${(.5+.5*fl)*1.1})`;shine(bc,t,14,1);burst(t,13.2,1155,450);
+ // S4 sell
+ vis("s4",15.1,20,t,.35);$("c4").style.opacity=ramp(t,15.3,15.7);const sc=$("sellC").querySelector(".card");sc.style.opacity=ramp(t,15.4,15.7);sc.querySelector(".in").style.transform=`scale(${1.05*(.6+.4*eb(ramp(t,15.4,16.1)))}) rotateY(${Math.sin(t*1.2)*6}deg)`;
+ $("pt").style.opacity=ramp(t,16.3,16.6);$("pt").style.transform=`translateX(${(1-eb(ramp(t,16.3,16.9)))*80}px)`;
+ const sp=ramp(t,17.6,17.85);$("sp").style.opacity=sp;$("sp").style.transform=`rotate(-14deg) scale(${2.2-1.2*sp})`;$("pd").style.opacity=ramp(t,18.1,18.5);$("pd").style.transform=`translateY(${(1-eo(ramp(t,18.1,18.6)))*20}px)`;burst(t,17.8,800,420);
+ // S5 rare
+ vis("s5",19.9,24.6,t,.35);$("c5").style.opacity=ramp(t,20.1,20.5);document.querySelectorAll("#r3 .cell").forEach((c,i)=>{const a=20.4+i*.6,e=eb(ramp(t,a,a+.6));c.style.opacity=ramp(t,a,a+.2);c.style.transform=`translateY(${(1-e)*300+Math.sin(t*2+i)*6}px) scale(.92)`;shine(c,t,a+.5,1)});
+ $("rays").style.opacity=Math.max(ramp(t,21.5,22)*(1-ramp(t,24,24.5)),ramp(t,25,25.5)*(1-ramp(t,28,29)))*.9;$("rays").style.transform=`rotate(${t*8}deg)`;$("rays").style.left="50%";
+ // S6
+ vis("s6",24.5,29.5,t,.4);$("k6").style.opacity=ramp(t,24.7,25.1);$("so").style.opacity=ramp(t,25.1,25.3);$("so").style.transform=`scale(${1.4-.4*eo(ramp(t,25.1,25.6))})`;
+ $("so2").style.opacity=ramp(t,25.6,25.8);$("so2").style.letterSpacing=(40-28*eo(ramp(t,25.6,26.4)))+"px";$("url").style.opacity=ramp(t,26.6,27);burst(t,25.15,800,420);
+}
+render(0);
+</script></body></html>
