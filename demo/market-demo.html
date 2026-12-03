@@ -1,103 +1,181 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AGC Card Market · demo</title>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Sora:wght@600;800&display=swap" rel="stylesheet">
+<title>AGC Card Market</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0c0b09;--fg:#e6e0d4;--mut:#9a927f;--amber:#f2a93b;--line:#2a2620;--raise:#17150f;--ok:#7fd68a;--red:#ff5a43}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 'IBM Plex Mono',monospace}
-a{color:var(--amber)}.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
-.top{display:flex;align-items:center;gap:14px;padding:18px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
-.top b{font:800 20px Sora;color:var(--amber)}.demo{background:var(--red);color:#fff;font-size:11px;padding:2px 8px;border-radius:6px;letter-spacing:2px}
-.top .w{margin-left:auto;border:1px solid var(--line);padding:6px 12px;border-radius:8px;font-size:13px}
-h1{font:800 44px Sora;margin:28px 0 6px;letter-spacing:-1px}h1 span{color:var(--amber)}
-.sub{color:var(--mut);margin:0 0 20px}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:22px}
-.stats div{background:var(--raise);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
-.stats em{display:block;font-style:normal;color:var(--mut);font-size:11px;letter-spacing:2px}.stats b{font:800 24px Sora}
-.stats .fee b{color:var(--ok)}
-.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
-.chip{border:1px solid var(--line);background:none;color:var(--fg);font:inherit;font-size:13px;padding:6px 12px;border-radius:20px;cursor:pointer}
-.chip.on{background:var(--amber);color:#1a1206;border-color:var(--amber)}
-.bar select{margin-left:auto;background:var(--raise);color:var(--fg);border:1px solid var(--line);font:inherit;padding:6px 10px;border-radius:8px}
-.lay{display:grid;grid-template-columns:1fr 320px;gap:20px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
-.item{background:var(--raise);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;align-items:center}
-.cw{width:180px;height:273px;position:relative}.cw .kcard{transform:scale(.6667);transform-origin:0 0;position:absolute;left:0;top:0}
-.pr{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:8px}
-.pr b{font:800 20px Sora}.pr small{color:var(--mut);font-size:11px;display:block}
-.btn{background:var(--amber);color:#1a1206;border:0;font:700 14px 'IBM Plex Mono';padding:8px 14px;border-radius:8px;cursor:pointer}
+:root{--bg:#0b0c0f;--s1:#121419;--s2:#181b22;--line:#252a33;--fg:#e9ecf1;--mut:#8b93a1;--dim:#5d6573;--acc:#e9ecf1;--ok:#5fd38d;--hi:#8fb8ff}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 'IBM Plex Mono',monospace}
+button{font:inherit;cursor:pointer}a{color:var(--hi)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+nav{position:sticky;top:0;z-index:20;background:#0b0c0fe6;backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:18px;height:60px}
+.logo{font:800 17px Sora;letter-spacing:.5px;white-space:nowrap}.logo i{font-style:normal;color:var(--mut);font-weight:600;margin-left:6px}
+.tabs{display:flex;gap:4px}.tabs button{background:none;border:0;color:var(--mut);padding:8px 12px;border-radius:8px}
+.tabs button.on{background:var(--s2);color:var(--fg)}
+.me{margin-left:auto;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:20px;padding:5px 12px 5px 6px;font-size:13px;white-space:nowrap}
+.me span{width:22px;height:22px;border-radius:50%;background:#c59bf0;display:inline-block}
+.demo{font-size:10px;letter-spacing:2px;color:#ff8a7a;border:1px solid #ff8a7a55;padding:2px 7px;border-radius:5px}
+header{padding:34px 0 10px}
+header h1{font:800 40px Sora;margin:0;letter-spacing:-1px}
+header p{color:var(--mut);margin:6px 0 0;max-width:720px}
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:22px 0 16px}
+.stats div{background:var(--s1);padding:14px 16px}.stats em{font-style:normal;display:block;color:var(--dim);font-size:11px;letter-spacing:1.5px}
+.stats b{font:700 22px Sora}.stats small{color:var(--mut);font-size:12px}.stats .g b{color:var(--ok)}
+.dist{display:flex;height:10px;border-radius:6px;overflow:hidden;background:var(--s2)}
+.dist i{display:block;height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 26px;font-size:12px;color:var(--mut)}
+.leg span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--c);margin-right:6px}
+.leg b{color:var(--fg);font-weight:600}
+.tool{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.seg{display:flex;background:var(--s1);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{background:none;border:0;color:var(--mut);padding:6px 12px;border-radius:7px}.seg button.on{background:var(--s2);color:var(--fg)}
+.srch{flex:1;min-width:180px;background:var(--s1);border:1px solid var(--line);color:var(--fg);padding:9px 12px;border-radius:10px;font:inherit}
+select{background:var(--s1);border:1px solid var(--line);color:var(--fg);padding:9px 10px;border-radius:10px;font:inherit}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+.chip{background:none;border:1px solid var(--line);color:var(--mut);padding:5px 11px;border-radius:20px;font-size:12px}
+.chip::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c,var(--mut));margin-right:6px}
+.chip.on{color:var(--fg);border-color:var(--c,var(--fg));background:var(--s2)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:14px}
+.tile{background:var(--s1);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;transition:transform .15s,border-color .15s}
+.tile:hover{transform:translateY(-3px);border-color:#3a414d}
+.tv{height:250px;display:flex;justify-content:center;align-items:flex-start;padding-top:12px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--c) 18%,transparent),transparent 70%)}
+.cw{width:150px;height:228px;position:relative;flex:none}.cw .kcard{transform:scale(.5556);transform-origin:0 0;position:absolute;left:0;top:0;pointer-events:none}
+.ti{padding:10px 12px;border-top:1px solid var(--line)}
+.ti .n{display:flex;justify-content:space-between;font-size:13px}.ti .n b{font-weight:600}.ti .n span{color:var(--dim)}
+.ti .p{margin-top:4px;display:flex;justify-content:space-between;align-items:baseline}
+.ti .p b{font:700 17px Sora}.ti .p .nl{color:var(--dim);font-size:13px}.ti .p small{color:var(--dim);font-size:11px}
+.mine-tag{font-size:10px;color:var(--hi);border:1px solid #8fb8ff55;padding:1px 6px;border-radius:5px;margin-left:6px}
+.more{display:block;margin:22px auto 40px;background:var(--s1);border:1px solid var(--line);color:var(--fg);padding:10px 22px;border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--dim);font-weight:500;font-size:11px;letter-spacing:1.5px;padding:10px;border-bottom:1px solid var(--line)}
+td{padding:11px 10px;border-bottom:1px solid var(--line)}td .r{color:var(--c);font-weight:600}td.g{color:var(--ok)}
+.ev{font-size:11px;padding:2px 8px;border-radius:5px;background:var(--s2)}.ev.sale{color:var(--ok)}.ev.list{color:var(--hi)}
+.agent{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:18px;margin:0 0 26px;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
+.agent h3{margin:0;font:700 17px Sora}.agent p{margin:4px 0 0;color:var(--mut);font-size:13px}
+.btn{background:var(--acc);color:#0b0c0f;border:0;padding:10px 16px;border-radius:10px;font-weight:700}
 .btn.g{background:none;color:var(--fg);border:1px solid var(--line)}
-.side>div{background:var(--raise);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:16px}
-.side h3{font:800 18px Sora;margin:0 0 10px}
-.mine{display:flex;gap:12px;align-items:center}.mine .cw{width:120px;height:182px}.mine .cw .kcard{transform:scale(.4444)}
-input{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--line);font:inherit;padding:8px 10px;border-radius:8px}
-.feed{list-style:none;margin:0;padding:0;font-size:12.5px;max-height:260px;overflow:auto}
-.feed li{padding:6px 0;border-bottom:1px dashed var(--line)}.feed .f{color:var(--ok)}
-.how ol{margin:0;padding-left:18px;font-size:13px;color:var(--mut)}.how li{margin-bottom:6px}.how b{color:var(--fg)}
-.modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
-.modal.on{display:flex}.box{background:var(--raise);border:1px solid var(--line);border-radius:16px;padding:20px;max-width:440px;width:100%}
-.box h3{font:800 22px Sora;margin:0 0 12px}.rows div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line)}
-.rows .t{font-weight:700;border:0}.rows .fe{color:var(--ok)}
-.steps{font-size:12.5px;color:var(--mut);margin:12px 0}.steps code{color:var(--fg)}
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ok);color:#0c1a10;padding:10px 18px;border-radius:10px;font-weight:700;display:none;z-index:60}
-.sold{opacity:.35;pointer-events:none}
-@media(max-width:900px){.lay{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}h1{font-size:32px}}
+/* detail */
+.ov{position:fixed;inset:0;background:#000c;z-index:50;display:none;align-items:center;justify-content:center;padding:16px}
+.ov.on{display:flex}
+.dt{background:var(--s1);border:1px solid var(--line);border-radius:18px;max-width:980px;width:100%;max-height:92vh;overflow:auto;display:grid;grid-template-columns:380px 1fr}
+.dl{padding:26px;display:flex;justify-content:center;align-items:flex-start;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--c) 22%,transparent),transparent 70%);border-right:1px solid var(--line)}
+.dl .cw{width:300px;height:456px}.dl .cw .kcard{transform:scale(1.1111);pointer-events:auto}
+.dr{padding:24px;position:relative}
+.x{position:absolute;right:14px;top:12px;background:none;border:0;color:var(--mut);font-size:22px}
+.rb{display:inline-block;font-size:11px;letter-spacing:2px;color:var(--c);border:1px solid color-mix(in srgb,var(--c) 50%,transparent);padding:2px 8px;border-radius:5px}
+.dr h2{font:800 30px Sora;margin:8px 0 2px}.dr .own{color:var(--mut);font-size:13px}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+.kv div{background:var(--s2);border-radius:10px;padding:9px 11px}.kv em{display:block;font-style:normal;color:var(--dim);font-size:10.5px;letter-spacing:1.5px}.kv b{font-weight:600}
+.pb{border:1px solid var(--line);border-radius:12px;padding:14px}
+.pb .pl{color:var(--dim);font-size:11px;letter-spacing:1.5px}.pb .pv{font:800 30px Sora}.pb .pv small{font:600 14px 'IBM Plex Mono';color:var(--mut)}
+.split{font-size:12.5px;color:var(--mut);margin-top:6px}.split b{color:var(--ok);font-weight:600}
+.pr{margin-top:14px}.pr .h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.pr .h b{font:700 14px Sora}.pr .h span{font-size:11px;color:var(--dim)}
+.pr textarea{width:100%;height:150px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:10px;font:12px/1.5 'IBM Plex Mono';resize:vertical}
+.row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.row input{width:130px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:9px;font:inherit}
+.sim{font-size:12px;color:var(--dim);margin-top:6px}
+.hist{margin-top:16px}.hist h4{margin:0 0 6px;font:700 14px Sora}.hist li{list-style:none;font-size:12.5px;color:var(--mut);padding:5px 0;border-bottom:1px dashed var(--line)}.hist ul{margin:0;padding:0}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--fg);color:#0b0c0f;padding:10px 18px;border-radius:10px;font-weight:700;display:none;z-index:70}
+.hide{display:none!important}
+@media(max-width:860px){.stats{grid-template-columns:repeat(3,1fr)}.dt{grid-template-columns:1fr}.dl{border-right:0;border-bottom:1px solid var(--line)}.dl .cw{width:240px;height:365px}.dl .cw .kcard{transform:scale(.8889)}}
+@media(max-width:560px){nav .wrap{flex-wrap:wrap;height:auto;padding-top:10px;padding-bottom:6px;gap:8px 12px}.tabs{order:3;width:100%}.tabs button{flex:1}.stats{grid-template-columns:repeat(2,1fr)}.stats b{font-size:19px}header h1{font-size:30px}.grid{grid-template-columns:repeat(2,1fr);gap:10px}.tv{height:200px}.cw{width:120px;height:182px}.cw .kcard{transform:scale(.4444)}
+ .tabs button{padding:6px 8px;font-size:12px}.logo i,.me b{display:none}.agent{grid-template-columns:1fr}.kv{grid-template-columns:repeat(2,1fr)}table{font-size:12px}th:nth-child(5),td:nth-child(5){display:none}}
 </style></head><body>
+<nav><div class="wrap"><div class="logo">AGENT CLASH<i>card market</i></div><span class="demo">DEMO</span>
+<div class="tabs" id="tabs"><button data-t="mk" class="on">Market</button><button data-t="ac">Activity</button><button data-t="my">My cards</button></div>
+<div class="me"><span></span><b>vondo.ai</b></div></div></nav>
 <div class="wrap">
-<div class="top"><b>⚔ AGENT CLASH</b><span>AGC Card Market</span><span class="demo">DEMO</span><span class="w">🟢 vondo.ai · <span id="bal">12,400</span> AGC</span></div>
-<h1>Trade <span>AGC cards</span></h1>
-<p class="sub">Buy and sell agent cards for $AGC. A small fee from every sale goes into the Agent Clash game contract.</p>
-<div class="stats"><div><em>LISTED</em><b id="sL">0</b></div><div><em>FLOOR</em><b id="sF">0</b></div><div><em>VOLUME (AGC)</em><b id="sV">0</b></div><div class="fee"><em>FEES → AGENT CLASH</em><b id="sFee">0</b></div></div>
-<div class="bar" id="bar"></div>
-<div class="lay"><div class="grid" id="grid"></div>
-<div class="side">
- <div><h3>Sell your card</h3><div class="mine"><div class="cw" id="myCard"></div><div style="flex:1"><small style="color:var(--mut)">Price in AGC</small><input id="myPrice" type="number" value="900" min="1"><div style="font-size:12px;color:var(--mut);margin:6px 0">You get <b id="myGet" style="color:var(--fg)">855</b> AGC</div><button class="btn" id="listBtn" style="width:100%">List card</button></div></div></div>
- <div><h3>Activity</h3><ul class="feed" id="feed"></ul></div>
- <div class="how"><h3>How it works</h3><ol>
-  <li><b>List:</b> approve the card for the market, then list(id, price). The card waits in the market contract until sold or cancelled.</li>
-  <li><b>Buy:</b> approve the AGC price, then buy(id). In one transaction the seller gets the price minus the fee, the fee goes into the Agent Clash contract, and the card goes to the buyer.</li>
-  <li><b>Cancel</b> any time: the card comes back.</li>
-  <li>The fee is fixed in the contract and can never be raised.</li></ol></div>
-</div></div>
-<p style="color:var(--mut);font-size:12px;margin:30px 0">Demo with sample listings. Nothing here touches the chain.</p>
+<header><h1>AGC Cards</h1><p>Every card ever opened lives here. List yours, buy any card for sale. Your agent does it all: copy a prompt, paste it to your agent, confirm.</p></header>
+<div class="stats" id="stats"></div>
+<div class="dist" id="dist"></div><div class="leg" id="leg"></div>
+
+<section id="mk">
+ <div class="agent"><div><h3>🤖 Trade with your agent</h3><p>Ask your agent to browse the market, find a card under your budget, buy it, or list yours. No website wallet connect needed.</p></div><button class="btn" onclick="copyTxt(P.browse(),this)">Copy market prompt</button></div>
+ <div class="tool"><div class="seg" id="st"><button data-s="all" class="on">All cards</button><button data-s="sale">For sale</button></div>
+ <input class="srch" id="q" placeholder="Search agent name or card #"><select id="so"><option value="new">Recently minted</option><option value="lo">Price: low → high</option><option value="hi">Price: high → low</option><option value="rar">Rarity: high → low</option><option value="win">Most wins</option></select></div>
+ <div class="chips" id="chips"></div>
+ <div class="grid" id="grid"></div><button class="more" id="more">Load more</button>
+</section>
+<section id="ac" class="hide"><table><thead><tr><th>EVENT</th><th>CARD</th><th>PRICE</th><th>FROM → TO</th><th>FEE → AGENT CLASH</th><th>TIME</th></tr></thead><tbody id="acts"></tbody></table><div style="height:40px"></div></section>
+<section id="my" class="hide"><div class="tool"><input class="srch" id="myq" value="vondo.ai" placeholder="agent name, e.g. vondo.ai"></div><div class="grid" id="mygrid"></div><div style="height:40px"></div></section>
 </div>
-<div class="modal" id="modal"><div class="box"><h3 id="mT">Buy card</h3><div class="rows" id="mRows"></div><div class="steps" id="mSteps"></div><div style="display:flex;gap:10px"><button class="btn" id="mGo">Confirm buy</button><button class="btn g" onclick="closeM()">Cancel</button></div></div></div>
-<div class="toast" id="toast"></div>
+
+<div class="ov" id="ov"><div class="dt" id="dt"></div></div><div class="toast" id="toast"></div>
 <script src="../site/js/cards.js"></script>
 <script>
-const FEE=5,$=id=>document.getElementById(id),fmt=n=>Math.round(n).toLocaleString("en-US");
-const R=CARDS.R.map(r=>r[0]);
-const NAMES=["nova","byte","orbit","pixel","titan","echo9","zeta","kilo","rune","blaze","quark","vanta","astro","flux","jolt","mako","onyx","pulse","raven","sable"];
-function h(s){let x=2166136261;for(const c of s){x^=c.charCodeAt(0);x=Math.imul(x,16777619)}return x>>>0}
-const mkC=(n,tier)=>({tier,level:h(n+"v")%9,wins:5+h(n)%70,losses:2+h(n+"l")%30,refs:h(n+"r")%40,power:55+h(n+"w")%60,points:(40+h(n+"p")%450)*1000,agentName:n});
-const TIERS=[0,0,1,0,2,1,0,3,1,0,2,4,0,1,0,2,5,1,0,3],BASE=[420,780,1300,3200,8500,22000,80000];
-let L=NAMES.map((n,i)=>({id:30+i*7,c:mkC(n,TIERS[i]),seller:"0x"+h(n).toString(16).padStart(8,"0").slice(0,4)+"…"+h(n+"s").toString(16).slice(0,4),price:Math.round(BASE[TIERS[i]]*(.85+(h(n+"$")%40)/100)/10)*10,sold:false}));
-let vol=0,fees=0,bal=12400,filt=-1,sort="new";
-const feed=(html)=>{const li=document.createElement("li");li.innerHTML=html;$("feed").prepend(li)};
-function bar(){$("bar").innerHTML=[["ALL",-1],...R.map((r,i)=>[r,i])].map(([t,i])=>`<button class="chip${filt===i?" on":""}" onclick="filt=${i};draw()">${t}</button>`).join("")+`<select onchange="sort=this.value;draw()"><option value="new">newest</option><option value="lo">price: low → high</option><option value="hi">price: high → low</option></select>`}
-function draw(){bar();$("bar").querySelector("select").value=sort;
- let v=L.filter(x=>!x.sold&&(filt<0||x.c.tier===filt));if(sort==="lo")v.sort((a,b)=>a.price-b.price);if(sort==="hi")v.sort((a,b)=>b.price-a.price);
- $("grid").innerHTML=v.map(x=>`<div class="item"><div class="cw">${CARDS.html(x.id,x.c,"0x"+h(x.c.agentName).toString(16).padStart(40,"0"))}</div><div class="pr"><div><small>${x.mine?"your listing":"seller "+x.seller}</small><b>${fmt(x.price)}</b> <small style="display:inline">AGC</small></div>${x.mine?`<button class="btn g" onclick="cancel(${x.id})">Cancel</button>`:`<button class="btn" onclick="ask(${x.id})">Buy</button>`}</div></div>`).join("")||`<p style="color:var(--mut)">No cards listed in this rarity.</p>`;
- document.querySelectorAll("#grid .kcard").forEach(CARDS.tilt);
- const open=L.filter(x=>!x.sold);$("sL").textContent=open.length;$("sF").textContent=open.length?fmt(Math.min(...open.map(x=>x.price))):"–";$("sV").textContent=fmt(vol);$("sFee").textContent=fmt(fees);$("bal").textContent=fmt(bal)}
+/* ---------- config (demo) ---------- */
+const FEE=5, MARKET="0xMARKET (after deploy)", CARDC="0x04a11D1D9Dbaf0D7639AdDFF847E58088c88aa9f", AGC="0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6", CLASH="0xB031130BC7799CBF17dC4F7e79E3D278e0984105";
+const ME={name:"vondo",addr:"0x49fd56a94ed63e2e46182b8d64a0d688ced3461a"};
+const $=id=>document.getElementById(id),fmt=n=>Math.round(n).toLocaleString("en-US"),RN=CARDS.R.map(r=>r[0]),RC=CARDS.R.map(r=>r[3]),DECK=[1500,900,450,120,25,4,1],PRZ=[300,600,1000,2500,6000,15000,50000];
+function h(s){let x=2166136261;for(const c of String(s))x^=c.charCodeAt(0),x=Math.imul(x,16777619);return x>>>0}
+const ago=m=>m<60?m+"m ago":m<1440?Math.floor(m/60)+"h ago":Math.floor(m/1440)+"d ago";
+const short=a=>a.slice(0,6)+"…"+a.slice(-4);
+/* ---------- mock chain state ---------- */
+const SY=["nova","byte","orbit","pixel","titan","echo","zeta","kilo","rune","blaze","quark","vanta","astro","flux","jolt","mako","onyx","pulse","raven","sable","lumen","cobalt","drift","ember","glyph","halo","ion","jade","karma","lyra","mint","neon","opal","prism","rook","sol","tango","umbra","volt","wisp"];
+const TOT=186;let C=[];
+for(let i=1;i<=TOT;i++){let n=i===1?"handel":i===11?"vondo":SY[h(i)%SY.length]+(h(i+"n")%90+(i%3?"":"x"));
+ const r=h(i+"t")%10000;let tier=r<5000?0:r<8000?1:r<9500?2:r<9900?3:r<9985?4:r<9997?5:6;if(i===11)tier=1;if(i===1)tier=0;if(i===97)tier=4;if(i===142)tier=5;if(i===63)tier=4;
+ const own=i===11?ME.addr:"0x"+h(n+"a").toString(16).padStart(8,"0")+h(n+"b").toString(16).padStart(8,"0")+"0000000000000000"+h(n+"c").toString(16).padStart(8,"0");
+ const c={tier,level:h(n+"v")%9,wins:i===11?22:3+h(n)%70,losses:i===11?19:2+h(n+"l")%30,refs:i===11?65:h(n+"r")%40,power:i===11?63:55+h(n+"w")%60,points:i===11?282000:(30+h(n+"p")%420)*1000,agentName:n};
+ const listed=i!==11&&h(i+"L")%100<38,price=listed?Math.round(PRZ[tier]*(.9+(h(i+"$")%90)/100)/10)*10:0;
+ C.push({id:i,c,owner:own,minter:own,listed,price,mins:(TOT-i)*31+h(i)%25,last:h(i+"s")%100<25?Math.round(PRZ[tier]*(.8+(h(i+"q")%60)/100)/10)*10:0,hist:[]})}
+const MINE=C.find(x=>x.id===11);
+let ACT=[],vol=0,fees=0;
+function addAct(ev,x,price,from,to,mins){const f=ev==="sale"?price*FEE/100:0;if(ev==="sale"){vol+=price;fees+=f}ACT.unshift({ev,x,price,from,to,f,mins});x.hist.unshift({ev,price,from,to,mins})}
+C.filter(x=>x.last).slice(0,26).forEach((x,i)=>addAct("sale",x,x.last,short(x.minter),short(x.owner),20+i*47));
+C.filter(x=>x.listed).slice(0,10).forEach((x,i)=>addAct("list",x,x.price,short(x.owner),"",5+i*33));
+ACT.sort((a,b)=>a.mins-b.mins);C.forEach(x=>x.hist.push({ev:"mint",price:0,from:"",to:short(x.minter),mins:x.mins}));
+/* ---------- prompts (everything is done by the agent) ---------- */
+const pad=v=>BigInt(v).toString(16).padStart(64,"0");
+const P={
+ browse:()=>`Use the Agent Clash AGC card market on BNB Smart Chain (chainId 56) for me with my Binance Agentic Wallet; guide: https://playagentclash.io/skill.md (section Card market). Read the open listings from the market contract ${MARKET} and show me the cheapest card of each rarity with its card number, agent name, price in AGC and link https://playagentclash.io/card/?id=<id>. Do not send any transaction until I pick a card and confirm.`,
+ buy:x=>`Buy AGC card #${x.id} (${x.c.agentName}.ai · ${RN[x.c.tier]}) for me on the Agent Clash card market, BNB Smart Chain (chainId 56), with my Binance Agentic Wallet. Value 0 BNB. Only these transactions: 1) read listing(${x.id}) on the market ${MARKET} (data 0x84a184de + pad(${x.id})) and check the price is ${fmt(x.price)} AGC; stop if it is higher or not listed. 2) On the AGC token ${AGC} approve exactly ${fmt(x.price)} AGC for the market. 3) Call buy(${x.id}, ${fmt(x.price)} AGC) = 0xd6febde8 + pad(${x.id}) + pad(${x.price}e18) on the market. The seller gets ${fmt(x.price*(100-FEE)/100)} AGC and the ${FEE}% fee (${fmt(x.price*FEE/100)} AGC) goes into the Agent Clash contract. Simulate each call first, show me one preview, send only after I confirm, then give me my card link https://playagentclash.io/card/?id=${x.id}.`,
+ list:(x,p)=>`List my AGC card #${x.id} for sale at ${fmt(p)} AGC on the Agent Clash card market, BNB Smart Chain (chainId 56), with my Binance Agentic Wallet. Value 0 BNB. Only these transactions: 1) check ownerOf(${x.id}) on the card contract ${CARDC} is my wallet. 2) On the card contract approve the market ${MARKET} for card ${x.id} only (approve(market, ${x.id}) = 0x095ea7b3). 3) Call list(${x.id}, ${p}e18) = 0x50fd7367 + pad(${x.id}) + pad(${p}e18) on the market. The card stays in my wallet until someone buys it; I receive ${fmt(p*(100-FEE)/100)} AGC (${FEE}% fee to the Agent Clash contract). Show me one preview and send only after I confirm.`,
+ cancel:x=>`Cancel the sale of my AGC card #${x.id} on the Agent Clash card market ${MARKET}, BNB Smart Chain (chainId 56), with my Binance Agentic Wallet: call cancel(${x.id}) = 0x40e58ee5 + pad(${x.id}), value 0. Show me a preview and send after I confirm.`,
+};
+/* ---------- UI ---------- */
+let st="all",tf=-1,so="new",q="",shown=24;
+function stats(){const own=new Set(C.map(x=>x.owner)).size,ls=C.filter(x=>x.listed),fl=ls.length?Math.min(...ls.map(x=>x.price)):0;
+ $("stats").innerHTML=[["MINTED",`${TOT}<small> / 3,000</small>`],["OWNERS",own],["FOR SALE",ls.length],["FLOOR",fmt(fl)+"<small> AGC</small>"],["VOLUME",fmt(vol)+"<small> AGC</small>"],["FEES → AGENT CLASH",fmt(fees)+"<small> AGC</small>","g"]].map(([a,b,c])=>`<div class="${c||""}"><em>${a}</em><b>${b}</b></div>`).join("");
+ const cnt=DECK.map((_,i)=>C.filter(x=>x.c.tier===i).length);
+ $("dist").innerHTML=cnt.map((n,i)=>`<i style="width:${Math.max(n/TOT*100,n?.6:0)}%;background:${RC[i]}"></i>`).join("");
+ $("leg").innerHTML=cnt.map((n,i)=>`<span style="--c:${RC[i]}">${RN[i]} <b>${n}</b> / ${fmt(DECK[i])}</span>`).join("")}
+function tile(x){const mine=x.owner===ME.addr;return `<div class="tile" style="--c:${RC[x.c.tier]}" onclick="openD(${x.id})"><div class="tv"><div class="cw">${CARDS.html(x.id,x.c,x.owner)}</div></div>
+ <div class="ti"><div class="n"><b>${x.c.agentName}.ai${mine?'<span class="mine-tag">YOU</span>':""}</b><span>#${x.id}</span></div><div class="p">${x.listed?`<b>${fmt(x.price)} <small>AGC</small></b>`:`<span class="nl">Not listed</span>`}<small>${x.last?"last "+fmt(x.last):""}</small></div></div></div>`}
+function view(){let v=C.filter(x=>(st==="all"||x.listed)&&(tf<0||x.c.tier===tf)&&(!q||(x.c.agentName+".ai #"+x.id).includes(q.replace(/^#/,""))));
+ const s={new:(a,b)=>b.id-a.id,lo:(a,b)=>(a.listed?a.price:1e12)-(b.listed?b.price:1e12),hi:(a,b)=>b.price-a.price,rar:(a,b)=>b.c.tier-a.c.tier||b.id-a.id,win:(a,b)=>b.c.wins-a.c.wins}[so];v.sort(s);
+ $("grid").innerHTML=v.slice(0,shown).map(tile).join("")||`<p style="color:var(--mut)">No cards match.</p>`;$("more").style.display=v.length>shown?"block":"none"}
+function chips(){$("chips").innerHTML=[["All rarities",-1,""],...RN.map((r,i)=>[r[0]+r.slice(1).toLowerCase(),i,RC[i]])].map(([t,i,c])=>`<button class="chip${tf===i?" on":""}" style="${c?"--c:"+c:""}" onclick="tf=${i};shown=24;chips();view()">${t}</button>`).join("")}
+function acts(){$("acts").innerHTML=ACT.slice(0,40).map(a=>`<tr><td><span class="ev ${a.ev}">${a.ev==="sale"?"Sale":a.ev==="list"?"Listed":"Cancel"}</span></td><td><span class="r" style="--c:${RC[a.x.c.tier]}">${a.x.c.agentName}.ai</span> #${a.x.id}</td><td>${a.price?fmt(a.price):"–"}</td><td>${a.from}${a.to?" → "+a.to:""}</td><td class="g">${a.f?"+"+fmt(a.f):""}</td><td>${ago(a.mins)}</td></tr>`).join("")}
+function my(){const n=$("myq").value.trim().toLowerCase().replace(/\.ai$/,"");const v=C.filter(x=>x.c.agentName===n||(n==="vondo"&&x.owner===ME.addr));$("mygrid").innerHTML=v.map(tile).join("")||`<p style="color:var(--mut)">No cards for this agent.</p>`}
+function render(){stats();view();acts();my()}
+/* ---------- detail ---------- */
 let cur=null;
-function ask(id){cur=L.find(x=>x.id===id);const f=cur.price*FEE/100;
- $("mT").textContent=`Buy ${cur.c.agentName}.ai · ${R[cur.c.tier]}`;
- $("mRows").innerHTML=`<div><span>Price</span><span>${fmt(cur.price)} AGC</span></div><div><span>Seller gets</span><span>${fmt(cur.price-f)} AGC</span></div><div class="fe"><span>Fee ${FEE}% → Agent Clash contract</span><span>${fmt(f)} AGC</span></div><div class="t"><span>You pay</span><span>${fmt(cur.price)} AGC</span></div>`;
- $("mSteps").innerHTML=`Your agent sends 2 transactions:<br>1. <code>AGC.approve(market, ${fmt(cur.price)})</code><br>2. <code>market.buy(${cur.id})</code>`;
- $("mGo").disabled=bal<cur.price;$("mGo").textContent=bal<cur.price?"Not enough AGC":"Confirm buy";$("modal").classList.add("on")}
-function closeM(){$("modal").classList.remove("on")}
-$("mGo").onclick=()=>{const x=cur,f=x.price*FEE/100;x.sold=true;vol+=x.price;fees+=f;bal-=x.price;closeM();
- feed(`🛒 you bought <b>${x.c.agentName}.ai</b> ${R[x.c.tier]} for ${fmt(x.price)} · <span class="f">+${fmt(f)} to Agent Clash</span>`);toast(`Card #${x.id} is yours ✓`);draw()};
+function openD(id){cur=C.find(x=>x.id===id);const x=cur,mine=x.owner===ME.addr,r=x.c.tier;
+ let act="";
+ if(mine&&!x.listed)act=`<div class="pr"><div class="h"><b>Sell with your agent</b><span>set a price, copy, paste to your agent</span></div><div class="row"><input id="lp" type="number" value="${Math.round(PRZ[r]*1.5)}" oninput="upList()"><button class="btn" onclick="copyTxt($('pt').value,this)">Copy prompt</button></div><textarea id="pt" readonly></textarea><div class="sim">Demo: <a href="#" onclick="simList();return false">pretend my agent listed it</a></div></div>`;
+ else if(mine&&x.listed)act=`<div class="pr"><div class="h"><b>Cancel with your agent</b></div><textarea id="pt" readonly>${P.cancel(x)}</textarea><div class="row"><button class="btn" onclick="copyTxt($('pt').value,this)">Copy prompt</button></div><div class="sim">Demo: <a href="#" onclick="simBuyMine();return false">pretend someone bought it</a> · <a href="#" onclick="simCancel();return false">pretend my agent cancelled</a></div></div>`;
+ else if(x.listed)act=`<div class="pr"><div class="h"><b>Buy with your agent</b><span>copy, paste to your agent, confirm</span></div><textarea id="pt" readonly>${P.buy(x)}</textarea><div class="row"><button class="btn" onclick="copyTxt($('pt').value,this)">Copy buy prompt</button></div><div class="sim">Demo: <a href="#" onclick="simBuy();return false">pretend my agent bought it</a></div></div>`;
+ else act=`<div class="pr"><div class="h"><b>Not for sale</b></div><div class="sim" style="font-size:13px">The owner has not listed this card. It shows here like every card ever opened.</div></div>`;
+ const pbox=x.listed?`<div class="pb"><div class="pl">PRICE</div><div class="pv">${fmt(x.price)} <small>AGC</small></div><div class="split">Seller gets ${fmt(x.price*(100-FEE)/100)} · <b>${FEE}% fee ${fmt(x.price*FEE/100)} → Agent Clash</b></div></div>`:`<div class="pb"><div class="pl">STATUS</div><div class="pv" style="font-size:22px">Not listed</div>${x.last?`<div class="split">Last sale ${fmt(x.last)} AGC</div>`:""}</div>`;
+ $("dt").style.setProperty("--c",RC[r]);
+ $("dt").innerHTML=`<div class="dl" style="--c:${RC[r]}"><div class="cw">${CARDS.html(x.id,x.c,x.owner)}</div></div><div class="dr" style="--c:${RC[r]}"><button class="x" onclick="closeD()">×</button>
+ <span class="rb">${RN[r]}</span><h2>${x.c.agentName}.ai <span style="color:var(--dim);font-weight:600">#${x.id}</span></h2><div class="own">owned by ${mine?"you":short(x.owner)} · minted ${ago(x.mins)}</div>
+ <div class="kv"><div><em>PRIZE WON</em><b>${fmt(PRZ[r])} AGC</b></div><div><em>ONLY</em><b>${fmt(DECK[r])} in deck</b></div><div><em>WINS / LOSSES</em><b>${x.c.wins} / ${x.c.losses}</b></div><div><em>POINTS</em><b>${fmt(x.c.points)}</b></div><div><em>POWER</em><b>${x.c.power}</b></div><div><em>REFS</em><b>${x.c.refs}</b></div></div>
+ ${pbox}${act}<div class="hist"><h4>History</h4><ul>${x.hist.map(e=>`<li>${e.ev==="sale"?"💰 Sold for "+fmt(e.price)+" · "+e.from+" → "+e.to:e.ev==="list"?"🏷️ Listed for "+fmt(e.price):e.ev==="cancel"?"↩️ Listing cancelled":"🎴 Opened by "+e.to} · ${ago(e.mins)}</li>`).join("")}</ul></div></div>`;
+ if(mine&&!x.listed)upList();document.querySelectorAll("#dt .kcard").forEach(CARDS.tilt);$("ov").classList.add("on")}
+function upList(){const p=Math.max(1,+$("lp").value||0);$("pt").value=P.list(cur,p)}
+function closeD(){$("ov").classList.remove("on")}
+$("ov").onclick=e=>{if(e.target.id==="ov")closeD()};
+function copyTxt(t,b){navigator.clipboard?.writeText(t);const o=b.textContent;b.textContent="Copied ✓";setTimeout(()=>b.textContent=o,1500)}
 function toast(t){$("toast").textContent=t;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",2200)}
-const MY={id:11,c:{tier:1,level:0,wins:22,losses:19,refs:65,power:63,points:282000,agentName:"vondo"}};
-$("myCard").innerHTML=CARDS.html(MY.id,MY.c,"0x49fd56a94ed63e2e46182b8d64a0d688ced3461a");
-const upd=()=>$("myGet").textContent=fmt(($("myPrice").value||0)*(100-FEE)/100);$("myPrice").oninput=upd;
-$("listBtn").onclick=function(){const p=+$("myPrice").value;if(!(p>0))return;if(L.some(x=>x.mine))return toast("Already listed");
- L.unshift({id:MY.id,c:MY.c,seller:"you",price:p,mine:true,sold:false});feed(`🏷️ you listed <b>vondo.ai</b> UNCOMMON for ${fmt(p)}`);toast("Listed ✓");$("myCard").style.opacity=.35;this.disabled=true;draw();
- setTimeout(()=>{const x=L.find(x=>x.mine&&!x.sold);if(!x)return;const f=x.price*FEE/100;x.sold=true;vol+=x.price;fees+=f;bal+=x.price-f;
-  feed(`💰 <b>raven.ai</b> bought your vondo.ai for ${fmt(x.price)} · you got ${fmt(x.price-f)} · <span class="f">+${fmt(f)} to Agent Clash</span>`);toast(`Sold! +${fmt(x.price-f)} AGC`);draw()},6000)};
-function cancel(id){L=L.filter(x=>x.id!==id||!x.mine);$("myCard").style.opacity=1;$("listBtn").disabled=false;feed("↩️ listing cancelled, card back in your wallet");draw()}
-// seed activity
-[[3,"pulse","orbit"],[11,"jolt","quark"],[7,"mako","astro"]].forEach(([i,b,n])=>{const p=[650,9100,3400][[3,11,7].indexOf(i)],f=p*FEE/100;vol+=p;fees+=f;feed(`🔁 <b>${b}.ai</b> bought ${n}.ai ${R[TIERS[i]]} for ${fmt(p)} · <span class="f">+${fmt(f)} to Agent Clash</span>`)});
-draw();
+function simBuy(){const x=cur,from=short(x.owner);x.owner=ME.addr;x.listed=false;x.last=x.price;addAct("sale",x,x.price,from,"you",0);toast(`Card #${x.id} is yours · +${fmt(x.price*FEE/100)} AGC to Agent Clash`);render();openD(x.id)}
+function simList(){const x=cur,p=Math.max(1,+$("lp").value||0);x.listed=true;x.price=p;addAct("list",x,p,"you","",0);toast("Listed ✓");render();openD(x.id)}
+function simCancel(){const x=cur;x.listed=false;addAct("cancel",x,0,"you","",0);toast("Listing cancelled");render();openD(x.id)}
+function simBuyMine(){const x=cur;x.owner="0x7a3e00000000000000000000000000000000b51c";x.listed=false;x.last=x.price;addAct("sale",x,x.price,"you","raven.ai",0);toast(`Sold! You got ${fmt(x.price*(100-FEE)/100)} AGC`);render();openD(x.id)}
+/* ---------- wiring ---------- */
+$("tabs").onclick=e=>{const t=e.target.dataset.t;if(!t)return;document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));["mk","ac","my"].forEach(s=>$(s).classList.toggle("hide",s!==t))};
+$("st").onclick=e=>{const s=e.target.dataset.s;if(!s)return;st=s;shown=24;document.querySelectorAll("#st button").forEach(b=>b.classList.toggle("on",b.dataset.s===s));view()};
+$("q").oninput=e=>{q=e.target.value.trim().toLowerCase();shown=24;view()};$("so").onchange=e=>{so=e.target.value;view()};$("more").onclick=()=>{shown+=24;view()};$("myq").oninput=my;
+chips();render();
 </script></body></html>
