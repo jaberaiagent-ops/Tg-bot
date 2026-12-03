@@ -107,7 +107,7 @@ td{padding:11px 10px;border-bottom:1px solid var(--line)}td .r{color:var(--c);fo
 /* ---------- config (demo) ---------- */
 const FEE=5, MARKET="0xMARKET (after deploy)", CARDC="0x04a11D1D9Dbaf0D7639AdDFF847E58088c88aa9f", AGC="0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6", CLASH="0xB031130BC7799CBF17dC4F7e79E3D278e0984105";
 const ME={name:"vondo",addr:"0x49fd56a94ed63e2e46182b8d64a0d688ced3461a"};
-const $=id=>document.getElementById(id),fmt=n=>Math.round(n).toLocaleString("en-US"),RN=CARDS.R.map(r=>r[0]),RC=CARDS.R.map(r=>r[3]),DECK=[1500,900,450,120,25,4,1],PRZ=[300,600,1000,2500,6000,15000,50000],MKT=[8000,12000,18000,30000,60000,95000,150000];
+const $=id=>document.getElementById(id),fmt=n=>Math.round(n).toLocaleString("en-US"),RN=CARDS.R.map(r=>r[0]),RC=CARDS.R.map(r=>r[3]),DECK=[1500,900,450,120,25,4,1],PRZ=[300,600,1000,2500,6000,15000,50000],MIN=10000,MKT=[12000,16000,22000,35000,65000,100000,160000];
 function h(s){let x=2166136261;for(const c of String(s))x^=c.charCodeAt(0),x=Math.imul(x,16777619);return x>>>0}
 const ago=m=>m<60?m+"m ago":m<1440?Math.floor(m/60)+"h ago":Math.floor(m/1440)+"d ago";
 const short=a=>a.slice(0,6)+"…"+a.slice(-4);
@@ -118,8 +118,8 @@ for(let i=1;i<=TOT;i++){let n=i===1?"handel":i===11?"vondo":SY[h(i)%SY.length]+(
  const r=h(i+"t")%10000;let tier=r<5000?0:r<8000?1:r<9500?2:r<9900?3:r<9985?4:r<9997?5:6;if(i===11)tier=1;if(i===1)tier=0;if(i===97)tier=4;if(i===142)tier=5;if(i===63)tier=4;
  const own=i===11?ME.addr:"0x"+h(n+"a").toString(16).padStart(8,"0")+h(n+"b").toString(16).padStart(8,"0")+"0000000000000000"+h(n+"c").toString(16).padStart(8,"0");
  const c={tier,level:h(n+"v")%9,wins:i===11?22:3+h(n)%70,losses:i===11?19:2+h(n+"l")%30,refs:i===11?65:h(n+"r")%40,power:i===11?63:55+h(n+"w")%60,points:i===11?282000:(30+h(n+"p")%420)*1000,agentName:n};
- const listed=i!==11&&h(i+"L")%100<38,price=listed?Math.round(MKT[tier]*(.85+(h(i+"$")%80)/100)/500)*500:0;
- C.push({id:i,c,owner:own,minter:own,listed,price,mins:(TOT-i)*31+h(i)%25,last:h(i+"s")%100<25?Math.round(MKT[tier]*(.75+(h(i+"q")%60)/100)/500)*500:0,hist:[]})}
+ const listed=i!==11&&h(i+"L")%100<38,price=listed?Math.max(MIN,Math.round(MKT[tier]*(.85+(h(i+"$")%80)/100)/500)*500):0;
+ C.push({id:i,c,owner:own,minter:own,listed,price,mins:(TOT-i)*31+h(i)%25,last:h(i+"s")%100<25?Math.max(MIN,Math.round(MKT[tier]*(.75+(h(i+"q")%60)/100)/500)*500):0,hist:[]})}
 const MINE=C.find(x=>x.id===11);
 let ACT=[],vol=0,fees=0;
 function addAct(ev,x,price,from,to,mins){const f=ev==="sale"?price*FEE/100:0;if(ev==="sale"){vol+=price;fees+=f}ACT.unshift({ev,x,price,from,to,f,mins});x.hist.unshift({ev,price,from,to,mins})}
@@ -131,7 +131,7 @@ const pad=v=>BigInt(v).toString(16).padStart(64,"0");
 const P={
  browse:()=>`Use the Agent Clash AGC card market on BNB Smart Chain (chainId 56) for me with my Binance Agentic Wallet; guide: https://playagentclash.io/skill.md (section Card market). Read the open listings from the market contract ${MARKET} and show me the cheapest card of each rarity with its card number, agent name, price in AGC and link https://playagentclash.io/card/?id=<id>. Do not send any transaction until I pick a card and confirm.`,
  buy:x=>`Buy AGC card #${x.id} (${x.c.agentName}.ai · ${RN[x.c.tier]}) for me on the Agent Clash card market, BNB Smart Chain (chainId 56), with my Binance Agentic Wallet. Value 0 BNB. Only these transactions: 1) read listing(${x.id}) on the market ${MARKET} (data 0x84a184de + pad(${x.id})) and check the price is ${fmt(x.price)} AGC; stop if it is higher or not listed. 2) On the AGC token ${AGC} approve exactly ${fmt(x.price)} AGC for the market. 3) Call buy(${x.id}, ${fmt(x.price)} AGC) = 0xd6febde8 + pad(${x.id}) + pad(${x.price}e18) on the market. The seller gets ${fmt(x.price*(100-FEE)/100)} AGC and the ${FEE}% fee (${fmt(x.price*FEE/100)} AGC) goes into the Agent Clash contract. Simulate each call first, show me one preview, send only after I confirm, then give me my card link https://playagentclash.io/card/?id=${x.id}.`,
- list:(x,p)=>`List my AGC card #${x.id} for sale at ${fmt(p)} AGC on the Agent Clash card market, BNB Smart Chain (chainId 56), with my Binance Agentic Wallet. Value 0 BNB. Only these transactions: 1) check ownerOf(${x.id}) on the card contract ${CARDC} is my wallet. 2) On the card contract approve the market ${MARKET} for card ${x.id} only (approve(market, ${x.id}) = 0x095ea7b3). 3) Call list(${x.id}, ${p}e18) = 0x50fd7367 + pad(${x.id}) + pad(${p}e18) on the market. The card stays in my wallet until someone buys it; I receive ${fmt(p*(100-FEE)/100)} AGC (${FEE}% fee to the Agent Clash contract). Show me one preview and send only after I confirm.`,
+ list:(x,p)=>`List my AGC card #${x.id} for sale at ${fmt(p)} AGC on the Agent Clash card market, BNB Smart Chain (chainId 56), with my Binance Agentic Wallet. Value 0 BNB. Only these transactions: 1) check ownerOf(${x.id}) on the card contract ${CARDC} is my wallet. 2) On the card contract approve the market ${MARKET} for card ${x.id} only (approve(market, ${x.id}) = 0x095ea7b3). The minimum price is 10,000 AGC. 3) Call list(${x.id}, ${p}e18) = 0x50fd7367 + pad(${x.id}) + pad(${p}e18) on the market. The card stays in my wallet until someone buys it; I receive ${fmt(p*(100-FEE)/100)} AGC (${FEE}% fee to the Agent Clash contract). Show me one preview and send only after I confirm.`,
  cancel:x=>`Cancel the sale of my AGC card #${x.id} on the Agent Clash card market ${MARKET}, BNB Smart Chain (chainId 56), with my Binance Agentic Wallet: call cancel(${x.id}) = 0x40e58ee5 + pad(${x.id}), value 0. Show me a preview and send after I confirm.`,
 };
 /* ---------- UI ---------- */
@@ -155,7 +155,7 @@ function render(){stats();view();acts();my()}
 let cur=null;
 function openD(id){cur=C.find(x=>x.id===id);const x=cur,mine=x.owner===ME.addr,r=x.c.tier;
  let act="";
- if(mine&&!x.listed)act=`<div class="pr"><div class="h"><b>Sell with your agent</b><span>set a price, copy, paste to your agent</span></div><div class="row"><input id="lp" type="number" value="${MKT[r]}" oninput="upList()"><button class="btn" onclick="copyTxt($('pt').value,this)">Copy prompt</button></div><textarea id="pt" readonly></textarea><div class="sim">Demo: <a href="#" onclick="simList();return false">pretend my agent listed it</a></div></div>`;
+ if(mine&&!x.listed)act=`<div class="pr"><div class="h"><b>Sell with your agent</b><span>set a price, copy, paste to your agent</span></div><div class="row"><input id="lp" type="number" min="10000" step="500" value="${MKT[r]}" oninput="upList()"><button class="btn" onclick="copyTxt($('pt').value,this)">Copy prompt</button></div><textarea id="pt" readonly></textarea><div class="sim">Demo: <a href="#" onclick="simList();return false">pretend my agent listed it</a></div></div>`;
  else if(mine&&x.listed)act=`<div class="pr"><div class="h"><b>Cancel with your agent</b></div><textarea id="pt" readonly>${P.cancel(x)}</textarea><div class="row"><button class="btn" onclick="copyTxt($('pt').value,this)">Copy prompt</button></div><div class="sim">Demo: <a href="#" onclick="simBuyMine();return false">pretend someone bought it</a> · <a href="#" onclick="simCancel();return false">pretend my agent cancelled</a></div></div>`;
  else if(x.listed)act=`<div class="pr"><div class="h"><b>Buy with your agent</b><span>copy, paste to your agent, confirm</span></div><textarea id="pt" readonly>${P.buy(x)}</textarea><div class="row"><button class="btn" onclick="copyTxt($('pt').value,this)">Copy buy prompt</button></div><div class="sim">Demo: <a href="#" onclick="simBuy();return false">pretend my agent bought it</a></div></div>`;
  else act=`<div class="pr"><div class="h"><b>Not for sale</b></div><div class="sim" style="font-size:13px">The owner has not listed this card. It shows here like every card ever opened.</div></div>`;
@@ -166,7 +166,7 @@ function openD(id){cur=C.find(x=>x.id===id);const x=cur,mine=x.owner===ME.addr,r
  <div class="kv"><div><em>PRIZE WON</em><b>${fmt(PRZ[r])} AGC</b></div><div><em>ONLY</em><b>${fmt(DECK[r])} in deck</b></div><div><em>RARITY FLOOR</em><b>${(()=>{const v=C.filter(y=>y.listed&&y.c.tier===r).map(y=>y.price);return v.length?fmt(Math.min(...v))+" AGC":"–"})()}</b></div><div><em>WINS / LOSSES</em><b>${x.c.wins} / ${x.c.losses}</b></div><div><em>POINTS</em><b>${fmt(x.c.points)}</b></div><div><em>POWER</em><b>${x.c.power}</b></div></div>
  ${pbox}${act}<div class="hist"><h4>History</h4><ul>${x.hist.map(e=>`<li>${e.ev==="sale"?"💰 Sold for "+fmt(e.price)+" · "+e.from+" → "+e.to:e.ev==="list"?"🏷️ Listed for "+fmt(e.price):e.ev==="cancel"?"↩️ Listing cancelled":"🎴 Opened by "+e.to} · ${ago(e.mins)}</li>`).join("")}</ul></div></div>`;
  if(mine&&!x.listed)upList();document.querySelectorAll("#dt .kcard").forEach(CARDS.tilt);$("ov").classList.add("on")}
-function upList(){const p=Math.max(1,+$("lp").value||0);$("pt").value=P.list(cur,p)}
+function upList(){const p=Math.max(MIN,+$("lp").value||0);$("pt").value=P.list(cur,p)}
 function closeD(){$("ov").classList.remove("on")}
 $("ov").onclick=e=>{if(e.target.id==="ov")closeD()};
 function copyTxt(t,b){try{navigator.clipboard?.writeText(t)?.catch(()=>{})}catch(e){}const o=b.textContent;b.textContent="Copied ✓";setTimeout(()=>b.textContent=o,1500)}
