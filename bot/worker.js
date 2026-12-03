@@ -83,7 +83,7 @@ async function run(env) {
   const bal = big(await rpc("eth_getBalance", [me, "latest"]));
   if (bal < gasPrice * 250000n) return;
   // Safety net only: players and their agents settle their own fights and reveal their own packs.
-  // The bot steps in for fights about to expire (>= 150 blocks old) and packs left unrevealed for >= 30 blocks,
+  // The bot steps in for fights about to expire (>= 190 blocks old) that the attacker lost, and packs left unrevealed for >= 150 blocks,
   // and simulates first so it never pays for a transaction that would revert.
   const sent = new Map();
   const stop = Date.now() + 52000;
@@ -99,8 +99,20 @@ async function run(env) {
         const res = await (await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(reqs) })).json();
         const by = Object.fromEntries(res.map((x) => [x.id, x.result]));
         const head = Number(big(by[0]));
-        list.forEach((a, i) => { const r = by[1 + i]; if (!r) return; const pb = Number(BigInt("0x" + r.slice(2 + 64 * 15, 2 + 64 * 16))); if (pb && head - pb >= 150 && head - pb <= 255) todo.push({ k: a, to: CLASH, data: "0x22138c84" + pad(a), gas: 300000n }); });
-        packs.forEach((a, i) => { const r = by[1000 + i]; if (!r) return; const pb = Number(big(r)); if (pb && head - pb >= 30) todo.push({ k: "p" + a, to: CARDS, data: "0xc392cf41" + pad(a), gas: 450000n }); });
+        // fights about to expire: settle only those the attacker LOST (a winner settles for himself; a lost fight must not be skipped)
+        const late = [];
+        list.forEach((a, i) => { const r = by[1 + i]; if (!r) return; const pb = Number(BigInt("0x" + r.slice(2 + 64 * 15, 2 + 64 * 16))); const tg = "0x" + r.slice(2 + 64 * 14 + 24, 2 + 64 * 15); if (pb && head - pb >= 190 && head - pb <= 252) late.push({ a, tg, pb }); });
+        if (late.length) {
+          const q = [];
+          late.forEach((f, i) => { q.push({ jsonrpc: "2.0", id: 3 * i, method: "eth_getBlockByNumber", params: ["0x" + f.pb.toString(16), false] }); q.push({ jsonrpc: "2.0", id: 3 * i + 1, method: "eth_call", params: [{ to: CLASH, data: "0x503371a5" + pad(f.a) }, "latest"] }); q.push({ jsonrpc: "2.0", id: 3 * i + 2, method: "eth_call", params: [{ to: CLASH, data: "0x503371a5" + pad(f.tg) }, "latest"] }); });
+          const rr = Object.fromEntries((await (await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(q) })).json()).map((x) => [x.id, x.result]));
+          late.forEach((f, i) => {
+            const blk = rr[3 * i], pa = rr[3 * i + 1], pt = rr[3 * i + 2]; let lost = true;
+            if (blk && blk.hash && pa && pt) { const roll = big(hex(keccak_256(cat([unhex(blk.hash), unhex(f.a), unhex(f.tg)])))) % (big(pa) + big(pt)); lost = roll >= big(pa); }
+            if (lost) todo.push({ k: f.a, to: CLASH, data: "0x22138c84" + pad(f.a), gas: 300000n });
+          });
+        }
+        packs.forEach((a, i) => { const r = by[1000 + i]; if (!r) return; const pb = Number(big(r)); if (pb && head - pb >= 150) todo.push({ k: "p" + a, to: CARDS, data: "0xc392cf41" + pad(a), gas: 450000n }); });
       } catch (e) {}
     }
     for (const t of todo) {
