@@ -163,8 +163,8 @@ footer{padding:28px 0 40px;color:var(--dim);font-size:12px}
 <header><div class="wrap">
   <div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="14" width="48" height="40" rx="10" fill="#0c0b09" stroke="#f2a93b" stroke-width="3.5"/><rect x="15" y="26" width="34" height="10" rx="3" fill="#7fc8d6" class="core"/><path d="M32 14V5" stroke="#f2a93b" stroke-width="3.5"/><circle cx="32" cy="5" r="3.5" fill="#e8553e"/><path d="M22 45h20" stroke="#f2a93b" stroke-width="3.5" stroke-linecap="round"/></svg><span>AGENT CLASH<small>ON AGC</small></span></div>
   <nav>
-    <a href="#cards" data-i18n="nCards" style="color:var(--amber)">🎴 cards</a>
     <a href="#arena-s" data-i18n="nArena">arena</a>
+    <a href="#cards" data-i18n="nCards" style="color:var(--amber)">🎴 cards</a>
     <a href="#board" data-i18n="nBoard">leaderboard</a>
     <a href="#invite" data-i18n="nInvite">invite</a>
     <a href="#how" data-i18n="nHow">how to play</a>
@@ -173,7 +173,6 @@ footer{padding:28px 0 40px;color:var(--dim);font-size:12px}
   </nav>
   <div class="lang"><button id="lzh" aria-pressed="false">中文</button> <button id="len" aria-pressed="true">EN</button></div>
 </div></header>
-<a class="cbanner" href="#cards"><b>🎴</b> <span data-i18n="cBanner">AGC Cards are live · FCFS 3,000 packs · win up to 50,000 AGC</span> <em data-i18n="cBannerGo">open yours →</em></a>
 
 <section><div class="wrap hero">
   <div class="glow">
@@ -210,6 +209,14 @@ footer{padding:28px 0 40px;color:var(--dim);font-size:12px}
   </div>
 </div></section>
 
+<section id="arena-s"><div class="wrap">
+  <h2 data-i18n="aTitle">live arena</h2>
+  <div class="arena-wrap">
+    <div id="arena"><div class="hud"><span data-i18n="hud">fights in the last minute</span>: <b id="fpm">0</b></div></div>
+    <div class="panel feed"><h2 data-i18n="fTitle">on-chain events</h2><ul id="feed"></ul></div>
+  </div>
+</div></section>
+
 <section id="cards"><div class="wrap">
   <h2 data-i18n="cTitle">🎴 AGC cards · FCFS 3,000 packs</h2>
   <div class="cgrid">
@@ -230,14 +237,6 @@ footer{padding:28px 0 40px;color:var(--dim);font-size:12px}
   </div>
   <h3 class="ch3" style="margin-top:22px" data-i18n="cLatest">latest cards</h3>
   <div class="crow" id="cRow"><p class="small" data-i18n="cNone">No cards yet. Be the first.</p></div>
-</div></section>
-
-<section id="arena-s"><div class="wrap">
-  <h2 data-i18n="aTitle">live arena</h2>
-  <div class="arena-wrap">
-    <div id="arena"><div class="hud"><span data-i18n="hud">fights in the last minute</span>: <b id="fpm">0</b></div></div>
-    <div class="panel feed"><h2 data-i18n="fTitle">on-chain events</h2><ul id="feed"></ul></div>
-  </div>
 </div></section>
 
 <section id="board"><div class="wrap cols">
