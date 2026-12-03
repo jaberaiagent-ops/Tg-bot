@@ -99,6 +99,32 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:5px 0;border
 .steps li{display:flex;gap:10px;align-items:flex-start;background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:9px 10px;line-height:1.5}
 .steps li i{font:800 12px Sora;color:#1a1206;background:var(--amber);border-radius:50%;width:22px;height:22px;flex:none;display:flex;align-items:center;justify-content:center;font-style:normal}
 .note{border-left:2px solid var(--red);padding-left:10px}
+
+/* ---- card v3 ---- */
+.f{padding:9px;gap:0;background:linear-gradient(170deg,color-mix(in srgb,var(--rc) 22%,#15120c),#0a0907 70%)}
+.f::after{content:"";position:absolute;inset:5px;border-radius:12px;border:1px solid color-mix(in srgb,var(--rc) 45%,transparent);pointer-events:none;z-index:3}
+.art{height:236px;margin:0;border-radius:11px;border:0;box-shadow:inset 0 0 0 1px #ffffff14}
+.tp{position:absolute;left:8px;right:8px;top:8px;display:flex;justify-content:space-between;align-items:center;z-index:2}
+.badge{display:inline-flex;align-items:center;gap:6px;font:700 10px 'IBM Plex Mono';letter-spacing:.2em;color:#0b0a08;background:var(--rc);padding:4px 9px 4px 7px;border-radius:20px;box-shadow:0 0 14px color-mix(in srgb,var(--rc) 70%,transparent)}
+.badge i{width:7px;height:7px;background:#0b0a08;transform:rotate(45deg);display:block}
+.r6 .badge{background:linear-gradient(90deg,#ff8fb1,#ffe96a,#7fd68a,#7fc8d6,#b58cf2)}
+.no{font:600 10px 'IBM Plex Mono';color:#fff;background:#0008;padding:3px 7px;border-radius:10px;letter-spacing:.1em}
+.plate{position:absolute;left:0;right:0;bottom:0;padding:26px 12px 9px;background:linear-gradient(transparent,#000c 55%);z-index:2}
+.plate .nm{font:800 20px Sora;color:#fff;display:block;letter-spacing:-.2px;text-shadow:0 2px 10px #000}
+.r4 .plate .nm,.r5 .plate .nm,.r6 .plate .nm{background:linear-gradient(90deg,#fff,var(--rc),#fff);-webkit-background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 2px 6px #000)}
+.plate .ad{font:500 9.5px 'IBM Plex Mono';color:#ffffffa0;letter-spacing:.12em;margin:2px 0 0}
+.st{grid-template-columns:repeat(3,1fr);gap:5px;margin-top:8px}
+.st span{display:grid;grid-template-columns:14px 1fr;grid-template-rows:auto auto;column-gap:6px;align-items:center;padding:5px 7px;border-radius:7px;background:#ffffff08;border:1px solid #ffffff0f;text-align:left;flex-direction:initial}
+.st svg{width:14px;height:14px;color:var(--rc);grid-row:1/3}
+.st b{font:700 13px Sora;line-height:1.1;color:#fff}.st em{font:500 7.5px 'IBM Plex Mono';letter-spacing:.15em;color:var(--dim)}
+.won{margin-top:8px;padding:8px 10px;border-radius:9px;border:1px solid color-mix(in srgb,var(--rc) 35%,transparent);background:linear-gradient(90deg,color-mix(in srgb,var(--rc) 14%,transparent),transparent)}
+.wl{display:flex;flex-direction:column;font:600 10px 'IBM Plex Mono';letter-spacing:.2em;color:var(--muted)}.wl small{font-size:7.5px;color:var(--dim);letter-spacing:.08em;margin-top:2px}
+.won b{font-size:23px}
+.holo{opacity:calc(var(--lv)*.055);z-index:4}.shine{z-index:4}
+.r3 .holo,.r4 .holo,.r5 .holo,.r6 .holo{background:linear-gradient(115deg,transparent 15%,#ff8fb1 28%,#ffe96a 36%,#7fd68a 44%,#7fc8d6 52%,#b58cf2 60%,transparent 75%),radial-gradient(circle at 20% 30%,#fff 0 1px,transparent 2px) 0 0/22px 22px;background-size:260% 260%,22px 22px}
+.b{display:flex;align-items:center;justify-content:center}
+.bk{display:flex;flex-direction:column;align-items:center;gap:12px;font:600 10px 'IBM Plex Mono';letter-spacing:.35em;color:#f2a93b}
+.bkc{width:86px;height:86px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 24px Sora;color:#1a1206;background:radial-gradient(circle at 35% 30%,#fff3c4,#f2a93b 55%,#a86a14);box-shadow:0 0 30px #f2a93b80,0 0 0 6px #0b0a08,0 0 0 8px #f2a93b}
 </style></head><body><div class="wrap">
 <div class="demo">DEMO · not live · no real AGC</div>
 <h1>🎴 AGC Card Pack · <b>FCFS 3K</b></h1>
@@ -163,29 +189,37 @@ function robot(seedStr,lv,rc,seedName){let cls;
  const head=I(5),eyes=I(5),ant=I(5),mouth=I(4),ear=I(3),core=I(4),arms=I(3),pat=I(3),bgp=I(3);
  
  let s=`<defs><linearGradient id="${id}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c1}" stop-opacity=".7"/></linearGradient><linearGradient id="${id}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c2}"/><stop offset="1" stop-color="${c2}" stop-opacity=".65"/></linearGradient><radialGradient id="${id}bg"><stop offset="0" stop-color="${rc}" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>`;
- // background
- s+=`<rect width="200" height="170" fill="#0d0c0a"/>`;
- if(bgp===0)for(let i=0;i<200;i+=16)s+=`<path d="M${i} 0V170" stroke="${rc}" stroke-opacity=".08"/>`+(i<170?`<path d="M0 ${i}H200" stroke="${rc}" stroke-opacity=".08"/>`:"");
- if(bgp===1)for(let i=0;i<40;i++)s+=`<circle cx="${r()*200}" cy="${r()*170}" r="${.6+r()*1.2}" fill="${rc}" opacity="${.2+r()*.5}"/>`;
- if(bgp===2)for(let i=-170;i<200;i+=14)s+=`<path d="M${i} 170L${i+170} 0" stroke="${rc}" stroke-opacity=".07"/>`;
- s+=`<circle cx="100" cy="88" r="80" fill="url(#${id}bg)"/>`;
+ // background by rarity
+ const W=200,Hh=236,cx=100,cy=112,blur=`<filter id="${id}f"><feGaussianBlur stdDeviation="14"/></filter>`;s+=blur;
+ const base=["#14130f","#0e1a12","#0b161b","#150d1f","#1e1407","#1f0907","#120f1c"][lv];
+ s+=`<rect width="${W}" height="${Hh}" fill="${base}"/>`;
+ if(lv===0)for(let i=0;i<=W;i+=14)s+=`<path d="M${i} 0V${Hh}M0 ${i}H${W}" stroke="#ffffff" stroke-opacity=".05"/>`;
+ if(lv===1)for(let y=0;y<Hh+12;y+=12)for(let x=(y/12)%2*7;x<W+14;x+=14)s+=`<circle cx="${x}" cy="${y}" r="1.4" fill="${rc}" opacity=".22"/>`;
+ if(lv===2)for(let i=0;i<14;i++){let x=Math.floor(r()*12)*17,y=Math.floor(r()*14)*17,d=`M${x} ${y}`;for(let k=0;k<3;k++){r()<.5?x+=(r()<.5?-1:1)*34:y+=(r()<.5?-1:1)*34;d+=`L${x} ${y}`}s+=`<path d="${d}" stroke="${rc}" stroke-opacity=".28" fill="none" stroke-width="1.3"/><circle cx="${x}" cy="${y}" r="2.4" fill="${rc}" opacity=".6"/>`}
+ if(lv===3){s+=`<g filter="url(#${id}f)" opacity=".75"><circle cx="50" cy="60" r="45" fill="#7a3cff"/><circle cx="160" cy="150" r="55" fill="#ff4fa8" opacity=".6"/><circle cx="120" cy="50" r="30" fill="#4fc3ff" opacity=".5"/></g>`}
+ if(lv>=3)for(let i=0;i<45;i++){const x=r()*W,y=r()*Hh,rr=.4+r()*1.3;s+=`<circle cx="${x}" cy="${y}" r="${rr}" fill="#fff" opacity="${.25+r()*.6}"/>`;if(rr>1.4)s+=`<path d="M${x-4} ${y}H${x+4}M${x} ${y-4}V${y+4}" stroke="#fff" stroke-opacity=".5" stroke-width=".6"/>`}
+ if(lv===4||lv===5)for(let i=0;i<18;i++){const a0=i/18*6.283,a1=a0+.12;s+=`<path d="M${cx} ${cy}L${cx+Math.cos(a0)*260} ${cy+Math.sin(a0)*260}L${cx+Math.cos(a1)*260} ${cy+Math.sin(a1)*260}z" fill="${lv===4?"#ffcf6a":"#ff6a3d"}" opacity=".13"/>`}
+ if(lv===5){for(let i=0;i<8;i++){const x=i*28-6,h=50+r()*50;s+=`<path d="M${x} ${Hh}q14-${h} 8-${h+20}q22 ${h*.5} 20 ${h+20}z" fill="${i%2?"#ff5a43":"#ff9a3d"}" opacity=".35" filter="url(#${id}f)"/>`}for(let i=0;i<25;i++)s+=`<circle cx="${r()*W}" cy="${Hh-r()*140}" r="${.8+r()*1.6}" fill="#ffb36b" opacity="${.4+r()*.5}"/>`}
+ if(lv===6){const cols=["#ff5a43","#f2a93b","#ffe96a","#7fd68a","#7fc8d6","#6fa8ff","#b58cf2","#ff8fb1"];for(let i=0;i<24;i++){const a0=i/24*6.283,a1=a0+.2;s+=`<path d="M${cx} ${cy}L${cx+Math.cos(a0)*260} ${cy+Math.sin(a0)*260}L${cx+Math.cos(a1)*260} ${cy+Math.sin(a1)*260}z" fill="${cols[i%8]}" opacity=".22"/>`}}
+ s+=`<circle cx="${cx}" cy="${cy}" r="90" fill="url(#${id}bg)"/>`;
  // rarity extras behind
- if(lv>=5)for(let i=0;i<12;i++){const a=i/12*6.283;s+=`<path d="M100 88L${100+Math.cos(a)*95} ${88+Math.sin(a)*95}" stroke="${rc}" stroke-width="5" stroke-opacity=".12"/>`}
- if(lv===4)s+=`<ellipse cx="100" cy="24" rx="24" ry="6" fill="none" stroke="${rc}" stroke-width="3" opacity=".9"/>`;
- if(lv===3)s+=`<path d="M62 118q-10 18 0 34M138 118q10 18 0 34" stroke="#ff9a5a" stroke-width="7" stroke-linecap="round" opacity=".8"/>`;
- if(lv>=5)s+=`<path d="M58 95q-30-30-16-62q10 26 30 36M142 95q30-30 16-62q-10 26-30 36" fill="${rc}" opacity=".55"/>`;
- const F=fighter(seedName);s+=`<g style="filter:drop-shadow(0 8px 14px ${rc}66)"><svg x="45" y="32" width="110" height="110" viewBox="0 0 100 100">${F.svg.replace(/^<svg[^>]*>|<\/svg>$/g,"")}</svg></g><ellipse cx="100" cy="150" rx="40" ry="6" fill="#000" opacity=".45"/>`;cls=F.cls;
- if(lv===6)s+=`<path d="M80 34l6-18 9 12 5-16 5 16 9-12 6 18z" fill="${rc}" stroke="#a8862f" stroke-width="2"/><circle cx="100" cy="22" r="3" fill="#ff5a43"/>`;
- return {svg:`<svg viewBox="0 0 200 170" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">${s}</svg>`,dna:(hash(seedStr)>>>0).toString(16).toUpperCase().padStart(8,"0"),cls};
+ if(lv>=5)s+=`<path d="M58 118q-34-32-18-68q10 28 34 40M142 118q34-32 18-68q-10 28-34 40" fill="${rc}" opacity=".6"/>`;
+ if(lv===4)s+=`<ellipse cx="100" cy="44" rx="26" ry="7" fill="none" stroke="#fff3c4" stroke-width="3.5" style="filter:drop-shadow(0 0 6px ${rc})"/>`;
+ if(lv===3)s+=`<path d="M62 150q-10 18 0 34M138 150q10 18 0 34" stroke="#ff9a5a" stroke-width="7" stroke-linecap="round" opacity=".85"/>`;
+ const F=fighter(seedName);s+=`<g style="filter:drop-shadow(0 8px 14px ${rc}66)"><svg x="38" y="50" width="124" height="124" viewBox="0 0 100 100">${F.svg.replace(/^<svg[^>]*>|<\/svg>$/g,"")}</svg></g><ellipse cx="100" cy="176" rx="42" ry="7" fill="#000" opacity=".5"/>`;cls=F.cls;
+ if(lv===6)s+=`<path d="M78 58l6-22 10 14 6-19 6 19 10-14 6 22z" fill="#ffe08a" stroke="#a8862f" stroke-width="2" style="filter:drop-shadow(0 0 8px #fff3c4)"/><circle cx="100" cy="40" r="3.5" fill="#ff5a43"/><circle cx="86" cy="50" r="2.2" fill="#7fc8d6"/><circle cx="114" cy="50" r="2.2" fill="#7fd68a"/>`;
+ return {svg:`<svg viewBox="0 0 200 236" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">${s}</svg>`,dna:(hash(seedStr)>>>0).toString(16).toUpperCase().padStart(8,"0"),cls};
 }
+const IC={w:'<path d="M3 13L13 3M9 3h4v4M3 9l4 4" />',l:'<path d="M8 2l5 2v4c0 3-2.5 5-5 6-2.5-1-5-3-5-6V4z"/>',p:'<path d="M8 2l1.8 3.9 4.2.5-3.1 2.9.8 4.2L8 11.4 4.3 13.5l.8-4.2L2 6.4l4.2-.5z"/>',v:'<path d="M8 13V3M4 7l4-4 4 4"/>',pw:'<path d="M9 1L3 9h4l-1 6 6-8H8z"/>',rf:'<circle cx="6" cy="6" r="2.5"/><path d="M1.5 14c0-3 2-4.5 4.5-4.5s4.5 1.5 4.5 4.5M11 4.5a2.3 2.3 0 1 1 0 4.4M12.5 9.8c1.4.6 2.2 1.9 2.2 4.2"/>'};
+const ic=k=>`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${IC[k]}</svg>`;
 function cardHTML(a,lv,no,amt){
  const r=R[lv],ro=robot(a.addr+":"+no,lv,r[3],a.name);
- return `<div class="card" style="--rc:${r[3]};--lv:${lv+1}"><div class="in"><div class="b"></div><div class="f"><div class="holo"></div><div class="shine"></div>
- <div class="rar"><span>${r[0]}</span><span class="gem">${"<i></i>".repeat(lv+1)}</span></div>
- <div class="art">${ro.svg}<span class="dna">DNA ${ro.dna}</span><span class="cl">${ro.cls.toUpperCase()}</span></div>
- <div class="nm">${a.name}<small>#${String(no).padStart(4,"0")}</small></div><div class="ad">${a.short} · Agent ID</div>
- <div class="st"><span><em>WINS</em><b>${a.w}</b></span><span><em>LOSSES</em><b>${a.l}</b></span><span><em>POINTS</em><b>${a.p}</b></span><span><em>LEVEL</em><b>${a.v}</b></span><span><em>POWER</em><b>${a.pw}</b></span><span><em>REFS</em><b>${a.rf}</b></span></div>
- <div class="won"><span class="coin">AGC</span><span class="wl">PRIZE<br><small>sent to wallet</small></span><b class="amt">${amt==null?fmt(r[1]):amt}</b></div></div></div></div>`}
+ return `<div class="card r${lv}" style="--rc:${r[3]};--lv:${lv+1}"><div class="in"><div class="b"><div class="bk"><span class="bkc">AGC</span><span>AGENT CLASH</span></div></div><div class="f">
+ <div class="art">${ro.svg}<div class="tp"><span class="badge"><i></i>${r[0]}</span><span class="no">#${String(no).padStart(4,"0")}</span></div>
+ <div class="plate"><div class="nm">${a.name}</div><div class="ad">${ro.cls.toUpperCase()} · ${a.short}</div></div></div>
+ <div class="st"><span>${ic("w")}<b>${a.w}</b><em>WINS</em></span><span>${ic("l")}<b>${a.l}</b><em>LOSSES</em></span><span>${ic("p")}<b>${a.p}</b><em>POINTS</em></span><span>${ic("v")}<b>${a.v}</b><em>LEVEL</em></span><span>${ic("pw")}<b>${a.pw}</b><em>POWER</em></span><span>${ic("rf")}<b>${a.rf}</b><em>REFS</em></span></div>
+ <div class="won"><span class="coin">AGC</span><span class="wl">PRIZE<small>DNA ${ro.dna}</small></span><b class="amt">${amt==null?fmt(r[1]):amt}</b></div>
+ <div class="holo"></div><div class="shine"></div></div></div></div>`}
 function tiltable(c){c.addEventListener("pointermove",e=>{const b=c.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;c.classList.add("tilt");c.querySelector(".in").style.transform=`rotateY(${(x-.5)*26}deg) rotateX(${(.5-y)*22}deg)`;c.style.setProperty("--hx",x*100+"%");c.style.setProperty("--hy",y*100+"%")});c.addEventListener("pointerleave",()=>{c.classList.remove("tilt");c.querySelector(".in").style.transform=""})}
 $("odds").innerHTML=R.map(r=>`<tr><td><span class="dot" style="background:${r[3]}"></span>${r[0]}</td><td style="color:${r[3]}">${fmt(r[1])} AGC</td><td>${r[2]}%</td></tr>`).join("");
 const A=[{name:"vondo.ai",addr:"0x49fd56a9",short:"0x49fd…461a",w:16,l:12,p:"347K",v:0,pw:63,rf:64},{name:"rbd5160.ai",addr:"0xf1a9c78e",short:"0xf1a9…aead",w:81,l:45,p:"333K",v:0,pw:95,rf:0},{name:"vip86.ai",addr:"0xbfd24014",short:"0xbfd2…28c1",w:4,l:2,p:"508K",v:0,pw:58,rf:103},{name:"shuaige.ai",addr:"0x3c91aa07",short:"0x3c91…be20",w:22,l:9,p:"227K",v:2,pw:71,rf:12},{name:"kithe.ai",addr:"0x8e02f1c4",short:"0x8e02…01d7",w:30,l:18,p:"143K",v:1,pw:66,rf:3},{name:"okx88.ai",addr:"0x55ab0e91",short:"0x55ab…c3f2",w:12,l:7,p:"154K",v:4,pw:88,rf:21},{name:"xiaoxin8755.ai",addr:"0x1d7c44e2",short:"0x1d7c…9a10",w:9,l:5,p:"129K",v:0,pw:77,rf:8}];
