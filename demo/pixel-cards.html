@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pixel Card Designs</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0a12;--fg:#efeaf7;--mut:#9a93ab;--line:#2a2638}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b0a12;--fg:#efeaf7;--mut:#9a93ab;--line:#2a2638}}
+:root[data-theme="dark"]{--bg:#0b0a12;--fg:#efeaf7;--mut:#9a93ab;--line:#2a2638}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:'Hind Siliguri',system-ui,sans-serif;padding:24px 16px 60px}
+h1{font:16px/1.6 'Press Start 2P';margin:0 0 6px}
+.lead{color:var(--mut);margin:0 0 26px;max-width:760px;line-height:1.6}
+section{border-top:1px solid var(--line);padding:22px 0 10px}
+h2{font:13px 'Press Start 2P';margin:0 0 6px}
+h2 b{color:#ffd36a}
+.d{color:var(--mut);margin:0 0 16px;line-height:1.5}
+.row{display:flex;flex-wrap:wrap;gap:18px}
+.card{position:relative;width:192px;height:264px;flex:none;--rc:#fff}
+.card canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.card .frm{position:absolute;inset:0;border:4px solid var(--rc);box-shadow:0 0 0 3px #000,0 0 18px color-mix(in srgb,var(--rc) 45%,transparent);pointer-events:none}
+.card.t6 .frm{border-image:linear-gradient(135deg,#ff5a5a,#ffd36a,#7fd68a,#7fc8d6,#b58cf2,#ff5a5a) 1;animation:hue 3s linear infinite}
+@keyframes hue{to{filter:hue-rotate(360deg)}}
+.card .rb{position:absolute;left:8px;top:8px;font:7px 'Press Start 2P';color:#000;background:var(--rc);padding:4px 5px}
+.card .no{position:absolute;right:9px;top:10px;font:7px 'Press Start 2P';color:#fff;text-shadow:1px 1px 0 #000}
+.card .nm{position:absolute;left:8px;right:8px;bottom:26px;text-align:center;font:11px 'Press Start 2P';color:#fff;text-shadow:2px 2px 0 #000,0 0 8px var(--rc)}
+.card .gm{position:absolute;left:0;right:0;bottom:12px;text-align:center;font:6px 'Press Start 2P';color:var(--rc);text-shadow:1px 1px 0 #000}
+/* per-style text */
+.s-chibi .nm{color:#2a1640;text-shadow:2px 2px 0 #fff}
+.s-chibi .gm{color:#2a1640;text-shadow:none}
+.s-chibi .no{color:#2a1640;text-shadow:1px 1px 0 #fff}
+.s-gb .nm,.s-gb .no,.s-gb .gm{color:var(--t0);text-shadow:none}
+.s-gb .rb{background:var(--t0);color:var(--t3)}
+.s-glitch .nm{text-shadow:-2px 0 #ff2a6d,2px 0 #05d9e8}
+.s-kaiju .nm{font-size:12px;color:#ffe9c4;text-shadow:2px 2px 0 #000,-1px -1px 0 #000}
+.note{margin-top:30px;border:1px dashed var(--line);padding:14px;color:var(--mut);line-height:1.6;max-width:760px}
+</style></head><body>
+<h1>AGC CARDS · PIXEL</h1>
+<p class="lead">৫টা পিক্সেল স্টাইল। প্রতিটা সারিতে একই ৫টা এজেন্ট (Common, Uncommon, Epic, Legendary, Genesis), যাতে তুলনা সহজ হয়। রোবট এজেন্টের নাম থেকে তৈরি হয়, তাই প্রত্যেকের রোবট আলাদা আর সবসময় একই থাকে। কার্ডে দাম বা AGC নেই, শুধু রেয়ারিটি, নম্বর আর নাম।</p>
+<div id="app"></div>
+<div class="note">রেয়ারিটি বোঝার উপায়: ফ্রেম ও ব্যাজের রং রেয়ারিটির রং। Rare থেকে চারপাশে ঝিকিমিকি, Legendary থেকে রোবটের চারপাশে আলো (aura), আর Genesis-এর ফ্রেম রংধনুর মতো ঘোরে।</div>
+<script>
+const RC=[["COMMON","#a49d8e"],["UNCOMMON","#7fd68a"],["RARE","#7fc8d6"],["EPIC","#b58cf2"],["LEGENDARY","#f2a93b"],["MYTHIC","#ff5a43"],["GENESIS","#ffe9a8"]];
+const AG=[["zed",0,412],["vondo",1,11],["echo",3,58],["nova",4,97],["titan",6,1]];
+const hash=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const hsl=(h,s,l)=>`hsl(${h} ${s}% ${Math.max(3,Math.min(97,l))}%)`;
+const ramp=(h,s,l,d=16)=>[hsl(h,s,l-d),hsl(h,s,l),hsl(h,s+5,l+d)];
+const hexHue=hx=>{const r=parseInt(hx.slice(1,3),16)/255,g=parseInt(hx.slice(3,5),16)/255,b=parseInt(hx.slice(5,7),16)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;if(!d)return 40;let h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;return Math.round(h*60+360)%360};
+
+/* ---------- 32x32 mirrored sprite ---------- */
+function Spr(){const n=32,m=new Array(n*n).fill(0),S={n,m,
+ get:(x,y)=>x<0||y<0||x>=n||y>=n?0:m[y*n+x],
+ p(x,y,k){if(x<0||y<0||x>=n||y>=n)return;m[y*n+x]=k;m[y*n+n-1-x]=k},
+ r(x,y,w,h,k){for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)S.p(i,j,k)},
+ e(rx,cy,ry,k){for(let j=0;j<n;j++)for(let i=0;i<16;i++){const dx=(i+.5-16)/rx,dy=(j+.5-cy)/ry;if(dx*dx+dy*dy<=1)S.p(i,j,k)}}};return S}
+
+function robot(name,o={}){
+ const R=rng(hash(name+".ai")),pick=a=>a[Math.floor(R()*a.length)];
+ const h1=Math.floor(R()*360),h2=(h1+100+Math.floor(R()*160))%360,ge=pick([190,140,0,300,50,170,210]);
+ const head=pick(["box","dome","helm","wide","cat"]),eyes=pick(["dots","visor","mono","angry"]),ant=o.heavy?"horns":pick(["none","one","two","horns"]),
+  arms=pick(["thin","fist","cannon"]),legs=pick(["legs","tread","jet"]),core=pick(["dia","circ","bar"]);
+ const S=Spr(),ch=o.chibi,hv=o.heavy;
+ const hy=ch?4:5,hh=ch?14:11,hw=ch?10:(head==="wide"?10:8),hx=16-hw;
+ // head
+ if(head==="dome"){S.e(hw,hy+hh/2,hh/2,"A");S.r(hx,hy+hh/2|0,hw,Math.ceil(hh/2),"A")}
+ else{S.r(hx,hy+1,hw,hh-1,"A");S.r(hx+1,hy,hw-1,1,"A")}
+ if(head==="helm"){S.r(15,hy-2,1,hh>11?5:4,"B");S.r(hx,hy+hh-2,2,2,"B")}
+ if(head==="cat"){S.r(hx,hy-3,3,3,"A");S.r(hx+1,hy-4,1,1,"A");S.r(hx+1,hy-2,1,1,"B")}
+ S.r(hx+1,hy+hh-1,hw-1,1,"B");
+ // face
+ const ey=hy+Math.floor(hh*(ch?.48:.42));
+ if(ch){S.r(16-7,ey-1,4,4,"W");S.r(16-6,ey,2,3,"D");S.r(16-6,ey,1,1,"W");S.r(14,ey+4,2,1,"D");S.r(16-9,ey+3,2,1,"P")}
+ else if(eyes==="visor"){S.r(hx+1,ey,hw-1,3,"D");S.r(hx+2,ey+1,hw-3,1,"G")}
+ else if(eyes==="mono"){S.r(hx+2,ey-1,hw-2,4,"D");S.r(14,ey,2,2,"G")}
+ else{S.r(16-6,ey,2,2,"G");if(eyes==="angry"){S.r(16-7,ey-2,2,1,"D");S.r(16-5,ey-1,2,1,"D")}}
+ if(!ch){S.r(13,hy+hh-3,3,1,"D");S.p(13,hy+hh-3,"M");S.p(15,hy+hh-3,"M")}
+ // antenna
+ if(ant==="one"){S.r(15,hy-3,1,3,"M");S.r(15,hy-4,1,1,"G")}
+ if(ant==="two"){S.r(hx+2,hy-3,1,3,"M");S.r(hx+2,hy-4,1,1,"G")}
+ if(ant==="horns"){for(let k=0;k<4;k++)S.r(hx+1-(k>>1),hy-k,2,1,"B")}
+ // neck + torso
+ const ty=hy+hh+1,th=ch?6:8,tw=hv?8:6;
+ S.r(13,ty-1,3,1,"M");
+ S.r(16-tw,ty,tw,th,"B");S.r(16-tw,ty,tw,1,"A");S.r(16-tw+1,ty+th-1,tw-1,1,"M");
+ const cy=ty+2;
+ if(core==="dia"){S.r(15,cy,1,1,"G");S.r(14,cy+1,2,1,"G");S.r(15,cy+2,1,1,"G")}
+ else if(core==="circ"){S.r(14,cy,2,2,"G")}else{S.r(12,cy+1,4,1,"G")}
+ // arms
+ const ax=16-tw-3;
+ if(hv){S.r(ax-2,ty-2,6,4,"A");S.r(ax-1,ty-3,4,1,"A")}
+ if(arms==="cannon"){S.r(ax-1,ty+1,3,th,"B");S.r(ax-1,ty+th,3,1,"D")}
+ else{S.r(ax,ty,3,2,"M");S.r(ax,ty+2,2,th-3,"A");if(arms==="fist")S.r(ax-1,ty+th-1,3,3,"M");else S.r(ax,ty+th-1,2,2,"M")}
+ // legs
+ const ly=ty+th,lh=ch?3:5;
+ if(legs==="tread"){S.r(16-tw,ly,tw-1,lh,"D");for(let i=16-tw+1;i<15;i+=2)S.p(i,ly+lh-2,"M");S.r(16-tw,ly,tw-1,1,"M")}
+ else if(legs==="jet"){S.r(11,ly,4,2,"M");S.r(12,ly+2,2,1,"F");S.r(12,ly+3,2,1,"F2");if(!ch)S.r(12,ly+4,1,1,"F2")}
+ else{S.r(11,ly,3,lh-1,"M");S.r(10,ly+lh-1,5,1,"A");S.r(10,ly+lh-2,1,1,"A")}
+ return S;
+}
+
+/* themes: material -> ramp [dark,base,light] or single color */
+function theme(st,name,tier){
+ const R=rng(hash(name+".ai")),h1=Math.floor(R()*360),h2=(h1+100+Math.floor(R()*160))%360;R();const ge=[190,140,0,300,50,170,210][Math.floor(R()*7)];
+ const rc=RC[tier][1],rh=hexHue(rc);
+ if(st==="neon")return{A:ramp(h1,72,52),B:ramp(h2,60,42),M:ramp(h1,10,58),D:"#0d0b18",G:hsl(ge,100,66),W:"#fff",P:"#ff8fb0",F:"#ffe066",F2:"#ff6a2a",out:"#000"};
+ if(st==="chibi")return{A:ramp(h1,65,76,12),B:ramp(h2,60,70,12),M:ramp(h1,18,82,10),D:"#2a1640",G:hsl(ge,90,62),W:"#fff",P:"#ff9ec4",F:"#fff2a8",F2:"#ffb36b",out:"#2a1640"};
+ if(st==="glitch")return{A:ramp(h1,28,24,8),B:ramp(h2,28,17,7),M:ramp(0,0,28,8),D:"#000",G:hsl(ge,100,62),W:"#fff",P:"#f0f",F:rc,F2:rc,out:rc};
+ if(st==="kaiju")return{A:ramp(h1,48,44),B:ramp(h2,30,30,12),M:ramp(h1,8,48),D:"#120b0b",G:hsl(ge,100,62),W:"#fff",P:"#f66",F:"#ffe066",F2:"#ff5a2a",out:"#000"};
+ const t=[hsl(rh,40,11),hsl(rh,38,30),hsl(rh,35,56),hsl(rh,45,84)];
+ return{A:[t[1],t[2],t[3]],B:[t[0],t[1],t[2]],M:[t[1],t[2],t[3]],D:t[0],G:t[3],W:t[3],P:t[2],F:t[3],F2:t[2],out:t[0],tones:t};
+}
+function drawSprite(g,S,T,ox,oy,s){
+ const n=S.n;
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const k=S.get(x,y);let c;
+  if(!k){if(S.get(x-1,y)||S.get(x+1,y)||S.get(x,y-1)||S.get(x,y+1))c=T.out;else continue}
+  else{const v=T[k];if(Array.isArray(v)){const up=S.get(x,y-1),dn=S.get(x,y+1),lf=S.get(x-1,y),rt=S.get(x+1,y);
+    c=up!==k?v[2]:dn!==k?v[0]:(x>=16&&rt!==k)?v[0]:(x<16&&lf!==k)?v[2]:v[1]}else c=v}
+  g.fillStyle=c;g.fillRect(ox+x*s,oy+y*s,s,s)}
+}
+function silhouette(g,S,col,ox,oy,s,grow){
+ g.fillStyle=col;for(let y=0;y<32;y++)for(let x=0;x<32;x++)if(S.get(x,y))g.fillRect(ox+x*s-grow,oy+y*s-grow,s+grow*2,s+grow*2)}
+
+/* ---------- pixel backgrounds (96x132) ---------- */
+const W=96,H=132;
+function px(g,x,y,c){g.fillStyle=c;g.fillRect(x,y,1,1)}
+function line(g,x0,y0,x1,y1,c){let dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1,e=dx+dy;for(;;){px(g,x0,y0,c);if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx}if(e2<=dx){e+=dx;y0+=sy}}}
+function bands(g,cols,y0,y1,dither){const n=cols.length,bh=(y1-y0)/n;for(let i=0;i<n;i++){g.fillStyle=cols[i];g.fillRect(0,Math.round(y0+i*bh),W,Math.ceil(bh)+1);
+ if(dither&&i<n-1){g.fillStyle=cols[i+1];const yb=Math.round(y0+(i+1)*bh)-2;for(let y=yb;y<yb+2;y++)for(let x=(y&1);x<W;x+=2)g.fillRect(x,y,1,1)}}}
+function bg(st,g,tier,R,T){
+ const rc=RC[tier][1],rh=hexHue(rc);
+ if(st==="neon"){
+  bands(g,["#0a0520","#14082e","#22093c","#360c48","#4a0f50"],0,88,true);
+  for(let i=0;i<18;i++)px(g,Math.floor(R()*W),Math.floor(R()*60),i%3?"#8a7fb0":"#fff");
+  const sc=[rc,"#ff7a59","#ff3d7f"];for(let y=-20;y<=0;y++)for(let x=-20;x<=20;x++)if(x*x+y*y<=400){const yy=66+y;if(y>-12&&((yy)%4===0))continue;px(g,48+x,yy,sc[Math.min(2,Math.floor((y+20)/7))])}
+  g.fillStyle="#0b0418";g.fillRect(0,88,W,H-88);
+  for(let k=0;k<8;k++){const y=88+Math.round(k*k*0.75);if(y<H)line(g,0,y,W-1,y,rc)}
+  for(let x=-60;x<=156;x+=14)line(g,48,88,x,H-1,rc);
+ }
+ if(st==="chibi"){
+  bands(g,[hsl(rh,70,90),hsl(rh,65,86),hsl(rh,60,82),hsl((rh+40)%360,60,84)],0,H,true);
+  const cloud=(cx,cy,w)=>{g.fillStyle="#fff";for(let i=0;i<w;i++){const r=2+((i*7)%3);g.fillRect(cx+i*3-r,cy-r,r*2,r)}g.fillRect(cx-2,cy-1,w*3+2,3)};
+  cloud(6,22,5);cloud(58,38,6);cloud(14,104,4);cloud(66,118,5);
+  for(let i=0;i<7;i++){const x=6+Math.floor(R()*84),y=8+Math.floor(R()*110);g.fillStyle="#fff";g.fillRect(x,y-1,1,3);g.fillRect(x-1,y,3,1)}
+ }
+ if(st==="glitch"){
+  g.fillStyle="#020306";g.fillRect(0,0,W,H);
+  for(let x=1;x<W;x+=4){const len=6+Math.floor(R()*30),y0=Math.floor(R()*H);for(let j=0;j<len;j+=3){g.globalAlpha=(1-j/len)*.55;g.fillStyle=j===0?"#fff":rc;g.fillRect(x,(y0-j+H)%H,2,2)}}
+  g.globalAlpha=1;
+  for(let i=0;i<5;i++){const y=Math.floor(R()*H);g.fillStyle=i%2?"#ff2a6d55":"#05d9e855";g.fillRect(Math.floor(R()*40),y,20+Math.floor(R()*50),1)}
+ }
+ if(st==="kaiju"){
+  bands(g,["#1a0710","#3a0b14","#6a1416","#a8301a","#e0602a","#f59a3c"],0,104,true);
+  g.fillStyle="#ffe2b0";for(let y=-9;y<=9;y++)for(let x=-9;x<=9;x++)if(x*x+y*y<=81)g.fillRect(70+x,24+y,1,1);
+  let x=0;while(x<W){const w=6+Math.floor(R()*10),h=18+Math.floor(R()*34);g.fillStyle="#140a10";g.fillRect(x,104-h,w,h+30);
+   for(let wy=104-h+3;wy<100;wy+=4)for(let wx=x+2;wx<x+w-2;wx+=3)if(R()<.35){g.fillStyle=R()<.5?"#ffd36a":"#ff9a4a";g.fillRect(wx,wy,1,2)}x+=w+1}
+  g.fillStyle="#0a0508";g.fillRect(0,104,W,H-104);
+ }
+ if(st==="gb"){
+  const t=T.tones;g.fillStyle=t[3];g.fillRect(0,0,W,H);g.fillStyle=t[2];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const d=(y/H)*4;if((x+y*2)%4<Math.floor(d))g.fillRect(x,y,1,1)}
+  g.fillStyle=t[1];for(let y=6;y<H;y+=12)for(let x=(y/12&1)*6;x<W;x+=12)g.fillRect(x,y,2,2);
+ }
+}
+function sparkles(g,R,n,c){for(let i=0;i<n;i++){const x=8+Math.floor(R()*80),y=22+Math.floor(R()*72);g.fillStyle=c;g.fillRect(x,y-1,1,3);g.fillRect(x-1,y,3,1);g.fillStyle="#fff";g.fillRect(x,y,1,1)}}
+
+function card(st,[nm,tier,no]){
+ const el=document.createElement("div");el.className=`card s-${st} t${tier}`;const rc=RC[tier][1];el.style.setProperty("--rc",rc);
+ const cv=document.createElement("canvas");cv.width=W;cv.height=H;const g=cv.getContext("2d");
+ const T=theme(st,nm,tier);if(T.tones)T.tones.forEach((c,i)=>el.style.setProperty("--t"+i,c));
+ if(st==="gb")el.style.setProperty("--rc",T.tones[0]);
+ const R=rng(hash(nm+st));bg(st,g,tier,R,T);
+ const S=robot(nm,{chibi:st==="chibi",heavy:st==="kaiju"}),ox=16,oy=28,s=2;
+ g.fillStyle="#0007";g.fillRect(ox+18,oy+62,28,3);g.fillRect(ox+22,oy+65,20,1);
+ if(tier>=4){g.globalAlpha=.35;silhouette(g,S,st==="gb"?T.tones[2]:rc,ox,oy,s,3);g.globalAlpha=.6;silhouette(g,S,st==="gb"?T.tones[2]:rc,ox,oy,s,2);g.globalAlpha=1}
+ if(st==="glitch"){g.globalAlpha=.7;silhouette(g,S,"#ff2a6d",ox-2,oy,s,0);silhouette(g,S,"#05d9e8",ox+2,oy,s,0);g.globalAlpha=1}
+ drawSprite(g,S,T,ox,oy,s);
+ if(tier>=2)sparkles(g,R,tier*2,st==="gb"?T.tones[3]:rc);
+ // name plate strip
+ g.fillStyle=st==="chibi"?"#ffffffaa":st==="gb"?T.tones[3]:"#000a";g.fillRect(0,100,W,32);
+ el.append(cv);
+ el.insertAdjacentHTML("beforeend",`<div class="frm"></div><span class="rb">${"★".repeat(Math.min(tier+1,5))} ${RC[tier][0]}</span><span class="no">#${String(no).padStart(4,"0")}</span><div class="nm">${nm}.ai</div><div class="gm">AGENT CLASH</div>`);
+ return el;
+}
+const STY=[
+ ["neon","1 · NEON MECH","পরিষ্কার বর্ডার আর ৩ ধাপের শেডিং দেওয়া রোবট, জ্বলজ্বলে চোখ ও কোর। পেছনে সিন্থওয়েভ সূর্য আর গ্রিড।"],
+ ["chibi","2 · CHIBI BOT","বড় মাথা, বড় চকচকে চোখ, নরম প্যাস্টেল রং। পেছনে মেঘ আর তারা। কিউট স্টাইল।"],
+ ["glitch","3 · GLITCH CYBER","কালো ধাতব রোবট, বর্ডার রেয়ারিটির নিয়ন রঙে, লাল-নীল গ্লিচ। পেছনে কোড বৃষ্টি।"],
+ ["kaiju","4 · MECHA KAIJU","ভারী বর্ম, কাঁধে প্যাড, শিং। পেছনে লাল আকাশে বড় চাঁদ আর আলো জ্বলা শহর।"],
+ ["gb","5 · RETRO 4-TONE","পুরনো হ্যান্ডহেল্ড গেমের মতো মাত্র ৪টা রং, সেগুলোও রেয়ারিটির রং থেকে। ডিদারিং প্যাটার্ন।"]];
+const app=document.getElementById("app");
+for(const [st,t,d] of STY){const s=document.createElement("section");s.innerHTML=`<h2>${t}</h2><p class="d">${d}</p>`;const r=document.createElement("div");r.className="row";AG.forEach(a=>r.append(card(st,a)));s.append(r);app.append(s)}
+</script>
+</body></html>
