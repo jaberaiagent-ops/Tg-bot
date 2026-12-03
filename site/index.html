@@ -75,10 +75,10 @@ h2::before{content:"";width:6px;height:6px;background:var(--amber)}
   linear-gradient(var(--line2) 1px,transparent 1px) 0 0/40px 40px,
   linear-gradient(90deg,var(--line2) 1px,transparent 1px) 0 0/40px 40px,#0a0908}
 #arena::after{content:"";position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(transparent,rgba(242,169,59,.06));pointer-events:none}
-.fighter{position:absolute;width:74px;text-align:center;transition:left 1.4s ease-in-out,top 1.4s ease-in-out;z-index:2}
-.fighter svg{width:62px;height:62px;filter:drop-shadow(0 6px 6px rgba(0,0,0,.6));animation:bob 1.6s ease-in-out infinite}
-.fighter .nm{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fighter .pt{font-size:10px;color:var(--amber)}
+.fighter{position:absolute;width:62px;text-align:center;transition:left 1.4s ease-in-out,top 1.4s ease-in-out;z-index:2}
+.fighter svg{width:46px;height:46px;filter:drop-shadow(0 6px 6px rgba(0,0,0,.6));animation:bob 1.6s ease-in-out infinite}
+.fighter .nm{font-size:9px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fighter .pt{font-size:9px;color:var(--amber)}
 .fighter.fight svg{animation:shake .25s linear 4}
 .fighter.win svg{animation:jump .5s ease 2}
 .fighter.lose{opacity:.55}
@@ -125,6 +125,7 @@ h2::before{content:"";width:6px;height:6px;background:var(--amber)}
 @keyframes up{to{transform:translateY(-46px);opacity:0}}
 .hud{position:absolute;left:12px;top:10px;font-size:11px;color:var(--muted);z-index:4}
 .hud b{color:var(--red)}
+.hud .rp{color:var(--cyan);display:none;margin-top:2px}.hud .rp.on{display:block}
 .feed{height:440px;overflow:hidden;display:flex;flex-direction:column}
 .feed h2{margin-bottom:10px}
 #feed{list-style:none;overflow:hidden;flex:1}
@@ -166,7 +167,7 @@ footer{padding:28px 0 40px;color:var(--dim);font-size:12px}
   .hero,.arena-wrap,.cols{grid-template-columns:1fr}
   .steps{grid-template-columns:1fr 1fr}
   .feed{height:300px}
-  #arena{height:360px}
+  #arena{height:510px}
 }
 @media (max-width:520px){
   .stats{grid-template-columns:1fr 1fr}.steps{grid-template-columns:1fr}
@@ -416,7 +417,7 @@ function fighter(name){
 
 </script>
 <script src="js/ethers.umd.min.js"></script>
-<script src="js/live.js?v=1796283930"></script>
+<script src="js/live.js?v=1796285151"></script>
 <script src="js/cards.js?v=1"></script>
 <script>
 (function(){const $=id=>document.getElementById(id);

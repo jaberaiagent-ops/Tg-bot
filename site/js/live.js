@@ -122,11 +122,13 @@ const npcs = NPC_NAMES.map(n => ({ id: "npc:" + n, name: "NPC·" + n, npc: true,
 let stage = [];
 const used = new Map();
 function place(f) {
-  const cw = 105, ch = 112, cols = Math.max(1, Math.floor((A.clientWidth - 20) / cw)), rows = Math.max(1, Math.floor((A.clientHeight - 40) / ch));
-  used.delete(f.id); const taken = new Set(used.values()); const free = [];
+  used.delete(f.id); if (!f.el || !f.el.isConnected) return;
+  const cw = 76, ch = 86, cols = Math.max(1, Math.floor((A.clientWidth - 20) / cw)), rows = Math.max(1, Math.floor((A.clientHeight - 50) / ch));
+  const taken = new Set(used.values()), free = [];
   for (let i = 0; i < cols * rows; i++) if (!taken.has(i)) free.push(i);
-  const c = free.length ? free[Math.floor(Math.random() * free.length)] : Math.floor(Math.random() * cols * rows); used.set(f.id, c);
-  f.el.style.left = (10 + (c % cols) * cw + Math.random() * 14) + "px"; f.el.style.top = (32 + Math.floor(c / cols) * ch + Math.random() * 10) + "px";
+  if (free.length) { const c = free[Math.floor(Math.random() * free.length)]; used.set(f.id, c);
+    f.el.style.left = (8 + (c % cols) * cw + Math.random() * 10) + "px"; f.el.style.top = (46 + Math.floor(c / cols) * ch + Math.random() * 6) + "px"; }
+  else { const c = Math.floor(Math.random() * (cols - 1) * (rows - 1)); f.el.style.left = (8 + cw / 2 + (c % (cols - 1)) * cw) + "px"; f.el.style.top = (46 + ch / 2 + Math.floor(c / (cols - 1)) * ch) + "px"; }
 }
 function mkEl(f) {
   f.el = document.createElement("div"); f.el.className = "fighter";
@@ -134,11 +136,12 @@ function mkEl(f) {
   A.appendChild(f.el); place(f);
 }
 function syncStage() {
-  const realTop = [...real.values()].sort((a, b) => b.pts - a.pts).slice(0, 10)
+  const realTop = [...real.values()].sort((a, b) => b.pts - a.pts).slice(0, 20)
     .map(p => ({ id: p.addr, addr: p.addr, name: label(p.addr), pts: p.pts, ...fighter(label(p.addr)) }));
   const want = SHOW_NPC ? realTop.concat(npcs.slice(0, Math.max(0, 10 - realTop.length))) : realTop;
   const keep = new Set(want.map(f => f.id));
-  stage.forEach(f => { if (!keep.has(f.id)) { f.el.remove(); used.delete(f.id); } });
+  stage.forEach(f => { if (!keep.has(f.id) && !f.busy) { f.el.remove(); used.delete(f.id); } else if (!keep.has(f.id)) keep.add(f.id); });
+  for (const k of [...used.keys()]) if (!keep.has(k)) used.delete(k);
   const old = new Map(stage.map(f => [f.id, f]));
   stage = want.map(f => { const o = old.get(f.id); if (o) { o.pts = f.pts; o.name = f.name; o.el.querySelector(".pt").textContent = fmt(f.pts); return o; } mkEl(f); return f; });
 }
@@ -146,14 +149,14 @@ function fxAt(cls, x, y, html, style, life) { const d = document.createElement("
 const POW = ["POW!", "BAM!", "WHAM!", "KRAK!", "BOOM!", "ZAP!"];
 function sparks(x, y, n) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r = 25 + Math.random() * 45; fxAt("spark", x, y, "", `--dx:${Math.cos(a) * r}px;--dy:${Math.sin(a) * r}px;background:${["#ffe08a", "#fff", "#ff8a3d"][i % 3]}`, 500); } }
 function animate(a, b, winner, taken, npc) {
-  const bx = parseFloat(b.el.style.left), by = parseFloat(b.el.style.top), cx = bx + 6, cy = by + 30;
+  const bx = parseFloat(b.el.style.left), by = parseFloat(b.el.style.top); let ax = bx - 46, side = 1; if (ax < 4) { ax = bx + 46; side = -1; } const cx = (ax + bx) / 2 + 31, cy = by + 22;
   [a, b].forEach(x => x.el.classList.add("infight")); a.el.classList.add("atk");
-  a.el.style.left = (bx - 60) + "px"; a.el.style.top = by + "px"; sfx.whoosh();
+  a.el.style.left = ax + "px"; a.el.style.top = by + "px"; sfx.whoosh();
   fxAt("vs", cx, by - 4, "VS", "", 1000);
   const hits = 3;
   for (let k = 0; k < hits; k++) setTimeout(() => {
     const atk = k % 2 === 0 ? a : b, def = atk === a ? b : a;
-    atk.el.classList.remove("lunge-r", "lunge-l"); void atk.el.offsetWidth; atk.el.classList.add(atk === a ? "lunge-r" : "lunge-l");
+    atk.el.classList.remove("lunge-r", "lunge-l"); void atk.el.offsetWidth; atk.el.classList.add((atk === a) === (side === 1) ? "lunge-r" : "lunge-l");
     def.el.classList.remove("hit"); void def.el.offsetWidth; def.el.classList.add("hit");
     sfx.punch(k); sparks(cx, cy - 6, 8); fxAt("pow", cx + (Math.random() * 30 - 15), cy - 34 - Math.random() * 10, POW[Math.floor(Math.random() * POW.length)], `--r:${Math.random() * 24 - 12}deg`, 500);
   }, 620 + k * 330);
@@ -173,6 +176,42 @@ function animate(a, b, winner, taken, npc) {
     }, 650);
   }, 620 + hits * 330 + 80);
 }
+
+// ------------------------------------------------------------------ fight queue: live on-chain fights first, replays of recent real fights when quiet
+const HIST = [], FQ = []; let fBusy = false, lastLive = 0, rpI = 0;
+const rpEl = document.createElement("span"); rpEl.className = "rp"; document.querySelector("#arena .hud")?.appendChild(rpEl);
+const agoTxt = t => { const m = Math.max(1, Math.round((Date.now() - t) / 60000)); return m < 60 ? m + "m ago" : Math.round(m / 60) + "h ago"; };
+function stageFighter(addr) {
+  let f = stage.find(x => x.id === addr); if (f) return f;
+  const p = real.get(addr); f = { id: addr, addr, name: label(addr), pts: p ? p.pts : 0, guest: true, ...fighter(label(addr)) }; mkEl(f); stage.push(f); return f;
+}
+function enqueueFight(ft, live) { if (live) lastLive = Date.now(); if (FQ.length < 6) FQ.push({ ...ft, live }); pumpFights(); }
+function pumpFights() {
+  if (fBusy || !FQ.length) return; const ft = FQ.shift(); fBusy = true;
+  const a = stageFighter(ft.a), b = stageFighter(ft.b); a.busy = b.busy = true;
+  rpEl.textContent = ft.live ? "" : `▶ replay · ${agoTxt(ft.t)}`; rpEl.classList.toggle("on", !ft.live);
+  animate(a, b, ft.w === ft.a ? a : b, ft.taken, false);
+  setTimeout(() => {
+    a.busy = b.busy = false; rpEl.classList.remove("on");
+    [a, b].forEach(f => { if (f.guest || !stage.includes(f)) { f.el.remove(); used.delete(f.id); stage = stage.filter(x => x !== f); } });
+    fBusy = false; pumpFights();
+  }, 4600);
+}
+setInterval(() => { if (fBusy || FQ.length || Date.now() - lastLive < 15000 || !HIST.length) return; enqueueFight(HIST[rpI++ % HIST.length], false); }, 3000);
+
+// recent real fights from the chain for replays (best effort: needs an RPC that serves logs)
+async function loadHistory() {
+  try {
+    const p = new ethers.JsonRpcProvider("https://bsc-rpc.publicnode.com", 56, { staticNetwork: true });
+    const iface = new ethers.Interface(["event FightResolved(address indexed attacker,address indexed target,address indexed winner,uint64 taken)"]);
+    const topic = iface.getEvent("FightResolved").topicHash, top = await p.getBlockNumber(); let logs = [];
+    for (let i = 0, to = top; i < 4 && logs.length < 40; i++, to -= 2000) logs = (await p.getLogs({ address: CA, topics: [topic], fromBlock: to - 1999, toBlock: to })).concat(logs);
+    const fts = logs.map(l => { const d = iface.parseLog(l).args; return { a: d.attacker, b: d.target, w: d.winner, taken: Number(d.taken), t: Date.now() - (top - l.blockNumber) * 750 }; }).filter(f => f.taken > 0).reverse().slice(0, 40);
+    await resolveNames([...new Set(fts.flatMap(f => [f.a, f.b]))], 40);
+    fts.forEach(f => { if (!HIST.some(h => h.a === f.a && h.b === f.b && Math.abs(h.t - f.t) < 30000)) HIST.push(f); });
+  } catch (e) {}
+}
+setTimeout(loadHistory, 6000);
 function npcBattle() {
   if (!SHOW_NPC) return;
   const pool = stage.filter(f => f.npc); if (pool.length < 2) return;
@@ -221,8 +260,7 @@ async function poll() {
         const g = gains[gi]; gains.splice(gi, 1);
         feed(`${link(g.a)} ⚔ ${link(l.a)} → <span class="g">${esc(label(g.a))}</span> +${fmt(l.d)} pts`);
         recent.push(Date.now());
-        const sa = stage.find(f => f.id === g.a), sb = stage.find(f => f.id === l.a);
-        if (sa && sb) animate(sa, sb, sa, l.d, false);
+        const ft = { a: g.a, b: l.a, w: g.a, taken: l.d, t: Date.now() }; HIST.unshift(ft); if (HIST.length > 40) HIST.pop(); enqueueFight(ft, true);
         g.d -= l.d; if (g.d > 0) gains.push(g);
       }
       for (const g of gains) {
