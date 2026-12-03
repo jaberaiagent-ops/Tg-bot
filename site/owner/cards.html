@@ -23,6 +23,7 @@ button:disabled{opacity:.35;cursor:not-allowed}input{background:#17150f;border:1
 <button id="bDeploy" disabled>Deploy</button>
 <p class="s" style="margin-top:12px">আগে deploy করা থাকলে ঠিকানা এখানে বসান (নতুন deploy করবেন না):</p>
 <input id="iC" placeholder="0x...">
+<div class="kv" style="margin-top:8px"><span>যাচাই</span><b id="vChk">—</b></div>
 </div>
 <div class="box"><h2>২. 2,000,000 AGC পাঠানো</h2>
 <p class="s">পুরস্কারের পুল। এই AGC শুধু প্যাকের পুরস্কারে যাবে।</p>
@@ -46,7 +47,13 @@ async function refresh(){
  $('vBnb').textContent=Number(ethers.formatEther(await prov.getBalance(me))).toFixed(5);
  const agc=new ethers.Contract(AGC,ERC,prov);$('vAgc').textContent=f(await agc.balanceOf(me));
  const c=cAddr();$('bDeploy').disabled=!!c;$('bFund').disabled=!c;$('bAdd').disabled=!c;
- if(c){const k=new ethers.Contract(c,CARDS_ART.abi,prov);try{$('vCA').textContent=f(await agc.balanceOf(c));const d=await k.deck();$('vPk').textContent=d.packs.toString();$('vRs').textContent=f(await k.reserved())}catch(e){$('vPk').textContent='ঠিকানা ঠিক নয়?'}}
+ $('vChk').innerHTML='—';
+ if(c){const k=new ethers.Contract(c,CARDS_ART.abi,prov);let good=false;
+  try{const [o,cl,cnt]=await Promise.all([k.owner(),k.clash(),k.PRICE()]);good=o.toLowerCase()===me.toLowerCase()&&cl.toLowerCase()===CLASH.toLowerCase()}catch(e){}
+  if(!good){$('vChk').innerHTML='<span class="err">✗ এটা আপনার কার্ড contract নয় — কিছু পাঠাবেন না</span>';$('bFund').disabled=true;$('bAdd').disabled=true;return}
+  $('vChk').innerHTML='<span class="ok">✓ সঠিক: আপনার কার্ড contract</span>';
+  $('vCA').textContent=f(await agc.balanceOf(c));const d=await k.deck();$('vPk').textContent=d.packs.toString();$('vRs').textContent=f(await k.reserved());
+  const funded=(await agc.balanceOf(c))>=ethers.parseEther('2000000');$('bFund').disabled=funded;$('bAdd').disabled=!funded||d.total>0n;}
 }
 $('iC').oninput=refresh;
 $('bConnect').onclick=async()=>{try{if(!window.ethereum)return log('Wallet পাওয়া যায়নি (Rabby/MetaMask খুলুন)','err');
