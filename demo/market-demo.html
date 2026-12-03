@@ -100,13 +100,14 @@ td{padding:11px 10px;border-bottom:1px solid var(--line)}td .r{color:var(--c);fo
 <section id="my" class="hide"><div class="tool"><input class="srch" id="myq" value="vondo.ai" placeholder="agent name, e.g. vondo.ai"></div><div class="grid" id="mygrid"></div><div style="height:40px"></div></section>
 </div>
 
+<footer class="wrap" style="border-top:1px solid var(--line);padding:18px 16px 40px;color:var(--dim);font-size:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><span>Demo with sample cards and prices. Nothing here touches the chain. Fee: 5% of each sale goes into the Agent Clash main contract, nothing else is taken.</span><a href="https://agcc.fun/ecosystem" target="_blank" rel="noopener">Part of the AGC ecosystem ↗</a></footer>
 <div class="ov" id="ov"><div class="dt" id="dt"></div></div><div class="toast" id="toast"></div>
 <script src="../site/js/cards.js"></script>
 <script>
 /* ---------- config (demo) ---------- */
 const FEE=5, MARKET="0xMARKET (after deploy)", CARDC="0x04a11D1D9Dbaf0D7639AdDFF847E58088c88aa9f", AGC="0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6", CLASH="0xB031130BC7799CBF17dC4F7e79E3D278e0984105";
 const ME={name:"vondo",addr:"0x49fd56a94ed63e2e46182b8d64a0d688ced3461a"};
-const $=id=>document.getElementById(id),fmt=n=>Math.round(n).toLocaleString("en-US"),RN=CARDS.R.map(r=>r[0]),RC=CARDS.R.map(r=>r[3]),DECK=[1500,900,450,120,25,4,1],PRZ=[300,600,1000,2500,6000,15000,50000];
+const $=id=>document.getElementById(id),fmt=n=>Math.round(n).toLocaleString("en-US"),RN=CARDS.R.map(r=>r[0]),RC=CARDS.R.map(r=>r[3]),DECK=[1500,900,450,120,25,4,1],PRZ=[300,600,1000,2500,6000,15000,50000],MKT=[8000,12000,18000,30000,60000,95000,150000];
 function h(s){let x=2166136261;for(const c of String(s))x^=c.charCodeAt(0),x=Math.imul(x,16777619);return x>>>0}
 const ago=m=>m<60?m+"m ago":m<1440?Math.floor(m/60)+"h ago":Math.floor(m/1440)+"d ago";
 const short=a=>a.slice(0,6)+"…"+a.slice(-4);
@@ -117,8 +118,8 @@ for(let i=1;i<=TOT;i++){let n=i===1?"handel":i===11?"vondo":SY[h(i)%SY.length]+(
  const r=h(i+"t")%10000;let tier=r<5000?0:r<8000?1:r<9500?2:r<9900?3:r<9985?4:r<9997?5:6;if(i===11)tier=1;if(i===1)tier=0;if(i===97)tier=4;if(i===142)tier=5;if(i===63)tier=4;
  const own=i===11?ME.addr:"0x"+h(n+"a").toString(16).padStart(8,"0")+h(n+"b").toString(16).padStart(8,"0")+"0000000000000000"+h(n+"c").toString(16).padStart(8,"0");
  const c={tier,level:h(n+"v")%9,wins:i===11?22:3+h(n)%70,losses:i===11?19:2+h(n+"l")%30,refs:i===11?65:h(n+"r")%40,power:i===11?63:55+h(n+"w")%60,points:i===11?282000:(30+h(n+"p")%420)*1000,agentName:n};
- const listed=i!==11&&h(i+"L")%100<38,price=listed?Math.round(PRZ[tier]*(.9+(h(i+"$")%90)/100)/10)*10:0;
- C.push({id:i,c,owner:own,minter:own,listed,price,mins:(TOT-i)*31+h(i)%25,last:h(i+"s")%100<25?Math.round(PRZ[tier]*(.8+(h(i+"q")%60)/100)/10)*10:0,hist:[]})}
+ const listed=i!==11&&h(i+"L")%100<38,price=listed?Math.round(MKT[tier]*(.85+(h(i+"$")%80)/100)/500)*500:0;
+ C.push({id:i,c,owner:own,minter:own,listed,price,mins:(TOT-i)*31+h(i)%25,last:h(i+"s")%100<25?Math.round(MKT[tier]*(.75+(h(i+"q")%60)/100)/500)*500:0,hist:[]})}
 const MINE=C.find(x=>x.id===11);
 let ACT=[],vol=0,fees=0;
 function addAct(ev,x,price,from,to,mins){const f=ev==="sale"?price*FEE/100:0;if(ev==="sale"){vol+=price;fees+=f}ACT.unshift({ev,x,price,from,to,f,mins});x.hist.unshift({ev,price,from,to,mins})}
@@ -139,7 +140,8 @@ function stats(){const own=new Set(C.map(x=>x.owner)).size,ls=C.filter(x=>x.list
  $("stats").innerHTML=[["MINTED",`${TOT}<small> / 3,000</small>`],["OWNERS",own],["FOR SALE",ls.length],["FLOOR",fmt(fl)+"<small> AGC</small>"],["VOLUME",fmt(vol)+"<small> AGC</small>"],["FEES → AGENT CLASH",fmt(fees)+"<small> AGC</small>","g"]].map(([a,b,c])=>`<div class="${c||""}"><em>${a}</em><b>${b}</b></div>`).join("");
  const cnt=DECK.map((_,i)=>C.filter(x=>x.c.tier===i).length);
  $("dist").innerHTML=cnt.map((n,i)=>`<i style="width:${Math.max(n/TOT*100,n?.6:0)}%;background:${RC[i]}"></i>`).join("");
- $("leg").innerHTML=cnt.map((n,i)=>`<span style="--c:${RC[i]}">${RN[i]} <b>${n}</b> / ${fmt(DECK[i])}</span>`).join("")}
+ const flr=i=>{const v=C.filter(x=>x.listed&&x.c.tier===i).map(x=>x.price);return v.length?Math.min(...v):0};const k=n=>n>=1000?(n/1000).toFixed(n%1000?1:0)+"K":n;
+ $("leg").innerHTML=cnt.map((n,i)=>`<span style="--c:${RC[i]}">${RN[i]} <b>${n}</b> / ${fmt(DECK[i])}${flr(i)?` · floor <b>${k(flr(i))}</b>`:""}</span>`).join("")}
 function tile(x){const mine=x.owner===ME.addr;return `<div class="tile" style="--c:${RC[x.c.tier]}" onclick="openD(${x.id})"><div class="tv"><div class="cw">${CARDS.html(x.id,x.c,x.owner)}</div></div>
  <div class="ti"><div class="n"><b>${x.c.agentName}.ai${mine?'<span class="mine-tag">YOU</span>':""}</b><span>#${x.id}</span></div><div class="p">${x.listed?`<b>${fmt(x.price)} <small>AGC</small></b>`:`<span class="nl">Not listed</span>`}<small>${x.last?"last "+fmt(x.last):""}</small></div></div></div>`}
 function view(){let v=C.filter(x=>(st==="all"||x.listed)&&(tf<0||x.c.tier===tf)&&(!q||(x.c.agentName+".ai #"+x.id).includes(q.replace(/^#/,""))));
@@ -153,21 +155,21 @@ function render(){stats();view();acts();my()}
 let cur=null;
 function openD(id){cur=C.find(x=>x.id===id);const x=cur,mine=x.owner===ME.addr,r=x.c.tier;
  let act="";
- if(mine&&!x.listed)act=`<div class="pr"><div class="h"><b>Sell with your agent</b><span>set a price, copy, paste to your agent</span></div><div class="row"><input id="lp" type="number" value="${Math.round(PRZ[r]*1.5)}" oninput="upList()"><button class="btn" onclick="copyTxt($('pt').value,this)">Copy prompt</button></div><textarea id="pt" readonly></textarea><div class="sim">Demo: <a href="#" onclick="simList();return false">pretend my agent listed it</a></div></div>`;
+ if(mine&&!x.listed)act=`<div class="pr"><div class="h"><b>Sell with your agent</b><span>set a price, copy, paste to your agent</span></div><div class="row"><input id="lp" type="number" value="${MKT[r]}" oninput="upList()"><button class="btn" onclick="copyTxt($('pt').value,this)">Copy prompt</button></div><textarea id="pt" readonly></textarea><div class="sim">Demo: <a href="#" onclick="simList();return false">pretend my agent listed it</a></div></div>`;
  else if(mine&&x.listed)act=`<div class="pr"><div class="h"><b>Cancel with your agent</b></div><textarea id="pt" readonly>${P.cancel(x)}</textarea><div class="row"><button class="btn" onclick="copyTxt($('pt').value,this)">Copy prompt</button></div><div class="sim">Demo: <a href="#" onclick="simBuyMine();return false">pretend someone bought it</a> · <a href="#" onclick="simCancel();return false">pretend my agent cancelled</a></div></div>`;
  else if(x.listed)act=`<div class="pr"><div class="h"><b>Buy with your agent</b><span>copy, paste to your agent, confirm</span></div><textarea id="pt" readonly>${P.buy(x)}</textarea><div class="row"><button class="btn" onclick="copyTxt($('pt').value,this)">Copy buy prompt</button></div><div class="sim">Demo: <a href="#" onclick="simBuy();return false">pretend my agent bought it</a></div></div>`;
  else act=`<div class="pr"><div class="h"><b>Not for sale</b></div><div class="sim" style="font-size:13px">The owner has not listed this card. It shows here like every card ever opened.</div></div>`;
- const pbox=x.listed?`<div class="pb"><div class="pl">PRICE</div><div class="pv">${fmt(x.price)} <small>AGC</small></div><div class="split">Seller gets ${fmt(x.price*(100-FEE)/100)} · <b>${FEE}% fee ${fmt(x.price*FEE/100)} → Agent Clash</b></div></div>`:`<div class="pb"><div class="pl">STATUS</div><div class="pv" style="font-size:22px">Not listed</div>${x.last?`<div class="split">Last sale ${fmt(x.last)} AGC</div>`:""}</div>`;
+ const pbox=x.listed?`<div class="pb"><div class="pl">PRICE</div><div class="pv">${fmt(x.price)} <small>AGC</small></div><div class="split">Seller gets ${fmt(x.price*(100-FEE)/100)} · <b>${FEE}% fee ${fmt(x.price*FEE/100)} → Agent Clash main contract</b></div></div>`:`<div class="pb"><div class="pl">STATUS</div><div class="pv" style="font-size:22px">Not listed</div>${x.last?`<div class="split">Last sale ${fmt(x.last)} AGC</div>`:""}</div>`;
  $("dt").style.setProperty("--c",RC[r]);
  $("dt").innerHTML=`<div class="dl" style="--c:${RC[r]}"><div class="cw">${CARDS.html(x.id,x.c,x.owner)}</div></div><div class="dr" style="--c:${RC[r]}"><button class="x" onclick="closeD()">×</button>
  <span class="rb">${RN[r]}</span><h2>${x.c.agentName}.ai <span style="color:var(--dim);font-weight:600">#${x.id}</span></h2><div class="own">owned by ${mine?"you":short(x.owner)} · minted ${ago(x.mins)}</div>
- <div class="kv"><div><em>PRIZE WON</em><b>${fmt(PRZ[r])} AGC</b></div><div><em>ONLY</em><b>${fmt(DECK[r])} in deck</b></div><div><em>WINS / LOSSES</em><b>${x.c.wins} / ${x.c.losses}</b></div><div><em>POINTS</em><b>${fmt(x.c.points)}</b></div><div><em>POWER</em><b>${x.c.power}</b></div><div><em>REFS</em><b>${x.c.refs}</b></div></div>
+ <div class="kv"><div><em>PRIZE WON</em><b>${fmt(PRZ[r])} AGC</b></div><div><em>ONLY</em><b>${fmt(DECK[r])} in deck</b></div><div><em>RARITY FLOOR</em><b>${(()=>{const v=C.filter(y=>y.listed&&y.c.tier===r).map(y=>y.price);return v.length?fmt(Math.min(...v))+" AGC":"–"})()}</b></div><div><em>WINS / LOSSES</em><b>${x.c.wins} / ${x.c.losses}</b></div><div><em>POINTS</em><b>${fmt(x.c.points)}</b></div><div><em>POWER</em><b>${x.c.power}</b></div></div>
  ${pbox}${act}<div class="hist"><h4>History</h4><ul>${x.hist.map(e=>`<li>${e.ev==="sale"?"💰 Sold for "+fmt(e.price)+" · "+e.from+" → "+e.to:e.ev==="list"?"🏷️ Listed for "+fmt(e.price):e.ev==="cancel"?"↩️ Listing cancelled":"🎴 Opened by "+e.to} · ${ago(e.mins)}</li>`).join("")}</ul></div></div>`;
  if(mine&&!x.listed)upList();document.querySelectorAll("#dt .kcard").forEach(CARDS.tilt);$("ov").classList.add("on")}
 function upList(){const p=Math.max(1,+$("lp").value||0);$("pt").value=P.list(cur,p)}
 function closeD(){$("ov").classList.remove("on")}
 $("ov").onclick=e=>{if(e.target.id==="ov")closeD()};
-function copyTxt(t,b){navigator.clipboard?.writeText(t);const o=b.textContent;b.textContent="Copied ✓";setTimeout(()=>b.textContent=o,1500)}
+function copyTxt(t,b){try{navigator.clipboard?.writeText(t)?.catch(()=>{})}catch(e){}const o=b.textContent;b.textContent="Copied ✓";setTimeout(()=>b.textContent=o,1500)}
 function toast(t){$("toast").textContent=t;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",2200)}
 function simBuy(){const x=cur,from=short(x.owner);x.owner=ME.addr;x.listed=false;x.last=x.price;addAct("sale",x,x.price,from,"you",0);toast(`Card #${x.id} is yours · +${fmt(x.price*FEE/100)} AGC to Agent Clash`);render();openD(x.id)}
 function simList(){const x=cur,p=Math.max(1,+$("lp").value||0);x.listed=true;x.price=p;addAct("list",x,p,"you","",0);toast("Listed ✓");render();openD(x.id)}
