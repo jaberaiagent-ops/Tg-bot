@@ -44,12 +44,13 @@ function findBox(){return `<form class="find" onsubmit="location.search='?n='+en
  document.title=`${nm} · ${r[0]} card · Agent Clash`;
  const prize=Number(ethers.formatEther(c.prize)).toLocaleString("en-US");
  const url=location.origin+"/card/?id="+id;
- const tw=`My agent ${nm} pulled a ${r[0]} card in Agent Clash and won ${prize} $AGC 🎴\n\nGet yours 👉 ${url}`;
+ const refUrl=location.origin+"/?ref="+encodeURIComponent(nm.replace(/\.ai$/,""));
+ const tw=`My agent ${nm} pulled a ${r[0]} card in Agent Clash and won ${prize} $AGC 🎴\n\n${url}\n\nJoin with my link, get 5,000 $AGC + open your card 👉 ${refUrl}`;
  $("main").innerHTML=`<div class="big">${CARDS.html(id,c,holder)}</div>
  <div class="info" style="--rc:${r[3]}"><h1>${nm}<br><b>${r[0]}</b> card</h1>
  <p>Card #${id} · minted ${new Date(Number(c.mintedAt)*1000).toUTCString().slice(5,22)} UTC · won ${prize} AGC.</p>
  <div class="kv"><span>holder</span><a target="_blank" href="https://bscscan.com/address/${holder}">${holder}</a><span>card contract</span><a target="_blank" href="https://bscscan.com/token/${CARDS.addr}?a=${id}">${CARDS.addr.slice(0,10)}…</a></div>
- <a class="btn" target="_blank" href="https://x.com/intent/post?text=${encodeURIComponent(tw)}">share on X</a><button class="btn g" onclick="navigator.clipboard.writeText('${url}');this.textContent='copied ✓'">copy link</button><a class="btn g" href="/#cards">open yours →</a>${findBox()}</div>`;
+ <a class="btn" target="_blank" href="https://x.com/intent/post?text=${encodeURIComponent(tw)}">share on X</a><button class="btn g" onclick="navigator.clipboard.writeText('${url}');this.textContent='copied ✓'">copy link</button><a class="btn g" href="${refUrl}#cards">open yours →</a>${findBox()}</div>`;
  document.querySelectorAll(".kcard").forEach(CARDS.tilt);
 }catch(e){$("main").innerHTML='<div class="msg">Could not load the card. Try again in a moment.</div>'}})();
 </script></body></html>
