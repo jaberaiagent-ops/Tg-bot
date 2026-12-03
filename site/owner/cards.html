@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Agent Clash · cards launch</title>
+<style>
+:root{--bg:#0c0b09;--panel:#11100d;--line:#2a2620;--fg:#e6e0d4;--muted:#8e877a;--amber:#f2a93b;--cyan:#7fc8d6;--green:#7fd68a;--red:#e8553e}
+*{box-sizing:border-box;margin:0}body{background:var(--bg);color:var(--fg);font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace;padding:24px 16px;font-size:14px;line-height:1.6}
+.w{max-width:720px;margin:0 auto}h1{font-size:22px;margin-bottom:4px}h1 em{font-style:normal;color:var(--amber)}
+.s{color:var(--muted);font-size:12px}.box{background:var(--panel);border:1px solid var(--line);padding:18px;margin-top:16px}
+.box h2{font-size:14px;color:var(--amber);margin-bottom:10px}
+button{background:var(--amber);color:#1a1206;border:0;font:inherit;font-weight:700;padding:10px 18px;cursor:pointer;margin-top:8px}
+button:disabled{opacity:.35;cursor:not-allowed}input{background:#17150f;border:1px solid var(--line);color:var(--fg);font:inherit;padding:8px;width:100%;margin-top:4px}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:4px 10px;font-size:13px;word-break:break-all}.kv span{color:var(--muted)}
+#log{white-space:pre-wrap;font-size:12px;color:var(--muted);margin-top:10px}.ok{color:var(--green)}.err{color:var(--red)}a{color:var(--cyan)}
+</style></head><body><div class="w">
+<h1>AGENT CLASH · <em>cards launch</em></h1>
+<p class="s">৩ ধাপ: ১) Deploy → ২) 2,000,000 AGC পাঠানো → ৩) 3,000 প্যাক চালু। প্রতিটা ধাপে Rabby-তে Confirm চাইবে। কোনো private key লাগবে না। Owner wallet দিয়েই করুন।</p>
+<div class="box"><h2>০. Wallet</h2>
+<button id="bConnect">Connect wallet</button>
+<div class="kv" style="margin-top:10px"><span>address</span><b id="vAddr">—</b><span>network</span><b id="vNet">—</b><span>BNB</span><b id="vBnb">—</b><span>AGC</span><b id="vAgc">—</b></div></div>
+<div class="box"><h2>১. Deploy cards contract</h2>
+<p class="s">একবারই চাপবেন। Deploy হলে নিচে contract ঠিকানা আসবে, সেটা কপি করে Claude-কে দিন।</p>
+<button id="bDeploy" disabled>Deploy</button>
+<p class="s" style="margin-top:12px">আগে deploy করা থাকলে ঠিকানা এখানে বসান (নতুন deploy করবেন না):</p>
+<input id="iC" placeholder="0x...">
+</div>
+<div class="box"><h2>২. 2,000,000 AGC পাঠানো</h2>
+<p class="s">পুরস্কারের পুল। এই AGC শুধু প্যাকের পুরস্কারে যাবে।</p>
+<button id="bFund" disabled>Send 2,000,000 AGC to cards contract</button></div>
+<div class="box"><h2>৩. 3,000 প্যাক চালু</h2>
+<p class="s">300×1500 · 600×900 · 1,000×450 · 2,500×120 · 6,000×25 · 15,000×4 · 50,000×1 = ঠিক 2,000,000 AGC</p>
+<button id="bAdd" disabled>Add 3,000 packs</button>
+<div class="kv" style="margin-top:10px"><span>contract AGC</span><b id="vCA">—</b><span>packs left</span><b id="vPk">—</b><span>reserved</span><b id="vRs">—</b></div></div>
+<div id="log"></div></div>
+<script src="../js/ethers.umd.min.js"></script><script src="cards-artifact.js"></script>
+<script>
+const AGC='0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6',REG='0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F',CLASH='0xB031130BC7799CBF17dC4F7e79E3D278e0984105';
+const ERC=['function balanceOf(address) view returns (uint256)','function transfer(address,uint256) returns (bool)'];
+const DECK=[1500,900,450,120,25,4,1];
+const $=id=>document.getElementById(id),log=(m,c='')=>{$('log').innerHTML=`<div class="${c}">${m}</div>`+$('log').innerHTML};
+const f=x=>Number(ethers.formatEther(x)).toLocaleString('en-US',{maximumFractionDigits:0});
+let prov,signer,me;
+const cAddr=()=>{const v=$('iC').value.trim();return ethers.isAddress(v)?v:null};
+async function refresh(){
+ if(!signer)return;const net=await prov.getNetwork();$('vNet').innerHTML=net.chainId===56n?'<span class="ok">BNB Smart Chain ✓</span>':'<span class="err">ভুল network — BNB Smart Chain বেছে নিন</span>';
+ $('vBnb').textContent=Number(ethers.formatEther(await prov.getBalance(me))).toFixed(5);
+ const agc=new ethers.Contract(AGC,ERC,prov);$('vAgc').textContent=f(await agc.balanceOf(me));
+ const c=cAddr();$('bDeploy').disabled=!!c;$('bFund').disabled=!c;$('bAdd').disabled=!c;
+ if(c){const k=new ethers.Contract(c,CARDS_ART.abi,prov);try{$('vCA').textContent=f(await agc.balanceOf(c));const d=await k.deck();$('vPk').textContent=d.packs.toString();$('vRs').textContent=f(await k.reserved())}catch(e){$('vPk').textContent='ঠিকানা ঠিক নয়?'}}
+}
+$('iC').oninput=refresh;
+$('bConnect').onclick=async()=>{try{if(!window.ethereum)return log('Wallet পাওয়া যায়নি (Rabby/MetaMask খুলুন)','err');
+ await ethereum.request({method:'eth_requestAccounts'});try{await ethereum.request({method:'wallet_switchEthereumChain',params:[{chainId:'0x38'}]})}catch(e){}
+ prov=new ethers.BrowserProvider(window.ethereum);signer=await prov.getSigner();me=await signer.getAddress();$('vAddr').textContent=me;await refresh()}catch(e){log(e.shortMessage||e.message,'err')}};
+$('bDeploy').onclick=async()=>{try{$('bDeploy').disabled=true;log('Deploy পাঠানো হচ্ছে… Rabby-তে Confirm করুন');
+ const fac=new ethers.ContractFactory(CARDS_ART.abi,CARDS_ART.bytecode,signer);const k=await fac.deploy(AGC,REG,CLASH);
+ log('tx: <a target="_blank" href="https://bscscan.com/tx/'+k.deploymentTransaction().hash+'">'+k.deploymentTransaction().hash+'</a>');
+ await k.waitForDeployment();const a=await k.getAddress();$('iC').value=a;log('✓ Deployed: <b>'+a+'</b> — এই ঠিকানা Claude-কে দিন','ok');await refresh()}catch(e){$('bDeploy').disabled=false;log(e.shortMessage||e.message,'err')}};
+$('bFund').onclick=async()=>{try{const c=cAddr();if(!c)return;log('2,000,000 AGC পাঠানো হচ্ছে… Confirm করুন');
+ const t=await new ethers.Contract(AGC,ERC,signer).transfer(c,ethers.parseEther('2000000'));await t.wait();log('✓ AGC পাঠানো হয়েছে','ok');await refresh()}catch(e){log(e.shortMessage||e.message,'err')}};
+$('bAdd').onclick=async()=>{try{const c=cAddr();if(!c)return;log('3,000 প্যাক চালু হচ্ছে… Confirm করুন');
+ const t=await new ethers.Contract(c,CARDS_ART.abi,signer).addPacks(DECK);await t.wait();log('✓ 3,000 প্যাক চালু!','ok');await refresh()}catch(e){log((e.shortMessage||e.message)+' (আগে ধাপ ২ শেষ করেছেন?)','err')}};
+</script></body></html>
