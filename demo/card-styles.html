@@ -1,0 +1,93 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Card Style Demos</title><meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&family=IBM+Plex+Mono:wght@500;600&family=Press+Start+2P&family=Bebas+Neue&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion · IDEA collectible trading cards · PICTURE the cards themselves · COLOUR night ground + rarity colours · TYPE per style · LAYOUT style rows of 3 cards */
+:root{color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{background:#0a0a0c;color:#e9e6df;font:15px/1.5 'IBM Plex Mono',monospace;padding:28px max(5vw,16px) 60px;overflow-x:clip}
+h1{font:800 34px Sora;letter-spacing:-.02em}
+.lead{color:#9a958a;margin:6px 0 30px;max-width:720px}
+.st{margin:0 0 46px}
+.st h2{font:800 22px Sora;margin-bottom:2px}.st h2 b{color:#f2a93b;margin-right:8px}
+.st p{color:#9a958a;font-size:13px;margin-bottom:16px;max-width:760px}
+.row{display:flex;gap:26px;flex-wrap:wrap}
+.c{width:250px;height:370px;border-radius:18px;position:relative;overflow:hidden;flex:none;transform-style:preserve-3d;transition:transform .15s}
+.c .rb{position:absolute;z-index:5}
+.rob{position:absolute;z-index:3}
+.rob svg,.rob canvas{width:100%;height:100%;display:block}
+.prz{position:absolute;z-index:5}
+/* ---------- A holo foil ---------- */
+.A{background:#101014;border:3px solid var(--rc);box-shadow:0 0 0 1px #000,0 18px 40px #000a,0 0 30px color-mix(in srgb,var(--rc) 35%,transparent)}
+.A .bg{position:absolute;inset:0;background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--rc) 45%,#000) 0,#0d0d12 62%)}
+.A .rays{position:absolute;inset:-40%;background:repeating-conic-gradient(from 0deg at 50% 45%,color-mix(in srgb,var(--rc) 22%,transparent) 0 7deg,transparent 7deg 18deg);opacity:calc(var(--t)*.16)}
+.A .foil{position:absolute;inset:0;z-index:4;mix-blend-mode:color-dodge;opacity:calc(.12 + var(--t)*.07);background:linear-gradient(115deg,transparent 20%,#ff5ea8 32%,#ffe56a 40%,#6affc0 48%,#6ab8ff 56%,#c46aff 64%,transparent 76%);background-size:250% 250%;background-position:var(--fx,30%) var(--fy,30%);pointer-events:none}
+.A .rob{left:35px;top:44px;width:180px;height:180px;filter:drop-shadow(0 14px 14px #000c)}
+.A .rb{left:14px;top:12px;font:600 10px 'IBM Plex Mono';letter-spacing:3px;color:#0b0b0b;background:var(--rc);padding:3px 9px;border-radius:20px}
+.A .no{position:absolute;right:14px;top:12px;z-index:5;font:600 11px 'IBM Plex Mono';color:#fff9}
+.A .nm{position:absolute;left:0;right:0;bottom:62px;z-index:5;text-align:center;font:800 30px Sora;letter-spacing:-.02em;color:#fff;text-shadow:0 2px 10px #000}
+.A .cl{position:absolute;left:0;right:0;bottom:46px;z-index:5;text-align:center;font:600 10px 'IBM Plex Mono';letter-spacing:4px;color:var(--rc)}
+.A .prz{left:50%;bottom:14px;transform:translateX(-50%);font:800 16px Sora;color:#fff;background:#000a;border:1px solid var(--rc);padding:3px 14px;border-radius:20px;white-space:nowrap}
+.A .prz i{font-style:normal;color:var(--rc);font-size:11px;margin-left:5px}
+/* ---------- B pixel arcade ---------- */
+.B{background:#07070f;border:4px solid var(--rc);border-radius:6px;box-shadow:0 0 0 4px #000,0 0 24px color-mix(in srgb,var(--rc) 50%,transparent);image-rendering:pixelated}
+.B .bg{position:absolute;inset:0;background:linear-gradient(#0000 60%,color-mix(in srgb,var(--rc) 30%,#000)),repeating-linear-gradient(90deg,color-mix(in srgb,var(--rc) 25%,transparent) 0 2px,transparent 2px 24px),repeating-linear-gradient(0deg,color-mix(in srgb,var(--rc) 25%,transparent) 0 2px,transparent 2px 24px);transform:perspective(300px) rotateX(55deg) translateY(120px) scale(1.6)}
+.B .sky{position:absolute;inset:0;background:linear-gradient(#0a0520,#2a0a3a 55%,#07070f 56%)}
+.B .sun{position:absolute;left:75px;top:70px;width:100px;height:100px;border-radius:50%;background:repeating-linear-gradient(#0000 0 6px,#07070f 6px 9px),linear-gradient(var(--rc),#ff3d7f);opacity:.8}
+.B .scan{position:absolute;inset:0;z-index:6;background:repeating-linear-gradient(#0000 0 2px,#0004 2px 3px);pointer-events:none}
+.B .rob{left:61px;top:66px;width:128px;height:128px;filter:drop-shadow(4px 4px 0 #000)}
+.B .rb{left:10px;top:10px;font:10px 'Press Start 2P';color:#000;background:var(--rc);padding:5px 6px}
+.B .no{position:absolute;right:10px;top:12px;z-index:5;font:9px 'Press Start 2P';color:#fff}
+.B .nm{position:absolute;left:0;right:0;bottom:74px;z-index:5;text-align:center;font:14px 'Press Start 2P';color:#fff;text-shadow:3px 3px 0 #000,0 0 10px var(--rc)}
+.B .cl{position:absolute;left:0;right:0;bottom:56px;z-index:5;text-align:center;font:8px 'Press Start 2P';color:var(--rc)}
+.B .prz{left:12px;right:12px;bottom:12px;font:10px 'Press Start 2P';color:#ffe96a;background:#000;border:2px solid #ffe96a;padding:8px 6px;text-align:center}
+/* ---------- C minimal premium ---------- */
+.C{background:#f3f0e8;color:#141414;border-radius:12px;box-shadow:0 18px 40px #000a}
+.C .bg{position:absolute;left:0;right:0;top:0;height:250px;background:radial-gradient(circle at 70% 30%,color-mix(in srgb,var(--rc) 40%,#fff),color-mix(in srgb,var(--rc) 18%,#efece4) 70%)}
+.C .strip{position:absolute;left:0;top:0;bottom:0;width:8px;z-index:5;background:var(--rc)}
+.C .rob{left:40px;top:40px;width:200px;height:200px;filter:drop-shadow(0 20px 16px #0004)}
+.C .rb{left:22px;top:16px;font:600 10px 'IBM Plex Mono';letter-spacing:4px;color:#141414}
+.C .no{position:absolute;right:16px;top:14px;z-index:5;font:700 13px 'Cormorant Garamond';color:#14141499}
+.C .nm{position:absolute;left:22px;right:16px;bottom:56px;z-index:5;font:700 34px/1 'Cormorant Garamond';letter-spacing:-.01em}
+.C .cl{position:absolute;left:22px;bottom:40px;z-index:5;font:600 10px 'IBM Plex Mono';letter-spacing:3px;color:#14141488}
+.C .prz{right:16px;bottom:16px;font:700 15px Sora;color:#141414}.C .prz i{font-style:normal;font-size:10px;color:#14141488;margin-left:4px}
+.C .seal{position:absolute;left:22px;bottom:14px;z-index:5;width:22px;height:22px;border-radius:50%;background:var(--rc);box-shadow:inset 0 0 0 3px #f3f0e8,0 0 0 1px var(--rc)}
+/* ---------- D fighter poster ---------- */
+.D{background:#111;border-radius:10px;box-shadow:0 18px 40px #000a}
+.D .bg{position:absolute;inset:0;background:repeating-conic-gradient(from 0deg at 50% 42%,color-mix(in srgb,var(--rc) 55%,#000) 0 4deg,#111 4deg 11deg)}
+.D .burst{position:absolute;left:50%;top:42%;width:260px;height:260px;margin:-130px 0 0 -130px;background:radial-gradient(circle,#fff 0 8%,var(--rc) 30%,transparent 62%);opacity:.75}
+.D .rob{left:30px;top:40px;width:190px;height:190px;filter:drop-shadow(6px 6px 0 #000) drop-shadow(-2px -2px 0 #fff)}
+.D .band{position:absolute;left:-20px;right:-20px;bottom:58px;height:58px;z-index:4;background:var(--rc);transform:rotate(-6deg);box-shadow:0 6px 0 #000}
+.D .rb{right:12px;top:12px;font:22px 'Bebas Neue';letter-spacing:2px;color:#fff;background:#000;padding:2px 10px;transform:rotate(4deg)}
+.D .no{position:absolute;left:12px;top:14px;z-index:5;font:20px 'Bebas Neue';color:#fff}
+.D .nm{position:absolute;left:0;right:0;bottom:66px;z-index:5;text-align:center;font:44px/1 'Bebas Neue';letter-spacing:1px;color:#000;transform:rotate(-6deg)}
+.D .cl{display:none}
+.D .prz{left:0;right:0;bottom:14px;text-align:center;font:26px 'Bebas Neue';letter-spacing:1px;color:#fff;text-shadow:3px 3px 0 #000}.D .prz i{font-style:normal;color:var(--rc);margin-left:6px}
+/* stars for high tiers */
+.stars{position:absolute;inset:0;z-index:2;pointer-events:none}
+@media(max-width:600px){.row{gap:16px;justify-content:center}h1{font-size:28px}}
+</style></head><body>
+<h1>AGC card · new style demos</h1>
+<p class="lead">Four directions. The bottom stat boxes are gone: each card shows rarity, agent name, card number and the AGC prize it won. The full record stays on the card page. Rarity colours and tiers are unchanged. Move your finger or mouse over a card.</p>
+<div id="out"></div>
+<script src="js/cards.js"></script>
+<script>
+{
+const R=CARDS.R,F=n=>CARDS.fighter(n);
+const SAMPLE=[["vondo",1,11],["nova",4,97],["titan",6,1]];
+const STY=[["A","Holo foil","Collector card. Rainbow foil slides as you tilt it; the higher the rarity, the stronger the glow and sun rays."],
+["B","Pixel arcade","Retro game cartridge. Pixel robot, synthwave sun and grid, pixel lettering."],
+["C","Minimal premium","Clean museum card. Cream paper, big robot, serif name, rarity as a coloured strip and seal."],
+["D","Fighter poster","Fight-night poster. Speed burst behind the robot, bold name on a slanted rarity band."]];
+function stars(t,c){if(t<3)return"";let s=7*t,o="";for(let i=0;i<8*t;i++){s=s*16807%2147483647;const x=s%250;s=s*16807%2147483647;const y=s%370;o+=`<circle cx="${x}" cy="${y}" r="${.6+(i%3)*.5}" fill="${i%4?"#fff":c}" opacity="${.4+(i%5)/10}"/>`}return`<svg class="stars" viewBox="0 0 250 370">${o}</svg>`}
+function card(st,[n,t,no]){const r=R[t],nm=n+".ai",f=F(nm);
+ const extra={A:`<div class="bg"></div><div class="rays"></div>${stars(t,r[3])}`,B:`<div class="sky"></div><div class="sun"></div><div class="bg"></div>`,C:`<div class="bg"></div><div class="strip"></div>`,D:`<div class="bg"></div><div class="burst"></div><div class="band"></div>${stars(t,"#fff")}`}[st];
+ const rob=st==="B"?`<canvas width="28" height="28" data-svg="${encodeURIComponent(f.svg)}"></canvas>`:f.svg;
+ return `<div class="c ${st}" style="--rc:${r[3]};--t:${t}">${extra}<div class="rob">${rob}</div><span class="rb">${st==="B"?"★".repeat(Math.min(t+1,5))+" ":"◆ "}${r[0]}</span><span class="no">#${String(no).padStart(4,"0")}</span>
+ <div class="nm">${nm}</div><div class="cl">${(f.cls||"").toUpperCase()} · AGENT CLASH</div>${st==="C"?'<div class="seal"></div>':""}${st==="A"?'<div class="foil"></div>':""}${st==="B"?'<div class="scan"></div>':""}
+ <div class="prz">${r[1].toLocaleString("en-US")}<i>AGC</i></div></div>`}
+document.getElementById("out").innerHTML=STY.map(([k,t,d])=>`<section class="st"><h2><b>${k}</b>${t}</h2><p>${d}</p><div class="row">${SAMPLE.map(s=>card(k,s)).join("")}</div></section>`).join("");
+document.querySelectorAll("canvas[data-svg]").forEach(cv=>{const im=new Image();im.onload=()=>{const g=cv.getContext("2d");g.imageSmoothingEnabled=false;g.drawImage(im,0,0,28,28)};im.src="data:image/svg+xml,"+cv.dataset.svg;cv.style.imageRendering="pixelated"});
+document.querySelectorAll(".c").forEach(c=>{c.addEventListener("pointermove",e=>{const b=c.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;c.style.transform=`perspective(800px) rotateY(${(x-.5)*18}deg) rotateX(${(.5-y)*14}deg)`;c.style.setProperty("--fx",x*100+"%");c.style.setProperty("--fy",y*100+"%")});c.addEventListener("pointerleave",()=>{c.style.transform=""})});
+}
+</script></body></html>
