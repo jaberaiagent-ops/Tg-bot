@@ -59,33 +59,50 @@ const label = a => names.get(a) || shortAddr(a);
 const link = a => `<a class="w" href="https://bscscan.com/address/${a}" target="_blank" rel="noopener">${esc(label(a))}</a>`;
 
 
-// ------------------------------------------------------------------ soft arena sound (browsers allow it after the first tap/click)
-let actx = null, soundOn = true;
+// ------------------------------------------------------------------ arena sound v2 (unlocked by the first tap; resumes when the tab comes back)
+let actx = null, master = null, soundOn = true;
 try { soundOn = localStorage.getItem("clash-sound") !== "off"; } catch (e) {}
-function unlockAudio() { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (actx && actx.state === "suspended") actx.resume(); updSnd(); }
-["pointerdown", "keydown", "touchstart"].forEach(ev => window.addEventListener(ev, unlockAudio, { once: false, passive: true }));
-function tone(freq, dur, type, gain, slideTo) {
-  if (!soundOn || !actx || actx.state !== "running") return;
-  const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
-  o.type = type; o.frequency.setValueAtTime(freq, t); if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+function unlockAudio() {
+  if (!actx) {
+    try {
+      actx = new (window.AudioContext || window.webkitAudioContext)();
+      const comp = actx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+      master = actx.createGain(); master.gain.value = 0.9; master.connect(comp).connect(actx.destination);
+      actx.onstatechange = updSnd;
+    } catch (e) {}
+  }
+  if (actx && actx.state !== "running") actx.resume().then(updSnd, () => {});
+  if (actx) { try { const b = actx.createBuffer(1, 1, 22050), s = actx.createBufferSource(); s.buffer = b; s.connect(actx.destination); s.start(0); } catch (e) {} }
+  updSnd();
 }
-function noise(dur, gain) {
-  if (!soundOn || !actx || actx.state !== "running") return;
-  const n = Math.floor(actx.sampleRate * dur), buf = actx.createBuffer(1, n, actx.sampleRate), d = buf.getChannelData(0);
-  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+["pointerdown", "keydown", "touchstart", "touchend", "click"].forEach(ev => window.addEventListener(ev, unlockAudio, { passive: true }));
+document.addEventListener("visibilitychange", () => { if (!document.hidden && actx && actx.state !== "running") actx.resume().then(updSnd, () => {}); });
+function ready() { if (!soundOn || !actx) return false; if (actx.state !== "running") { actx.resume().catch(() => {}); return false; } return true; }
+function tone(freq, dur, type, gain, slideTo, delay) {
+  if (!ready()) return;
+  const t = actx.currentTime + (delay || 0), o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t); if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.02);
+}
+function noise(dur, gain, ftype, f0, f1, delay, curve) {
+  if (!ready()) return;
+  const t = actx.currentTime + (delay || 0), n = Math.floor(actx.sampleRate * dur), buf = actx.createBuffer(1, n, actx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, curve || 3);
   const src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
-  f.type = "lowpass"; f.frequency.value = 1400; g.gain.value = gain; src.buffer = buf; src.connect(f).connect(g).connect(actx.destination); src.start();
+  f.type = ftype || "lowpass"; f.frequency.setValueAtTime(f0 || 1400, t); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.value = gain; src.buffer = buf; src.connect(f).connect(g).connect(master); src.start(t);
 }
 const sfx = {
-  whoosh: () => noise(0.18, 0.05),
-  hit: () => { tone(140, 0.22, "sine", 0.18, 55); noise(0.08, 0.08); },
-  win: () => { tone(880, 0.25, "triangle", 0.05); setTimeout(() => tone(1320, 0.3, "triangle", 0.04), 70); },
-  burn: () => tone(220, 0.5, "sine", 0.05, 110)
+  whoosh: () => noise(0.45, 0.16, "bandpass", 500, 3200, 0, 1.2),
+  punch: (k) => { const p = 1 + (k || 0) * 0.08; tone(170 * p, 0.14, "sine", 0.5, 55); noise(0.07, 0.35, "bandpass", 1800 * p, 600); noise(0.03, 0.25, "highpass", 4000); },
+  boom: () => { tone(95, 0.7, "sine", 0.7, 32); noise(1.1, 0.6, "lowpass", 1800, 120, 0, 2); noise(0.25, 0.35, "bandpass", 2500, 800); for (let i = 0; i < 6; i++) noise(0.04, 0.12, "highpass", 3000, 0, 0.15 + Math.random() * 0.5); },
+  win: () => { [784, 988, 1319].forEach((f, i) => tone(f, 0.35, "triangle", 0.12, 0, i * 0.08)); },
+  ko: () => tone(330, 0.5, "sawtooth", 0.06, 90),
+  burn: () => tone(220, 0.5, "sine", 0.1, 110)
 };
 const sbtn = document.createElement("button");
-sbtn.style.cssText = "position:absolute;right:10px;top:8px;z-index:7;background:#11100d;border:1px solid #2a2620;color:#8e877a;font:inherit;font-size:11px;padding:3px 8px;cursor:pointer";
+sbtn.style.cssText = "position:absolute;right:10px;top:8px;z-index:8;background:#11100d;border:1px solid #2a2620;color:#8e877a;font:inherit;font-size:11px;padding:3px 8px;cursor:pointer";
 function updSnd() { const live = actx && actx.state === "running"; sbtn.textContent = !soundOn ? "🔇 sound off" : live ? "🔊 sound on" : "🔈 tap for sound"; }
 sbtn.onclick = e => { e.stopPropagation(); if (soundOn && actx && actx.state === "running") soundOn = false; else soundOn = true; try { localStorage.setItem("clash-sound", soundOn ? "on" : "off"); } catch (x) {} unlockAudio(); updSnd(); };
 A.appendChild(sbtn); updSnd();
@@ -125,20 +142,36 @@ function syncStage() {
   const old = new Map(stage.map(f => [f.id, f]));
   stage = want.map(f => { const o = old.get(f.id); if (o) { o.pts = f.pts; o.name = f.name; o.el.querySelector(".pt").textContent = fmt(f.pts); return o; } mkEl(f); return f; });
 }
+function fxAt(cls, x, y, html, style, life) { const d = document.createElement("div"); d.className = cls; d.style.left = x + "px"; d.style.top = y + "px"; if (style) d.style.cssText += style; if (html) d.innerHTML = html; A.appendChild(d); setTimeout(() => d.remove(), life || 1300); return d; }
+const POW = ["POW!", "BAM!", "WHAM!", "KRAK!", "BOOM!", "ZAP!"];
+function sparks(x, y, n) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r = 25 + Math.random() * 45; fxAt("spark", x, y, "", `--dx:${Math.cos(a) * r}px;--dy:${Math.sin(a) * r}px;background:${["#ffe08a", "#fff", "#ff8a3d"][i % 3]}`, 500); } }
 function animate(a, b, winner, taken, npc) {
-  const bx = parseFloat(b.el.style.left), by = parseFloat(b.el.style.top);
-  a.el.style.left = (bx - 46) + "px"; a.el.style.top = by + "px"; sfx.whoosh();
+  const bx = parseFloat(b.el.style.left), by = parseFloat(b.el.style.top), cx = bx + 6, cy = by + 30;
+  [a, b].forEach(x => x.el.classList.add("infight")); a.el.classList.add("atk");
+  a.el.style.left = (bx - 60) + "px"; a.el.style.top = by + "px"; sfx.whoosh();
+  fxAt("vs", cx, by - 4, "VS", "", 1000);
+  const hits = 3;
+  for (let k = 0; k < hits; k++) setTimeout(() => {
+    const atk = k % 2 === 0 ? a : b, def = atk === a ? b : a;
+    atk.el.classList.remove("lunge-r", "lunge-l"); void atk.el.offsetWidth; atk.el.classList.add(atk === a ? "lunge-r" : "lunge-l");
+    def.el.classList.remove("hit"); void def.el.offsetWidth; def.el.classList.add("hit");
+    sfx.punch(k); sparks(cx, cy - 6, 8); fxAt("pow", cx + (Math.random() * 30 - 15), cy - 34 - Math.random() * 10, POW[Math.floor(Math.random() * POW.length)], `--r:${Math.random() * 24 - 12}deg`, 500);
+  }, 620 + k * 330);
   setTimeout(() => {
-    sfx.hit(); a.el.classList.add("fight"); b.el.classList.add("fight"); fx("boom", bx - 14, by + 6, "💥");
+    const W = winner === a ? a : b, L = W === a ? b : a;
+    sfx.boom(); A.classList.remove("quake"); void A.offsetWidth; A.classList.add("quake");
+    fxAt("flashA", 0, 0, "", `--x:${cx}px;--y:${cy}px`, 500); fxAt("blast", cx, cy, "", "", 700); fxAt("ring", cx, cy, "", "", 600);
+    sparks(cx, cy, 16); for (let i = 0; i < 5; i++) { const ang = Math.random() * 6.283; fxAt("smoke", cx, cy, "", `--dx:${Math.cos(ang) * 40}px;--dy:${Math.sin(ang) * 25 - 20}px`, 1200); }
+    L.el.classList.add("ko"); setTimeout(() => sfx.ko(), 120);
     setTimeout(() => {
-      const W = winner === a ? a : b, L = W === a ? b : a; sfx.win();
-      [a, b].forEach(x => x.el.classList.remove("fight")); W.el.classList.add("win"); L.el.classList.add("lose", "shield");
-      fx("float", parseFloat(W.el.style.left) + 20, parseFloat(W.el.style.top), `<span style="color:var(--green)">+${fmt(taken)}</span>`);
-      fx("float", parseFloat(L.el.style.left) + 20, parseFloat(L.el.style.top), `<span style="color:var(--red)">−${fmt(taken)}</span>`);
+      sfx.win(); W.el.classList.add("champ");
+      [a, b].forEach(x => x.el.classList.remove("lunge-r", "lunge-l", "hit"));
+      fxAt("float big", parseFloat(W.el.style.left) + 18, parseFloat(W.el.style.top) - 6, `<span style="color:var(--green)">+${fmt(taken)}</span>`, "", 1600);
+      fxAt("float big", parseFloat(L.el.style.left) + 18, parseFloat(L.el.style.top) + 44, `<span style="color:var(--red)">−${fmt(taken)}</span>`, "", 1600);
       if (npc) { W.pts += taken; L.pts -= taken; [W, L].forEach(x => x.el.querySelector(".pt").textContent = fmt(x.pts)); }
-      setTimeout(() => { W.el.classList.remove("win"); L.el.classList.remove("lose", "shield"); place(a); place(b); }, 1600);
-    }, 1000);
-  }, 1400);
+      setTimeout(() => { W.el.classList.remove("champ"); L.el.classList.remove("ko"); a.el.classList.remove("atk"); place(a); place(b); setTimeout(() => [a, b].forEach(x => x.el.classList.remove("infight")), 900); }, 1500);
+    }, 650);
+  }, 620 + hits * 330 + 80);
 }
 function npcBattle() {
   if (!SHOW_NPC) return;
