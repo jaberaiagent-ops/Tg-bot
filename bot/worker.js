@@ -82,13 +82,13 @@ async function run(env) {
   const gasPrice = big(await rpc("eth_gasPrice", []));
   const bal = big(await rpc("eth_getBalance", [me, "latest"]));
   if (bal < gasPrice * 250000n) return;
-  // daily budget: about $1 per week. The UTC day's starting balance is kept in KV; the bot stops for the day once it has spent DAILY_CAP.
+  // daily budget: about $1 per week. The UTC day's starting balance is kept in KV; card reveals stop for the day once DAILY_CAP is spent.
   const DAILY_CAP = 270000000000000n; // 0.00027 BNB
   const day = "b" + new Date().toISOString().slice(0, 10);
   let start = await env.BOT.get(day);
   if (!start || big(start) < bal) { start = bal.toString(); await env.BOT.put(day, start, { expirationTtl: 172800 }); }
   let spent = big(start) - bal;
-  if (spent >= DAILY_CAP) return;
+  // the cap limits card reveals only: a fight the attacker lost is always settled while the bot has gas
   // Safety net only: players and their agents settle their own fights and reveal their own packs.
   // The bot steps in for fights about to expire (>= 190 blocks old) that the attacker lost, and packs left unrevealed for >= 150 blocks,
   // and simulates first so it never pays for a transaction that would revert.
@@ -122,10 +122,11 @@ async function run(env) {
         packs.forEach((a, i) => { const r = by[1000 + i]; if (!r) return; const pb = Number(big(r)); if (pb && head - pb >= 150) todo.push({ k: "p" + a, to: CARDS, data: "0xc392cf41" + pad(a), gas: 450000n }); });
       } catch (e) {}
     }
+    todo.sort((x, y) => (x.to === CARDS) - (y.to === CARDS));
     for (const t of todo) {
       if (sent.has(t.k) && Date.now() - sent.get(t.k) < 30000) continue;
       const cost = gasPrice * (t.to === CARDS ? 260000n : 120000n);
-      if (spent + cost > DAILY_CAP) break;
+      if (t.to === CARDS && spent + cost > DAILY_CAP) continue;
       try { await rpc("eth_call", [{ from: me, to: t.to, data: t.data }, "latest"]); } catch (e) { continue; }
       try {
         const raw = signTx(priv, { nonce, gasPrice, gas: t.gas, to: t.to, data: t.data });
