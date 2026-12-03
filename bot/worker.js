@@ -81,37 +81,40 @@ async function run(env) {
   let nonce = big(await rpc("eth_getTransactionCount", [me, "pending"]));
   const gasPrice = big(await rpc("eth_gasPrice", []));
   const bal = big(await rpc("eth_getBalance", [me, "latest"]));
-  if (bal < gasPrice * 300000n) return;
-  const sent = new Map(), seen = new Map();
+  if (bal < gasPrice * 250000n) return;
+  // Safety net only: players and their agents settle their own fights and reveal their own packs.
+  // The bot steps in for fights about to expire (>= 150 blocks old) and packs left unrevealed for >= 30 blocks,
+  // and simulates first so it never pays for a transaction that would revert.
+  const sent = new Map();
   const stop = Date.now() + 52000;
   while (Date.now() < stop) {
     let list = [], packs = [];
     try { ({ fights: list, packs } = await pending()); } catch (e) {}
-    for (const a of packs) {
-      // reveal needs a later block than open(): wait until the pack was seen on two scans
-      const k = "p" + a;
-      if (!seen.has(k)) { seen.set(k, Date.now()); continue; }
-      if (sent.has(k) && Date.now() - sent.get(k) < 20000) continue;
+    const todo = [];
+    if (list.length || packs.length) {
+      const reqs = [{ jsonrpc: "2.0", id: 0, method: "eth_blockNumber", params: [] }];
+      list.forEach((a, i) => reqs.push({ jsonrpc: "2.0", id: 1 + i, method: "eth_call", params: [{ to: CLASH, data: "0xe2eb41ff" + pad(a) }, "latest"] }));
+      packs.forEach((a, i) => reqs.push({ jsonrpc: "2.0", id: 1000 + i, method: "eth_call", params: [{ to: CARDS, data: "0xd3073534" + pad(a) }, "latest"] }));
       try {
-        const raw = signTx(priv, { nonce, gasPrice, gas: 450000n, to: CARDS, data: "0xc392cf41" + pad(a) });
+        const res = await (await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(reqs) })).json();
+        const by = Object.fromEntries(res.map((x) => [x.id, x.result]));
+        const head = Number(big(by[0]));
+        list.forEach((a, i) => { const r = by[1 + i]; if (!r) return; const pb = Number(BigInt("0x" + r.slice(2 + 64 * 15, 2 + 64 * 16))); if (pb && head - pb >= 150 && head - pb <= 255) todo.push({ k: a, to: CLASH, data: "0x22138c84" + pad(a), gas: 300000n }); });
+        packs.forEach((a, i) => { const r = by[1000 + i]; if (!r) return; const pb = Number(big(r)); if (pb && head - pb >= 30) todo.push({ k: "p" + a, to: CARDS, data: "0xc392cf41" + pad(a), gas: 450000n }); });
+      } catch (e) {}
+    }
+    for (const t of todo) {
+      if (sent.has(t.k) && Date.now() - sent.get(t.k) < 30000) continue;
+      try { await rpc("eth_call", [{ from: me, to: t.to, data: t.data }, "latest"]); } catch (e) { continue; }
+      try {
+        const raw = signTx(priv, { nonce, gasPrice, gas: t.gas, to: t.to, data: t.data });
         await rpc("eth_sendRawTransaction", [raw]);
-        nonce++; sent.set(k, Date.now());
+        nonce++; sent.set(t.k, Date.now());
       } catch (e) {
         nonce = big(await rpc("eth_getTransactionCount", [me, "pending"]));
       }
     }
-    for (const a of list) {
-      if (sent.has(a) && Date.now() - sent.get(a) < 20000) continue;
-      const data = "0x22138c84" + pad(a);
-      try {
-        const raw = signTx(priv, { nonce, gasPrice, gas: 300000n, to: CLASH, data });
-        await rpc("eth_sendRawTransaction", [raw]);
-        nonce++; sent.set(a, Date.now());
-      } catch (e) {
-        nonce = big(await rpc("eth_getTransactionCount", [me, "pending"]));
-      }
-    }
-    await new Promise((r) => setTimeout(r, 4000));
+    await new Promise((r) => setTimeout(r, 6000));
   }
 }
 
