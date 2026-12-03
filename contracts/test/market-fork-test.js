@@ -1,0 +1,71 @@
+// Fork test for CardMarket against live BSC state. Run: node market-fork-test.js (needs solc@0.8.28, ganache, ethers in NODE_PATH)
+const solc=require('solc'),ganache=require('ganache'),{ethers}=require('ethers'),fs=require('fs');
+const src=fs.readFileSync(__dirname+'/../CardMarket.sol','utf8');
+const out=JSON.parse(solc.compile(JSON.stringify({language:'Solidity',sources:{'CardMarket.sol':{content:src}},settings:{optimizer:{enabled:true,runs:200},evmVersion:'paris',outputSelection:{'*':{'*':['abi','evm.bytecode.object','evm.deployedBytecode.object']}}}})));
+(out.errors||[]).forEach(e=>console.log(e.severity,e.formattedMessage.split('\n')[0]));
+const art=out.contracts['CardMarket.sol'].CardMarket;fs.writeFileSync(__dirname+'/../build/CardMarket.json',JSON.stringify({abi:art.abi,bytecode:'0x'+art.evm.bytecode.object},null,1));
+console.log('compiled, runtime bytes',art.evm.deployedBytecode.object.length/2);
+const M=new ethers.Interface(art.abi);
+const AGC='0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6',CARDS='0x04a11D1D9Dbaf0D7639AdDFF847E58088c88aa9f',CLASH='0xB031130BC7799CBF17dC4F7e79E3D278e0984105',PAIR='0xE56041CdDBB46DB01c67B7A62684F428a04Db8C6';
+const E=new ethers.Interface(['function balanceOf(address) view returns(uint256)','function transfer(address,uint256) returns(bool)','function approve(address,uint256) returns(bool)']);
+const C=new ethers.Interface(['function ownerOf(uint256) view returns(address)','function approve(address,uint256)','function setApprovalForAll(address,bool)','function transferFrom(address,address,uint256)','function recent(uint256) view returns (uint256[] ids,tuple(uint8 tier,uint8 level,uint32 wins,uint32 losses,uint32 refs,uint16 power,uint64 points,uint64 mintedAt,uint128 prize,string agentName)[] list,address[] holders)']);
+const BUY='0x1111111111111111111111111111111111111111',DEP='0x2222222222222222222222222222222222222222',X='0x3333333333333333333333333333333333333333';
+let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log((c?'PASS ':'FAIL ')+m)};
+const E18=x=>ethers.parseEther(String(x));
+(async()=>{
+ const live=new ethers.JsonRpcProvider('https://bsc-dataseed.binance.org',56,{staticNetwork:true});
+ const r=await new ethers.Contract(CARDS,C,live).recent(30);
+ const seen=new Set(),H=[];for(let i=0;i<r.ids.length;i++){const h=r.holders[i];if(!seen.has(h)){seen.add(h);H.push([r.ids[i],h])}if(H.length===3)break}
+ const g=ganache.provider({fork:{url:'https://bsc-dataseed.binance.org'},chain:{chainId:56,vmErrorsOnRPCResponse:true},wallet:{unlockedAccounts:[...H.map(x=>x[1]),BUY,DEP,X,PAIR]},logging:{quiet:true}});
+ const rq=(m,p)=>g.request({method:m,params:p});
+ for(const a of [...H.map(x=>x[1]),BUY,DEP,X,PAIR])await rq('evm_setAccountBalance',[a,'0x56BC75E2D63100000']);
+ const call=async(to,iface,fn,args=[])=>iface.decodeFunctionResult(fn,await rq('eth_call',[{from:DEP,to,data:iface.encodeFunctionData(fn,args)},'latest']));
+ const bal=async a=>(await call(AGC,E,'balanceOf',[a]))[0];
+ let mk;const gas={};
+ const tx=async(from,fn,args=[],to=null,iface=M)=>{to=to||mk;const data=iface.encodeFunctionData(fn,args);
+  try{await rq('eth_call',[{from,to,data},'latest'])}catch(e){const d=e.data?.result||e.data;try{return M.parseError(d).name}catch(x){console.log('  raw revert',fn,JSON.stringify(d).slice(0,300),(e.message||'').slice(0,200));return 'revert'}}
+  const h=await rq('eth_sendTransaction',[{from,to,data,gas:'0x1e8480'}]);const rc=await rq('eth_getTransactionReceipt',[h]);gas[fn]=parseInt(rc.gasUsed,16);return rc.status==='0x1'?'ok':'failed'};
+ const f=new ethers.ContractFactory(art.abi,'0x'+art.evm.bytecode.object);
+ const h0=await rq('eth_sendTransaction',[{from:DEP,data:(await f.getDeployTransaction()).data,gas:'0x989680'}]);const rc0=await rq('eth_getTransactionReceipt',[h0]);mk=rc0.contractAddress;
+ console.log('deployed',mk,'deploy gas',parseInt(rc0.gasUsed,16));
+ const [[id1,S1],[id2,S2],[id3,S3]]=H;console.log('real cards used:',H.map(x=>'#'+x[0]).join(' '));
+ // buyer gets AGC from the pair, then sync
+ ok(await tx(PAIR,'transfer',[BUY,E18(100000)],AGC,E)==='ok','buyer funded with AGC (setup)');await tx(DEP,'sync',[],PAIR,new ethers.Interface(['function sync()']));
+ ok((await call(mk,M,'FEE_BPS'))[0]==500n&&(await call(mk,M,'MIN_PRICE'))[0]==E18(10000),'fee 5%, minimum 10,000 AGC are fixed');
+ ok(await tx(S1,'list',[id1,E18(12000)])==='NotApproved','list refused before approving the market');
+ await tx(S1,'approve',[mk,id1],CARDS,C);
+ ok(await tx(S1,'list',[id1,E18(9999)])==='BadPrice','price below 10,000 refused');
+ ok(await tx(X,'list',[id1,E18(12000)])==='NotOwner','someone else cannot list your card');
+ ok(await tx(S1,'list',[id1,E18(12000)])==='ok','seller lists card #'+id1+' at 12,000');
+ ok(await tx(S1,'list',[id1,E18(15000)])==='ok'&&(await call(mk,M,'activeCount'))[0]==1n,'re-price to 15,000 keeps one listing');
+ let a=await call(mk,M,'active',[0,10]);ok(a.ids[0]==id1&&a.ls[0].price==E18(15000)&&a.live[0]===true,'active() shows it live at 15,000');
+ ok((await call(CARDS,C,'ownerOf',[id1]))[0].toLowerCase()===S1.toLowerCase(),'card stays in seller wallet while listed');
+ ok(await tx(S1,'buy',[id1,E18(15000)])==='SelfBuy','seller cannot buy own card');
+ ok(await tx(BUY,'buy',[id1,E18(15000)])==='TransferFailed','buy without AGC approval fails (TransferFailed)');
+ ok(await tx(BUY,'buy',[id1,E18(14000)])==='PriceAboveMax','buy refused if price is above buyer max');
+ await tx(BUY,'approve',[mk,E18(15000)],AGC,E);
+ const b0=[await bal(BUY),await bal(S1),await bal(CLASH)];
+ ok(await tx(BUY,'buy',[id1,E18(15000)])==='ok','buyer buys card #'+id1);
+ const b1=[await bal(BUY),await bal(S1),await bal(CLASH)];
+ ok(b0[0]-b1[0]==E18(15000),'buyer paid exactly 15,000 AGC (no tax)');
+ ok(b1[1]-b0[1]==E18(14250),'seller got exactly 14,250 AGC (95%)');
+ ok(b1[2]-b0[2]==E18(750),'Agent Clash contract got exactly 750 AGC (5%)');
+ ok((await bal(mk))==0n,'market holds no AGC');
+ ok((await call(CARDS,C,'ownerOf',[id1]))[0].toLowerCase()===BUY.toLowerCase(),'card moved to buyer');
+ ok((await call(mk,M,'activeCount'))[0]==0n&&(await call(mk,M,'listing',[id1])).seller===ethers.ZeroAddress,'listing removed after sale');
+ const s=(await call(mk,M,'recentSales',[5]))[0];ok(s.length===1&&s[0].id==id1&&s[0].price==E18(15000)&&s[0].buyer.toLowerCase()===BUY.toLowerCase(),'recentSales records the sale');
+ ok((await call(mk,M,'volume'))[0]==E18(15000)&&(await call(mk,M,'feesPaid'))[0]==E18(750),'volume 15,000 and fees 750 tracked');
+ ok(await tx(BUY,'buy',[id1,E18(15000)])==='NotListed','cannot buy the same listing twice');
+ // stale listing
+ await tx(S2,'approve',[mk,id2],CARDS,C);ok(await tx(S2,'list',[id2,E18(20000)])==='ok','seller 2 lists card #'+id2);
+ await tx(S3,'setApprovalForAll',[mk,true],CARDS,C);ok(await tx(S3,'list',[id3,E18(30000)])==='ok','seller 3 lists with approve-for-all');
+ ok(await tx(X,'cancel',[id2])==='NotSeller','stranger cannot cancel a valid listing');
+ await tx(S2,'transferFrom',[S2,X,id2],CARDS,C);
+ a=await call(mk,M,'active',[0,10]);const i2=a.ids.findIndex(x=>x==id2);ok(i2>=0&&a.live[i2]===false,'listing shows not-live after seller moved the card');
+ await tx(BUY,'approve',[mk,E18(20000)],AGC,E);ok(await tx(BUY,'buy',[id2,E18(20000)])==='StaleListing','stale listing cannot be bought');
+ ok(await tx(X,'cancel',[id2])==='ok','anyone can clear a stale listing');
+ ok((await call(mk,M,'activeCount'))[0]==1n,'one listing left');
+ ok(await tx(S3,'cancel',[id3])==='ok'&&(await call(mk,M,'activeCount'))[0]==0n,'seller cancels own listing');
+ ok(await tx(S3,'cancel',[id3])==='NotListed','cancel twice refused');
+ console.log('gas: list',gas.list,'buy',gas.buy,'cancel',gas.cancel);
+ console.log(`\n${pass} passed, ${fail} failed`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});
