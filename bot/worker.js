@@ -1,5 +1,6 @@
 // Agent Clash public resolver bot (Cloudflare Worker, cron every minute).
 // Finds fights waiting to be settled and calls resolveFor(attacker) so nobody can skip a losing fight.
+// Also reveals opened AGC card packs (AgentCards.reveal) so every pack gets its prize right away.
 // The bot's key is generated inside the Worker on first run and kept in KV; nobody is ever shown it.
 import { secp256k1 } from "@noble/curves/secp256k1";
 import { keccak_256 } from "@noble/hashes/sha3";
@@ -8,6 +9,7 @@ import SCAN_CODE from "./scan-code.txt";
 const RPC = "https://bsc-dataseed.binance.org";
 const CLASH = "0xb031130bc7799cbf17dc4f7e79e3d278e0984105";
 const SCAN = "0x000000000000000000000000000000000000c1a5";
+const CARDS = "0x04a11d1d9dbaf0d7639addff847e58088c88aa9f";
 const CHAIN_ID = 56n;
 
 const hex = (b) => "0x" + [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -56,18 +58,21 @@ async function pending() {
   const SCODE = SCAN_CODE.trim();
   const reqs = [{ jsonrpc: "2.0", id: 0, method: "eth_call", params: [{ to: CLASH, data: "0x302bcc57" }, "latest"] }];
   for (let i = 0; i < pages; i++) reqs.push({ jsonrpc: "2.0", id: i + 1, method: "eth_call", params: [{ to: SCAN, data: "0x0012c267" + pad(CLASH) + pad((i * 200).toString(16)) + pad("c8"), gas: "0x5f5e100" }, "latest", { [SCAN]: { code: SCODE } }] });
+  reqs.push({ jsonrpc: "2.0", id: 999, method: "eth_call", params: [{ to: CARDS, data: "0xe023e0e6" }, "latest"] });
   const res = await (await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(reqs) })).json();
   const byId = Object.fromEntries(res.map((x) => [x.id, x]));
   const count = Number(big(byId[0].result));
   pages = Math.max(1, Math.ceil(count / 200) + 1);
-  const out = [];
-  for (let i = 1; i < reqs.length; i++) {
+  const out = [], packs = [];
+  const pk = byId[999] && byId[999].result;
+  if (pk && pk.length > 130) { const r = pk.slice(2); const n = Number(BigInt("0x" + r.slice(64, 128))); for (let j = 0; j < n; j++) packs.push("0x" + r.slice(128 + j * 64 + 24, 192 + j * 64)); }
+  for (let i = 1; i < reqs.length - 1; i++) {
     const x = byId[i]; if (!x || !x.result) continue;
     const r = x.result.slice(2);
     const n = Number(BigInt("0x" + r.slice(128, 192)));
     for (let j = 0; j < n; j++) out.push("0x" + r.slice(192 + j * 64 + 24, 256 + j * 64));
   }
-  return out;
+  return { fights: out, packs };
 }
 
 async function run(env) {
@@ -77,11 +82,24 @@ async function run(env) {
   const gasPrice = big(await rpc("eth_gasPrice", []));
   const bal = big(await rpc("eth_getBalance", [me, "latest"]));
   if (bal < gasPrice * 300000n) return;
-  const sent = new Map();
+  const sent = new Map(), seen = new Map();
   const stop = Date.now() + 52000;
   while (Date.now() < stop) {
-    let list = [];
-    try { list = await pending(); } catch (e) {}
+    let list = [], packs = [];
+    try { ({ fights: list, packs } = await pending()); } catch (e) {}
+    for (const a of packs) {
+      // reveal needs a later block than open(): wait until the pack was seen on two scans
+      const k = "p" + a;
+      if (!seen.has(k)) { seen.set(k, Date.now()); continue; }
+      if (sent.has(k) && Date.now() - sent.get(k) < 20000) continue;
+      try {
+        const raw = signTx(priv, { nonce, gasPrice, gas: 450000n, to: CARDS, data: "0xc392cf41" + pad(a) });
+        await rpc("eth_sendRawTransaction", [raw]);
+        nonce++; sent.set(k, Date.now());
+      } catch (e) {
+        nonce = big(await rpc("eth_getTransactionCount", [me, "pending"]));
+      }
+    }
     for (const a of list) {
       if (sent.has(a) && Date.now() - sent.get(a) < 20000) continue;
       const data = "0x22138c84" + pad(a);
