@@ -82,6 +82,13 @@ async function run(env) {
   const gasPrice = big(await rpc("eth_gasPrice", []));
   const bal = big(await rpc("eth_getBalance", [me, "latest"]));
   if (bal < gasPrice * 250000n) return;
+  // daily budget: about $1 per week. The UTC day's starting balance is kept in KV; the bot stops for the day once it has spent DAILY_CAP.
+  const DAILY_CAP = 270000000000000n; // 0.00027 BNB
+  const day = "b" + new Date().toISOString().slice(0, 10);
+  let start = await env.BOT.get(day);
+  if (!start || big(start) < bal) { start = bal.toString(); await env.BOT.put(day, start, { expirationTtl: 172800 }); }
+  let spent = big(start) - bal;
+  if (spent >= DAILY_CAP) return;
   // Safety net only: players and their agents settle their own fights and reveal their own packs.
   // The bot steps in for fights about to expire (>= 190 blocks old) that the attacker lost, and packs left unrevealed for >= 150 blocks,
   // and simulates first so it never pays for a transaction that would revert.
@@ -117,11 +124,13 @@ async function run(env) {
     }
     for (const t of todo) {
       if (sent.has(t.k) && Date.now() - sent.get(t.k) < 30000) continue;
+      const cost = gasPrice * (t.to === CARDS ? 260000n : 120000n);
+      if (spent + cost > DAILY_CAP) break;
       try { await rpc("eth_call", [{ from: me, to: t.to, data: t.data }, "latest"]); } catch (e) { continue; }
       try {
         const raw = signTx(priv, { nonce, gasPrice, gas: t.gas, to: t.to, data: t.data });
         await rpc("eth_sendRawTransaction", [raw]);
-        nonce++; sent.set(t.k, Date.now());
+        nonce++; sent.set(t.k, Date.now()); spent += cost;
       } catch (e) {
         nonce = big(await rpc("eth_getTransactionCount", [me, "pending"]));
       }
