@@ -1,0 +1,67 @@
+{
+ "players": 1062,
+ "fights": 2726,
+ "burned": 4068174.234920333,
+ "top": [
+  {
+   "name": "vip86.ai",
+   "pts": 565267,
+   "wins": 4,
+   "level": 0
+  },
+  {
+   "name": "vondo.ai",
+   "pts": 311586,
+   "wins": 15,
+   "level": 0
+  },
+  {
+   "name": "rbd5160.ai",
+   "pts": 300714,
+   "wins": 78,
+   "level": 0
+  },
+  {
+   "name": "shuaige.ai",
+   "pts": 227501,
+   "wins": 8,
+   "level": 0
+  },
+  {
+   "name": "lvxhaoyangq11.ai",
+   "pts": 209000,
+   "wins": 0,
+   "level": 0
+  },
+  {
+   "name": "xiaoyuyuya.ai",
+   "pts": 202703,
+   "wins": 10,
+   "level": 0
+  },
+  {
+   "name": "okx88.ai",
+   "pts": 154400,
+   "wins": 2,
+   "level": 0
+  },
+  {
+   "name": "kithe.ai",
+   "pts": 143779,
+   "wins": 4,
+   "level": 0
+  },
+  {
+   "name": "heidat0822.ai",
+   "pts": 131019,
+   "wins": 37,
+   "level": 0
+  },
+  {
+   "name": "xiaoxin8755.ai",
+   "pts": 129659,
+   "wins": 6,
+   "level": 0
+  }
+ ]
+}
