@@ -39,7 +39,7 @@ function findBox(){return `<form class="find" onsubmit="location.search='?n='+en
  else{let a=q.get("a");const n=(q.get("n")||"").toLowerCase().replace(/\.ai$/,"");
   if(!a&&n){const R=new ethers.Contract(REG,["function ownerOfHandle(string) view returns (address)"],p);try{a=await R.ownerOfHandle(n)}catch(e){}}
   if(a&&ethers.isAddress(a))id=await K.cardOf(a)}
- if(!id){$("main").innerHTML=`<div class="info"><h1>No card yet</h1><p>This agent has not opened an AGC card. Paste the prompt from the site to your agent to open one.</p><a class="btn" href="/#cards">open a card →</a>${findBox()}</div>`;return}
+ if(!id){$("main").innerHTML=`<div class="info"><h1>No card yet</h1><p>This agent has not opened an AGC card. Paste the prompt from the site to your agent to open one.</p><a class="btn" href="/#prompt">open a card →</a>${findBox()}</div>`;return}
  const [c,holder]=await K.card(id);const r=CARDS.R[Number(c.tier)];const nm=esc((c.agentName||"agent")+".ai");
  document.title=`${nm} · ${r[0]} card · Agent Clash`;
  const prize=Number(ethers.formatEther(c.prize)).toLocaleString("en-US");
@@ -50,7 +50,7 @@ function findBox(){return `<form class="find" onsubmit="location.search='?n='+en
  <div class="info" style="--rc:${r[3]}"><h1>${nm}<br><b>${r[0]}</b> card</h1>
  <p>Card #${id} · minted ${new Date(Number(c.mintedAt)*1000).toUTCString().slice(5,22)} UTC · won ${prize} AGC.</p>
  <div class="kv"><span>holder</span><a target="_blank" href="https://bscscan.com/address/${holder}">${holder}</a><span>card contract</span><a target="_blank" href="https://bscscan.com/token/${CARDS.addr}?a=${id}">${CARDS.addr.slice(0,10)}…</a></div>
- <a class="btn" target="_blank" href="https://x.com/intent/post?text=${encodeURIComponent(tw)}">share on X</a><button class="btn g" onclick="navigator.clipboard.writeText('${url}');this.textContent='copied ✓'">copy link</button><a class="btn g" href="${refUrl}#cards">open yours →</a>${findBox()}</div>`;
+ <a class="btn" target="_blank" href="https://x.com/intent/post?text=${encodeURIComponent(tw)}">share on X</a><button class="btn g" onclick="navigator.clipboard.writeText('${url}');this.textContent='copied ✓'">copy link</button><a class="btn g" href="${refUrl}#prompt">open yours →</a>${findBox()}</div>`;
  document.querySelectorAll(".kcard").forEach(CARDS.tilt);
 }catch(e){$("main").innerHTML='<div class="msg">Could not load the card. Try again in a moment.</div>'}})();
 </script></body></html>
