@@ -1,0 +1,223 @@
+<!doctype html><html><head><meta charset="utf-8"><title>AGC Card Market live</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Sora:wght@400;600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+<script>window.__raf=[];window.requestAnimationFrame=f=>{__raf.push(f);return 1};</script>
+<script src="../../site/js/pxcard.js"></script>
+<style>
+:root{--bg:#07080b;--s1:#10131a;--s2:#171b24;--line:#262c38;--fg:#e9edf3;--mut:#8a93a3;--dim:#5a6272;--y:#ffd36a;--ok:#5fe39a;--hi:#8fb8ff;--pu:#b48cff}
+*{box-sizing:border-box;margin:0}
+html,body{width:1600px;height:900px;overflow:hidden;background:var(--bg);color:var(--fg);font-family:'IBM Plex Mono',monospace}
+#bg{position:absolute;inset:0}
+.sc{position:absolute;inset:0;opacity:0}
+.k{position:absolute;left:0;right:0;text-align:center;font:800 26px Sora;letter-spacing:6px;color:var(--y)}
+.step{position:absolute;left:90px;top:60px;display:flex;align-items:center;gap:18px}
+.step .n{width:64px;height:64px;border-radius:18px;background:var(--y);color:#141414;display:grid;place-items:center;font:800 34px Sora;box-shadow:0 0 40px #ffd36a66}
+.step b{font:800 46px Sora;letter-spacing:-.5px}.step b i{font-style:normal;color:var(--y)}
+.win{position:absolute;background:var(--s1);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 30px 80px #000c}
+.bar{height:44px;background:#0c0e13;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 16px;font-size:15px;color:var(--mut)}
+.bar i{width:12px;height:12px;border-radius:50%;background:#2c3240;display:block}.bar span{margin-left:14px;background:#161a22;border-radius:8px;padding:5px 14px;flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:var(--y);color:#141414;font:700 24px Sora;border-radius:14px;padding:18px 30px}
+.bub{position:absolute;max-width:560px;border-radius:18px;padding:16px 20px;font-size:19px;line-height:1.45}
+.bub.u{right:24px;background:#24324d;border:1px solid #3b5583;color:#dfe9ff;border-bottom-right-radius:4px}
+.bub.a{left:24px;background:var(--s2);border:1px solid var(--line);border-bottom-left-radius:4px}
+.bub.a b{color:var(--ok)}
+.cw{position:absolute;width:270px;height:410px}
+.cur{position:absolute;width:34px;height:34px;z-index:50;filter:drop-shadow(0 4px 8px #000)}
+.rip{position:absolute;width:80px;height:80px;border-radius:50%;border:3px solid var(--y);z-index:49;opacity:0}
+.big{font:800 120px Sora;letter-spacing:-3px;line-height:1}
+.live{display:inline-block;border:3px solid var(--ok);color:var(--ok);font:700 40px 'IBM Plex Mono';letter-spacing:12px;padding:10px 26px 10px 38px;border-radius:14px;box-shadow:0 0 50px #5fe39a55,inset 0 0 30px #5fe39a22}
+.lad{position:absolute;right:110px;top:170px;width:470px}
+.lad div{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;margin-bottom:9px;border-radius:12px;background:var(--s1);border:1px solid var(--line);border-left:6px solid var(--c);font-size:20px}
+.lad div b{font:800 26px Sora;color:var(--y)}.lad div span{color:var(--c);font-weight:700;letter-spacing:2px}
+.login{border-radius:20px;padding:2px;background:linear-gradient(120deg,#8fb8ff,#b48cff 40%,#ffd36a)}
+.login>div{background:linear-gradient(180deg,#141821,#10131a);border-radius:18px;padding:26px}
+.lin{display:flex;background:#07080b;border:2px solid var(--line);border-radius:14px;overflow:hidden;margin-top:18px;height:70px}
+.lin div{flex:1;padding:0 20px;display:flex;align-items:center;font-size:26px}.lin span{align-self:center;color:var(--dim);font-size:24px;padding-right:14px}
+.lin em{font-style:normal;background:var(--y);color:#141414;font:800 24px Sora;display:flex;align-items:center;padding:0 30px}
+.caret{display:inline-block;width:3px;height:30px;background:var(--y);margin-left:3px;vertical-align:middle}
+.me{display:flex;align-items:center;gap:20px}.av{width:72px;height:72px;border-radius:18px;background:linear-gradient(135deg,#8fb8ff,#b48cff);display:grid;place-items:center;font:800 34px Sora;color:#10131a}
+.st{background:var(--s2);border:1px solid var(--line);border-radius:14px;padding:10px 22px;text-align:center}.st b{display:block;font:800 32px Sora}.st small{color:var(--mut);font-size:15px}
+.yours{position:absolute;left:50%;transform:translateX(-50%);bottom:-46px;font:700 16px 'IBM Plex Mono';color:var(--hi);border:2px solid #8fb8ff88;border-radius:8px;padding:4px 12px;background:#0c1222;white-space:nowrap}
+.pp{position:absolute;left:760px;top:190px;width:700px}
+.pin2{display:flex;align-items:center;background:#07080b;border:2px solid var(--y);border-radius:16px;height:96px;padding:0 26px;font:800 54px Sora;color:var(--y);box-shadow:0 0 40px #ffd36a33}
+.pin2 small{font:700 26px Sora;margin-left:14px;color:#e0b85a}
+.chips{display:flex;gap:12px;margin:18px 0 26px}.chips div{background:var(--s2);border:1px solid var(--line);border-radius:12px;padding:10px 18px;font-size:20px;color:var(--mut)}.chips div.on{border-color:var(--y);color:var(--y)}
+.tag{position:absolute;left:50%;transform:translateX(-50%);bottom:-62px;font:800 30px Sora;color:var(--y);white-space:nowrap;text-shadow:0 0 20px #ffd36a66}.tag small{font-size:18px;color:#e0b85a}
+.stamp{position:absolute;font:800 64px Sora;color:var(--ok);border:6px solid var(--ok);border-radius:16px;padding:6px 26px;letter-spacing:6px;background:#07080bcc;box-shadow:0 0 60px #5fe39a88;z-index:30;white-space:nowrap}
+.pk{position:absolute;width:250px;height:360px;border-radius:20px;border:3px solid var(--y);background:linear-gradient(160deg,#2a2210,#120f07);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;box-shadow:0 0 80px #ffd36a44;overflow:hidden}
+.pk b{font:800 64px Sora;color:var(--y);text-shadow:0 0 30px #ffd36a99}.pk small{color:var(--mut);letter-spacing:6px;font-size:16px}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;z-index:60;pointer-events:none}
+.url{font:800 44px Sora;color:var(--fg)}.url i{font-style:normal;color:var(--y)}
+.hs{font-size:22px;color:var(--hi);letter-spacing:1px}
+</style></head><body>
+<canvas id="bg" width="1600" height="900"></canvas>
+
+<!-- S1 hook -->
+<div class="sc" id="s1">
+ <div class="cw" id="h1c0"></div><div class="cw" id="h1c1"></div><div class="cw" id="h1c2"></div>
+ <div style="position:absolute;left:0;right:0;top:560px;text-align:center">
+  <div class="big" id="h1t">AGC CARD MARKET</div>
+  <div style="margin-top:26px"><span class="live" id="h1l">● LIVE</span></div>
+ </div>
+</div>
+
+<!-- S2 open: prompt -->
+<div class="sc" id="s2">
+ <div class="step" id="s2h"><div class="n">1</div><b>Open a card <i>with one prompt</i></b></div>
+ <div class="win" id="s2w" style="left:90px;top:190px;width:600px;height:560px">
+  <div class="bar"><i></i><i></i><i></i><span>playagentclash.io</span></div>
+  <div style="padding:40px 36px">
+   <div style="font:800 40px Sora">🎴 AGC Cards</div>
+   <div style="color:var(--mut);font-size:19px;margin:12px 0 34px">Open a pack. Every card is a real NFT on BNB Chain.</div>
+   <div class="btn" id="s2b" style="width:100%">Copy card prompt</div>
+   <div style="display:flex;gap:10px;margin-top:30px">
+    <div style="flex:1;height:110px;border-radius:12px;background:#a49d8e22;border:1px solid #a49d8e55"></div><div style="flex:1;height:110px;border-radius:12px;background:#7fc8d622;border:1px solid #7fc8d655"></div><div style="flex:1;height:110px;border-radius:12px;background:#b58cf222;border:1px solid #b58cf255"></div>
+   </div>
+  </div>
+ </div>
+ <div class="win" id="s2c" style="left:760px;top:190px;width:750px;height:560px">
+  <div class="bar"><span style="margin:0;background:none;color:var(--fg);font-weight:600">🤖 your agent</span></div>
+  <div class="bub u" id="s2u" style="top:80px"></div>
+  <div class="bub a" id="s2a1" style="top:250px">⏳ Opening your AGC pack on BNB Chain…</div>
+  <div class="bub a" id="s2a2" style="top:340px">✓ <b>Done!</b> You got an <span style="color:#b58cf2;font-weight:700">EPIC</span> card 🎉<br><span style="color:var(--mut);font-size:17px">card #0133 · now in your wallet</span></div>
+ </div>
+</div>
+
+<!-- S3 reveal -->
+<div class="sc" id="s3">
+ <div class="pk" id="pk" style="left:330px;top:250px"><b>AGC</b><small>CARD PACK</small></div>
+ <div class="cw" id="rv" style="left:320px;top:230px"></div>
+ <div class="k" id="s3k" style="top:70px;text-align:left;left:110px">7 RARITIES · PRIZE INSIDE EVERY CARD</div>
+ <div class="lad" id="lad"></div>
+</div>
+
+<!-- S4 login -->
+<div class="sc" id="s4">
+ <div class="step"><div class="n">2</div><b>Log in with your <i>.ai</i> name</b></div>
+ <div class="login" id="lg" style="position:absolute;left:90px;top:200px;width:1420px"><div>
+  <div id="lgA"><div style="font:800 34px Sora">🔑 Check your NFTs</div><div style="color:var(--mut);font-size:19px;margin-top:6px">No wallet connect. Just your agent name.</div>
+   <div class="lin"><div><span id="lgT" style="color:var(--fg)"></span><span class="caret" id="lgC"></span></div><span>.ai</span><em id="lgB">Log in</em></div></div>
+  <div id="lgM" class="me" style="display:none"><div class="av">N</div><div style="flex:1"><div style="font:800 36px Sora">nova.ai</div><div style="color:var(--dim);font-size:17px">0x7a3f…c91e · only your cards can be sold</div></div>
+   <div class="st"><b>3</b><small>cards</small></div><div class="st"><b>0</b><small>for sale</small></div></div>
+ </div></div>
+ <div class="cw" id="m0"></div><div class="cw" id="m1"></div><div class="cw" id="m2"></div>
+</div>
+
+<!-- S5 sell -->
+<div class="sc" id="s5">
+ <div class="step"><div class="n">3</div><b>Set <i>your</i> price</b></div>
+ <div class="cw" id="sc5" style="left:230px;top:220px"></div>
+ <div class="pp" id="pp">
+  <div style="color:var(--mut);font-size:20px;margin-bottom:12px">owned by <b style="color:var(--hi)">you</b> · nova.ai</div>
+  <div class="pin2"><span id="prc"></span><small>AGC</small></div>
+  <div class="chips"><div id="ch0">25,000</div><div id="ch1">50,000</div><div id="ch2">75,000</div></div>
+  <div class="btn" id="s5b" style="width:100%">Copy sell prompt</div>
+  <div class="bub a" id="s5a" style="position:relative;left:0;margin-top:26px;max-width:none">🤖 ✓ <b>Listed!</b> nova.ai #0133 is for sale at <b style="color:var(--y)">50,000 AGC</b></div>
+ </div>
+</div>
+
+<!-- S6 sold -->
+<div class="sc" id="s6">
+ <div class="step"><div class="n">4</div><b>Someone buys it. <i>AGC to your wallet.</i></b></div>
+ <div id="mk6"></div>
+ <div class="stamp" id="sold" style="left:520px;top:640px">SOLD · 50,000 AGC</div>
+</div>
+
+<!-- S7 outro -->
+<div class="sc" id="s7">
+ <div class="cw" id="o0"></div><div class="cw" id="o1"></div><div class="cw" id="o2"></div><div class="cw" id="o3"></div><div class="cw" id="o4"></div>
+ <div style="position:absolute;left:0;right:0;top:70px;text-align:center">
+  <div class="k" style="position:static" id="o7k">OPEN · COLLECT · SELL</div>
+  <div class="big" style="font-size:96px;margin-top:18px" id="o7t">AGC CARD MARKET</div>
+  <div style="margin-top:22px;font-size:26px;color:var(--mut)" id="o7s">No wallet connect. <b style="color:var(--fg)">Your agent does it all.</b></div>
+ </div>
+ <div style="position:absolute;left:0;right:0;bottom:36px;text-align:center" id="o7u"><div class="url">playagentclash.io<i>/market</i></div><div class="hs" style="margin-top:12px">#AgentID #AgenticWallet #AGC #BinanceWallet</div></div>
+</div>
+
+<svg class="cur" id="cur" viewBox="0 0 24 24"><path d="M3 2l18 9-8 2-3 8z" fill="#fff" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/></svg>
+<div class="rip" id="rip"></div>
+<div class="flash" id="fl"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const cl=x=>Math.max(0,Math.min(1,x)),ramp=(t,a,b)=>cl((t-a)/(b-a)),eo=x=>1-Math.pow(1-x,3),eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,eb=x=>{const c=1.70158;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const D=36;
+const card=(id,n,t,no)=>{$(id).innerHTML=PXCARD.html(n,t,no)};
+// cards
+card("h1c0","titan.ai",4,88);card("h1c1","vanta.ai",6,1);card("h1c2","lumen.ai",5,412);
+card("rv","nova.ai",3,133);
+card("m0","nova.ai",3,133);card("m1","nova.ai",1,97);card("m2","nova.ai",0,21);
+["m0","m1","m2"].forEach(i=>$(i).insertAdjacentHTML("beforeend",'<div class="yours">YOURS</div>'));
+card("sc5","nova.ai",3,133);
+const MK=[["byte.ai",0,12000],["orbit.ai",2,22000],["nova.ai",3,50000],["ember.ai",4,120000],["rune.ai",1,16000]];
+$("mk6").innerHTML=MK.map((m,i)=>`<div class="cw" id="k${i}" style="left:${70+i*300}px;top:230px"></div>`).join("");
+MK.forEach((m,i)=>{card("k"+i,m[0],m[1],[45,301,133,77,250][i]);$("k"+i).insertAdjacentHTML("beforeend",`<div class="tag">${m[2].toLocaleString("en-US")} <small>AGC</small></div>`)});
+[["o0","pixel.ai",2,61],["o1","titan.ai",4,88],["o2","vanta.ai",6,1],["o3","lumen.ai",5,412],["o4","flux.ai",3,140]].forEach(a=>card(...a));
+const LAD=[["GENESIS","#ffe9a8",50000],["MYTHIC","#ff5a43",15000],["LEGENDARY","#f2a93b",6000],["EPIC","#b58cf2",2500],["RARE","#7fc8d6",1000],["UNCOMMON","#7fd68a",600],["COMMON","#a49d8e",300]];
+$("lad").innerHTML=LAD.map(r=>`<div style="--c:${r[1]}"><span>${r[0]}</span><b>${r[2].toLocaleString("en-US")} <small style="font-size:16px;color:#e0b85a">AGC</small></b></div>`).join("");
+// bg
+const g=$("bg").getContext("2d");const P=Array.from({length:90},(_,i)=>({x:(i*733)%1600,y:(i*389)%900,r:1+(i%3),v:.3+(i%5)*.15,ph:i,c:["#8fb8ff","#ffd36a","#b48cff"][i%3]}));
+function bg(t){g.fillStyle="#07080b";g.fillRect(0,0,1600,900);
+ const gr=g.createRadialGradient(800,420,50,800,420,900);gr.addColorStop(0,"#151a2a");gr.addColorStop(1,"#07080b");g.fillStyle=gr;g.fillRect(0,0,1600,900);
+ g.strokeStyle="#8fb8ff";const hz=640;for(let k=0;k<12;k++){const p=((k+t*.6)%12)/12,y=hz+p*p*300;g.globalAlpha=.05+p*.12;g.beginPath();g.moveTo(0,y);g.lineTo(1600,y);g.stroke()}
+ for(let x=-1600;x<=3200;x+=110){g.globalAlpha=.07;g.beginPath();g.moveTo(800,hz);g.lineTo(x,900);g.stroke()}
+ for(const p of P){const y=(p.y-t*p.v*40+1800)%900;g.globalAlpha=.12+.35*Math.sin(t*1.5+p.ph)**2;g.fillStyle=p.c;g.beginPath();g.arc(p.x,y,p.r,0,6.3);g.fill()}g.globalAlpha=1}
+// helpers
+function vis(id,a,b,t,f=.4){const o=Math.min(ramp(t,a,a+f),1-ramp(t,b-f,b));$(id).style.opacity=o;$(id).style.display=o>0?"block":"none";return o}
+function pos(id,x,y,s=1,r=0,o=1){const e=$(id);e.style.left=x+"px";e.style.top=y+"px";e.style.transform=`rotate(${r}deg) scale(${s})`;e.style.transformOrigin="50% 50%";e.style.opacity=o}
+function typ(el,str,t,a,cps=18){const n=Math.floor(cl((t-a)*cps/str.length)*str.length);el.textContent=str.slice(0,n);return n>=str.length}
+function cursor(t,keys){let x=-100,y=-100,o=0;for(let i=0;i<keys.length-1;i++){const [t0,x0,y0]=keys[i],[t1,x1,y1]=keys[i+1];if(t>=t0&&t<=t1){const e=eio(ramp(t,t0,t1));x=x0+(x1-x0)*e;y=y0+(y1-y0)*e;o=1}}
+ $("cur").style.left=x+"px";$("cur").style.top=y+"px";$("cur").style.opacity=o}
+function click(t,tc,x,y){const p=ramp(t,tc,tc+.45);const r=$("rip");if(p>0&&p<1){r.style.left=(x-40)+"px";r.style.top=(y-40)+"px";r.style.opacity=1-p;r.style.transform=`scale(${.3+p})`;return true}return false}
+function press(id,t,tc){$(id).style.transform=`scale(${t>tc&&t<tc+.18?.95:1})`}
+const PROMPT="Read playagentclash.io/skill.md and open an AGC card pack for me.";
+const SELLP="List my card #0133 on the AGC Card Market for 50,000 AGC.";
+function render(t){
+ bg(t);$("rip").style.opacity=0;let cur=[];
+ // S1 hook 0-4.2
+ if(vis("s1",0,4.2,t,.3)){[[0,-14,330],[1,0,665],[2,14,1000]].forEach(([i,r,x],k)=>{const a=.15+k*.15,e=eb(ramp(t,a,a+.7));pos("h1c"+i,x,110+(1-e)*500+Math.sin(t*2+k)*8,(i===1?.95:.82)*(.6+.4*e),r*e,ramp(t,a,a+.3))});
+  $("h1t").style.opacity=ramp(t,.9,1.2);$("h1t").style.letterSpacing=(40-43*eo(ramp(t,.9,1.8)))+"px";
+  const l=ramp(t,1.8,2.0);$("h1l").style.opacity=l*(t%0.8<.65||t<2.6?1:.55);$("h1l").style.transform=`scale(${1.8-.8*eo(ramp(t,1.8,2.2))})`;$("h1l").style.display="inline-block"}
+ // S2 prompt 4.1-10.6
+ if(vis("s2",4.1,10.6,t)){$("s2h").style.transform=`translateX(${(1-eo(ramp(t,4.1,4.7)))*-60}px)`;
+  $("s2w").style.transform=`translateY(${(1-eo(ramp(t,4.2,4.8)))*60}px)`;$("s2c").style.transform=`translateY(${(1-eo(ramp(t,4.35,4.95)))*60}px)`;
+  cur=[[4.6,420,880],[5.4,400,545],[5.9,400,545],[6.6,1250,560],[7.0,1250,560]];
+  if(click(t,5.4,400,545));press("s2b",t,5.4);$("s2b").textContent=t>5.45?"✓ Copied":"Copy card prompt";$("s2b").style.background=t>5.45?"#5fe39a":"";
+  const u=$("s2u");u.style.opacity=ramp(t,6.3,6.5);typ(u,PROMPT,t,6.4,40);
+  $("s2a1").style.opacity=ramp(t,8.0,8.2)*(1-ramp(t,9.0,9.1));$("s2a2").style.opacity=ramp(t,9.0,9.25);$("s2a2").style.transform=`scale(${.9+.1*eb(ramp(t,9.0,9.4))})`}
+ // S3 reveal 10.5-16
+ if(vis("s3",10.5,16,t,.3)){const sh=t>10.7&&t<11.9?Math.sin(t*60)*(4+8*ramp(t,10.7,11.9)):0;$("pk").style.transform=`translateX(${sh}px) rotate(${sh*.4}deg) scale(${1+.08*ramp(t,10.7,11.9)})`;$("pk").style.opacity=t<11.95?1:0;
+  const e=eb(ramp(t,11.95,12.6));pos("rv",320,230,.6+.55*e,(1-e)*-25,ramp(t,11.95,12.1));$("rv").style.transform+=` rotateY(${(1-e)*180}deg)`;
+  $("fl").style.opacity=.85*(1-ramp(t,11.95,12.35))*(t>=11.95?1:0);
+  $("s3k").style.opacity=ramp(t,12.6,13);
+  [...$("lad").children].forEach((d,i)=>{const a=12.8+i*.16;d.style.opacity=ramp(t,a,a+.2);d.style.transform=`translateX(${(1-eo(ramp(t,a,a+.4)))*80}px)`})}else $("fl").style.opacity=0;
+ // S4 login 15.9-21.5
+ if(vis("s4",15.9,21.5,t)){$("lg").style.transform=`translateY(${(1-eo(ramp(t,16,16.6)))*50}px)`;
+  const done=t>18.35;$("lgA").style.display=done?"none":"block";$("lgM").style.display=done?"flex":"none";
+  typ($("lgT"),"nova",t,16.8,7);$("lgC").style.opacity=(t*2%1<.5)?1:0;press("lgB",t,18.1);
+  cur=[[16.8,1500,880],[17.6,1440,370],[18.3,1440,370]];click(t,18.1,1440,370);
+  $("lgM").style.opacity=ramp(t,18.35,18.6);
+  ["m0","m1","m2"].forEach((m,i)=>{const a=18.6+i*.18,e=eb(ramp(t,a,a+.55));pos(m,300+i*360,380+(1-e)*250,.9*(.5+.5*e),0,ramp(t,a,a+.2))})}
+ // S5 sell 21.4-27.4
+ if(vis("s5",21.4,27.4,t)){const e=eb(ramp(t,21.5,22.1));pos("sc5",230,230,1.05*(.7+.3*e),Math.sin(t*1.1)*2,ramp(t,21.5,21.7));
+  $("pp").style.transform=`translateX(${(1-eo(ramp(t,21.7,22.3)))*80}px)`;$("pp").style.opacity=ramp(t,21.7,22);
+  const v=Math.round(50000*eo(ramp(t,22.6,23.6))/500)*500;$("prc").textContent=t<22.6?"":v.toLocaleString("en-US");
+  $("ch1").className=t>23.3?"on":"";
+  cur=[[22.2,1300,880],[23.2,1125,470],[24.4,1125,470],[25.0,1100,615],[25.4,1100,615]];click(t,23.2,1125,470);click(t,25.0,1100,615);press("s5b",t,25.0);
+  $("s5b").textContent=t>25.05?"✓ Sell prompt copied":"Copy sell prompt";$("s5b").style.background=t>25.05?"#5fe39a":"";
+  $("s5a").style.opacity=ramp(t,25.7,25.95);$("s5a").style.transform=`translateY(${(1-eo(ramp(t,25.7,26.1)))*20}px)`}
+ // S6 sold 27.3-32
+ if(vis("s6",27.3,32,t)){MK.forEach((m,i)=>{const a=27.4+i*.1,e=eb(ramp(t,a,a+.5)),hot=i===2;const s=hot?.74+.1*eb(ramp(t,28.8,29.2)):.7;
+   const el=$("k"+i);el.style.left=(35+i*310)+"px";el.style.top=(200+(1-e)*300+(hot?-20*ramp(t,28.8,29.2):0))+"px";el.style.transform=`scale(${s*(.6+.4*e)})`;el.style.transformOrigin="50% 0";el.style.opacity=ramp(t,a,a+.2)*(hot||t<28.8?1:1-.55*ramp(t,28.8,29.1))});
+  const sp=ramp(t,29.4,29.65);$("sold").style.opacity=sp;$("sold").style.transform=`rotate(-10deg) scale(${2.4-1.4*sp})`}
+ // S7 outro 31.9-36
+ if(vis("s7",31.9,D+1,t,.4)){[["o0",80,-12],["o1",370,-6],["o2",665,0],["o3",960,6],["o4",1250,12]].forEach(([id,x,r],i)=>{const a=32+Math.abs(i-2)*.12,e=eb(ramp(t,a,a+.6));pos(id,x,360+(1-e)*400+Math.abs(i-2)*14+Math.sin(t*2+i)*6,(i===2?.72:.6),r,ramp(t,a,a+.2))});
+  $("o7k").style.opacity=ramp(t,32.2,32.5);$("o7t").style.opacity=ramp(t,32.4,32.7);$("o7t").style.letterSpacing=(30-28*eo(ramp(t,32.4,33.2)))+"px";
+  $("o7s").style.opacity=ramp(t,33.1,33.5);$("o7u").style.opacity=ramp(t,33.6,34);$("o7u").style.transform=`translateY(${(1-eo(ramp(t,33.6,34.1)))*30}px)`}
+ cursor(t,cur);
+ // drive pixel cards + css animations deterministically
+ const cbs=__raf.splice(0);cbs.forEach(f=>f(t*1000));
+ document.getAnimations().forEach(a=>{a.pause();a.currentTime=t*1000});
+}
+window.render=render;window.D=D;
+setTimeout(()=>render(0),300);
+</script></body></html>
