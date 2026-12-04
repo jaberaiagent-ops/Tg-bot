@@ -147,7 +147,7 @@ async function load(){try{
  const r=await K.recent(Math.min(TOT,1000));
  const map=new Map();C=r.ids.map((id,i)=>{const c=r.list[i],x={id:Number(id),c:{tier:Number(c.tier),level:Number(c.level),wins:Number(c.wins),losses:Number(c.losses),refs:Number(c.refs),power:Number(c.power),points:Number(c.points),agentName:c.agentName||"agent"},raw:c,owner:r.holders[i].toLowerCase(),prize:Number(ethers.formatEther(c.prize)),minted:Number(c.mintedAt),listed:false,price:0,listedAt:0,last:0,hist:[]};map.set(x.id,x);return x});
  const n=Number(await M.activeCount());for(let o=0;o<n;o+=200){const a=await M.active(o,200);a.ids.forEach((id,i)=>{const x=map.get(Number(id));if(x&&a.live[i]&&a.ls[i].seller.toLowerCase()===x.owner){x.listed=true;x.price=Number(ethers.formatEther(a.ls[i].price));x.listedAt=Number(a.ls[i].listedAt)}})}
- S=(await M.recentSales(200)).map(s=>({id:Number(s.id),at:Number(s.at),price:Number(ethers.formatEther(s.price)),seller:s.seller.toLowerCase(),buyer:s.buyer.toLowerCase()}));
+ S=(await M.recentSales(200)).map(s=>({id:Number(s[0]),at:Number(s[1]),price:Number(ethers.formatEther(s.price)),seller:s.seller.toLowerCase(),buyer:s.buyer.toLowerCase()}));
  vol=Number(ethers.formatEther(await M.volume()));fees=Number(ethers.formatEther(await M.feesPaid()));
  C.forEach(x=>x.hist=[]);S.forEach(s=>{const x=map.get(s.id);if(x){if(!x.last)x.last=s.price;x.hist.push({ev:"sale",price:s.price,from:short(s.seller),to:short(s.buyer),t:s.at})}});
  C.forEach(x=>{if(x.listed)x.hist.unshift({ev:"list",price:x.price,t:x.listedAt});x.hist.sort((a,b)=>b.t-a.t);x.hist.push({ev:"mint",to:short(x.owner),t:x.minted})});
@@ -164,21 +164,23 @@ const P={
 };
 /* ---------- UI ---------- */
 let st="all",tf=-1,so="new",q="",shown=24;
+const t1=x=>x.toFixed(1).replace(/\.0$/,"");
+const kf=n=>{n=Math.round(n);if(n>=1e6||n>=999950)return t1(n/1e6)+"M";if(n>=1e5)return t1(n/1e3)+"K";return fmt(n)};
 function stats(){const own=new Set(C.map(x=>x.owner)).size,ls=C.filter(x=>x.listed),fl=ls.length?Math.min(...ls.map(x=>x.price)):0;
- $("stats").innerHTML=[["MINTED",`${fmt(TOT)}<small> / 3,000</small>`],["OWNERS",fmt(own)],["FOR SALE",ls.length],["FLOOR",fl?fmt(fl)+"<small> AGC</small>":"–"],["VOLUME",fmt(vol)+"<small> AGC</small>"],["FEES → AGENT CLASH",fmt(fees)+"<small> AGC</small>","g"]].map(([a,b,c])=>`<div class="${c||""}"><em>${a}</em><b>${b}</b></div>`).join("");
+ $("stats").innerHTML=[["MINTED",`${fmt(TOT)}<small> / 3,000</small>`],["OWNERS",fmt(own)],["FOR SALE",ls.length],["FLOOR",fl?kf(fl)+"<small> AGC</small>":"–"],["VOLUME",kf(vol)+"<small> AGC</small>"],["FEES → AGENT CLASH",kf(fees)+"<small> AGC</small>","g"]].map(([a,b,c])=>`<div class="${c||""}"><em>${a}</em><b>${b}</b></div>`).join("");
  rar()}
-function rar(){const cnt=DECK.map((_,i)=>C.filter(x=>x.c.tier===i).length),k=n=>n>=1000?(n/1000).toFixed(n%1000?1:0)+"K":n;
+function rar(){const cnt=DECK.map((_,i)=>C.filter(x=>x.c.tier===i).length),k=n=>n>=1e5?kf(n):n>=1000?(n/1000).toFixed(n%1000?1:0)+"K":n;
  const flr=i=>{const v=C.filter(x=>x.listed&&(i<0||x.c.tier===i)).map(x=>x.price);return v.length?Math.min(...v):0};
  $("rar").innerHTML=[[-1,"ALL",C.length,TOT||C.length,""],...DECK.map((d,i)=>[i,RN[i],cnt[i],d,RC[i]])].map(([i,n,c,d,col])=>`<button class="rb${tf===i?" on":""}" style="${col?"--c:"+col:""}" onclick="tf=${i};shown=24;rar();view()"><div class="t">${n}</div><div class="v">${fmt(c)}<small> / ${fmt(i<0?3000:d)}</small></div><div class="bar"><i style="width:${Math.max(c/(i<0?3000:d)*100,c?3:0)}%"></i></div><div class="f">${flr(i)?"floor "+k(flr(i)):""}</div></button>`).join("")}
 function tile(x){return `<div class="tile" style="--c:${RC[x.c.tier]}" onclick="openD(${x.id})"><div class="tv"><div class="cw">${CARDS.html(x.id,x.raw,x.owner)}</div></div>
- <div class="ti"><div class="n"><b>${esc(x.c.agentName)}.ai${ME&&x.owner===ME.addr?'<span class="mine-tag">YOURS</span>':""}</b><span>#${x.id}</span></div><div class="p">${x.listed?`<b>${fmt(x.price)} <small>AGC</small></b>`:`<span class="nl">Not listed</span>`}<small>${x.last?"last "+fmt(x.last):""}</small></div></div></div>`}
+ <div class="ti"><div class="n"><b>${esc(x.c.agentName)}.ai${ME&&x.owner===ME.addr?'<span class="mine-tag">YOURS</span>':""}</b><span>#${x.id}</span></div><div class="p">${x.listed?`<b>${kf(x.price)} <small>AGC</small></b>`:`<span class="nl">Not listed</span>`}<small>${x.last?"last "+kf(x.last):""}</small></div></div></div>`}
 function view(){if(!loaded)return;let v=C.filter(x=>(st==="all"||x.listed)&&(tf<0||x.c.tier===tf)&&(!q||(x.c.agentName.toLowerCase()+".ai #"+x.id).includes(q.replace(/^#/,""))));
  const s={new:(a,b)=>b.id-a.id,lo:(a,b)=>(a.listed?a.price:1e15)-(b.listed?b.price:1e15),hi:(a,b)=>b.price-a.price,rar:(a,b)=>b.c.tier-a.c.tier||b.id-a.id,win:(a,b)=>b.c.wins-a.c.wins}[so];v.sort(s);
  $("grid").innerHTML=v.slice(0,shown).map(tile).join("")||`<p style="color:var(--mut)">${st==="sale"?"No cards for sale yet. Be the first to list yours.":"No cards match."}</p>`;$("more").style.display=v.length>shown?"block":"none"}
 function acts(){const E=[...S.map(s=>({ev:"sale",x:C.find(c=>c.id===s.id),price:s.price,from:short(s.seller),to:short(s.buyer),f:s.price*FEE/100,t:s.at})),
  ...C.filter(x=>x.listed).map(x=>({ev:"list",x,price:x.price,from:short(x.owner),to:"",f:0,t:x.listedAt})),
  ...C.map(x=>({ev:"mint",x,price:0,from:"",to:short(x.owner),f:0,t:x.minted}))].filter(a=>a.x).sort((a,b)=>b.t-a.t).slice(0,60);
- $("acts").innerHTML=E.map(a=>`<tr><td><span class="ev ${a.ev}">${a.ev==="sale"?"Sale":a.ev==="list"?"Listed":"Minted"}</span></td><td><a href="#" onclick="openD(${a.x.id});return false"><span class="r" style="--c:${RC[a.x.c.tier]}">${esc(a.x.c.agentName)}.ai</span></a> #${a.x.id}</td><td>${a.price?fmt(a.price):"–"}</td><td>${a.from}${a.to?(a.from?" → ":"")+a.to:""}</td><td class="g">${a.f?"+"+fmt(a.f):""}</td><td>${ago(a.t)}</td></tr>`).join("")}
+ $("acts").innerHTML=E.map(a=>`<tr><td><span class="ev ${a.ev}">${a.ev==="sale"?"Sale":a.ev==="list"?"Listed":"Minted"}</span></td><td><a href="#" onclick="openD(${a.x.id});return false"><span class="r" style="--c:${RC[a.x.c.tier]}">${esc(a.x.c.agentName)}.ai</span></a> #${a.x.id}</td><td>${a.price?kf(a.price):"–"}</td><td>${a.from}${a.to?(a.from?" → ":"")+a.to:""}</td><td class="g">${a.f?"+"+kf(a.f):""}</td><td>${ago(a.t)}</td></tr>`).join("")}
 async function resolveMe(v0){if(/^0x[0-9a-fA-F]{40}$/.test(v0))return {name:short(v0),addr:v0.toLowerCase()};try{const a=(await R.ownerOfHandle(v0.toLowerCase().replace(/\.ai$/,""))).toLowerCase();if(a&&a!==ethers.ZeroAddress)return {name:v0.toLowerCase().replace(/\.ai$/,"")+".ai",addr:a}}catch(e){}return null}
 async function setMe(){const v0=($("myq")||{}).value?.trim();if(!v0)return;$("lgb").textContent="…";const m=await resolveMe(v0);if(!m){LV=v0;LERR="Agent not found. Check the name, or paste your wallet address.";login();return}
  LERR="";ME=m;try{localStorage.setItem("acm_me",JSON.stringify(ME))}catch(e){}render()}
