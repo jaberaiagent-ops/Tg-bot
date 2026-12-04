@@ -196,3 +196,9 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - 2026-12-04 ফাইট হেলথ চেক (05:03 UTC): 1,498 player, fights 7,122; on-chain top10 = সব player sort করা top10 (মিলেছে)। getPlayers(a,b) দ্বিতীয় আর্গুমেন্ট count নয়—ওভারল্যাপ হয়, dedupe লাগে। Pending 13: মেয়াদোত্তীর্ণ (>256 block) হারা fight 5টা, সবই 2026-12-02 05:20–12:09 UTC-র (bot v2-এর আগে); v2 (12-03 09:00) এর পর কোনো হারা fight বাদ যায়নি। Bot 0.00148 BNB, খরচ ~0.0004 BNB/দিন → ~৩.৫–৪ দিন চলবে। প্রাচীন ব্লকের hash RPC getBlock থেকে পাওয়া যায়, তাই পুরনো fight-এর ফল অফচেইনে বের করা যায়।
 - 2026-12-04: ইউজার — এক-প্রম্পট ডেমো লাইভ হবে না, বর্তমান প্রম্পট সিস্টেম থাকবে। মার্কেট লঞ্চ: CardMarket রিভিউ + test আবার 31/31। Deploy নির্দেশনা: Remix, solc 0.8.28, optimizer on 200, EVM paris, constructor নেই। BscScan verify-এর জন্য build/CardMarket-standard-input.json।
 - 2026-12-04 CardMarket DEPLOYED: 0x5a7b53937e6d96e5cf5504107571fb636c28a9c2 (ইউজারের wallet থেকে deploy-market.html দিয়ে; runtime কোড কম্পাইলড কোডের সাথে হুবহু মিল; Sourcify exact_match, Etherscan/BscScan-এও পাঠানো)। সাইট: /market/ লাইভ (আসল ডেটা: AgentCards.recent + active/recentSales/volume/feesPaid; প্রম্পটে exact calldata; My cards = নাম→ownerOfHandle বা ঠিকানা), index nav '🛒 market' + কার্ড সেকশনে বোতাম, skill.md 'Card market' সেকশন + Rules আপডেট, llms.txt লাইন। deploy-market.html মুছে ফেলা হয়েছে।
+
+## Market v2 (2026-12-04, live)
+- Removed "Trade with your agent" market-prompt box from site/market (skill.md still covers agent trading).
+- "Check your NFTs" login box: type .ai name → Registry.ownerOfHandle → wallet; saved in localStorage "acm_me". Shows cards / for-sale count, My NFTs, Log out. No wallet connect.
+- Sell prompt only on own cards (owner === logged-in wallet); others: buy prompt if listed, else "not for sale" note. Contract also enforces NotOwner.
+- Rarity row: scrollable colored tiles (minted/supply, bar, floor) that double as filter. Compact stats (3 cols on mobile).
