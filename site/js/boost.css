@@ -45,3 +45,4 @@
 .bfab::before{content:"BOOST";position:absolute;bottom:-14px;left:50%;transform:translateX(-50%);font:800 9px Sora,sans-serif;letter-spacing:1px;color:#ffb14a;text-shadow:0 0 6px #000}
 .bov.on~.bfab,.bfab.hide{display:none}
 .bx{position:relative;z-index:3;padding:4px 8px}
+.bfab{display:none!important}
