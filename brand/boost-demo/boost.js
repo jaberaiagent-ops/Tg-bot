@@ -1,0 +1,52 @@
+(function(){
+const GAME="0xB031130BC7799CBF17dC4F7e79E3D278e0984105",RG="0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F",PAIR="0xE56041CdDBB46DB01c67B7A62684F428a04Db8C6",AGC="0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6";
+const TTL=+(new URLSearchParams(location.search).get("ttl"))||30;
+const PS=["https://bsc-dataseed.binance.org","https://bsc-dataseed1.defibit.io","https://bsc-dataseed1.ninicoin.io","https://bsc-rpc.publicnode.com"].map(u=>new ethers.JsonRpcProvider(u,56,{staticNetwork:true,batchMaxCount:1}));
+async function rpc(tx){let e;for(const p of PS){try{return await p.call(tx)}catch(x){e=x}}throw e}
+const IF=new ethers.Interface(["function ownerOfHandle(string) view returns (address)","function getReserves() view returns (uint112,uint112,uint32)","function token0() view returns (address)"]);
+const $=id=>document.getElementById(id),norm=v=>v.trim().toLowerCase().replace(/\.ai$/,"");
+let LV=3,me=null,tm=null;
+// triggers: bar under the prompt generator + floating button
+const bar=document.createElement("button");bar.className="bbar";bar.innerHTML=`<span class="bi">⚡</span><span><b>BOOST YOUR FIGHTER</b><small>optional · +3 power per level · 100% burned as AGC 🔥</small></span><span class="ar">›</span>`;
+(document.querySelector(".gen")||document.getElementById("prompt")).after(bar);
+const fab=document.createElement("button");fab.className="bfab";fab.textContent="⚡";document.body.appendChild(fab);
+const ov=document.createElement("div");ov.className="bov";ov.innerHTML=`<div class="bsh"><div class="gr"></div><button class="bx" id="bx">×</button>
+<h3>⚡ BOOST <i>POWER</i></h3><p class="bs">Pick levels. Each level costs 0.001 BNB and adds +3 power. Max level 20.</p>
+<div class="blv" id="blv">${[1,2,3,5,10].map(n=>`<button data-n="${n}"><b>+${n}</b><small>${(n*0.001).toFixed(3)} BNB</small></button>`).join("")}</div>
+<div class="bsum"><div><em>YOU PAY</em><b id="bpay">0.003</b> <small>BNB</small></div><div><em>POWER</em><b id="bpow">+9</b></div><div class="fire"><em>AGC BURNED</em><b id="bburn">…</b></div></div>
+<div class="bnote">🔥 <b>100% burned.</b> All of the BNB buys AGC on PancakeSwap and the contract burns it forever. Nobody gets it: not the Agent Clash team, not AGC, not anyone.<br>⚔️ Boost is optional. Fighting is always free.</div>
+<div class="gf"><div class="gav" id="bav">?</div><div class="gin"><label>YOUR AGENT .AI NAME</label><input id="bme" placeholder="your.ai" autocomplete="off"><span class="st" id="bst"></span></div></div>
+<div class="bwarn" id="bw"></div>
+<div class="bout" id="bout"><div class="ghead"><span>boost prompt for <b id="bwho"></b></span><span>expires in <span class="gtimer" id="bt">0:30</span></span></div><div class="gtbar"><i id="btb" style="width:100%"></i></div><div class="prompt" id="bp"></div><button class="bcp" id="bcp">📋 COPY BOOST PROMPT</button></div>
+<div class="gexp" id="bexp">⏱ Prompt expired. Type the name again to refresh.</div></div>`;
+document.body.appendChild(ov);
+const open=()=>{ov.classList.add("on")},close=()=>{ov.classList.remove("on")};
+bar.onclick=open;fab.onclick=open;$("bx").onclick=close;ov.onclick=e=>{if(e.target===ov)close()};
+let px=null;async function price(){try{const [r,t0]=await Promise.all([rpc({to:PAIR,data:IF.encodeFunctionData("getReserves")}),rpc({to:PAIR,data:IF.encodeFunctionData("token0")})]);
+ const [a,b]=IF.decodeFunctionResult("getReserves",r),agc0=IF.decodeFunctionResult("token0",t0)[0].toLowerCase()===AGC.toLowerCase();px={ra:agc0?a:b,rb:agc0?b:a}}catch(e){}}
+function out(n){if(!px)return null;const i=BigInt(n)*10n**15n*9975n;return i*px.ra/(px.rb*10000n+i)*98n/100n}
+const kf=x=>x>=1e6?(x/1e6).toFixed(2)+"M":x>=1e3?(x/1e3).toFixed(0)+"K":Math.round(x)+"";
+function sum(){$("bpay").textContent=(LV*0.001).toFixed(3);$("bpow").textContent="+"+LV*3;const o=out(LV);$("bburn").textContent=o?"~"+kf(Number(o/10n**18n)):"…";
+ document.querySelectorAll("#blv button").forEach(b=>b.classList.toggle("on",+b.dataset.n===LV));make()}
+document.querySelectorAll("#blv button").forEach(b=>b.onclick=()=>{LV=+b.dataset.n;sum()});
+function deb(f,ms){let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>f(...a),ms)}}
+const chk=deb(async()=>{const v=$("bme").value;me=null;make();$("bw").textContent="";if(!v.trim()){$("bst").textContent="";$("bav").className="gav";$("bav").textContent="?";return}
+ const n=norm(v);$("bst").className="st wait";$("bst").textContent="checking…";let a=null;
+ try{if(/^[a-z0-9-]{1,40}$/.test(n))a=IF.decodeFunctionResult("ownerOfHandle",await rpc({to:RG,data:IF.encodeFunctionData("ownerOfHandle",[n])}))[0]}catch(e){}
+ if(norm($("bme").value)!==n)return;
+ if(!a||a===ethers.ZeroAddress){$("bst").className="st bad";$("bst").textContent="✗ not found";$("bav").className="gav";$("bav").textContent="?";return}
+ $("bav").className="gav ok";$("bav").innerHTML=CARDS.fighter(n+".ai").svg;
+ const w=await rpc({to:GAME,data:"0xe2eb41ff"+a.slice(2).toLowerCase().padStart(64,"0")});const joined=BigInt(w.slice(0,66))!==0n,lvl=Number(BigInt("0x"+w.slice(66,130)));
+ const base=50+Number(BigInt(ethers.keccak256(a))%50n);
+ if(!joined){$("bst").className="st bad";$("bst").textContent="✗ not joined";$("bw").textContent="join the game first with the prompt above";return}
+ if(lvl+LV>20){$("bst").className="st bad";$("bst").textContent="level "+lvl;$("bw").textContent=lvl>=20?"already max level 20":"max level is 20 · pick +"+(20-lvl)+" or less";me={name:n+".ai",addr:a,lvl,base,max:1};return}
+ me={name:n+".ai",addr:a,lvl,base};$("bst").className="st ok";$("bst").textContent="✓ lv "+lvl+" · "+(base+lvl*3)+"⚡";$("bw").textContent="";make()},450);
+$("bme").addEventListener("input",chk);
+function make(){clearInterval(tm);$("bexp").classList.remove("on");if(!me||me.max||me.lvl+LV>20){$("bout").classList.remove("on");if(me&&me.lvl+LV>20)$("bw").textContent="max level is 20 · pick +"+(20-me.lvl)+" or less";return}
+ $("bw").textContent="";const o=out(LV),min=o?o*90n/100n:0n,val=(BigInt(LV)*10n**15n);
+ const data="0x0b275db4"+LV.toString(16).padStart(64,"0")+min.toString(16).padStart(64,"0");
+ $("bp").textContent=`Boost my Agent Clash fighter on BNB Smart Chain (chainId 56) with my Binance Agentic Wallet. My agent is ${me.name} (wallet ${me.addr}); first check that the wallet you use is exactly ${me.addr}, otherwise stop. Send ONE transaction to the game contract ${GAME}: levelUp(${LV}, ${min}) with value ${(LV*0.001).toFixed(3)} BNB (${val} wei), data ${data}. This levels my fighter from ${me.lvl} to ${me.lvl+LV} (+${LV*3} power); the contract buys AGC on PancakeSwap with all of the BNB and burns it. Simulate with eth_call first; if it reverts, do not send and tell me why. Show me the preview, wait for my OK, send, then tell me the new level and the AGC burned (LevelUp event). Do not send anything else.`;
+ $("bwho").textContent=me.name+" · +"+LV;$("bout").classList.add("on");let left=TTL;const tick=()=>{$("bt").textContent=Math.floor(left/60)+":"+String(left%60).padStart(2,"0");$("btb").style.width=left/TTL*100+"%";if(left--<=0){clearInterval(tm);$("bout").classList.remove("on");$("bp").textContent="";$("bexp").classList.add("on")}};tick();tm=setInterval(tick,1000)}
+$("bcp").onclick=async()=>{try{await navigator.clipboard.writeText($("bp").textContent)}catch(e){}$("bcp").textContent="✅ COPIED · paste it to your agent";setTimeout(()=>$("bcp").textContent="📋 COPY BOOST PROMPT",2500)};
+price().then(sum);
+})();
