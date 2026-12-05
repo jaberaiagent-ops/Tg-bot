@@ -1,0 +1,47 @@
+.bbar{display:flex;align-items:center;gap:12px;width:100%;margin:12px 0 0;padding:13px 14px;border-radius:14px;cursor:pointer;border:1px solid #ff6a3d66;
+ background:linear-gradient(100deg,#2a0f06,#1a0c06 60%,#2a1405);color:var(--fg);font:inherit;text-align:left;position:relative;overflow:hidden}
+.bbar::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffb14a22 50%,transparent 70%);background-size:250% 100%;animation:bsh 3.5s linear infinite}@keyframes bsh{to{background-position:-250% 0}}
+.bbar .bi{font-size:26px;filter:drop-shadow(0 0 10px #ff6a3d)}.bbar b{display:block;font-size:14px;letter-spacing:1px;color:#ffb14a}.bbar small{color:#c9a58a;font-size:11.5px}.bbar .ar{margin-left:auto;color:#ff6a3d;font-size:20px}
+.bfab{position:fixed;right:14px;bottom:18px;z-index:80;width:58px;height:58px;border-radius:50%;border:0;font-size:26px;cursor:pointer;background:radial-gradient(circle at 35% 30%,#ffd27a,#ff6a3d 60%,#b8320f);box-shadow:0 8px 26px #ff6a3d88;animation:bp 2s ease-in-out infinite}
+@keyframes bp{50%{box-shadow:0 8px 40px #ff6a3dcc;transform:scale(1.05)}}
+.bov{position:fixed;inset:0;z-index:90;background:#000b;display:none;align-items:flex-end;justify-content:center}.bov.on{display:flex}
+.bsh{width:100%;max-width:520px;background:linear-gradient(180deg,#1d0e07,#100906);border:1px solid #ff6a3d55;border-bottom:0;border-radius:22px 22px 0 0;padding:16px 16px 22px;animation:bup .35s cubic-bezier(.2,.9,.3,1.1);max-height:92vh;overflow:auto}
+@keyframes bup{from{transform:translateY(100%)}to{transform:none}}
+.bsh .gr{width:44px;height:4px;border-radius:2px;background:#5a3a2a;margin:0 auto 12px}
+.bsh h3{margin:0;font-size:17px;letter-spacing:1px}.bsh h3 i{font-style:normal;color:#ffb14a}.bsh .bs{font-size:11.5px;color:#c9a58a;margin:4px 0 12px}
+.blv{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.blv button{border:1px solid #4a2c1c;background:#170c07;color:var(--fg);border-radius:10px;padding:9px 0;font:inherit;cursor:pointer}
+.blv button b{display:block;font-size:15px}.blv button small{font-size:9.5px;color:#c9a58a}.blv button.on{border-color:#ff8a3d;background:linear-gradient(180deg,#ff8a3d33,#ff6a3d11);box-shadow:0 0 14px #ff6a3d55}
+.bsum{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}.bsum div{background:#170c07;border:1px solid #3a2216;border-radius:10px;padding:8px;text-align:center}
+.bsum em{font-style:normal;display:block;font-size:9.5px;letter-spacing:1.5px;color:#a8846a}.bsum b{font-size:16px;color:#ffd27a}.bsum .fire b{color:#ff8a3d}
+.bnote{font-size:11px;color:#ffb14a;background:#ff6a3d14;border:1px dashed #ff6a3d55;border-radius:10px;padding:8px 10px;margin-bottom:12px}
+.bsh .gin input{border-color:#4a2c1c}.bsh .gin input:focus{border-color:#ff8a3d;box-shadow:0 0 0 3px #ff6a3d33}
+.bsh .gav.ok{border-color:#ff8a3d;box-shadow:0 0 18px #ff6a3d77}
+.bout{display:none;margin-top:10px}.bout.on{display:block;animation:gin .5s ease}
+.bout .prompt{max-height:84px;font-size:10.5px;line-height:1.45;padding:9px;border-radius:10px;margin:0 0 8px;-webkit-mask:linear-gradient(#000 70%,transparent)}
+.bcp{width:100%;border:0;border-radius:12px;padding:12px;font:800 15px Sora,inherit;letter-spacing:1px;cursor:pointer;color:#1a0a04;background:linear-gradient(100deg,#ff8a3d,#ffd27a 50%,#ff8a3d);background-size:250% 100%;animation:gsh 3s linear infinite}
+.bx{float:right;background:none;border:0;color:#c9a58a;font-size:22px;cursor:pointer;margin-top:-6px}
+.bwarn{font-size:11.5px;color:#ff7a6a;margin:0 0 6px 54px;min-height:14px}
+/* gen-z polish */
+.bsh{position:relative;overflow:hidden}
+.bsh::before{content:"";position:absolute;left:-20%;right:-20%;top:-60px;height:180px;background:radial-gradient(50% 60% at 50% 100%,#ff6a3d55,transparent 70%);pointer-events:none;animation:bglow 2.6s ease-in-out infinite alternate}
+@keyframes bglow{to{opacity:.55;transform:scaleX(1.1)}}
+.bemb{position:absolute;bottom:-10px;width:5px;height:5px;border-radius:50%;background:#ffb14a;box-shadow:0 0 8px #ff6a3d;pointer-events:none;animation:bemb linear infinite;opacity:0}
+@keyframes bemb{0%{transform:translateY(0) scale(1);opacity:0}10%{opacity:.9}100%{transform:translateY(-560px) translateX(var(--dx)) scale(.2);opacity:0}}
+.bsh h3{font-size:22px;position:relative}.bsh h3 i{background:linear-gradient(90deg,#ffd27a,#ff8a3d,#ff3d6e,#ffd27a);background-size:300% 100%;-webkit-background-clip:text;color:transparent;animation:bfire 3s linear infinite}
+@keyframes bfire{to{background-position:300% 0}}
+.bsh h3 .fl{display:inline-block;animation:bflick 1.2s ease-in-out infinite}@keyframes bflick{50%{transform:scale(1.18) rotate(-6deg);filter:drop-shadow(0 0 10px #ff6a3d)}}
+.blv button{position:relative;transition:transform .15s}.blv button:active{transform:scale(.92)}
+.blv button.on{animation:bpop .35s cubic-bezier(.2,1.6,.4,1);border:1px solid transparent;background:linear-gradient(#24100a,#24100a) padding-box,linear-gradient(135deg,#ffd27a,#ff6a3d,#ff3d6e) border-box}
+@keyframes bpop{0%{transform:scale(.9)}100%{transform:scale(1)}}
+.blv button.on b{color:#ffd27a}
+.bsum .fire b{display:inline-block;background:linear-gradient(180deg,#ffd27a,#ff6a3d);-webkit-background-clip:text;color:transparent}
+.blvl{display:none;margin:2px 0 10px 54px}.blvl.on{display:block}
+.blvl .tr{height:10px;border-radius:6px;background:#2a160c;overflow:hidden;position:relative}
+.blvl .tr i{position:absolute;top:0;bottom:0;left:0;border-radius:6px}.blvl .tr .cur{background:#7a5a3a}.blvl .tr .add{background:linear-gradient(90deg,#ff8a3d,#ffd27a);box-shadow:0 0 12px #ff8a3d;animation:badd 1.2s ease-in-out infinite alternate}
+@keyframes badd{to{filter:brightness(1.35)}}
+.blvl .lb{display:flex;justify-content:space-between;font-size:10.5px;color:#c9a58a;margin-top:4px}.blvl .lb b{color:#ffd27a}
+.bbar{transition:transform .15s}.bbar:active{transform:scale(.98)}
+.bbar .bi{animation:bflick 1.4s ease-in-out infinite}
+.bfab::before{content:"BOOST";position:absolute;bottom:-14px;left:50%;transform:translateX(-50%);font:800 9px Sora,sans-serif;letter-spacing:1px;color:#ffb14a;text-shadow:0 0 6px #000}
+.bov.on~.bfab,.bfab.hide{display:none}
+.bx{position:relative;z-index:3;padding:4px 8px}
