@@ -75,7 +75,7 @@ const CARDS_=[];
 function make(el){
  const nm=el.dataset.n,tier=+el.dataset.t,rc=RC[tier][1],t=traits(nm),T=theme(t,rc);
  const cv=document.createElement("canvas");cv.width=W;cv.height=H;const g=cv.getContext("2d");
- const c={el,cv,g,tier,t,T,rc,R:rng(hash(nm+"#gl")),tick:0,hop:0,look:0,on:0,parts:[],vis:true,ph:hash(nm)%600/100};
+ const c={el,cv,g,tier,t,T,rc,R:rng(hash(nm+"#gl")),tick:0,hop:0,look:0,on:0,parts:[],vis:true,ph:hash(nm)%600/100,rx:0,ry:0,vx:0,vy:0,tx:0,ty:0,sc:1,vs:0,ts:1};
  c.pose={};for(const lk of[-1,0,1])for(const bl of[0,1]){const S=robot(t,lk,bl);c.pose[lk+","+bl]=bake(S,T);if(!lk&&!bl)c.S=S}
  c.rgb=[tint(c.pose["0,0"],"#ff2a6d"),tint(c.pose["0,0"],"#05d9e8")];
  if(tier>=4)c.aura=auraOf(c.S,tier===6?"#ffe9a8":rc);
@@ -85,13 +85,13 @@ function make(el){
  c.emb=tier>=5?[...Array(14)].map(()=>({x:c.R()*W,y:HZ+c.R()*30,v:.3+c.R()*.7})):[];
  const pin=el.querySelector(".pin")||el;c.pin=pin;pin.prepend(cv);
  const tilt=e=>{const b=el.getBoundingClientRect(),x=Math.max(0,Math.min(1,(e.clientX-b.left)/b.width)),y=Math.max(0,Math.min(1,(e.clientY-b.top)/b.height));
-  pin.style.transform=`perspective(900px) rotateY(${(x-.5)*24}deg) rotateX(${(.5-y)*22}deg) scale(1.03)`;el.style.setProperty("--mx",x*100+"%");el.style.setProperty("--my",y*100+"%");
+  c.ty=(x-.5)*36;c.tx=(.5-y)*30;c.ts=1.05;el.style.setProperty("--mx",x*100+"%");el.style.setProperty("--my",y*100+"%");
   c.look=x<.38?-1:x>.62?1:0;c.on=1;el.classList.add("pon");clearTimeout(c.off)};
- const leave=()=>{c.on=0;el.classList.remove("pon");pin.style.transform=""};
+ const leave=()=>{c.on=0;c.ts=1;el.classList.remove("pon")};el.style.touchAction="pan-y";pin.style.transformStyle="preserve-3d";pin.style.willChange="transform";
  el.addEventListener("pointermove",tilt);el.addEventListener("pointerleave",leave);
- el.addEventListener("pointerdown",e=>{tilt(e);c.hop=12;blip(300+tier*60);
+ el.addEventListener("pointerdown",e=>{tilt(e);const b=el.getBoundingClientRect(),px=(e.clientX-b.left)/b.width-.5;c.vy+=(px>=0?-1:1)*(260+Math.abs(px)*500);c.vx+=-140;c.vs-=1.6;c.hop=12;blip(300+tier*60);
   for(let i=0;i<24;i++)c.parts.push({x:W/2,y:OY+34,vx:(Math.random()-.5)*5,vy:-1-Math.random()*3.5,l:18+Math.random()*12,col:[rc,"#fff",T.G][i%3]});
-  if(e.pointerType!=="mouse")c.off=setTimeout(leave,900)});
+  if(e.pointerType!=="mouse")c.off=setTimeout(leave,700)});el.addEventListener("pointerup",e=>{if(e.pointerType!=="mouse"){clearTimeout(c.off);c.off=setTimeout(leave,250)}});el.addEventListener("pointercancel",leave);
  CARDS_.push(c);io&&io.observe(el);draw(c);
 }
 let AC=null;function blip(f){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),v=AC.createGain(),n=AC.currentTime;o.type="square";o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(f*2.2,n+.12);v.gain.setValueAtTime(.04,n);v.gain.exponentialRampToValueAtTime(.001,n+.18);o.connect(v).connect(AC.destination);o.start(n);o.stop(n+.2)}catch(e){}}
@@ -146,10 +146,17 @@ function scan(){document.querySelectorAll(".pxk:not([data-m])").forEach(el=>{el.
 const RM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;let last=0;
 function loop(now){requestAnimationFrame(loop);const step=now-last>=80;if(step)last=now;
  for(let i=CARDS_.length-1;i>=0;i--){const c=CARDS_[i];if(!c.el.isConnected){io&&io.unobserve(c.el);CARDS_.splice(i,1);continue}if(!c.vis||document.hidden)continue;
-  if(step){c.tick++;draw(c)}if(!c.on&&!RM)c.pin.style.transform=`perspective(900px) rotateY(${Math.sin(now/1500+c.ph)*5}deg) rotateX(${Math.cos(now/1900+c.ph)*3}deg)`}}
+  if(step){c.tick++;draw(c)}if(RM)continue;const dt=Math.min(.05,(now-(c.lt||now))/1000)||.016;c.lt=now;
+   const gx=c.on?c.tx:Math.cos(now/1900+c.ph)*4,gy=c.on?c.ty:Math.sin(now/1500+c.ph)*7,gs=c.on?c.ts:1+Math.sin(now/1100+c.ph)*.008;
+   const K=c.on?140:70,D=c.on?16:9;c.vx+=((gx-c.rx)*K-c.vx*D)*dt;c.vy+=((gy-c.ry)*K-c.vy*D)*dt;c.vs+=((gs-c.sc)*180-c.vs*14)*dt;
+   c.rx+=c.vx*dt;c.ry+=c.vy*dt;c.sc+=c.vs*dt;
+   c.pin.style.transform=`perspective(800px) rotateY(${c.ry.toFixed(2)}deg) rotateX(${c.rx.toFixed(2)}deg) scale(${c.sc.toFixed(3)})`;
+   c.pin.style.filter=`drop-shadow(${(-c.ry*.5).toFixed(1)}px ${(14+c.rx*.4).toFixed(1)}px 22px rgba(0,0,0,.65))`;
+   c.el.style.setProperty("--gx",(50+c.ry*1.6).toFixed(1)+"%");c.el.style.setProperty("--gy",(50-c.rx*1.6).toFixed(1)+"%")}}
 new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true});
 if(document.readyState!=="loading")scan();else document.addEventListener("DOMContentLoaded",scan);
 requestAnimationFrame(loop);
 window.PXCARD={html,scan};
 if(window.CARDS){CARDS.html=(id,c,holder)=>html((c.agentName||"agent")+".ai",Number(c.tier),Number(id));CARDS.tilt=()=>{}}
 })();
+try{document.head.insertAdjacentHTML("beforeend","<style>.pholo{background-position:var(--gx,50%) var(--gy,50%)!important;opacity:.22}.pshn{background:radial-gradient(circle at var(--gx,50%) var(--gy,30%),#ffffff4d,transparent 50%)!important;opacity:.55}.pon .pholo{opacity:.7}.pon .pshn{opacity:1}</style>")}catch(e){}

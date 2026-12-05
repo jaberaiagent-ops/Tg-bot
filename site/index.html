@@ -437,7 +437,7 @@ function fighter(name){
   const r=await K.recent(12);const html=r.ids.map((id,i)=>`<a href="/card/?id=${id}">${CARDS.html(id,r.list[i],r.holders[i])}</a>`);
   $("cRow").innerHTML=html.join("");$("cFeat").innerHTML=CARDS.html(r.ids[0],r.list[0],r.holders[0]);
   const c=r.list[0],t=CARDS.R[Number(c.tier)];$("cFeatT").innerHTML=`latest: <b style="color:${t[3]}">${(c.agentName||"agent")}.ai</b> · ${t[0]} · ${Number(ethers.formatEther(c.prize)).toLocaleString("en-US")} AGC`;
-  document.querySelectorAll("#cFeat .kcard").forEach(CARDS.tilt)}catch(e){}}
+  }catch(e){}}
  load();setInterval(load,15000);})();
 </script>
 

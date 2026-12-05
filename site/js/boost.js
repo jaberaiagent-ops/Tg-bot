@@ -17,7 +17,6 @@ let LV=3,me=null,tm=null;
 // triggers: bar under the prompt generator + floating button
 const bar=document.createElement("button");bar.className="bbar";bar.innerHTML=`<span class="bi">⚡</span><span><b id="bb1"></b><small id="bb2"></small></span><span class="ar">›</span>`;
 (document.querySelector(".gen")||document.getElementById("prompt")).after(bar);
-const fab=document.createElement("button");fab.className="bfab";fab.textContent="⚡";document.body.appendChild(fab);
 const ov=document.createElement("div");ov.className="bov";ov.innerHTML=`<div class="bsh"><div class="gr"></div><button class="bx" id="bx">×</button>
 <h3><span class="fl">⚡</span> <span id="bh1"></span> <i id="bh2"></i></h3><p class="bs" id="bs1"></p>
 <div class="blv" id="blv">${[1,2,3,5,10].map(n=>`<button data-n="${n}"><b>+${n}</b><small>${(n*0.001).toFixed(3)} BNB</small></button>`).join("")}</div>
@@ -34,8 +33,8 @@ function lab(){$("bb1").textContent=T("bar");$("bb2").textContent=T("bars");$("b
 function lvbar(){const on=me&&!me.nj;$("blvl").classList.toggle("on",!!on);if(!on)return;const add=Math.min(LV,20-me.lvl);$("bcur").style.width=me.lvl/20*100+"%";$("badd").style.width=(me.lvl+Math.max(add,0))/20*100+"%";
  $("blb1").innerHTML=`${T("now")} <b>lv ${me.lvl}</b> · ${me.base+me.lvl*3}⚡`;$("blb2").innerHTML=`${T("after")} <b>lv ${Math.min(20,me.lvl+LV)}</b> · <b>${me.base+Math.min(20,me.lvl+LV)*3}⚡</b>`}
 let shown=0;function countTo(el,v){const s0=shown,t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/500),x=s0+(v-s0)*(1-Math.pow(1-k,3));el.textContent="~"+kf(x);if(k<1)requestAnimationFrame(f);else shown=v};requestAnimationFrame(f)}
-const open=()=>{ov.classList.add("on");fab.classList.add("hide");price().then(sum)},close=()=>{ov.classList.remove("on");fab.classList.remove("hide")};
-bar.onclick=open;fab.onclick=open;$("bx").onclick=close;ov.onclick=e=>{if(e.target===ov)close()};
+const open=()=>{ov.classList.add("on");price().then(sum)},close=()=>{ov.classList.remove("on")};
+bar.onclick=open;$("bx").onclick=close;ov.onclick=e=>{if(e.target===ov)close()};
 let px=null;async function price(){try{const [r,t0]=await Promise.all([rpc({to:PAIR,data:IF.encodeFunctionData("getReserves")}),rpc({to:PAIR,data:IF.encodeFunctionData("token0")})]);
  const [a,b]=IF.decodeFunctionResult("getReserves",r),agc0=IF.decodeFunctionResult("token0",t0)[0].toLowerCase()===AGC.toLowerCase();px={ra:agc0?a:b,rb:agc0?b:a}}catch(e){}}
 function out(n){if(!px)return null;const i=BigInt(n)*10n**15n*9975n;return i*px.ra/(px.rb*10000n+i)*98n/100n}
