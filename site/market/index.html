@@ -107,7 +107,7 @@ td{padding:11px 10px;border-bottom:1px solid var(--line)}td .r{color:var(--c);fo
 .rb{min-width:88px;padding:7px 9px}.rb .v{font-size:15px}.rb .f{min-height:0}
 .tool{gap:8px}.srch{order:-1;flex-basis:100%}}
 .grid>p{grid-column:1/-1}
-</style></head><body>
+</style><link rel="stylesheet" href="theme.css?v=1"></head><body>
 <nav><div class="wrap"><a class="logo" href="/" style="color:inherit;text-decoration:none">AGENT CLASH<i>card market</i></a><span class="demo" style="color:var(--ok);border-color:var(--ok)">LIVE</span>
 <div class="tabs" id="tabs"><button data-t="mk" class="on">Market</button><button data-t="ac">Activity</button><button data-t="my">My cards</button></div>
 <a class="me" href="/" style="text-decoration:none;color:var(--fg);font-size:13px">← game</a></div></nav>
@@ -225,4 +225,4 @@ $("tabs").onclick=e=>{const t=e.target.dataset.t;if(!t)return;document.body.data
 $("st").onclick=e=>{const s=e.target.dataset.s;if(!s)return;st=s;shown=24;document.querySelectorAll("#st button").forEach(b=>b.classList.toggle("on",b.dataset.s===s));view()};
 $("q").oninput=e=>{q=e.target.value.trim().toLowerCase();shown=24;view()};$("so").onchange=e=>{so=e.target.value;view()};$("more").onclick=()=>{shown+=24;view()};login();
 load();setInterval(()=>{if(!$("ov").classList.contains("on"))load()},30000);
-</script></body></html>
+</script><script src="theme.js?v=1"></script></body></html>
