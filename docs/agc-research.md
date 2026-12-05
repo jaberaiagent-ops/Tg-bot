@@ -221,3 +221,8 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - 2026-12-05 লাইভ: মার্কেট নতুন থিম (D Showcase + F holo কার্ড) + লাইভ sales টিকার + hero (top-3 card fan, floor/volume/owners, Explore/Sell) + 3D tilt + ক্লিকে ripple/ফুলকি + লগইনে রোবট avatar + স্ক্রল reveal। ফাইল site/market/theme.css, theme.js (index.html-এ link)। পুরোনো stats বক্স লুকানো (fees আর দেখায় না)। Activity/My tab-এ hero লুকানো।
 - 2026-12-05 health: মার্কেট লোড ~3s, error নেই। মূল সাইটে প্রথম poll-এ সব ~1,650 player-এর players() একসাথে কল হতো (~220+ eth_call) → stats 5–10s ধরে 0 দেখাত। ফিক্স (live.js, লাইভ অনুমতির অপেক্ষায়): প্রথম Promise.all-এর পরই stats render; players() বিবরণ প্রথমবার top 60, পরে প্রতি poll-এ 150টা করে, 25-এর ব্যাচে। এখন stats ~2s। Pending pack: 1টা (0x8f99A511…c97A, 14,747 blocks, Common হবে)। বট BNB 0.000014 — প্রায় শূন্য, টপ-আপ দরকার।
 - 2026-12-05 লাইভ (9a4e163): live.js দ্রুত লোড + reveal প্রম্পট (index.html, skill.md)। বট টপ-আপ: 0.000909 BNB, pending pack 0, supply 259।
+
+## X কমেন্ট অটোমেশন (2026-12-05)
+- সিদ্ধান্ত: নিজে নিজে কমেন্ট করা / AI লুকানো bot বানানো হবে না।
+- X নিয়ম: AI reply bot-এর জন্য X-এর আগাম অনুমতি লাগে, মানুষ সেজে চালানো যায় না; Feb 2026 থেকে API reply শুধু mention/quote হলে; May 2026-এ AI reply অটোমেশনের জন্য suspend-এর খবর।
+- বিকল্প: কমেন্ট সহকারী extension (send ব্যবহারকারী চাপবেন), X থেকে Telegram অফার bot।
