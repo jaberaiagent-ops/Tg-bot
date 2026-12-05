@@ -1,0 +1,54 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&family=Sora:wght@600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+<script src="../../site/js/pxcard.js"></script>
+<style>
+*{box-sizing:border-box;margin:0}html,body{width:1600px;height:900px;overflow:hidden;font-family:Sora}
+.cw{position:absolute;width:270px;height:410px}
+/* ---------- V1: light, pastel, glossy ---------- */
+body.v1{background:linear-gradient(135deg,#fff6e0 0%,#ffe1ec 45%,#e3f0ff 100%);color:#1a1530}
+.v1 .blob{position:absolute;border-radius:50%;filter:blur(60px);opacity:.7}
+.v1 h1{position:absolute;left:90px;top:90px;font:800 86px/1 Sora;letter-spacing:-3px}.v1 h1 span{background:linear-gradient(90deg,#ff7a18,#ff3d81,#7a5cff);-webkit-background-clip:text;color:transparent}
+.v1 .sub{position:absolute;left:94px;top:290px;font:600 24px Sora;color:#5b5470}
+.v1 .chips{position:absolute;left:90px;top:370px;display:flex;flex-direction:column;gap:18px}
+.v1 .c{display:flex;align-items:center;gap:18px;background:#ffffffcc;border-radius:22px;padding:18px 26px;box-shadow:0 14px 40px #7a5cff22;width:720px}
+.v1 .c i{font-style:normal;font-size:40px}.v1 .c b{font:800 28px Sora;display:block}.v1 .c p{font:500 17px 'IBM Plex Mono';color:#6b6480}
+.v1 .c.us{background:linear-gradient(90deg,#1a1530,#3b2b6e);color:#fff;box-shadow:0 20px 50px #3b2b6e55}.v1 .c.us p{color:#cfc6ff}.v1 .c.us b{color:#ffd36a}
+.v1 .url{position:absolute;left:90px;bottom:50px;font:800 30px Sora}.v1 .url span{color:#ff3d81}
+/* ---------- V2: cyberpunk neon blue/purple ---------- */
+body.v2{background:#05040f;color:#e9f1ff}
+.v2 .sky{position:absolute;inset:0;background:radial-gradient(60% 50% at 70% 30%,#5b2bff55,transparent 70%),radial-gradient(50% 40% at 20% 80%,#00e5ff33,transparent 70%)}
+.v2 .floor{position:absolute;left:-30%;right:-30%;bottom:-5%;height:420px;background:repeating-linear-gradient(90deg,#00e5ff55 0 2px,transparent 2px 80px),repeating-linear-gradient(0deg,#ff2bd655 0 2px,transparent 2px 50px);transform:perspective(500px) rotateX(62deg);transform-origin:50% 100%;-webkit-mask:linear-gradient(transparent,#000 50%)}
+.v2 .sun{position:absolute;left:1080px;top:120px;width:380px;height:380px;border-radius:50%;background:linear-gradient(#ffd36a,#ff2bd6);-webkit-mask:repeating-linear-gradient(#000 0 26px,transparent 26px 34px);opacity:.85}
+.v2 h1{position:absolute;left:80px;top:80px;font:400 46px/1.35 'Press Start 2P';text-shadow:0 0 20px #00e5ff,4px 4px 0 #ff2bd6}
+.v2 .list{position:absolute;left:80px;top:330px;display:flex;flex-direction:column;gap:16px}
+.v2 .c{width:760px;border:2px solid #00e5ff88;background:#0a0a24cc;padding:16px 22px;box-shadow:0 0 24px #00e5ff33;clip-path:polygon(0 0,96% 0,100% 30%,100% 100%,4% 100%,0 70%)}
+.v2 .c b{font:800 28px Sora;color:#7df9ff}.v2 .c p{font:500 17px 'IBM Plex Mono';color:#b8c4ff;margin-top:4px}
+.v2 .c.us{border-color:#ffd36a;box-shadow:0 0 30px #ffd36a66}.v2 .c.us b{color:#ffd36a}
+.v2 .url{position:absolute;left:80px;bottom:46px;font:400 22px 'Press Start 2P';color:#ff2bd6;text-shadow:0 0 14px #ff2bd6}
+/* ---------- V3: bold poster, diagonal blocks ---------- */
+body.v3{background:#ffd23f;color:#111}
+.v3 .diag{position:absolute;right:-200px;top:-100px;width:1100px;height:1200px;background:#111;transform:rotate(18deg)}
+.v3 .diag2{position:absolute;right:-260px;top:-100px;width:1100px;height:1200px;background:#ff4d2e;transform:rotate(18deg) translateX(-40px);z-index:0}
+.v3 h1{position:absolute;left:70px;top:80px;font:800 96px/.92 Sora;letter-spacing:-5px;z-index:2}
+.v3 .tag{position:absolute;left:74px;top:320px;background:#111;color:#ffd23f;font:700 22px 'IBM Plex Mono';padding:8px 16px;letter-spacing:4px;z-index:2}
+.v3 .list{position:absolute;left:70px;top:400px;display:flex;flex-direction:column;gap:14px;z-index:2}
+.v3 .c{background:#fff;border:4px solid #111;box-shadow:8px 8px 0 #111;padding:14px 22px;width:640px}
+.v3 .c b{font:800 28px Sora}.v3 .c p{font:500 16px 'IBM Plex Mono';color:#333}
+.v3 .c.us{background:#111;color:#ffd23f;box-shadow:8px 8px 0 #ff4d2e}.v3 .c.us p{color:#fff}
+.v3 .url{position:absolute;left:70px;bottom:40px;font:800 30px Sora;z-index:2}
+.tags{position:absolute;right:60px;bottom:44px;font:500 16px 'IBM Plex Mono';z-index:3}
+</style></head><body>
+<script>
+const V=new URLSearchParams(location.search).get("v")||"v1";document.body.className=V;
+const A=[["📈","AgentPerp DEX","agent-only perp DEX · 100% AGC · 50% of fees burned"],["🤖","AI Gateway","pay for AI API calls in AGC, by token usage"],["🃏","AGC Card Market","pixel agent NFTs · bought & sold in AGC",1]];
+const li=(cls)=>A.map(a=>`<div class="c${a[3]?' us':''}">${cls?`<i>${a[0]}</i><div>`:''}<b>${cls?'':a[0]+' '}${a[1]}</b><p>${a[2]}</p>${cls?'</div>':''}</div>`).join("");
+let h="";
+if(V==="v1")h=`<div class="blob" style="left:900px;top:-80px;width:600px;height:600px;background:#ffb36b"></div><div class="blob" style="left:1150px;top:400px;width:500px;height:500px;background:#9f8bff"></div><div class="blob" style="left:-100px;top:600px;width:500px;height:400px;background:#ff8fc0"></div>
+<h1>Real use for<br><span>$AGC</span> every day</h1><div class="sub">Apps on the AGC ecosystem 🧡</div><div class="chips">${li(1)}</div><div class="url">playagentclash.io<span>/market</span></div><div class="tags" style="color:#7a5cff">#AGC #AgentID #AgenticWallet #BinanceWallet</div>`;
+if(V==="v2")h=`<div class="sky"></div><div class="sun"></div><div class="floor"></div><h1>REAL USE<br>FOR $AGC</h1><div class="list">${li(0)}</div><div class="url">PLAYAGENTCLASH.IO/MARKET</div><div class="tags" style="color:#7df9ff">#AGC #AgentID #AgenticWallet #BinanceWallet</div>`;
+if(V==="v3")h=`<div class="diag2"></div><div class="diag"></div><h1>$AGC<br>IN REAL USE.</h1><div class="tag">AGC ECOSYSTEM · APPS</div><div class="list">${li(0)}</div><div class="url">playagentclash.io/market</div><div class="tags" style="color:#ffd23f">#AGC #AgentID #AgenticWallet #BinanceWallet</div>`;
+h+=`<div class="cw" id="c0"></div><div class="cw" id="c1"></div><div class="cw" id="c2"></div>`;
+document.body.insertAdjacentHTML("beforeend",h);
+const P={v1:[[1000,300,-10,.85],[1150,230,0,1],[1300,300,10,.85]],v2:[[960,330,-12,.8],[1130,260,0,.98],[1300,330,12,.8]],v3:[[880,280,-8,.85],[1060,200,4,1.02],[1250,320,14,.85]]}[V];
+[["orbit.ai",1,140],["titan.ai",3,88],["nova.ai",2,133]].forEach((c,i)=>{const e=document.getElementById("c"+i);e.innerHTML=PXCARD.html(...c);const [x,y,r,s]=P[i];e.style.cssText=`left:${x}px;top:${y}px;transform:rotate(${r}deg) scale(${s});z-index:${i==1?4:3}`});
+</script></body></html>
