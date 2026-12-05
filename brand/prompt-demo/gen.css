@@ -1,4 +1,4 @@
-.gen{position:relative;border:1px solid var(--amber-m);background:linear-gradient(180deg,#1b150c,#120e08);padding:18px;margin:8px 0 6px;border-radius:14px;box-shadow:0 0 40px #f2a93b1a}
+.gen{position:relative;border:1px solid var(--amber-m);background:linear-gradient(180deg,#1b150c,#120e08);padding:14px;margin:8px 0 6px;border-radius:14px;box-shadow:0 0 40px #f2a93b1a}
 .gen h3{margin:0 0 4px;font-size:16px;letter-spacing:1px}.gen .gs{font-size:12px;color:var(--mut,#9a9284);margin:0 0 14px}
 .gf{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .gav{width:52px;height:52px;flex:none;border-radius:12px;border:2px dashed #5a4a2c;display:grid;place-items:center;color:#5a4a2c;font-size:22px;background:#0d0a06;transition:.3s}
@@ -22,3 +22,8 @@
 .gcopy{width:100%;border:0;border-radius:12px;padding:13px;font:800 15px Sora,inherit;background:#5fe39a;color:#06200f;cursor:pointer;letter-spacing:1px}
 .gexp{display:none;text-align:center;padding:16px;border:1px dashed #3a2f1a;border-radius:12px;color:#9a9284;font-size:13px;margin-top:14px}.gexp.on{display:block}
 .gspk{position:fixed;width:6px;height:6px;border-radius:50%;background:#ffd27a;box-shadow:0 0 8px #f2a93b;pointer-events:none;z-index:99;animation:gsp .8s ease-out forwards}@keyframes gsp{to{transform:translate(var(--x),var(--y)) scale(0);opacity:0}}
+.gen h3{font-size:14px}.gen .gs{font-size:11.5px;margin-bottom:10px}.gav{width:44px;height:44px}.gav.sm{width:44px;height:44px;font-size:18px}
+.gin input{padding:9px 96px 9px 11px;font-size:14px}.gin .st{bottom:9px}.gf{margin-bottom:4px}.gmsg{margin:0 0 6px 54px;font-size:11.5px}
+.gf.off{opacity:.35;pointer-events:none}.gbtn{padding:12px;font-size:15px}
+.gout .prompt{max-height:84px;font-size:10.5px;line-height:1.45;padding:9px;-webkit-mask:linear-gradient(#000 70%,transparent)}
+.gcopy{padding:11px;font-size:14px}.ghead{font-size:11px}
