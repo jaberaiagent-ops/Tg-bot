@@ -227,6 +227,7 @@ async function poll() {
   try {
     const [count, fights, burned, free, dead] = await Promise.all([C.playerCount(), C.fights(), C.totalBurned(), C.faucetFree(), TOK.balanceOf(DEAD)]);
     const deadN = Number(ethers.formatEther(dead)); ecoBurned = deadN;
+    if (first) { stats = { count: Number(count), fights: Number(fights), burned: Number(ethers.formatEther(burned)), free: Number(ethers.formatEther(free)) }; try { render(); } catch (e) {} }  // show the numbers right away
     if (lastDead === null) lastDead = deadN;
     else if (deadN - lastDead >= 1000) {
       sfx.burn(); feed(`🔥 <span class="a">${fmt(deadN - lastDead)} AGC burned</span> on the AGC ecosystem · total ${short(deadN)}`, "raw");
@@ -270,8 +271,11 @@ async function poll() {
       }
     }
     // refresh per-player details only for new players or players whose points changed (cheap, and instant)
-    const changed = [...fresh.keys()].filter(a => !info.has(a) || !real.has(a) || real.get(a).pts !== fresh.get(a).pts);
-    await Promise.all(changed.map(async a => { try { const i = await C.players(a); info.set(a, { referrer: i.referrer, refs: Number(i.refCount), wins: Number(i.wins) }); } catch (e) {} }));
+    // players whose points moved, plus a capped slice of not-yet-loaded ones (highest points first) so the first load stays fast
+    const moved = [...fresh.keys()].filter(a => info.has(a) && real.has(a) && real.get(a).pts !== fresh.get(a).pts);
+    const missing = byPts.filter(a => !info.has(a)).slice(0, first ? 60 : 150);
+    const changed = [...moved, ...missing];
+    for (let ci = 0; ci < changed.length; ci += 25) await Promise.all(changed.slice(ci, ci + 25).map(async a => { try { const i = await C.players(a); info.set(a, { referrer: i.referrer, refs: Number(i.refCount), wins: Number(i.wins) }); } catch (e) {} }));
     real.clear(); fresh.forEach((v, k) => { const d = info.get(k) || {}; real.set(k, { ...v, refs: d.refs || 0, wins: d.wins ?? 0, referrer: d.referrer }); });
     stats = { count: n, fights: Number(fights), burned: Number(ethers.formatEther(burned)), free: Number(ethers.formatEther(free)) };
     if (first) {
