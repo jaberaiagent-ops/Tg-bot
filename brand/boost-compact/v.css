@@ -1,0 +1,17 @@
+#arena-s .bbar{grid-column:1;margin:0;position:relative;overflow:hidden}
+/* A: fuse strip */
+.vA{min-height:0!important;padding:9px 12px!important;border-radius:12px!important;background:linear-gradient(90deg,#1a0f08,#120c08)!important;border:1px solid #ff6a3d55!important;gap:10px!important}
+.vA .bi{font-size:18px!important}.vA b{font-size:12.5px!important;letter-spacing:2px!important}.vA small{font-size:10.5px!important}
+.vA::before{content:"";position:absolute;left:0;bottom:0;height:2px;width:30%;background:linear-gradient(90deg,transparent,#ffd27a,#ff6a3d);box-shadow:0 0 10px #ff6a3d;animation:fuse 2.4s linear infinite}
+@keyframes fuse{from{left:-30%}to{left:100%}}
+.vA .ar{font:800 11px Sora,sans-serif!important;color:#1a1206!important;background:linear-gradient(90deg,#ffd27a,#ff6a3d);padding:5px 10px;border-radius:999px;letter-spacing:1px}
+/* B: pill */
+.vB{width:auto!important;display:inline-flex!important;padding:8px 16px 8px 10px!important;border-radius:999px!important;background:radial-gradient(circle at 20% 50%,#ff6a3d33,#140d08 60%)!important;border:1px solid #ffb14a77!important;box-shadow:0 0 18px #ff6a3d33,inset 0 0 12px #ff6a3d22;justify-self:start}
+.vB .bi{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:16px!important;background:linear-gradient(145deg,#ffd27a,#ff6a3d);box-shadow:0 0 12px #ff6a3d}
+.vB b{font-size:12.5px!important;letter-spacing:2px!important}.vB small{font-size:10.5px!important}.vB .ar{display:none}
+/* C: power meter */
+.vC{padding:9px 12px!important;border-radius:12px!important;background:#100c08!important;border:1px solid #f2a93b44!important;gap:10px!important}
+.vC .bi{font-size:18px!important}.vC b{font-size:12.5px!important;letter-spacing:2px!important}.vC small{display:none!important}
+.vC .mt{display:flex;gap:3px;margin-top:5px}.vC .mt i{width:16px;height:5px;border-radius:2px;background:#3a2a18;animation:mt 2.2s infinite}
+@keyframes mt{0%,15%{background:#3a2a18;box-shadow:none}35%,85%{background:linear-gradient(90deg,#ffd27a,#ff6a3d);box-shadow:0 0 6px #ff6a3d}100%{background:#3a2a18}}
+.vC .ar{font:800 11px Sora,sans-serif!important;color:#ffb14a!important;border:1px solid #ff6a3d88;padding:5px 10px;border-radius:999px}

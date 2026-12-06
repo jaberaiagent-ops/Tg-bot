@@ -244,3 +244,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - AgentClash upgradeable না (proxy/owner setter নেই)। level শুধু levelUp (BNB, onlyAgent=msg.sender) দিয়ে বাড়ে → AGC দিয়ে বুস্ট পুরোনো কন্ট্রাক্টে অসম্ভব; অন্য কন্ট্রাক্ট power বদলাতে পারে না।
 - AgentCards-এ mint শুধু open/reveal দিয়ে; বাইরের minter নেই → কার্ড ফিউশন (নতুন rarity mint) সম্ভব না, নতুন NFT কন্ট্রাক্ট লাগবে।
 - সম্ভব: নতুন ছোট আলাদা কন্ট্রাক্ট (AGC নিয়ে burn, যেমন কার্ড স্কিন/ব্যাজ, সাইট সেটা পড়ে দেখায়); সাইট-অনলি: স্ট্রিক, শেয়ার কার্ড, রেফারেল লিডারবোর্ড।
+- 2026-12-06: ছোট বুস্ট বার, গেমের (#arena) নিচে — ডেমো A/B/C: brand/boost-compact-demo.jpg, সোর্স brand/boost-compact/। ইউজারের পছন্দের অপেক্ষা।
