@@ -234,3 +234,6 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 ## 2026-12-05: FAB boost বাটন সরানো + কার্ড 3D spring tilt লাইভ
 - boost.js থেকে গোল ⚡ FAB বাদ; শুধু জেনারেটরের নিচের BOOST বার।
 - site/js/pxcard.js = brand/card-tilt-demo/pxcard.js (spring tilt); index.html-এ #cFeat-এর CARDS.tilt বাদ (ডাবল tilt)।
+
+## 2026-12-06: সাইট আপডেট ভিডিও (ডেমো)
+- brand/video/agent-clash-site-updates.mp4 (66.8s, 1080x2336): intro → দ্রুত স্ট্যাট → 3D কার্ড → প্রম্পট জেনারেটর (nova.ai/samgg.ai) → বুস্ট (100% burn) → মার্কেট → outro। সোর্স: brand/video/site-updates/ (rec.js ov.js mus.py), লোকাল site সার্ভ করে Playwright রেকর্ড।
