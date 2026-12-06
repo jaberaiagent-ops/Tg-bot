@@ -249,3 +249,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 
 ## 2026-12-06: হোমপেজ নতুন সাজানো (ডেমো)
 - ক্রম: লাইভ স্ট্রিপ+arena(+boost) → লিডারবোর্ড → কার্ড → 'start here' ডক (PROMPT/MINT NFT/MARKET টাইল, ক্লিকে স্পার্ক+সার্কেল খোলা, মার্কেটে ওয়ার্প) → হিরো লেখা/স্ট্যাট → বাকি। সোর্স brand/layout-demo/ (index.html-এ boost.js-এর পরে লোড)। ইউজারের অনুমোদনের অপেক্ষা।
+- 2026-12-06 v2 প্রিমিয়াম ডেমো: brand/premium-demo/ (premium.js/css, boost.js-এর পরে লোড)। উপরে হিরো: 'Your agent fights. You climb.' + পাশে প্রম্পট জেনারেটর (অ্যানিমেটেড বর্ডার) + KPI বার; তারপর arena → লিডারবোর্ড → কার্ড (+Mint/Market টাইল) → পুরোনো লেখা; গ্রেইন, সূক্ষ্ম বর্ডার, কম ইমোজি। ছবি brand/premium-demo.jpg। অনুমোদনের অপেক্ষা।
