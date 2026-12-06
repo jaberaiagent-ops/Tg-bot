@@ -1,51 +1,60 @@
-import numpy as np, wave, sys
-SR=44100; D=66.8; N=int(SR*D); t=np.arange(N)/SR
-L=np.zeros(N); R=np.zeros(N); rng=np.random.default_rng(3)
-def nf(m): return 440*2**((m-69)/12)
-def add(st,sig,g,pan=0.0):
-    i=int(st*SR); j=min(N,i+len(sig))
-    if j<=i: return
-    s=sig[:j-i]*g; L[i:j]+=s*np.sqrt((1-pan)/2); R[i:j]+=s*np.sqrt((1+pan)/2)
-def lp(x,a):  # one-pole lowpass, a in (0,1): higher = brighter
-    y=np.empty_like(x); acc=0.0
-    for k in range(len(x)): acc+=a*(x[k]-acc); y[k]=acc
+import numpy as np,wave,sys
+SR=44100;D=25.5;N=int(SR*D);L=np.zeros(N);R=np.zeros(N);rng=np.random.default_rng(3)
+bpm=128;bt=60/bpm;nf=lambda m:440*2**((m-69)/12)
+def add(st,x,g,pan=0):
+    i=int(st*SR);x=x[:max(0,N-i)];L[i:i+len(x)]+=x*g*(1-pan)/1;R[i:i+len(x)]+=x*g*(1+pan)/1
+def lp(x,a):
+    y=np.empty_like(x);acc=0.
+    for k in range(len(x)):acc+=a*(x[k]-acc);y[k]=acc
     return y
-beat=60/84; bar=beat*4
-chords=[[60,64,67,71],[57,60,64,67],[53,57,60,64],[55,59,62,64]]   # Cmaj7 Am7 Fmaj7 G6
-# warm pad
-for b in range(int(D/bar)+1):
-    st=b*bar; ch=chords[b%4]; dur=bar+0.6; n=int(dur*SR); tt=np.arange(n)/SR
-    env=np.minimum(1,tt/1.2)*np.minimum(1,np.maximum(0,(dur-tt)/1.0))
-    for m in ch:
-        w=np.sin(2*np.pi*nf(m)*tt)+0.25*np.sin(2*np.pi*nf(m)*2.003*tt)+0.15*np.sin(2*np.pi*nf(m-12)*tt)
-        add(st,w*env,0.022,pan=(m%4-1.5)/3)
-    # soft sub bass
-    bn=int(bar*SR); bt=np.arange(bn)/SR
-    add(st,np.sin(2*np.pi*nf(ch[0]-24)*bt)*np.minimum(1,bt/0.3)*np.minimum(1,(bar-bt)/0.4),0.05)
-# gentle bell / e-piano arpeggio
-pat=[0,2,1,3,2,1,3,2]
-for k in range(int(D/(beat/2))):
-    st=1.0+k*beat/2
-    if st>D-2.5: break
-    ch=chords[int(st/bar)%4]; m=ch[pat[k%8]]+12
-    n=int(1.6*SR); tt=np.arange(n)/SR
-    w=(np.sin(2*np.pi*nf(m)*tt)+0.3*np.sin(2*np.pi*nf(m)*2*tt)*np.exp(-tt*6))*np.exp(-tt*2.8)*np.minimum(1,tt/0.008)
-    add(st,w,0.030*(0.8+0.4*rng.random()),pan=0.35 if k%2 else -0.35)
-# soft airy swells on scene changes, a warm chime when the agent joins, and a resolving chord at the end
-def swell(st,dur=1.2,g=0.03):
-    n=int(dur*SR); x=lp(rng.standard_normal(n),0.05); add(st,x*np.sin(np.linspace(0,np.pi,n))**2,g)
-def chime(st,base,g=0.05):
-    for i,m in enumerate([base,base+4,base+7,base+12]):
-        n=int(2.5*SR); tt=np.arange(n)/SR
-        add(st+i*0.09,np.sin(2*np.pi*nf(m)*tt)*np.exp(-tt*1.8)*np.minimum(1,tt/0.01),g,pan=(i-1.5)/4)
-for s in [3.2,7,18,32,47.5,62.5]: swell(s-0.6)
-chime(25,79,0.035)
-for m in [48,55,60,64,67,72]:
-    n=int(3.5*SR); tt=np.arange(n)/SR
-    add(D-3.0,np.sin(2*np.pi*nf(m)*tt)*np.minimum(1,tt/0.4)*np.exp(-tt*0.5),0.03)
-mix=np.stack([L,R],1)
-for c in range(2): mix[:,c]=lp(mix[:,c],0.45)        # tame highs (no harshness)
-fade=np.minimum(1,np.minimum(t/1.5,(D-t)/2.0))[:,None]; mix*=fade
-mix=np.tanh(mix/np.max(np.abs(mix))*1.2)/np.tanh(1.2)*0.45   # gentle limiting, peak about -7 dBFS
-w=wave.open(sys.argv[1],'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix*32767).astype(np.int16).tobytes()); w.close()
-rms=np.sqrt((mix**2).mean()); print('rms dBFS',round(20*np.log10(rms),1),'peak',round(20*np.log10(np.abs(mix).max()),1))
+def tt(d):return np.arange(int(d*SR))/SR
+# kick
+def kick():
+    t=tt(.4);f=50+120*np.exp(-t*30);ph=2*np.pi*np.cumsum(f)/SR;return np.sin(ph)*np.exp(-t*7)
+K=kick();HN=rng.standard_normal(int(.06*SR));H=np.diff(np.r_[0,HN])*np.exp(-tt(.06)*70)
+CN=lp(rng.standard_normal(int(.25*SR)),.35);C=CN*np.exp(-tt(.25)*18)
+start=2.4  # drop at first scene
+nb=int(D/bt)
+sc=np.ones(N)  # sidechain env
+for b in range(nb):
+    s=b*bt
+    if s>D-1.6:break
+    full=s>=start-1e-3
+    if full or b%2==0: add(s,K,.55 if full else .3)
+    if full:
+        i=int(s*SR);n=int(.28*SR);sc[i:i+n]=np.minimum(sc[i:i+n],0.25+0.75*np.minimum(1,np.arange(n)/n)**.6)
+        add(s+bt/2,H,.10,pan=.3)
+        if b%2==1: add(s,C,.16)
+# chords Am F C G
+prog=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]];bar=4*bt
+bass=np.zeros(N);pad=np.zeros(N)
+for k in range(int(D/bar)+1):
+    s=k*bar;ch=prog[k%4];i=int(s*SR)
+    for e in range(8):  # offbeat bass 8ths
+        st=s+e*bt/2+ (bt/2 if False else 0);t=tt(bt/2*.9);m=ch[0]-24
+        w=(2*((nf(m)*t)%1)-1)*np.exp(-t*4);j=int(st*SR);w=w[:max(0,N-j)];bass[j:j+len(w)]+=w
+    t=tt(bar+.3)
+    w=sum(np.sin(2*np.pi*nf(m)*t*(1+d))for m in ch for d in(-.003,.003))*np.minimum(1,t/.3)*np.minimum(1,(bar+.3-t)/.3)
+    w=w[:max(0,N-i)];pad[i:i+len(w)]+=w
+bass=lp(bass,.08);pad=lp(pad,.06)
+gate=np.where(np.arange(N)/SR<start,.35,1.)
+L+=bass*.22*sc*gate;R+=bass*.22*sc*gate;L+=pad*.05*sc;R+=pad*.05*sc
+# pluck arp
+arp=[0,2,1,2,0,1,2,1]
+for k in range(int(D/(bt/2))):
+    s=k*bt/2
+    if s<start or s>D-2:continue
+    ch=prog[int(s/bar)%4];m=ch[arp[k%8]]+12;t=tt(.35)
+    w=(np.sin(2*np.pi*nf(m)*t)+.35*np.sin(4*np.pi*nf(m)*t))*np.exp(-t*9)
+    add(s,w,.07,pan=.4 if k%2 else -.4)
+# riser into drop, impacts at scene changes
+t=tt(2.2);ns=lp(rng.standard_normal(len(t)),.05);add(0.2,ns*(t/2.2)**2,.5)
+for s in [2.4,6,10.2,14.6,18.8,22.4]:
+    t=tt(1.2);add(s,np.sin(2*np.pi*55*t)*np.exp(-t*4)+lp(rng.standard_normal(len(t)),.1)*np.exp(-t*6)*.5,.25)
+    if s>3: t=tt(.5);n=lp(rng.standard_normal(len(t)),.2);add(s-.5,n*(t/.5)**3,.18)
+# ending chord
+t=tt(3.2)
+for m in [45,57,60,64,69,72]:add(D-3.1,np.sin(2*np.pi*nf(m)*t)*np.exp(-t*1.1)*np.minimum(1,t/.02),.05)
+mix=np.stack([L,R],1);mix=np.tanh(mix/np.max(np.abs(mix))*1.5)/np.tanh(1.5)*.6
+f=np.minimum(1,np.arange(N)/SR/0.05)*np.minimum(1,(D-np.arange(N)/SR)/.8);mix*=f[:,None]
+w=wave.open(sys.argv[1],'wb');w.setnchannels(2);w.setsampwidth(2);w.setframerate(SR);w.writeframes((mix*32767).astype(np.int16).tobytes());w.close()

@@ -1,0 +1,63 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&family=Sora:wght@600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}html,body{width:1080px;height:1920px;overflow:hidden;background:#0b0a08;color:#f3ead8;font-family:Sora,sans-serif}
+#bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 38%,#3a2608 0,#140f08 45%,#0b0a08 75%)}
+#grid{position:absolute;inset:-200px;background-image:linear-gradient(#f2a93b14 2px,transparent 2px),linear-gradient(90deg,#f2a93b14 2px,transparent 2px);background-size:90px 90px}
+.sc{position:absolute;inset:0;display:none}
+.hd{position:absolute;left:0;right:0;top:150px;text-align:center}
+.k{font:700 30px 'IBM Plex Mono';letter-spacing:12px;color:#f2a93b}
+.h{font:800 112px Sora;line-height:1;letter-spacing:-3px;margin-top:18px;background:linear-gradient(180deg,#fff6dc,#ffd27a 50%,#f2a93b);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 40px #f2a93b55)}
+.h.fire{background-image:linear-gradient(180deg,#fff0c8,#ffb14a 45%,#ff5a2a)}
+.s{font:500 32px 'IBM Plex Mono';color:#c9bea8;margin-top:22px}
+.ph{position:absolute;left:50%;top:560px;width:600px;height:1298px;margin-left:-300px;border-radius:64px;padding:16px;background:linear-gradient(145deg,#3a3127,#14110c);box-shadow:0 0 0 3px #f2a93b55,0 60px 120px #000c,0 0 120px #f2a93b33}
+.ph .scr{position:relative;width:100%;height:100%;border-radius:50px;overflow:hidden;background:#0c0b09}
+.ph img{position:absolute;left:0;top:0;width:100%}
+.fg{position:absolute;width:86px;height:86px;border-radius:50%;background:radial-gradient(circle,#fff8 0,#fff3 45%,transparent 70%);border:4px solid #fffc;box-shadow:0 0 30px #ffd27a;opacity:0}
+.cd3{position:absolute;left:50%;top:640px;width:640px;margin-left:-320px;transform-style:preserve-3d}
+.cd3 img{width:100%;display:block;border-radius:10px}
+.gl{position:absolute;inset:0;border-radius:10px;mix-blend-mode:screen;pointer-events:none}
+.logo{width:230px;height:230px;filter:drop-shadow(0 0 50px #f2a93baa)}
+.big{font:800 130px Sora;letter-spacing:-3px}.big i{font-style:normal;color:#f2a93b}
+.tag{display:inline-block;margin-top:34px;padding:16px 40px;border-radius:999px;background:linear-gradient(90deg,#ffd27a,#ff6a3d);color:#1a1206;font:800 44px Sora;letter-spacing:2px}
+.em{position:absolute;width:10px;height:10px;border-radius:50%;background:#ffb14a;box-shadow:0 0 16px #ff6a3d}
+#fl{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+</style></head><body>
+<div id="bg"></div><div id="grid"></div><div id="em"></div>
+<div class="sc" id="s0"><div class="hd" style="top:560px"><div id="lg0"></div><div class="big" id="t0">AGENT <i>CLASH</i></div><div class="tag" id="g0">NEW UPDATES</div></div></div>
+<div class="sc" id="s1"><div class="hd"><div class="k">01 · SPEED</div><div class="h">⚡ 2× FASTER</div><div class="s">live stats in ~2 seconds</div></div><div class="ph"><div class="scr"><img src="s_top.png"></div></div></div>
+<div class="sc" id="s2"><div class="hd"><div class="k">02 · CARDS</div><div class="h">SMOOTH 3D</div><div class="s">tap a corner · drag to spin</div></div><div class="cd3" id="c3"><img src="s_card.png"><div class="gl" id="gl"></div></div><div class="fg" id="f2"></div></div>
+<div class="sc" id="s3"><div class="hd"><div class="k">03 · PROMPT</div><div class="h">1-TAP PROMPT</div><div class="s">your .ai name → ready to paste</div></div><div class="ph"><div class="scr"><img src="s_gen1.png" id="g1"><img src="s_gen2.png" id="g2"></div></div><div class="fg" id="f3"></div></div>
+<div class="sc" id="s4"><div class="hd"><div class="k">04 · BOOST</div><div class="h fire">100% BURNED</div><div class="s">optional · fighting is always free</div></div><div class="ph"><div class="scr"><img src="s_boost.png"></div></div></div>
+<div class="sc" id="s5"><div class="hd"><div class="k">05 · MARKET</div><div class="h">NEW MARKET</div><div class="s">trade AGC Cards in style</div></div><div class="ph"><div class="scr"><img src="s_mk1.png" id="m1"><img src="s_mk2.png" id="m2"></div></div></div>
+<div class="sc" id="s6"><div class="hd" style="top:520px"><div id="lg6"></div><div class="big" style="font-size:96px">TRY IT NOW</div><div class="tag" style="font-size:50px">playagentclash.io</div><div class="s" style="margin-top:50px">#AgentID #AgenticWallet #AGC #BinanceWallet</div></div></div>
+<div id="fl" style="background:#ffd27a"></div>
+<script>
+const L='<svg class="logo" viewBox="0 0 64 64"><rect x="8" y="14" width="48" height="40" rx="10" fill="#0c0b09" stroke="#f2a93b" stroke-width="3.5"/><rect x="15" y="26" width="34" height="10" rx="3" fill="#7fc8d6"/><path d="M32 14V5" stroke="#f2a93b" stroke-width="3.5"/><circle cx="32" cy="5" r="3.5" fill="#e8553e"/><path d="M22 45h20" stroke="#f2a93b" stroke-width="3.5" stroke-linecap="round"/></svg>';
+lg0.innerHTML=L;lg6.innerHTML=L;
+const E=[];for(let i=0;i<40;i++){const d=document.createElement('div');d.className='em';em.appendChild(d);E.push([d,Math.random(),Math.random(),.5+Math.random()])}
+const S=[[0,2.4],[2.4,6],[6,10.2],[10.2,14.6],[14.6,18.8],[18.8,22.4],[22.4,25.5]];const $=id=>document.getElementById(id);
+const cl=x=>Math.max(0,Math.min(1,x)),eo=x=>1-Math.pow(1-cl(x),3),eb=x=>{x=cl(x);const c=1.7;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+function inout(el,t,d){const a=eb(t/.45),o=cl((d-t)/.3);el.style.opacity=Math.min(cl(t/.25),o);return a}
+function render(t){grid.style.transform=`translateY(${(t*40)%90}px)`;
+ let fl=0;S.forEach(([a,b],i)=>{if(Math.abs(t-a)<.12&&i)fl=Math.max(fl,1-Math.abs(t-a)/.12)});$('fl').style.opacity=fl*.18;
+ S.forEach(([a,b],i)=>{const sc=$('s'+i),on=t>=a&&t<b;sc.style.display=on?'block':'none';if(!on)return;const lt=t-a,d=b-a;sc.style.opacity=i==6?1:cl((d-lt)/.25);
+  const hd=sc.querySelector('.hd');if(hd&&i&&i<6){const k=eb(lt/.5);hd.style.transform=`translateY(${(1-k)*-60}px) scale(${.85+.15*k})`;hd.style.opacity=cl(lt/.3)}
+  const ph=sc.querySelector('.ph');if(ph){const k=eb((lt-.15)/.6);ph.style.transform=`translateY(${(1-k)*700}px) rotate(${(1-k)*8}deg) scale(${1+Math.sin(lt*1.2)*.008})`}
+  if(i==0){const k=eb(lt/.6);lg0.style.transform=`scale(${k}) rotate(${(1-k)*-30}deg)`;t0.style.transform=`translateY(${(1-eb((lt-.3)/.5))*80}px)`;t0.style.opacity=cl((lt-.3)/.3);g0.style.transform=`scale(${eb((lt-.7)/.4)})`}
+  if(i==1){sc.querySelector('img').style.transform=`translateY(${-eo((lt-1.2)/1.6)*240}px)`}
+  if(i==2){const c=$('c3');const k=eb(lt/.6);const taps=[[.8,-1,-1],[1.6,1,-1],[2.4,1,1],[3.2,-1,1]];let rx=Math.sin(lt*2)*4,ry=Math.cos(lt*1.7)*6,fx=null;
+   for(const[tt,sx,sy] of taps){const u=lt-tt;if(u>=0&&u<.8){const sp=Math.exp(-u*5)*Math.cos(u*16);ry+=sx*-26*sp;rx+=sy*20*sp;if(u<.25)fx=[sx,sy,u]}}
+   if(lt>3.9){const u=lt-3.9;ry+=Math.sin(u*5)*35*Math.min(1,u*3)}
+   c.style.transform=`translateY(${(1-k)*500}px) perspective(1400px) rotateX(${rx}deg) rotateY(${ry}deg) scale(${.7+.3*k})`;c.style.filter=`drop-shadow(${-ry*1.2}px ${40+rx}px 50px #000d) drop-shadow(0 0 40px #f2a93b44)`;
+   $('gl').style.background=`linear-gradient(${115+ry*2}deg,transparent ${30+ry}%,#ffd27a55 ${45+ry}%,#7fc8d655 ${55+ry}%,transparent ${70+ry}%)`;
+   const f=$('f2');if(fx){f.style.opacity=1-fx[2]/.25;f.style.left=(540+fx[0]*250-43)+'px';f.style.top=(640+480+fx[1]*400-43)+'px';f.style.transform=`scale(${.6+fx[2]*2})`}else f.style.opacity=0}
+  if(i==3){const sw=cl((lt-2.2)/.35);$('g2').style.opacity=sw;$('g1').style.transform=$('g2').style.transform=`translateY(${-eo((lt-.8)/1)*180}px)`;const f=$('f3'),u=lt-1.9;if(u>0&&u<.5){f.style.opacity=1-u/.5;f.style.left=(540-43)+'px';f.style.top=(560+16+ (680-180)/2.6+40)+'px';f.style.transform=`scale(${.6+u*1.5})`}else f.style.opacity=0}
+  if(i==4){sc.querySelector('img').style.transform=`translateY(${-eo((lt-1.3)/1.2)*260}px)`}
+  if(i==5){const sw=cl((lt-1.8)/.4);$('m2').style.opacity=sw;$('m1').style.transform=`translateY(${-eo((lt-.8)/1)*60}px)`}
+  if(i==6){const k=eb(lt/.6);lg6.style.transform=`scale(${k})`;sc.querySelector('.hd').style.opacity=cl(lt/.3)}
+ });
+ E.forEach(([d,x,y,s])=>{const on=t>14.6&&t<18.8;d.style.opacity=on?(.4+.6*s)*cl((t-14.6)/.4):0;const yy=(y*1920-(t*220*s))%1920;d.style.left=(x*1080+Math.sin(t*2+x*9)*30)+'px';d.style.top=(yy<0?yy+1920:yy)+'px';d.style.transform=`scale(${s*1.6})`});
+}
+render(0);
+</script></body></html>

@@ -1,0 +1,2 @@
+const {chromium}=require('playwright');const D=process.argv[2],a=+process.argv[3]||0,b=+process.argv[4]||25.5,step=+process.argv[5]||1/30;(async()=>{const br=await chromium.launch();const p=await br.newPage({viewport:{width:1080,height:1920}});
+await p.goto('file://'+D+'/v.html');await p.waitForTimeout(2500);let n=0;for(let t=a;t<b-1e-6;t+=step){await p.evaluate(t=>render(t),t);await p.screenshot({path:`${D}/fr/${String(n++).padStart(4,'0')}.jpg`,type:'jpeg',quality:90})}await br.close();console.log(n)})();

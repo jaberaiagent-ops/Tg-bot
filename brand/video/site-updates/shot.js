@@ -1,0 +1,8 @@
+const {chromium}=require('playwright');const O=process.argv[2];(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,hasTouch:true,isMobile:true,permissions:['clipboard-read','clipboard-write']});const p=await ctx.newPage();const w=ms=>p.waitForTimeout(ms);
+const sc=(sel,off)=>p.evaluate(([s,o])=>{const e=document.querySelector(s);scrollTo(0,e.getBoundingClientRect().top+scrollY-o)},[sel,off]);
+await p.goto('http://localhost:8813/');await w(7000);await p.screenshot({path:O+'/s_top.png'});
+await sc('#cFeat',150);await w(1500);await p.addStyleTag({content:'#cFeat .pin{animation:none!important}'});await p.$eval('#cFeat .pin',e=>e.style.transform='none');await w(100);const r=await p.$eval('#cFeat .pin',e=>{e.style.cssText+=';transform:none!important;filter:none!important';const b=e.getBoundingClientRect();return{x:b.x,y:b.y,width:b.width,height:b.height}});await w(200);await p.screenshot({path:O+'/s_card.png',clip:r});
+await sc('.gen',70);await w(800);await p.click('#gme');await p.keyboard.type('nova.ai');await p.click('#gref');await p.keyboard.type('samgg.ai');await w(3500);await p.screenshot({path:O+'/s_gen1.png'});
+await p.click('#ggo');await w(1500);await p.screenshot({path:O+'/s_gen2.png'});
+await p.click('.bbar',{force:true});await w(1500);await p.click('#blv button[data-n="5"]');await p.click('#bme');await p.keyboard.type('samgg.ai');await w(4000);await p.screenshot({path:O+'/s_boost.png'});
+await p.goto('http://localhost:8813/market/');await w(6000);await p.screenshot({path:O+'/s_mk1.png'});await p.evaluate(()=>scrollTo(0,innerHeight*1.5));await w(2500);await p.screenshot({path:O+'/s_mk2.png'});await b.close()})();
