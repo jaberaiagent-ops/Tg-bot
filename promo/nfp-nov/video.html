@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#F2ECE1;--ink:#121212;--red:#E2372C;--grn:#0E9F55;--mut:#7A7368;--line:#D8CFBF}
+html,body{width:1080px;height:1920px;overflow:hidden;background:var(--bg);font-family:"Inter Display","Inter",sans-serif;color:var(--ink)}
+.mono{font-family:"JetBrains Mono",monospace}
+#top{position:absolute;left:72px;right:72px;top:96px;display:flex;justify-content:space-between;align-items:center;font-size:30px;border-bottom:4px solid var(--ink);padding-bottom:22px}
+#top b{background:var(--red);color:#fff;padding:8px 18px;font-weight:800;letter-spacing:2px}
+#prog{position:absolute;left:72px;top:176px;height:6px;background:var(--ink)}
+.sc{position:absolute;left:72px;right:72px;top:230px;bottom:180px;opacity:0;display:flex;flex-direction:column;justify-content:center}
+.sc>*{flex:none}
+.kick{font-size:34px;font-weight:700;letter-spacing:3px;color:var(--mut);text-transform:uppercase}
+.h1{font-size:118px;font-weight:900;line-height:.95;letter-spacing:-3px}
+.big{font-size:400px;font-weight:900;letter-spacing:-12px;line-height:1;color:var(--red)}
+.strike{position:relative;display:inline-block}
+.strike i{position:absolute;left:-6px;top:52%;height:10px;background:var(--red)}
+.tile{border:4px solid var(--ink);padding:34px 40px;margin-bottom:34px;background:#fff8ee;box-shadow:12px 12px 0 var(--ink)}
+.tile .l{font-size:30px;font-weight:700;letter-spacing:2px;color:var(--mut);text-transform:uppercase}
+.tile .v{font-size:140px;font-weight:900;letter-spacing:-4px;line-height:1.05}
+.tile .s{font-size:34px;font-weight:600}
+.bars{position:relative;height:820px;margin-top:60px;border-bottom:4px solid var(--ink)}
+.bar{position:absolute;bottom:0;width:190px}
+.bar .f{position:absolute;bottom:0;left:0;right:0;background:var(--ink)}
+.bar .g{position:absolute;bottom:0;left:0;right:0;border:5px dashed var(--mut)}
+.bar .n{position:absolute;left:0;right:0;text-align:center;font-size:46px;font-weight:800}
+.bar .x{position:absolute;left:0;right:0;top:100%;margin-top:18px;text-align:center;font-size:32px;font-weight:700;color:var(--mut)}
+.chip{display:inline-block;border:4px solid var(--ink);padding:16px 26px;font-size:40px;font-weight:800;margin-right:20px;background:#fff8ee}
+.ev{display:flex;gap:40px;align-items:center;border-top:4px solid var(--ink);padding:44px 0}
+.ev .d{width:230px;background:var(--ink);color:var(--bg);text-align:center;padding:24px 0}
+.ev .d .m{font-size:30px;font-weight:700;letter-spacing:3px}.ev .d .n{font-size:110px;font-weight:900;line-height:1}
+.ev .t{font-size:62px;font-weight:900;line-height:1.05}.ev .t small{display:block;font-size:34px;font-weight:600;color:var(--mut);margin-top:10px}
+#tick{position:absolute;left:0;right:0;bottom:0;height:120px;background:var(--ink);color:var(--bg);font-size:38px;font-weight:700;white-space:nowrap;overflow:hidden;display:flex;align-items:center}
+#tick span{display:inline-block;padding-left:40px}
+.cta{background:var(--ink);color:var(--bg);padding:80px 60px;margin-top:70px}
+.btn{display:inline-block;background:var(--red);color:#fff;font-size:56px;font-weight:900;padding:28px 50px;margin-top:40px}
+</style></head><body>
+<div id="top"><b>JUST IN</b><span class="mono">US NFP · NOV · 13:30 UTC</span></div>
+<div id="prog"></div>
+
+<!-- 1 headline -->
+<div class="sc" id="s1">
+  <div class="kick">November payrolls</div>
+  <div class="big mono" id="nfp">−6K</div>
+  <div style="font-size:64px;font-weight:800;margin-top:20px">Forecast <span class="strike mono">~+90K<i id="st"></i></span></div>
+  <div class="h1" style="margin-top:90px" id="miss">A ~96K<br>miss.</div>
+</div>
+
+<!-- 2 bars -->
+<div class="sc" id="s2">
+  <div class="kick">Monthly jobs, thousands</div>
+  <div class="h1" style="font-size:96px">Hiring hits<br>a wall</div>
+  <div class="bars" id="bars">
+    <div class="bar" style="left:0"><div class="f" id="bA"></div><div class="n mono" id="nA">+186</div><div class="x">AUG</div></div>
+    <div class="bar" style="left:330px"><div class="g" id="gO"></div><div class="f" id="bO"></div><div class="n mono" id="nO">+165</div><div class="x">OCT (rev.)</div></div>
+    <div class="bar" style="left:660px"><div class="g" id="gN"></div><div class="f" id="bN" style="background:var(--red)"></div><div class="n mono" id="nN">est +90</div><div class="x">NOV</div></div>
+  </div>
+  <div style="font-size:40px;font-weight:700;margin-top:110px">Sep + Oct revised <span class="mono" style="color:var(--red)">−78K</span> combined</div>
+</div>
+
+<!-- 3 tiles -->
+<div class="sc" id="s3">
+  <div class="kick" style="margin-bottom:40px">The rest of the report</div>
+  <div class="tile" id="t1"><div class="l">Unemployment</div><div class="v mono">4.0%</div><div class="s">slipped from 4.1%</div></div>
+  <div class="tile" id="t2"><div class="l">Wage growth</div><div class="v mono">3.0% <span style="font-size:50px">YoY</span></div><div class="s">held steady</div></div>
+  <div class="tile" id="t3"><div class="l">October payrolls</div><div class="v mono"><s style="color:var(--mut)">165K</s> 144K</div><div class="s">cut by 21K</div></div>
+</div>
+
+<!-- 4 market -->
+<div class="sc" id="s4">
+  <div class="kick">Market reaction · first hour</div>
+  <div class="h1" style="font-size:150px;margin-top:20px">BTC</div>
+  <div class="mono" style="font-size:96px;font-weight:800" id="px">51,700</div>
+  <svg width="936" height="760" viewBox="0 -60 936 660" style="margin-top:30px">
+    <line x1="0" y1="560" x2="936" y2="560" stroke="#121212" stroke-width="4"/>
+    <path id="ln" d="" fill="none" stroke="#121212" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+    <g id="pk" opacity="0"><circle cx="0" cy="0" r="20" fill="#0E9F55"/><text x="0" y="-44" text-anchor="middle" font-family="JetBrains Mono" font-weight="800" font-size="44" fill="#0E9F55">52,600</text></g>
+    <g id="ed" opacity="0"><circle cx="0" cy="0" r="20" fill="#E2372C"/><text x="0" y="74" text-anchor="end" font-family="JetBrains Mono" font-weight="800" font-size="44" fill="#E2372C">51,700</text></g>
+  </svg>
+  <div style="margin-top:40px" id="chips"><span class="chip">USD index ▼ eased</span><span class="chip">Gold ▲ rebounded</span></div>
+</div>
+
+<!-- 5 next -->
+<div class="sc" id="s5">
+  <div class="kick">Next up</div>
+  <div class="h1" style="margin-bottom:70px">Two big<br>days ahead</div>
+  <div class="ev" id="e1"><div class="d"><div class="m">DEC</div><div class="n">9</div></div><div class="t">FOMC decision<br>+ dot plot<small class="mono">19:00 UTC</small></div></div>
+  <div class="ev" id="e2" style="border-bottom:4px solid var(--ink)"><div class="d"><div class="m">DEC</div><div class="n">10</div></div><div class="t">US November<br>CPI</div></div>
+</div>
+
+<!-- 6 cta -->
+<div class="sc" id="s6">
+  <div class="h1" style="font-size:150px"><span style="color:var(--grn)">Up</span> or<br><span style="color:var(--red)">down?</span></div>
+  <div class="cta" id="cta"><div style="font-size:60px;font-weight:900;line-height:1.1">Trade it on BingX<br>in one tap.</div><div class="mono" style="font-size:40px;margin-top:20px;opacity:.75">BTC-USDT Perpetual</div><div class="btn">Link in post ↓</div></div>
+  <div style="font-size:30px;color:var(--mut);margin-top:50px;font-weight:600">Markets swing hard after payrolls. For information only, not investment advice.</div>
+</div>
+
+<div id="tick"><span class="mono" id="tk"></span></div>
+
+<script>
+const T=20, $=id=>document.getElementById(id);
+const c=(x)=>Math.max(0,Math.min(1,x)), e=(x)=>1-Math.pow(1-c(x),3), lerp=(a,b,k)=>a+(b-a)*k;
+const scenes=[["s1",0,3.6],["s2",3.6,7.6],["s3",7.6,10.8],["s4",10.8,14.8],["s5",14.8,17.4],["s6",17.4,20]];
+const tk="NFP −6K vs ~90K est  ●  UNEMPLOYMENT 4.0%  ●  WAGES 3.0% YoY  ●  REVISIONS −78K  ●  BTC 52,600 → 51,700  ●  FOMC DEC 9  ●  CPI DEC 10  ●  ";
+$("tk").textContent=tk.repeat(4);
+const H=820, sc=H/220; // px per K
+const pts=[[0,430],[90,420],[180,440],[260,425],[330,150],[400,190],[470,260],[560,300],[650,290],[740,330],[830,345],[900,340]];
+function render(t){
+  for(const [id,a,b] of scenes){const el=$(id);const k=Math.min(e((t-a)/.35),1-e((t-b+.25)/.25));el.style.opacity=(t>=a&&t<b)?k:0;el.style.transform=`translateY(${(1-k)*40}px)`;}
+  $("prog").style.width=(936*t/T)+"px";
+  $("tk").style.transform=`translateX(${-t*140}px)`;
+  // s1
+  const n=Math.round(lerp(90,-6,e((t-.3)/1.2)));$("nfp").textContent=(n<0?"−":"+")+Math.abs(n)+"K";
+  $("st").style.width=(e((t-1.4)/.4)*100)+"%";$("miss").style.opacity=e((t-1.9)/.4);
+  // s2
+  const u=t-3.6, hA=186*e(u/.6), hO=lerp(165,144,e((u-1)/.6))*e(u/.6);
+  $("bA").style.height=hA*sc*.9+"px";$("nA").style.bottom=hA*sc*.9+14+"px";
+  $("gO").style.height=165*sc*.9+"px";$("gO").style.opacity=u>1?1:0;
+  $("bO").style.height=hO*sc*.9+"px";$("nO").style.bottom=hO*sc*.9+14+"px";$("nO").textContent="+"+Math.round(hO);
+  $("gN").style.height=90*sc*.9+"px";$("gN").style.opacity=e((u-1.4)/.3);
+  const dn=e((u-2)/.5);$("bN").style.height=dn*6*sc*.9+"px";$("bN").style.bottom=-dn*6*sc*.9+"px";
+  $("nN").textContent=u<2?"est +90":"−6";$("nN").style.color=u<2?"var(--mut)":"var(--red)";$("nN").style.bottom=(u<2?90*sc*.9:0)+14+"px";$("nN").style.opacity=e((u-1.4)/.3);
+  // s3
+  ["t1","t2","t3"].forEach((id,i)=>{const k=e((t-7.8-i*.35)/.4);$(id).style.opacity=k;$(id).style.transform=`translateX(${(1-k)*-80}px)`;});
+  // s4
+  const v=c((t-11.1)/2.2), m=Math.max(1,Math.round(v*(pts.length-1))+1), p=pts.slice(0,m);
+  $("ln").setAttribute("d","M"+p.map(q=>q.join(",")).join(" L"));
+  const pk=pts[4],ed=pts[pts.length-1];$("pk").setAttribute("transform",`translate(${pk[0]},${pk[1]})`);$("pk").setAttribute("opacity",m>4?1:0);
+  $("ed").setAttribute("transform",`translate(${ed[0]},${ed[1]})`);$("ed").setAttribute("opacity",v>=1?1:0);
+  $("px").textContent=m>4&&v<1?"52,600":"51,700";$("px").style.color=v>=1?"var(--red)":(m>4?"var(--grn)":"var(--ink)");
+  $("chips").style.opacity=e((t-13.4)/.4);
+  // s5
+  ["e1","e2"].forEach((id,i)=>{const k=e((t-15.1-i*.45)/.4);$(id).style.opacity=k;$(id).style.transform=`translateY(${(1-k)*50}px)`;});
+  // s6
+  const k6=e((t-18)/.4);$("cta").style.opacity=k6;$("cta").style.transform=`scale(${lerp(.92,1,k6)})`;
+}
+window.render=render;render(0);
+</script></body></html>
