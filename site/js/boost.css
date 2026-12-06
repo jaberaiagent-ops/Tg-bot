@@ -46,3 +46,10 @@
 .bov.on~.bfab,.bfab.hide{display:none}
 .bx{position:relative;z-index:3;padding:4px 8px}
 .bfab{display:none!important}
+/* compact fuse bar under the arena */
+.arena-wrap>.bbar{grid-column:1;margin:0;position:relative;overflow:hidden;min-height:0;padding:9px 12px;border-radius:12px;background:linear-gradient(90deg,#1a0f08,#120c08);border:1px solid #ff6a3d55;gap:10px}
+.arena-wrap>.bbar .bi{font-size:18px}.arena-wrap>.bbar b{font-size:12.5px;letter-spacing:2px}.arena-wrap>.bbar small{font-size:10.5px}
+.arena-wrap>.bbar::before{content:"";position:absolute;left:-30%;bottom:0;height:2px;width:30%;background:linear-gradient(90deg,transparent,#ffd27a,#ff6a3d);box-shadow:0 0 10px #ff6a3d;animation:bfuse 2.4s linear infinite}
+@keyframes bfuse{from{left:-30%}to{left:100%}}
+.arena-wrap>.bbar .ar{font:800 11px Sora,sans-serif;color:#1a1206;background:linear-gradient(90deg,#ffd27a,#ff6a3d);padding:5px 10px;border-radius:999px;letter-spacing:1px;flex:none}
+.arena-wrap>.bbar{align-self:start}@media(min-width:901px){.arena-wrap>.feed{grid-column:2;grid-row:1/span 2}}

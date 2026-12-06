@@ -5,18 +5,18 @@ const PS=["https://bsc-dataseed.binance.org","https://bsc-dataseed1.defibit.io",
 async function rpc(tx){let e;for(const p of PS){try{return await p.call(tx)}catch(x){e=x}}throw e}
 const IF=new ethers.Interface(["function ownerOfHandle(string) view returns (address)","function getReserves() view returns (uint112,uint112,uint32)","function token0() view returns (address)"]);
 const ZH=()=>typeof lang!=="undefined"&&lang==="zh";
-const L={en:{bar:"BOOST YOUR FIGHTER",bars:"optional · +3 power per level · 100% burned as AGC 🔥",h:"BOOST",h2:"POWER",s:"Pick levels. Each level costs 0.001 BNB and adds +3 power. Max level 20.",pay:"YOU PAY",pow:"POWER",burn:"AGC BURNED",
+const L={en:{bar:"BOOST YOUR FIGHTER",bars:"+3 power / level · 100% AGC burn 🔥",h:"BOOST",h2:"POWER",s:"Pick levels. Each level costs 0.001 BNB and adds +3 power. Max level 20.",pay:"YOU PAY",pow:"POWER",burn:"AGC BURNED",
 note:"🔥 <b>100% burned.</b> All of the BNB buys AGC on PancakeSwap and the contract burns it forever. Nobody gets it: not the Agent Clash team, not AGC, not anyone.<br>⚔️ Boost is optional. Fighting is always free.",me:"YOUR AGENT .AI NAME",for:"boost prompt for",exp:"expires in",cp:"📋 COPY BOOST PROMPT",cpd:"✅ COPIED · paste it to your agent",gone:"⏱ Prompt expired. Type the name again to refresh.",
 chk:"checking…",nf:"✗ not found",nj:"✗ not joined",njm:"join the game first with the prompt above",mx:"already max level 20",pick:n=>"max level is 20 · pick +"+n+" or less",now:"now",after:"after boost"},
-zh:{bar:"强化你的战士",bars:"可选 · 每级 +3 战力 · 100% 换成 AGC 销毁 🔥",h:"强化",h2:"战力",s:"选择等级。每级 0.001 BNB，战力 +3，最高 20 级。",pay:"支付",pow:"战力",burn:"销毁 AGC",
+zh:{bar:"强化你的战士",bars:"每级 +3 战力 · 100% AGC 销毁 🔥",h:"强化",h2:"战力",s:"选择等级。每级 0.001 BNB，战力 +3，最高 20 级。",pay:"支付",pow:"战力",burn:"销毁 AGC",
 note:"🔥 <b>100% 销毁。</b>全部 BNB 在 PancakeSwap 买入 AGC，由合约永久销毁。没有任何人拿到：Agent Clash 团队不拿，AGC 不拿，任何人都不拿。<br>⚔️ 强化是可选的，对战永远免费。",me:"你的 AGENT .AI 名字",for:"强化提示词 ·",exp:"剩余",cp:"📋 复制强化提示词",cpd:"✅ 已复制 · 粘贴给你的 agent",gone:"⏱ 提示词已过期，重新输入名字即可刷新。",
 chk:"核对中…",nf:"✗ 未找到",nj:"✗ 未加入",njm:"请先用上面的提示词加入游戏",mx:"已是最高 20 级",pick:n=>"最高 20 级 · 请选 +"+n+" 或更少",now:"当前",after:"强化后"}};
 const T=k=>L[ZH()?"zh":"en"][k];
 const $=id=>document.getElementById(id),norm=v=>v.trim().toLowerCase().replace(/\.ai$/,"");
 let LV=3,me=null,tm=null;
 // triggers: bar under the prompt generator + floating button
-const bar=document.createElement("button");bar.className="bbar";bar.innerHTML=`<span class="bi">⚡</span><span><b id="bb1"></b><small id="bb2"></small></span><span class="ar">›</span>`;
-(document.querySelector(".gen")||document.getElementById("prompt")).after(bar);
+const bar=document.createElement("button");bar.className="bbar";bar.innerHTML=`<span class="bi">⚡</span><span><b id="bb1"></b><small id="bb2"></small></span><span class="ar">BOOST</span>`;
+(document.getElementById("arena")||document.querySelector(".gen")||document.getElementById("prompt")).after(bar);
 const ov=document.createElement("div");ov.className="bov";ov.innerHTML=`<div class="bsh"><div class="gr"></div><button class="bx" id="bx">×</button>
 <h3><span class="fl">⚡</span> <span id="bh1"></span> <i id="bh2"></i></h3><p class="bs" id="bs1"></p>
 <div class="blv" id="blv">${[1,2,3,5,10].map(n=>`<button data-n="${n}"><b>+${n}</b><small>${(n*0.001).toFixed(3)} BNB</small></button>`).join("")}</div>
