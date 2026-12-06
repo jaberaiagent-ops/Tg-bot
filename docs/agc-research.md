@@ -246,3 +246,6 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - সম্ভব: নতুন ছোট আলাদা কন্ট্রাক্ট (AGC নিয়ে burn, যেমন কার্ড স্কিন/ব্যাজ, সাইট সেটা পড়ে দেখায়); সাইট-অনলি: স্ট্রিক, শেয়ার কার্ড, রেফারেল লিডারবোর্ড।
 - 2026-12-06: ছোট বুস্ট বার, গেমের (#arena) নিচে — ডেমো A/B/C: brand/boost-compact-demo.jpg, সোর্স brand/boost-compact/। ইউজারের পছন্দের অপেক্ষা।
 - লাইভ: A (ফিউজ বার) #arena-এর নিচে; প্রম্পটের নিচের বড় বার সরলো; desktop-এ feed 2 row span; boost v=3।
+
+## 2026-12-06: হোমপেজ নতুন সাজানো (ডেমো)
+- ক্রম: লাইভ স্ট্রিপ+arena(+boost) → লিডারবোর্ড → কার্ড → 'start here' ডক (PROMPT/MINT NFT/MARKET টাইল, ক্লিকে স্পার্ক+সার্কেল খোলা, মার্কেটে ওয়ার্প) → হিরো লেখা/স্ট্যাট → বাকি। সোর্স brand/layout-demo/ (index.html-এ boost.js-এর পরে লোড)। ইউজারের অনুমোদনের অপেক্ষা।
