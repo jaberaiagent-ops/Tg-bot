@@ -226,3 +226,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - সিদ্ধান্ত: নিজে নিজে কমেন্ট করা / AI লুকানো bot বানানো হবে না।
 - X নিয়ম: AI reply bot-এর জন্য X-এর আগাম অনুমতি লাগে, মানুষ সেজে চালানো যায় না; Feb 2026 থেকে API reply শুধু mention/quote হলে; May 2026-এ AI reply অটোমেশনের জন্য suspend-এর খবর।
 - বিকল্প: কমেন্ট সহকারী extension (send ব্যবহারকারী চাপবেন), X থেকে Telegram অফার bot।
+- ভিডিও স্টাইল সিদ্ধান্ত (2026-12-06): X-এর জন্য ১৯২০×১০৮০, দ্রুত কাট kinetic text, নিজস্ব synth সাউন্ড (promo/nfp-nov/music.py)। রেন্ডার: Playwright ফ্রেম + ffmpeg।
