@@ -239,3 +239,8 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - brand/video/agent-clash-site-updates.mp4 (66.8s, 1080x2336): intro → দ্রুত স্ট্যাট → 3D কার্ড → প্রম্পট জেনারেটর (nova.ai/samgg.ai) → বুস্ট (100% burn) → মার্কেট → outro। সোর্স: brand/video/site-updates/ (rec.js ov.js mus.py), লোকাল site সার্ভ করে Playwright রেকর্ড।
 - 2026-12-06 v2: ইউজার লাইভ-রেকর্ড/নরম মিউজিক পছন্দ করেননি → এডিটেড মোশন গ্রাফিক্স (25.5s, 1080x1920, 128bpm বিট)। সোর্স brand/video/site-updates/ (v.html render(t), fr.js ফ্রেম, shot.js স্ক্রিনশট, mus.py)।
 - v3: ইউজার চান আগের মতো চওড়া (1600x900) ভিডিও, লম্বা/ভার্টিকাল না → vw.html + frw.js।
+
+## 2026-12-06: পুরোনো কন্ট্রাক্টে নতুন ফিচার সম্ভব?
+- AgentClash upgradeable না (proxy/owner setter নেই)। level শুধু levelUp (BNB, onlyAgent=msg.sender) দিয়ে বাড়ে → AGC দিয়ে বুস্ট পুরোনো কন্ট্রাক্টে অসম্ভব; অন্য কন্ট্রাক্ট power বদলাতে পারে না।
+- AgentCards-এ mint শুধু open/reveal দিয়ে; বাইরের minter নেই → কার্ড ফিউশন (নতুন rarity mint) সম্ভব না, নতুন NFT কন্ট্রাক্ট লাগবে।
+- সম্ভব: নতুন ছোট আলাদা কন্ট্রাক্ট (AGC নিয়ে burn, যেমন কার্ড স্কিন/ব্যাজ, সাইট সেটা পড়ে দেখায়); সাইট-অনলি: স্ট্রিক, শেয়ার কার্ড, রেফারেল লিডারবোর্ড।
