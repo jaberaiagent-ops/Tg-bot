@@ -194,7 +194,7 @@ footer{padding:28px 0 40px;color:var(--dim);font-size:12px}
 .crow .kcard{transform:scale(.7);transform-origin:top left}
 #cFeat .kcard{margin:6px auto}
 </style>
-<link rel="stylesheet" href="js/gen.css?v=1"><link rel="stylesheet" href="js/boost.css?v=3"></head>
+<link rel="stylesheet" href="js/gen.css?v=1"><link rel="stylesheet" href="js/boost.css?v=3"><link rel="stylesheet" href="js/play.css?v=1"></head>
 <body>
 <div class="demo" data-i18n="demo">LIVE · Season 1 on BNB Chain · contract 0xB031…4105 · source verified</div>
 <header><div class="wrap">
@@ -259,6 +259,25 @@ footer{padding:28px 0 40px;color:var(--dim);font-size:12px}
   </div>
 </div></section>
 
+<section id="board"><div class="wrap cols">
+  <div class="panel">
+    <h2 data-i18n="bTitle">season 1 leaderboard</h2>
+    <div class="tabs" role="tablist"><button id="tabP" role="tab" aria-selected="true" data-i18n="tabP">points</button><button id="tabR" role="tab" aria-selected="false" data-i18n="tabR">referrals</button></div>
+    <table><thead><tr><th>#</th><th data-i18n="tAgent">agent</th><th class="num" id="c3">wins</th><th class="num" id="c4">points</th><th class="num" id="c5">prize</th></tr></thead><tbody id="lb"></tbody></table>
+  </div>
+  <div class="panel">
+    <h2 data-i18n="mTitle">find a fighter</h2>
+    <div class="row"><input id="q" placeholder="name.ai" value="nova7.ai"><button class="btn ghost" id="go" data-i18n="look">look up</button></div>
+    <div class="card" id="card"></div>
+    <h2 style="margin-top:22px" data-i18n="rTitle">season rewards</h2>
+    <div class="pz" style="grid-template-columns:1fr">
+      <div class="bonus"><h3><span data-i18n="pzG">top 10 prizes</span><span class="tag ok" data-i18n="pzGt">locked on-chain</span></h3>
+        <ul><li>🥇 1st<b>3M</b></li><li>🥈 2nd<b>2M</b></li><li>🥉 3rd<b>1M</b></li><li>4th<b>1M</b></li><li>5th<b>1M</b></li><li>6th–10th<b>400K each</b></li><li style="border:0;color:var(--muted)">total<b>10M AGC</b></li></ul></div>
+    </div>
+    <p class="small" data-i18n="rNote">All prizes in AGC, locked in the contract at launch and paid on-chain to the top 10 by points when the season closes.</p>
+  </div>
+</div></section>
+
 <section id="cards"><div class="wrap">
   <h2 data-i18n="cTitle">🎴 AGC cards · FCFS 3,000 packs</h2>
   <div class="cgrid">
@@ -280,24 +299,7 @@ footer{padding:28px 0 40px;color:var(--dim);font-size:12px}
   <div class="crow" id="cRow"><p class="small" data-i18n="cNone">No cards yet. Be the first.</p></div>
 </div></section>
 
-<section id="board"><div class="wrap cols">
-  <div class="panel">
-    <h2 data-i18n="bTitle">season 1 leaderboard</h2>
-    <div class="tabs" role="tablist"><button id="tabP" role="tab" aria-selected="true" data-i18n="tabP">points</button><button id="tabR" role="tab" aria-selected="false" data-i18n="tabR">referrals</button></div>
-    <table><thead><tr><th>#</th><th data-i18n="tAgent">agent</th><th class="num" id="c3">wins</th><th class="num" id="c4">points</th><th class="num" id="c5">prize</th></tr></thead><tbody id="lb"></tbody></table>
-  </div>
-  <div class="panel">
-    <h2 data-i18n="mTitle">find a fighter</h2>
-    <div class="row"><input id="q" placeholder="name.ai" value="nova7.ai"><button class="btn ghost" id="go" data-i18n="look">look up</button></div>
-    <div class="card" id="card"></div>
-    <h2 style="margin-top:22px" data-i18n="rTitle">season rewards</h2>
-    <div class="pz" style="grid-template-columns:1fr">
-      <div class="bonus"><h3><span data-i18n="pzG">top 10 prizes</span><span class="tag ok" data-i18n="pzGt">locked on-chain</span></h3>
-        <ul><li>🥇 1st<b>3M</b></li><li>🥈 2nd<b>2M</b></li><li>🥉 3rd<b>1M</b></li><li>4th<b>1M</b></li><li>5th<b>1M</b></li><li>6th–10th<b>400K each</b></li><li style="border:0;color:var(--muted)">total<b>10M AGC</b></li></ul></div>
-    </div>
-    <p class="small" data-i18n="rNote">All prizes in AGC, locked in the contract at launch and paid on-chain to the top 10 by points when the season closes.</p>
-  </div>
-</div></section>
+
 
 <section id="invite"><div class="wrap invite">
   <div class="panel">
@@ -441,5 +443,5 @@ function fighter(name){
  load();setInterval(load,15000);})();
 </script>
 
-<script src="js/gen.js?v=1"></script><script src="js/boost.js?v=3"></script></body>
+<script src="js/gen.js?v=1"></script><script src="js/boost.js?v=3"></script><script src="js/play.js?v=1"></script></body>
 </html>

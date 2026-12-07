@@ -1,0 +1,25 @@
+.hero .panel>.term,.hero .panel>.flow,.hero .panel>.refbadge:empty,.hero .panel>p.small[data-i18n="fOne"]{display:none}
+.hero .panel{padding:22px 20px;background:linear-gradient(180deg,#121010,#0c0b0a);border:1px solid #ffffff0f}
+.hero .panel>h2{margin-bottom:6px}
+.ptl{margin:8px 0 18px;position:relative}
+.ptl::before{content:"";position:absolute;left:15px;top:18px;bottom:18px;width:1px;background:linear-gradient(180deg,#f2a93b,#f2a93b22)}
+.ptl .r{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid #ffffff0a}
+.ptl .r:last-child{border:0}
+.ptl .n{position:relative;width:31px;height:31px;border-radius:50%;display:grid;place-items:center;background:#0c0b0a;border:1px solid #f2a93b66;font:600 11px "IBM Plex Mono",monospace;color:#f2a93b}
+.ptl .t b{display:block;font:600 15px Sora,sans-serif;letter-spacing:-.01em;color:#f1ebe0}
+.ptl .t small{display:block;margin-top:2px;font:400 12px Sora,sans-serif;color:#837b6f}
+.ptl .v{text-align:right;font:600 15px Sora,sans-serif;letter-spacing:-.02em;color:#f1ebe0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ptl .v span{display:block;font:500 10px "IBM Plex Mono",monospace;letter-spacing:.12em;color:#6f685e;margin-top:3px}
+.ptl .v.g{background:linear-gradient(180deg,#ffe3a8,#f2a93b);-webkit-background-clip:text;color:transparent}
+.pnote{font:400 12px/1.5 Sora,sans-serif;color:#837b6f;margin:-6px 0 16px;padding-left:46px}
+.hero .gen{padding:16px;margin:0;border-radius:16px;border:1px solid #f2a93b33;background:linear-gradient(180deg,#16120d,#0e0c0a);box-shadow:none}
+.hero .gen h3{font:600 14px Sora,sans-serif;letter-spacing:0;margin-bottom:12px}.hero .gen .gs{display:none}
+.hero .panel>p.small[data-i18n="pNote"]{font-size:11px;margin-top:12px!important;color:#6f685e}
+.hero .gen{padding:12px 12px 12px}.hero .gen h3{font-size:13px;margin-bottom:8px}
+.hero .gen .gf{margin-bottom:6px!important;gap:8px!important}
+.hero .gen .gav{width:34px!important;height:34px!important;border-radius:9px;border-width:1px;font-size:15px}
+.hero .gen .gin label{display:none}
+.hero .gen input{padding:8px 10px!important;font-size:13px!important;height:34px}
+.hero .gen .gmsg{margin:0 0 4px 42px!important;min-height:0!important;font-size:10.5px!important}
+.hero .gen .gmsg:empty{display:none}
+.hero .gen .gbtn{padding:10px!important;font-size:11.5px!important;letter-spacing:.14em;margin-top:4px}
