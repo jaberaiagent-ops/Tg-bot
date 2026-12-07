@@ -266,3 +266,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - টপ রেফারার vondo.ai (ইউজারের নিজের নাম → ভিডিওতে দেখানো যাবে না)।
 - eco: payers 315, txs 2,136, score 95.9 #1।
 - 2026-12-07 ভিডিও brand/video/agent-clash-top-fighters.mp4 (34.5s,1600x900): 1,700+ agents, 15,800+ battles, 315 payers/2,100+ tx/#1, 4.4M burned, 313 NFT, TOP FIGHTERS (সবচেয়ে বেশি লড়াই: zhan666 386, lin34 382, ssw306 375, aaa0708 370, sinsoledadfan 355), Rewards coming soon, CTA। সোর্স brand/video/top-fighters/।
+- 2026-12-07 টপ 21 (সবচেয়ে বেশি লড়াই) brand/top21-fighters.csv। ⚠️ আগের top5-এ pin.ai (475) বাদ পড়েছিল (players() কল ফেল করেছিল) → ভিডিও/পোস্টের তালিকা ভুল, #1 pin.ai।
