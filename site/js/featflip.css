@@ -1,0 +1,20 @@
+#cFeat{position:relative;padding:26px 0 8px}
+#cFeat::before{content:"";position:absolute;left:50%;top:0;width:320px;height:360px;margin-left:-160px;background:radial-gradient(closest-side,color-mix(in srgb,var(--frc,#f2a93b) 22%,transparent),transparent);pointer-events:none}
+.fst{position:relative;width:180px;height:273px;margin:0 auto;perspective:1100px;touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none}
+.fwr{position:absolute;left:-45px;top:-68.5px;width:270px;height:410px;transform-origin:50% 50%;transform-style:preserve-3d}
+.fwr>.kcard,.fbk{position:absolute;left:0;top:0}
+.fbk{width:270px;height:410px;border-radius:14px;overflow:hidden;display:none;background:radial-gradient(120% 80% at 50% 0%,color-mix(in srgb,var(--frc,#f2a93b) 30%,#14100a),#0b0a08 70%);border:3px solid var(--frc,#f2a93b);box-shadow:0 0 40px color-mix(in srgb,var(--frc,#f2a93b) 45%,transparent)}
+.fbk::before{content:"";position:absolute;inset:10px;border:1px solid #ffffff22;border-radius:9px;background:repeating-linear-gradient(45deg,#ffffff06 0 6px,transparent 6px 12px)}
+.fbk .fsh{position:absolute;inset:-50%;background:linear-gradient(105deg,transparent 40%,#ffffff2a 50%,transparent 60%);transform:translateX(var(--sx,0))}
+.fbk .fin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
+.fbk svg{width:92px;height:92px;filter:drop-shadow(0 0 18px var(--frc,#f2a93b))}
+.fbk .ft{font:700 13px "Press Start 2P",monospace;letter-spacing:2px;color:#f3ead8;margin-top:6px}
+.fbk .fs{font:600 10px "IBM Plex Mono",monospace;letter-spacing:.3em;color:var(--frc,#f2a93b)}
+.fbk .fg{position:absolute;left:20px;right:20px;bottom:22px;display:flex;justify-content:space-between;font:600 10px "IBM Plex Mono",monospace;letter-spacing:.12em;color:#b9ae98}
+.fbk .fg b{display:block;margin-top:3px;font:700 14px Sora,sans-serif;letter-spacing:0;color:#f3ead8}
+.ffl{position:relative;width:180px;height:18px;margin:10px auto 0;border-radius:50%;background:radial-gradient(closest-side,#000c,transparent)}
+.fhint{display:block;text-align:center;margin-top:8px;font:500 10.5px "IBM Plex Mono",monospace;letter-spacing:.16em;color:#6f685e}
+#cFeat~#cFeatT{text-align:center}
+.fwr>.kcard{background:none!important;box-shadow:none!important;border:0!important;outline:0!important}
+.fwr .pin{filter:none!important}
+.ffl{transition:none;margin-top:6px;width:170px;height:22px;background:radial-gradient(closest-side,#000d,#0006 55%,transparent)}

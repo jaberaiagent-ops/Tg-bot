@@ -1,0 +1,12 @@
+#cards .cgrid>.panel:not(.cstage){display:flex;flex-direction:column;gap:10px}
+#cards p[data-i18n="cLead"]{font-size:12px;line-height:1.55;margin:0;color:#a39b8d}
+#cards .onep,#cards a.btn[href="/market/"]{display:none!important}
+#cOdds{margin:0;font-size:11.5px}#cOdds td{padding:4px 0}
+.cact{display:flex;gap:8px}
+.cact a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 8px;font:700 12px "IBM Plex Mono",monospace;letter-spacing:.03em;text-decoration:none;border:1px solid var(--amber,#f2a93b);transition:transform .15s}
+.cact a:active{transform:scale(.97)}
+.cact a:first-child{background:var(--amber,#f2a93b);color:#1a1206}.cact a:last-child{color:var(--amber,#f2a93b);background:transparent}
+#cards .cfind{margin:0}#cards .cfind input{padding:8px 10px;font-size:12px}#cards .cfind button{padding:8px 12px;font-size:12px}
+.crule summary{list-style:none;cursor:pointer;font:500 10.5px "IBM Plex Mono",monospace;letter-spacing:.1em;color:#7d766b}.crule summary::-webkit-details-marker{display:none}
+.crule .cnote{margin:6px 0 0!important;font-size:11px!important}
+@keyframes gping{30%{box-shadow:0 0 0 4px #f2a93b55,0 0 50px #f2a93b66}}.gen.ping{animation:gping 1.3s}

@@ -121,10 +121,10 @@ function draw(c){
  // name plate
  g.fillStyle="#000000c8";g.fillRect(0,PL,W,H-PL);g.fillStyle=rc;g.fillRect(0,PL,W,1);g.globalAlpha=.25;g.fillRect(0,PL+2,W,1);g.globalAlpha=1;
 }
-const CSS=`.pxk{position:relative;width:270px;height:410px;flex:none;--rc:#fff;--mx:50%;--my:50%;touch-action:pan-y;cursor:pointer;-webkit-user-select:none;user-select:none;font-family:'Press Start 2P',monospace;background:#020306}
-.pxk .pin{position:absolute;inset:0;transition:transform .12s ease-out}
+const CSS=`.pxk{position:relative;width:270px;height:410px;flex:none;--rc:#fff;--mx:50%;--my:50%;touch-action:pan-y;cursor:pointer;-webkit-user-select:none;user-select:none;font-family:'Press Start 2P',monospace;background:transparent;border-radius:14px}
+.pxk .pin{position:absolute;inset:0;transition:transform .12s ease-out;background:#020306;border-radius:14px;overflow:hidden}
 .pxk .pin>canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
-.pxk .pfr{position:absolute;inset:0;border:4px solid var(--rc);box-shadow:0 0 0 3px #000,0 10px 30px #0009,0 0 24px color-mix(in srgb,var(--rc) 50%,transparent);pointer-events:none}
+.pxk .pfr{position:absolute;inset:0;border-radius:14px;border:4px solid var(--rc);box-shadow:0 0 0 3px #000,0 10px 30px #0009,0 0 24px color-mix(in srgb,var(--rc) 50%,transparent);pointer-events:none}
 .pxk.pt6 .pfr{border-image:linear-gradient(135deg,#ff5a5a,#ffd36a,#7fd68a,#7fc8d6,#b58cf2,#ff5a5a) 1;animation:pxhue 3s linear infinite}
 @keyframes pxhue{to{filter:hue-rotate(360deg)}}
 .pxk .psl{position:absolute;inset:4px;pointer-events:none;background:repeating-linear-gradient(#0000 0 2px,#0003 2px 4px)}
