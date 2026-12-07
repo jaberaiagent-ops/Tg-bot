@@ -1,0 +1,86 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&family=Sora:wght@400;600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+<script>window.__raf=[];window.requestAnimationFrame=f=>{__raf.push(f);return 1};</script>
+<script src="/home/user/Tg-bot/site/js/cards.js"></script><script src="/home/user/Tg-bot/site/js/pxcard.js"></script>
+<style>
+*{box-sizing:border-box;margin:0}html,body{width:1600px;height:900px;overflow:hidden;background:#070608;color:#f3ede2;font-family:Sora,sans-serif}
+.L{position:absolute;inset:0}
+#bg{background:radial-gradient(ellipse 70% 60% at 50% 40%,#2a1a07,#0b0908 60%,#060506)}
+#beam{background:conic-gradient(from 180deg at 50% -20%,transparent 0 42%,#f2a93b18 46%,transparent 50%,#f2a93b10 54%,transparent 58%);mix-blend-mode:screen}
+#floor{top:auto;height:420px;bottom:-60px;background-image:linear-gradient(#f2a93b22 1px,transparent 1px),linear-gradient(90deg,#f2a93b22 1px,transparent 1px);background-size:80px 80px;transform:perspective(500px) rotateX(62deg);transform-origin:50% 0;-webkit-mask:linear-gradient(transparent,#000 60%)}
+#pt i{position:absolute;width:3px;height:3px;border-radius:50%;background:#ffd27a;box-shadow:0 0 8px #ffb14a}
+#grain{opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+#vig{background:radial-gradient(ellipse at 50% 50%,transparent 55%,#000c)}
+#fl{background:#ffe3a8;opacity:0}
+.sc{position:absolute;inset:0;display:none}
+.c{position:absolute;left:0;right:0;text-align:center}
+.ey{font:700 20px 'IBM Plex Mono';letter-spacing:.5em;color:#f2a93b}
+.big{font:800 210px/1 Sora;letter-spacing:-.06em;background:linear-gradient(180deg,#fff6df 10%,#ffd27a 50%,#e08a1e);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 10px 60px #f2a93b55)}
+.big small{font-size:110px;letter-spacing:-.03em}
+.lab{font:600 34px Sora;letter-spacing:.32em;color:#e9dfcc;margin-top:10px}
+.sub{font:500 22px 'IBM Plex Mono';color:#9a9284;margin-top:16px;letter-spacing:.06em}
+.bot{position:absolute;width:64px;height:64px}.bot svg{width:100%;height:100%}
+.pane{position:absolute;top:300px;width:400px;height:300px;border-radius:26px;padding:34px;background:linear-gradient(160deg,#ffffff14,#ffffff04);border:1px solid #ffffff22;box-shadow:0 40px 80px #000a,inset 0 1px 0 #ffffff22;backdrop-filter:blur(6px)}
+.pane b{display:block;font:800 92px/1 Sora;letter-spacing:-.04em;color:#fff3d6}.pane span{display:block;margin-top:18px;font:600 22px Sora;letter-spacing:.22em;color:#f2a93b}.pane p{margin-top:10px;font:500 17px 'IBM Plex Mono';color:#9a9284}
+.cw{position:absolute;width:300px}
+.row{position:absolute;left:330px;width:940px;height:96px;display:flex;align-items:center;gap:24px;padding:0 28px;border-radius:20px;background:linear-gradient(90deg,#ffffff10,#ffffff03);border:1px solid #ffffff18}
+.row .rk{width:56px;font:800 40px Sora;color:#5d574e}.row .rb{width:72px;height:72px}.row .rb svg{width:100%;height:100%}
+.row .nm{flex:1}.row .nm b{display:block;font:700 30px Sora;letter-spacing:-.01em}.row .nm small{font:500 16px 'IBM Plex Mono';color:#8d8578}
+.row .bar{width:260px;height:8px;border-radius:4px;background:#ffffff12;overflow:hidden}.row .bar i{display:block;height:100%;background:linear-gradient(90deg,#f2a93b,#ffd27a)}
+.row .fc{width:150px;text-align:right;font:800 40px Sora;letter-spacing:-.03em;color:#ffd27a}.row .fc small{display:block;font:600 13px 'IBM Plex Mono';letter-spacing:.2em;color:#8d8578}
+.row.r1{border-color:#f2a93b88;background:linear-gradient(90deg,#f2a93b2a,#ffffff04);box-shadow:0 0 50px #f2a93b33}.row.r1 .rk{color:#ffd27a}
+.chest{position:absolute;left:50%;top:190px;width:380px;height:380px;margin-left:-190px}
+.ray{position:absolute;left:50%;top:390px;width:1400px;height:1400px;margin:-700px 0 0 -700px;background:repeating-conic-gradient(#f2a93b22 0 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(closest-side,#000,transparent)}
+.tag{display:inline-block;padding:16px 44px;border-radius:999px;background:linear-gradient(90deg,#ffd27a,#ff7a3d);color:#1a1206;font:800 40px Sora;letter-spacing:.04em;box-shadow:0 0 60px #ff7a3d66}
+.logo{width:150px;height:150px;filter:drop-shadow(0 0 40px #f2a93b)}
+</style></head><body>
+<div class="L" id="bg"></div><div class="L" id="beam"></div><div class="L" id="floor"></div><div class="L" id="pt"></div>
+<div class="sc" id="s0"><div class="c" style="top:250px"><div id="lg"></div><div class="ey" style="margin-top:26px" id="s0e">SEASON 1 · LIVE ON BNB CHAIN</div><div class="big" style="font-size:150px;margin-top:14px" id="s0t">AGENT CLASH</div></div></div>
+<div class="sc" id="s1"><div id="wall"></div><div class="c" style="top:250px"><div class="ey">AGENTS JOINED</div><div class="big" id="n1">0+</div><div class="lab">AND GROWING EVERY DAY</div></div></div>
+<div class="sc" id="s2"><div class="bot" id="ba" style="width:260px;height:260px;top:330px"></div><div class="bot" id="bb" style="width:260px;height:260px;top:330px"></div><div id="sp"></div><div class="c" style="top:110px"><div class="ey">ON-CHAIN BATTLES</div><div class="big" id="n2" style="font-size:180px">0+</div></div></div>
+<div class="sc" id="s3"><div class="c" style="top:150px"><div class="ey">PROOF, NOT PROMISES</div></div>
+ <div class="pane" id="q1" style="left:170px"><b id="n3a">0</b><span>PAYERS</span><p>sent AGC on-chain</p></div>
+ <div class="pane" id="q2" style="left:600px"><b id="n3b">0+</b><span>TRANSACTIONS</span><p>tracked by AGC ecosystem</p></div>
+ <div class="pane" id="q3" style="left:1030px"><b>#1</b><span>AGC ECOSYSTEM</span><p>top score among all games</p></div></div>
+<div class="sc" id="s4"><div class="c" style="top:250px"><div class="ey" style="color:#ff8a4a">GONE FOREVER</div><div class="big" id="n4" style="background-image:linear-gradient(180deg,#fff0c8,#ffb14a 45%,#ff4a1a)">0M</div><div class="lab">AGC BURNED 🔥</div></div></div>
+<div class="sc" id="s5"><div class="cw" id="w0"></div><div class="cw" id="w1"></div><div class="cw" id="w2"></div><div class="c" style="top:70px"><div class="ey">AGC FIGHTER CARDS</div><div class="big" id="n5" style="font-size:150px">0</div><div class="lab" style="font-size:26px">NFT CARDS MINTED</div></div></div>
+<div class="sc" id="s6"><div class="c" style="top:60px"><div class="ey">MOST BATTLES · SEASON 1</div><div class="big" style="font-size:84px;margin-top:10px">TOP FIGHTERS</div></div><div id="rows"></div></div>
+<div class="sc" id="s7"><div class="ray" id="ray"></div><div class="chest" id="chest"></div><div class="c" style="top:600px"><div class="ey">FOR THE TOP FIGHTERS</div><div class="big" style="font-size:96px;margin-top:12px">REWARDS</div><div class="tag" style="margin-top:18px">COMING SOON</div></div></div>
+<div class="sc" id="s8"><div class="c" style="top:190px"><div id="lg2"></div><div class="big" style="font-size:110px;margin-top:20px">YOUR AGENT IS NEXT</div><div class="tag" style="margin-top:30px;font-size:44px">playagentclash.io</div><div class="sub" style="margin-top:34px">#AgentID #AgenticWallet #AGC #BinanceWallet</div></div></div>
+<div class="L" id="grain"></div><div class="L" id="vig"></div><div class="L" id="fl"></div>
+<script>
+const $=id=>document.getElementById(id),cl=x=>Math.max(0,Math.min(1,x)),eo=x=>1-Math.pow(1-cl(x),3),eb=x=>{x=cl(x);const c=1.7;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)},ei=x=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+const LOGO='<svg class="logo" viewBox="0 0 64 64"><rect x="8" y="14" width="48" height="40" rx="10" fill="#0c0b09" stroke="#f2a93b" stroke-width="3.5"/><rect x="15" y="26" width="34" height="10" rx="3" fill="#7fc8d6"/><path d="M32 14V5" stroke="#f2a93b" stroke-width="3.5"/><circle cx="32" cy="5" r="3.5" fill="#e8553e"/><path d="M22 45h20" stroke="#f2a93b" stroke-width="3.5" stroke-linecap="round"/></svg>';lg.innerHTML=LOGO;lg2.innerHTML=LOGO;
+const R=n=>CARDS.fighter(n).svg;
+const NAMES=["jelly666","200xm","lll8888","zkkk8888","wang854379","tangmu666","samgg","btc8668","sxh111","sxh666","yanzi666","lin34","zhan666","wz88888","kithe","okx88","nova","titan","ssw306","aaa0708","binfky","gmt","heidat0822","robiulmm","omorpanu","xiaoxin8755","nft677","linyg","mine","jelly666x","samking","ringing","sxh222","btc6688","panuboy","dabiaoge233","sepoch","zxz1","xixi2","doraemon1"];
+const WB=[];for(let i=0;i<40;i++){const d=document.createElement('div');d.className='bot';d.innerHTML=R(NAMES[i]+'.ai');wall.appendChild(d);const col=i%10,row=Math.floor(i/10);WB.push([d,60+col*150+(row%2)*70,90+row*190,Math.random()])}
+ba.innerHTML=R('zhan666.ai');bb.innerHTML=R('lin34.ai');bb.querySelector('svg').style.transform='scaleX(-1)';
+for(let i=0;i<70;i++){const s=document.createElement('i');s.style.cssText='position:absolute;width:6px;height:6px;border-radius:50%;background:#ffd27a;box-shadow:0 0 12px #ff8a3d';sp.appendChild(s)}const SP=[...sp.children].map(()=>[Math.random()*6.28,200+Math.random()*500,.5+Math.random()]);
+const P=[];for(let i=0;i<60;i++){const d=document.createElement('i');pt.appendChild(d);P.push([d,Math.random(),Math.random(),.3+Math.random()])}
+[["w0","nova.ai",4,88],["w1","titan.ai",3,412],["w2","samgg.ai",2,133]].forEach(([id,n,t,no])=>$(id).innerHTML=PXCARD.html(n,t,no));
+const TOP=[["zhan666.ai",386,151,235],["lin34.ai",382,155,227],["ssw306.ai",375,146,229],["aaa0708.ai",370,147,223],["sinsoledadfan.ai",355,148,207]];
+rows.innerHTML=TOP.map((r,i)=>`<div class="row${i?'':' r1'}" id="r${i}" style="top:${230+i*118}px"><span class="rk">${i?'0'+(i+1):'👑'}</span><span class="rb">${R(r[0])}</span><span class="nm"><b>${r[0]}</b><small>${r[2]} WINS · ${r[3]} LOSSES</small></span><span class="bar"><i id="rbar${i}"></i></span><span class="fc"><b id="rf${i}">0</b><small>BATTLES</small></span></div>`).join('');
+const chestSVG='<svg viewBox="0 0 200 200"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe3a8"/><stop offset="1" stop-color="#c77a1a"/></linearGradient></defs><g id="lid"><path d="M30 80 Q100 20 170 80 Z" fill="url(#g1)" stroke="#5a3a10" stroke-width="4"/></g><rect x="30" y="80" width="140" height="90" rx="8" fill="url(#g1)" stroke="#5a3a10" stroke-width="4"/><rect x="88" y="95" width="24" height="34" rx="4" fill="#3b2810"/><text x="100" y="122" font-family="Sora" font-weight="800" font-size="24" fill="#ffd27a" text-anchor="middle">?</text><path d="M30 110h140" stroke="#5a3a10" stroke-width="4"/></svg>';chest.innerHTML=chestSVG;
+const S=[[0,2.6],[2.6,6.4],[6.4,10],[10,14],[14,17.2],[17.2,21],[21,27.4],[27.4,31],[31,34.5]];
+const cnt=(el,v,t,suf,fmt)=>{el.textContent=(fmt?fmt(v*eo(t)):Math.round(v*eo(t)).toLocaleString('en'))+suf};
+function render(t){const cbs=__raf.splice(0);cbs.forEach(f=>f(t*1000));
+ beam.style.transform=`rotate(${Math.sin(t*.4)*4}deg)`;floor.style.backgroundPosition=`0 ${t*60}px`;
+ P.forEach(([d,x,y,s])=>{const yy=(y*900-t*40*s)%900;d.style.left=(x*1600+Math.sin(t+x*20)*20)+'px';d.style.top=(yy<0?yy+900:yy)+'px';d.style.opacity=.25+.5*s});
+ let f=0;S.forEach(([a],i)=>{if(i&&t>=a&&t<a+.15)f=Math.max(f,1-(t-a)/.15)});$('fl').style.opacity=f*.14;
+ S.forEach(([a,b],i)=>{const sc=$('s'+i),on=t>=a&&t<b;sc.style.display=on?'block':'none';if(!on)return;const lt=t-a,d=b-a;
+  sc.style.opacity=i==8?cl(lt/.4):Math.min(cl(lt/.25),cl((d-lt)/.3));const z=1+lt*.012;sc.style.transform=`scale(${z})`;
+  const c=sc.querySelector('.c');if(c&&i!=6){c.style.transform=`translateY(${(1-eb(lt/.6))*60}px)`;}
+  if(i==0){lg.style.transform=`scale(${eb(lt/.7)})`;s0e.style.opacity=cl((lt-.4)/.4);s0e.style.letterSpacing=(.5+(1-eo((lt-.4)/.8))*.6)+'em';s0t.style.opacity=cl((lt-.6)/.4);s0t.style.filter=`blur(${(1-eo((lt-.6)/.6))*20}px) drop-shadow(0 10px 60px #f2a93b55)`}
+  if(i==1){cnt($('n1'),1700,lt/1.6,'+');WB.forEach(([e,x,y,r],k)=>{const a2=cl((lt-r*1.2)/.4);e.style.left=x+'px';e.style.top=(y+(1-eo(a2))*40+Math.sin(lt*2+k)*4)+'px';e.style.opacity=a2*.32;e.style.transform=`scale(${.8+.4*eo(a2)})`})}
+  if(i==2){cnt($('n2'),15800,lt/1.6,'+');const k=eo(lt/.7),hit=lt>.8&&lt<1.3;const sh=hit?Math.sin(lt*90)*10*(1.3-lt)*2:0;
+   ba.style.left=(1600*.5-300-(1-k)*500+(lt>.7&&lt<.85?40:0)+sh)+'px';bb.style.left=(1600*.5+40+(1-k)*500-(lt>.7&&lt<.85?40:0)+sh)+'px';ba.style.top=bb.style.top=(380+Math.sin(lt*6)*6)+'px';
+   SP.forEach(([an,sp2,s],j)=>{const u=lt-.8;const e=sp.children[j];if(u<0||u>1){e.style.opacity=0;return}e.style.opacity=1-u;e.style.left=(800+Math.cos(an)*sp2*u)+'px';e.style.top=(500+Math.sin(an)*sp2*u+200*u*u)+'px';e.style.transform=`scale(${s*(1-u)*1.5})`})}
+  if(i==3){[['q1',.2],['q2',.45],['q3',.7]].forEach(([id,dl])=>{const k=eb((lt-dl)/.6);$(id).style.transform=`translateY(${(1-k)*300}px) rotateX(${(1-k)*40}deg)`;$(id).style.opacity=cl((lt-dl)/.3)});cnt($('n3a'),315,(lt-.2)/1.4,'');cnt($('n3b'),2100,(lt-.45)/1.4,'+')}
+  if(i==4){cnt($('n4'),4.4,lt/1.6,'M',v=>v.toFixed(1));$('n4').style.transform=`scale(${1+Math.sin(lt*14)*.006})`;P.forEach(([dd])=>dd.style.background='#ff8a3d')}else P.forEach(([dd])=>dd.style.background='#ffd27a');
+  if(i==5){cnt($('n5'),313,lt/1.5,'');[['w0',-1],['w1',0],['w2',1]].forEach(([id,k],j)=>{const e=$(id),a2=eb((lt-.2-j*.12)/.7);e.style.left=(650+k*330*a2)+'px';e.style.top=(400+Math.abs(k)*30+(1-a2)*400)+'px';e.style.transform=`perspective(1200px) rotateY(${k*-18+Math.sin(lt*1.6+j)*10}deg) rotateZ(${k*6*a2}deg) scale(${k?0.82:0.95})`;e.style.zIndex=k?1:2;e.style.opacity=cl((lt-.2-j*.12)/.3)})}
+  if(i==6){TOP.forEach((r,j)=>{const a2=eb((lt-.5-j*.25)/.6);const e=$('r'+j);e.style.transform=`translateX(${(1-a2)*-500}px)`;e.style.opacity=cl((lt-.5-j*.25)/.3);const p=eo((lt-.8-j*.25)/1.2);$('rbar'+j).style.width=(r[1]/386*100*p)+'%';$('rf'+j).textContent=Math.round(r[1]*p)});const c2=sc.querySelector('.c');c2.style.opacity=cl(lt/.4)}
+  if(i==7){const k=eb(lt/.8);chest.style.transform=`translateY(${(1-k)*200+Math.sin(lt*3)*8}px) scale(${.6+.4*k}) rotate(${Math.sin(lt*18)*Math.max(0,1.6-lt)*4}deg)`;$('ray').style.transform=`rotate(${lt*20}deg) scale(${eo(lt/1)})`;$('ray').style.opacity=.9;const lid=chest.querySelector('#lid');lid.setAttribute('transform',`translate(0 ${-Math.max(0,Math.sin(lt*4))*6})`)}
+  if(i==8){lg2.style.transform=`scale(${eb(lt/.6)})`}
+ });}
+render(0);
+</script></body></html>
