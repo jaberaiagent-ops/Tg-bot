@@ -255,3 +255,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - players 1,715 · fights 15,618 · faucet joins left 174 · boost burn 4.44M (নতুন বুস্ট প্রায় হয়নি) · cards minted 313/3000 · pending reveal 0 · bot BNB 0.0000117 (প্রায় শূন্য)।
 - eco: Agent Clash #1 score 95.9 (payers 315, users 1715); #2 Red Packets 77.1 (users 3272); CardMarket আলাদা লিস্টেড নয়।
 - লাইভ নয় (ডেমো): premium হোমপেজ (brand/premium-demo/)।
+- 2026-12-07: play-with-your-agent ছোট করা ডেমো (brand/play-compact/: 2x2 স্টেপ টাইল, NEW/JOINED টগল + এক লাইনের ফ্লো, কমপ্যাক্ট জেনারেটর; প্যানেল ~720px) + লিডারবোর্ড গেমের নিচে (index.html-এ #board কে #cards-এর আগে)। লাইভ করলে zh অনুবাদ যোগ করতে হবে।
