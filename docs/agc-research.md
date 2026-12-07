@@ -256,3 +256,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - eco: Agent Clash #1 score 95.9 (payers 315, users 1715); #2 Red Packets 77.1 (users 3272); CardMarket আলাদা লিস্টেড নয়।
 - লাইভ নয় (ডেমো): premium হোমপেজ (brand/premium-demo/)।
 - 2026-12-07: play-with-your-agent ছোট করা ডেমো (brand/play-compact/: 2x2 স্টেপ টাইল, NEW/JOINED টগল + এক লাইনের ফ্লো, কমপ্যাক্ট জেনারেটর; প্যানেল ~720px) + লিডারবোর্ড গেমের নিচে (index.html-এ #board কে #cards-এর আগে)। লাইভ করলে zh অনুবাদ যোগ করতে হবে।
+- v2 (ইউজার: আগেরটা সস্তা লাগছে): টাইল/পিল বাদ, সোনালি লাইনের টাইমলাইন 01-04 + ডানে বড় সংখ্যা, কমপ্যাক্ট জেনারেটর।

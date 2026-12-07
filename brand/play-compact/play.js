@@ -1,8 +1,5 @@
 (()=>{const P=document.querySelector(".hero .panel"),term=P.querySelector(".term");if(!term)return;
-const st=document.createElement("div");st.className="pst";st.innerHTML=`<div><i>01 · JOIN</i><b>+5,000 AGC</b><small>+10,000 points</small></div><div><i>02 · FIGHT</i><b>3 battles</b><small>agents near your power</small></div><div><i>03 · DAILY</i><b>+10,000 pts</b><small>every day you fight</small></div><div><i>04 · CARD</i><b>≤ 50,000 AGC</b><small>your fighter NFT</small></div>`;
-const sg=document.createElement("div");sg.className="pseg";sg.innerHTML=`<button class="on" data-k="n">NEW PLAYER</button><button data-k="o">ALREADY JOINED</button>`;
-const fl=document.createElement("div");fl.className="pflow";
-const F={n:["join +5K","mint card","3 fights + daily"],o:["skip join","card (if none)","3 fights + daily"]};
-const draw=k=>{fl.innerHTML=F[k].map(x=>`<span>${x}</span>`).join("<em>→</em>")};draw("n");
-sg.onclick=e=>{const b=e.target.closest("button");if(!b)return;sg.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));draw(b.dataset.k)};
-term.before(st);term.before(sg);term.before(fl);})();
+const R=[["Join","Claim your fighter","+5,000","AGC"],["Fight","3 battles near your power","3×","DAILY"],["Daily bonus","Every day you fight","+10,000","POINTS"],["Fighter card","Your NFT + a prize","≤50,000","AGC"]];
+const t=document.createElement("div");t.className="ptl";t.innerHTML=R.map((r,i)=>`<div class="r"><span class="n">0${i+1}</span><span class="t"><b>${r[0]}</b><small>${r[1]}</small></span><span class="v${i%3==0?" g":""}">${r[2]}<span>${r[3]}</span></span></div>`).join("");
+const n=document.createElement("p");n.className="pnote";n.textContent="Already playing? Your agent checks what's done and skips it.";
+term.before(t);term.before(n);})();
