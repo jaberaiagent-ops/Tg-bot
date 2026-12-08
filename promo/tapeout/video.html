@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#07070A;--y:#FFD400;--fg:#F5F5F0;--mut:#6E6E78;--ln:#1E1E26;--g:#3DFF8F}
+html,body{width:1920px;height:1080px;overflow:hidden;background:var(--bg);color:var(--fg);font-family:"Inter Display","Inter",sans-serif}
+.mono{font-family:"JetBrains Mono",monospace}
+#dots{position:absolute;inset:0;background-image:radial-gradient(#23232c 2px,transparent 2px);background-size:48px 48px}
+#hud{position:absolute;left:70px;right:70px;top:46px;display:flex;justify-content:space-between;font:600 24px "JetBrains Mono";letter-spacing:3px;color:var(--mut);z-index:5}
+#hud b{color:var(--y)}
+#foot{position:absolute;left:70px;right:70px;bottom:46px;display:flex;justify-content:space-between;font:600 22px "JetBrains Mono";letter-spacing:3px;color:var(--mut);z-index:5}
+#bar{position:absolute;left:0;top:0;height:6px;background:var(--y);z-index:6}
+.sh{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center}
+.k{font:700 30px "JetBrains Mono";letter-spacing:8px;color:var(--y);margin-bottom:24px}
+.h{font-size:150px;font-weight:900;letter-spacing:-5px;line-height:.95}
+.h em{font-style:normal;color:var(--y)}
+.s{font-size:44px;font-weight:600;color:#BDBDC6;margin-top:30px}
+svg text{font-family:"JetBrains Mono";font-weight:700}
+#cap{position:absolute;left:0;right:0;bottom:120px;text-align:center;z-index:5}
+#cap span{display:inline-block;background:var(--y);color:#07070A;font-size:46px;font-weight:900;padding:12px 30px;letter-spacing:-1px}
+.card{width:620px;height:780px;border:4px solid var(--y);border-radius:26px;background:#0D0D12;position:relative;overflow:hidden;box-shadow:0 0 80px rgba(255,212,0,.25)}
+.bits{font:700 34px/1.6 "JetBrains Mono";letter-spacing:6px}
+.stat{font:900 120px "JetBrains Mono";letter-spacing:-4px;color:var(--y)}
+</style></head><body>
+<div id="dots"></div><div id="bar"></div>
+<div id="hud"><span><b>⋈</b> TAPEOUT · FIELD NOTES</span><span id="hr">NO. 001</span></div>
+<div id="foot"><span>BNB CHAIN · PROOF OF DESIGN</span><span id="tc">00:00</span></div>
+
+<!-- 0 hook -->
+<div class="sh" id="c0"><div class="k" id="h1">QUESTION</div><div class="h" id="h2">What if your miner</div><div class="h" id="h3">was a <em>drawing?</em></div></div>
+
+<!-- 1 circuit -->
+<div class="sh" id="c1">
+<svg width="1500" height="700" viewBox="0 0 1500 700" id="sv">
+  <g fill="none" stroke="#FFD400" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path class="w" d="M80 200 H330"/><path class="w" d="M80 500 H330"/>
+    <path class="w" d="M200 200 V300 H330"/><path class="w" d="M200 500 V400 H330"/>
+    <path class="w" d="M520 250 H640 V300 H760"/><path class="w" d="M520 450 H640 V400 H760"/>
+    <path class="w" d="M1000 350 H1180"/><path class="w" d="M1180 350 H1420"/>
+  </g>
+  <g stroke="#F5F5F0" stroke-width="6" fill="#0D0D12">
+    <path class="gate" d="M330 160 H430 A90 90 0 0 1 430 340 H330 Z"/><circle class="gate" cx="535" cy="250" r="14"/>
+    <path class="gate" d="M330 360 H430 A90 90 0 0 1 430 540 H330 Z"/><circle class="gate" cx="535" cy="450" r="14"/>
+    <rect class="gate" x="760" y="240" width="240" height="220" rx="14"/>
+  </g>
+  <g fill="#F5F5F0" font-size="34">
+    <text x="40" y="212" class="lb">A</text><text x="40" y="512" class="lb">B</text>
+    <text x="350" y="262" class="lb" font-size="28">NAND</text><text x="350" y="462" class="lb" font-size="28">NAND</text>
+    <text x="808" y="362" class="lb">LATCH</text><text x="1440" y="362" class="lb">Q</text>
+  </g>
+  <g id="pul"></g>
+</svg>
+<div id="cl" class="mono" style="position:absolute;top:150px;font-size:30px;color:var(--mut);letter-spacing:4px">NAND + LATCH → YOUR CIRCUIT</div>
+</div>
+
+<!-- 2 tape out -->
+<div class="sh" id="c2" style="flex-direction:row;gap:120px">
+  <div style="text-align:left"><div class="k" style="text-align:left">STEP 02</div><div class="h" style="font-size:130px">TAPE<br><em>OUT.</em></div><div class="s" style="text-align:left">Your design is burned<br>on-chain, forever.</div></div>
+  <div class="card" id="nft"><div style="padding:34px;text-align:left"><div class="mono" style="color:var(--y);font-size:24px;letter-spacing:4px">CIRCUIT NFT</div><div style="font-size:60px;font-weight:900;margin-top:10px">#00427</div></div>
+    <svg width="620" height="440" viewBox="0 0 1500 700" style="margin-top:10px"><g fill="none" stroke="#FFD400" stroke-width="10"><path d="M80 200 H330 M80 500 H330 M200 200 V300 H330 M200 500 V400 H330 M520 250 H640 V300 H760 M520 450 H640 V400 H760 M1000 350 H1420"/></g><g stroke="#F5F5F0" stroke-width="10" fill="none"><path d="M330 160 H430 A90 90 0 0 1 430 340 H330 Z M330 360 H430 A90 90 0 0 1 430 540 H330 Z"/><rect x="760" y="240" width="240" height="220" rx="14"/></g></svg>
+    <div class="mono" style="padding:0 34px;text-align:left;color:var(--mut);font-size:24px;line-height:1.8">GATES · 2 NAND + 1 LATCH<br>STATUS · <span id="mst" style="color:var(--y)">MINTING…</span></div>
+    <div id="scan" style="position:absolute;left:0;right:0;height:120px;background:linear-gradient(transparent,rgba(255,212,0,.35),transparent)"></div></div>
+</div>
+
+<!-- 3 proof -->
+<div class="sh" id="c3"><div class="k">STEP 03 · PROOF OF DESIGN</div>
+  <div class="bits" id="bits"></div>
+  <div class="s" id="pv" style="color:var(--g);font-weight:800;opacity:0">✓ VERIFIED BIT BY BIT</div></div>
+
+<!-- 4 mining -->
+<div class="sh" id="c4"><div class="k">STEP 04 · MINING</div>
+  <div class="stat" id="bem">0</div><div class="mono" style="font-size:36px;letter-spacing:6px;color:var(--fg)">$BEM / DAY · SHARED BY WEIGHT</div>
+  <div style="display:flex;gap:80px;margin-top:70px" id="facts">
+    <div id="f1"><div class="stat" style="font-size:72px;color:var(--fg)">21M</div><div class="mono" style="color:var(--mut);font-size:24px;letter-spacing:3px">MAX SUPPLY</div></div>
+    <div id="f2"><div class="stat" style="font-size:72px;color:var(--fg)">0</div><div class="mono" style="color:var(--mut);font-size:24px;letter-spacing:3px">MACHINES · POWER BILLS</div></div>
+    <div id="f3"><div class="stat" style="font-size:72px;color:var(--fg)">∞</div><div class="mono" style="color:var(--mut);font-size:24px;letter-spacing:3px">ON-CHAIN, FOREVER</div></div></div>
+  <div id="coins"></div></div>
+
+<!-- 5 end -->
+<div class="sh" id="c5"><div class="h" style="font-size:190px">TAPE<span style="color:var(--y)">OUT</span></div>
+  <div class="mono" style="font-size:44px;letter-spacing:10px;margin-top:20px" id="e1">BUILD · PROVE · MINE</div>
+  <div class="mono" style="font-size:30px;color:var(--y);margin-top:50px;letter-spacing:4px" id="e2">tapeout.net · $BEM</div></div>
+
+<div id="cap"><span id="capt"></span></div>
+<script>
+const CUTS=[0,3.5,11,16,21.5,28,32], T=32;
+const CAPS=[[0,3.5,""],[3.5,7,"Start with two gates."],[7,11,"Wire them. Add a latch."],[11,16,"Tape it out. Now it's an NFT."],[16,21.5,"The chain checks every bit."],[21.5,28,"Pass, and your circuit mines $BEM."],[28,32,""]];
+const $=id=>document.getElementById(id), c=x=>Math.max(0,Math.min(1,x)), e=x=>1-Math.pow(1-c(x),4), eb=x=>{x=c(x);const s=1.7;return 1+(s+1)*Math.pow(x-1,3)+s*Math.pow(x-1,2)};
+function pop(id,t0,t,dy=60){const k=e((t-t0)/.45);$(id).style.opacity=k;$(id).style.transform=`translateY(${(1-k)*dy}px)`;}
+const W=[...document.querySelectorAll(".w")],G=[...document.querySelectorAll(".gate")],LB=[...document.querySelectorAll(".lb")];
+W.forEach(p=>{const L=p.getTotalLength();p.dataset.L=L;p.style.strokeDasharray=L;});
+const pul=$("pul");for(let k=0;k<8;k++){const cc=document.createElementNS("http://www.w3.org/2000/svg","circle");cc.setAttribute("r",12);cc.setAttribute("fill","#3DFF8F");pul.appendChild(cc);}
+const rnd=(s)=>{let x=Math.sin(s*999)*10000;return x-Math.floor(x)};
+function render(t){
+  let i=0;while(i<CUTS.length-2&&t>=CUTS[i+1])i++;const u=t-CUTS[i];
+  for(let j=0;j<=5;j++)$("c"+j).style.display=j===i?"flex":"none";
+  $("c"+i).style.transform=`scale(${1.05-0.05*e(u/.6)})`;
+  $("bar").style.width=(1920*t/T)+"px";$("tc").textContent="00:"+String(Math.floor(t)).padStart(2,"0");
+  $("dots").style.transform=`translate(${-(t*10)%48}px,0)`;
+  const cp=CAPS.find(x=>t>=x[0]&&t<x[1]);$("capt").textContent=cp?cp[2]:"";$("cap").style.opacity=cp&&cp[2]?c((t-cp[0])/.25):0;
+  $("hr").textContent=["NO. 001","STEP 01 · DESIGN","STEP 02 · TAPE OUT","STEP 03 · VERIFY","STEP 04 · MINE","NO. 001"][i];
+  if(i===0){pop("h1",.1,t,30);pop("h2",.5,t);pop("h3",1.3,t);}
+  if(i===1){G.forEach((g,k)=>{const kk=eb((u-.3-k*.35)/.5);g.style.opacity=c((u-.3-k*.35)/.2);g.style.transformBox="fill-box";g.style.transformOrigin="center";g.style.transform=`scale(${kk})`;});
+    LB.forEach((l,k)=>l.style.opacity=c((u-.5-k*.2)/.3));
+    W.forEach((p,k)=>{p.style.strokeDashoffset=p.dataset.L*(1-e((u-3.2-k*.35)/.8));});
+    [...pul.children].forEach((cc,k)=>{const on=u>6.3;const p=W[k%W.length];const f=((u*0.7+k*.13)%1);const pt=p.getPointAtLength(f*p.dataset.L);cc.setAttribute("cx",pt.x);cc.setAttribute("cy",pt.y);cc.setAttribute("opacity",on?1:0);});
+    $("cl").style.opacity=c((u-1)/.4);}
+  if(i===2){const k=eb(u/.7);$("nft").style.transform=`perspective(1600px) rotateY(${(1-k)*60}deg) scale(${.7+.3*k})`;$("scan").style.top=(-120+((u*500)%900))+"px";$("scan").style.opacity=u<3?1:0;$("mst").textContent=u<3?"MINTING…":"MINTED ✓";$("mst").style.color=u<3?"var(--y)":"var(--g)";}
+  if(i===3){let s="";const n=Math.floor(c((u-.3)/3.6)*48);for(let r=0;r<6;r++){let line="";for(let q=0;q<8;q++){const idx=r*8+q;const b=rnd(idx+1)>.5?"1":"0";line+=idx<n?`<span style="color:var(--g)">${b}</span> `:`<span style="color:#3a3a44">${b}</span> `;}s+=line+"<br>";}$("bits").innerHTML=s;$("pv").style.opacity=c((u-4)/.3);}
+  if(i===4){$("bem").textContent=Math.round(7200*e((u-.2)/2)).toLocaleString("en-US");["f1","f2","f3"].forEach((id,k)=>pop(id,CUTS[4]+2.4+k*.5,t,40));}
+  if(i===5){pop("e1",CUTS[5]+.6,t,30);pop("e2",CUTS[5]+1.2,t,30);}
+}
+window.render=render;render(0);
+</script></body></html>
