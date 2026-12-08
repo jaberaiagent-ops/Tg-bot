@@ -233,3 +233,9 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - পুরস্কার: ৫০ জন × 100 USDT মূল্যের Anthropic stock token, ড্র; Anthropic IPO-র পর ১৪ কর্মদিবসে বিতরণ। কম view হলে অনুমোদনে প্রভাব পড়তে পারে।
 - রেফারেন্স ভিডিও (Sahidur_420): 1080×1920, ৬৭ সেকেন্ড, গাঢ় teal থিম, অ্যানিমেটেড mockup (ধাপে ধাপে: skill install → OAuth → Agentic account → security → USDT transfer → Claude দিয়ে BTC/ETH বিশ্লেষণ → execution report → Grok/Muse/Codex → "Your AI Agent. Your trade. Your control."), নিচে caption।
 - Bitget ভিডিও (2026-12-08): ভয়েস ৫৪ সেকেন্ড, silencedetect দিয়ে বাক্যের সময় বের করে দৃশ্য/caption মেলানো; ডানে মনিটর mockup, স্ক্রিনের ভেতরে zoom, বামে কারাওকে caption।
+
+## TapeOut / $BEM (2026-12-08)
+- TapeOut (@TapeOutWorld, tapeout.net): BNB Chain-এ অন-চেইন সার্কিট ডিজাইন। NAND/LATCH ট্রানজিস্টর দিয়ে সার্কিট বানিয়ে "tape out" করলে Circuit NFT mint হয়; সেটা Proof of Design (PoD) দিয়ে $BEM mine করে (মোট ২১M, দিনে ~৭২০০ BEM ওজন অনুযায়ী)। স্রষ্টা Blonskr (@Blonskr, ~১০৯K ফলোয়ার)। কেনা/ক্লেইম: tapeout.firsto.ai।
+- "Ryan" = 火星人Ryan (@bitcoin2themars, ~১৮K)। কমিউনিটির পোস্টগুলো @TapeOutWorld + @bitcoin2themars + #TapeOut #BEM ট্যাগ করে, বেশিরভাগ AI-বানানো ছোট গল্প/মিম ভিডিও।
+- পোস্টের বিনিময়ে NFT দেওয়ার কোনো অফিসিয়াল ঘোষণা খুঁজে পাইনি (এখনো যাচাই হয়নি)।
+- সতর্কতা: একই নামে নকল BEM টোকেন আছে; আসল কন্ট্র্যাক্ট 0x5ce0...695a।
