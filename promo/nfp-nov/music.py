@@ -1,7 +1,12 @@
 # নিজস্ব সাউন্ড ডিজাইন (কপিরাইট-মুক্ত): 120 BPM বিট, কাটে impact, শেষে riser
-import numpy as np, wave
-SR, D = 44100, 17.5
-CUTS = [1, 2.5, 3.5, 5, 6, 7, 8, 9, 10.5, 11.5, 12.5, 13.5, 15]
+import numpy as np, wave, sys
+# ব্যবহার: python3 music.py out.wav [duration] [cuts,comma] [break_start] [drop]
+SR = 44100
+D = float(sys.argv[2]) if len(sys.argv) > 2 else 17.5
+CUTS = [float(x) for x in sys.argv[3].split(',')] if len(sys.argv) > 3 else [1, 2.5, 3.5, 5, 6, 7, 8, 9, 10.5, 11.5, 12.5, 13.5, 15]
+BS = float(sys.argv[4]) if len(sys.argv) > 4 else 12.5
+DROP = float(sys.argv[5]) if len(sys.argv) > 5 else 13.5
+BIG = (DROP, CUTS[-1])
 n = int(SR * D); t = np.arange(n) / SR
 L = np.zeros(n); R = np.zeros(n)
 rng = np.random.default_rng(7)
@@ -31,7 +36,7 @@ he, _ = env(0.06, 0.0005, 70); hat = (rng.uniform(-1, 1, len(he)) - lp(rng.unifo
 ie, it = env(1.2, 0.001, 3.2)
 impact = np.sin(2 * np.pi * np.cumsum(30 + 90 * np.exp(-6 * it)) / SR) * ie + lp(rng.uniform(-1, 1, len(ie)), 0.15) * np.exp(-9 * it) * 0.6
 
-BREAK = (12.5, 13.5)
+BREAK = (BS, DROP)
 b = 0.0
 while b < D - 0.5:
     inbreak = BREAK[0] <= b < BREAK[1]
@@ -61,18 +66,18 @@ bm = (t < BREAK[0]) | (t >= BREAK[1]); bass *= bm
 L += bass + pad * 0.9; R += bass + pad * 1.1
 
 # riser into the drop
-rs = t[(t >= 11.5) & (t < 13.5)] - 11.5
+RS = DROP - 2
+rs = t[(t >= RS) & (t < DROP)] - RS
 riser = lp(rng.uniform(-1, 1, len(rs)), 0.02 + 0.4 * (rs / 2) ** 2) * (rs / 2) ** 2 + 0.15 * np.sin(2 * np.pi * (200 + 600 * (rs / 2) ** 2) * rs) * (rs / 2)
-add(riser, 11.5, 0.5)
+add(riser, RS, 0.5)
 
 for c in CUTS:
-    add(impact, c, 0.55 if c not in (13.5, 15) else 0.95)
+    add(impact, c, 0.55 if c not in BIG else 0.95)
 
 mix = np.stack([L, R], 1)
 fade = np.ones(n); fo = int(1.2 * SR); fade[-fo:] = np.linspace(1, 0, fo); fade[:2000] = np.linspace(0, 1, 2000)
 mix *= fade[:, None]
 mix = np.tanh(mix * 1.2); mix /= np.abs(mix).max() / 0.92
-import sys
 with wave.open(sys.argv[1], "wb") as w:
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
     w.writeframes((mix * 32767).astype("<i2").tobytes())
