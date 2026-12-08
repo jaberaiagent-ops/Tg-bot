@@ -227,3 +227,8 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - X নিয়ম: AI reply bot-এর জন্য X-এর আগাম অনুমতি লাগে, মানুষ সেজে চালানো যায় না; Feb 2026 থেকে API reply শুধু mention/quote হলে; May 2026-এ AI reply অটোমেশনের জন্য suspend-এর খবর।
 - বিকল্প: কমেন্ট সহকারী extension (send ব্যবহারকারী চাপবেন), X থেকে Telegram অফার bot।
 - ভিডিও স্টাইল সিদ্ধান্ত (2026-12-06): X-এর জন্য ১৯২০×১০৮০, দ্রুত কাট kinetic text, নিজস্ব synth সাউন্ড (promo/nfp-nov/music.py)। রেন্ডার: Playwright ফ্রেম + ffmpeg।
+
+## Bitget Agentic ক্যাম্পেইন (2026-12-08)
+- টাস্ক: Agentic account চালু, কমপক্ষে 10 USDT on-ramp, AI Agent দিয়ে ১টা ট্রেড; X-এ @Bitget_AI follow, অফিসিয়াল পোস্টে comment/like/repost; নিজের অভিজ্ঞতার পোস্ট (টেক্সট ≥100 অক্ষর বা ভিডিও ≥30 সেকেন্ড, @Bitget_AI mention), ফর্মে লিংক জমা।
+- পুরস্কার: ৫০ জন × 100 USDT মূল্যের Anthropic stock token, ড্র; Anthropic IPO-র পর ১৪ কর্মদিবসে বিতরণ। কম view হলে অনুমোদনে প্রভাব পড়তে পারে।
+- রেফারেন্স ভিডিও (Sahidur_420): 1080×1920, ৬৭ সেকেন্ড, গাঢ় teal থিম, অ্যানিমেটেড mockup (ধাপে ধাপে: skill install → OAuth → Agentic account → security → USDT transfer → Claude দিয়ে BTC/ETH বিশ্লেষণ → execution report → Grok/Muse/Codex → "Your AI Agent. Your trade. Your control."), নিচে caption।
