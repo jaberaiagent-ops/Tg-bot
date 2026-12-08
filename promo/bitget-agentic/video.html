@@ -27,73 +27,71 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:var(--bg);color:
 .ai{background:#1F1F25;border-bottom-left-radius:8px}
 .row{display:flex;justify-content:space-between;font-size:32px;padding:14px 0;border-bottom:1px solid var(--ln)}
 .row span:first-child{color:var(--mut)}
-.phone{width:440px;height:930px;border-radius:56px;border:10px solid #2B2B31;overflow:hidden;position:relative;background:#111;box-shadow:0 50px 140px rgba(0,0,0,.7),0 0 0 2px #3a3a42}
+.phone{width:420px;height:887px;border-radius:56px;border:10px solid #2B2B31;overflow:hidden;position:relative;background:#111;box-shadow:0 50px 140px rgba(0,0,0,.7),0 0 0 2px #3a3a42}
 .phone img{width:100%;position:absolute;left:0;top:0}
 .stat{font:800 64px "JetBrains Mono";letter-spacing:-1px}
 .stamp{align-self:flex-start;display:inline-block;border:5px solid var(--mn);color:var(--mn);font:900 40px "Inter Display";letter-spacing:6px;padding:12px 28px;border-radius:12px;transform:rotate(-6deg)}
 .big{font-size:170px;font-weight:900;letter-spacing:-6px;line-height:.92}
 #flash{position:absolute;inset:0;background:var(--or);opacity:0;z-index:6;mix-blend-mode:screen}
+.term{background:#0E0E11;border:2px solid var(--ln);border-radius:22px;width:900px;overflow:hidden;box-shadow:0 40px 120px rgba(0,0,0,.6)}
+.tbar{display:flex;align-items:center;gap:12px;padding:18px 24px;border-bottom:2px solid var(--ln);font:600 22px "JetBrains Mono";color:var(--mut)}
+.tbar i{width:16px;height:16px;border-radius:50%;background:#3a3a42;display:inline-block}
+.tbody{padding:30px 32px;font:500 30px/1.5 "JetBrains Mono";min-height:260px;word-break:break-all}
+.ok{color:var(--mn)}.hi{color:var(--or)}
+.pb{height:8px;background:var(--ln);border-radius:4px;margin:18px 0;overflow:hidden}.pb div{height:100%;background:var(--or)}
+.opt{border:2px solid var(--ln);border-radius:18px;padding:24px 28px;margin-bottom:18px}.opt b{font-size:32px;display:block}.opt span{font-size:24px;color:var(--mut)}
+.sel{border-color:var(--or);box-shadow:0 0 0 4px rgba(255,107,61,.25)}
+.code{display:flex;gap:16px;justify-content:center;margin:30px 0}.code div{width:84px;height:104px;border:2px solid var(--ln);border-radius:14px;font:800 56px/100px "JetBrains Mono";text-align:center;background:#0F0F12}
+.chk{font-size:28px;color:var(--mut);margin:8px 0}.chk.done{color:var(--fg)}
+.note{display:inline-block;margin-top:22px;font:600 22px "JetBrains Mono";letter-spacing:2px;color:var(--mut);border:2px dashed var(--ln);padding:10px 16px;border-radius:10px}
 </style></head><body>
 <div id="grid"></div><div id="orb"></div><div id="orb2"></div>
-<div id="hud"><span><b>●</b> MY FIRST AI-AGENT TRADE</span><span id="hr">CLAUDE × BITGET AGENTIC</span></div>
+<div id="hud"><span><b>●</b> AI-AGENT TRADING · HOW TO</span><span id="hr">CLAUDE × BITGET AGENTIC</span></div>
 
 <!-- 0 hook -->
 <div class="sh" id="c0" style="justify-content:center;text-align:center"><div class="col" style="align-items:center">
-  <div class="big" id="h0a">I let an <em style="font-style:normal;color:var(--or)">AI agent</em></div>
-  <div class="big" id="h0b">make my first trade.</div>
-  <div class="sub" id="h0c" style="font-size:44px">Here's exactly how 👇</div>
+  <div class="lbl" style="font-size:30px" id="h0c">FULL SETUP · UNDER A MINUTE</div>
+  <div class="big" id="h0a" style="font-size:150px">Let an <span style="color:var(--or)">AI agent</span></div>
+  <div class="big" id="h0b" style="font-size:150px">trade on Bitget.</div>
 </div></div>
-
-<!-- 1 no keys -->
-<div class="sh" id="c1" style="justify-content:center;text-align:center"><div class="col" style="align-items:center;gap:10px">
-  <div class="t" style="font-size:130px" id="k1">No API keys.</div>
-  <div class="t" style="font-size:130px" id="k2">No code.</div>
-  <div class="t" style="font-size:130px;color:var(--or)" id="k3">Just a chat.</div>
-</div></div>
-
-<!-- 2 step1 -->
-<div class="sh" id="c2" style="justify-content:space-between"><div class="col" style="width:820px">
-  <div class="step">STEP 01 / 05</div><div class="t">Add <em>Bitget MCP</em><br>to Claude</div><div class="sub">Settings → Connectors → custom connector</div></div>
-  <div class="card" id="cd2"><div class="lbl">CONNECTOR URL</div><div class="field"><span id="url"></span><span id="cur" style="color:var(--or)">▍</span></div><div class="btn" id="b2" style="background:var(--fg);color:#111">Add</div></div>
-</div>
-
-<!-- 3 step2 -->
-<div class="sh" id="c3" style="justify-content:space-between"><div class="col" style="width:820px">
-  <div class="step">STEP 02 / 05</div><div class="t">Sign in with<br><em>OAuth</em></div><div class="sub">Approve on Bitget's own page.<br>Password never leaves Bitget.</div></div>
-  <div class="card" id="cd3"><div class="lbl">BITGET · AUTHORIZE AGENT</div>
-    <div class="row"><span>Account</span><span>New Agentic account</span></div>
-    <div class="row"><span>Access</span><span>Spot trading</span></div>
-    <div class="row" style="border:0"><span>Security</span><span id="sec">••••••</span></div>
-    <div class="btn" id="b3" style="background:var(--or);color:#140A05;width:100%;text-align:center">Authorize</div></div>
-</div>
-
-<!-- 4 step3 -->
-<div class="sh" id="c4" style="justify-content:space-between"><div class="col" style="width:820px">
-  <div class="step">STEP 03 / 05</div><div class="t">Fund the<br><em>Agentic</em> account</div><div class="sub">A small amount is enough.<br>Main Account → Agentic UTA.</div></div>
-  <div class="card" id="cd4" style="text-align:center"><div class="lbl">TRANSFER</div>
-    <div style="display:flex;justify-content:space-between;align-items:center;font-size:34px;font-weight:700;margin:30px 0"><span>Main</span><span id="arr" style="color:var(--or)">→ → →</span><span>Agentic UTA</span></div>
-    <div class="stat" style="font-size:120px"><span id="amt">0.00</span></div><div class="lbl" style="margin-top:6px">USDT</div></div>
-</div>
-
-<!-- 5 step4 chat -->
-<div class="sh" id="c5" style="justify-content:space-between"><div class="col" style="width:720px">
-  <div class="step">STEP 04 / 05</div><div class="t">Ask in<br><em>plain English</em></div><div class="sub">Claude checks the balance<br>and drafts the order.</div></div>
-  <div class="col" style="width:820px">
-    <div class="bub me" id="m1"><span id="m1t"></span></div>
-    <div class="bub ai" id="a1"><span style="color:var(--mn)">✓</span> Balance checked · BTCUSDT spot<br><span style="color:var(--mut)">Market buy ≈ 5 USDT. Confirm?</span></div>
-  </div>
-</div>
-
-<!-- 6 step5 -->
-<div class="sh" id="c6" style="justify-content:space-between"><div class="col" style="width:820px">
-  <div class="step">STEP 05 / 05</div><div class="t">Review.<br><em>Then confirm.</em></div><div class="sub">Nothing is sent<br>without my OK.</div></div>
-  <div class="card" id="cd6"><div class="lbl">ORDER PREVIEW</div>
-    <div class="row"><span>Pair</span><span>BTC / USDT</span></div><div class="row"><span>Type</span><span>Spot · Market buy</span></div><div class="row"><span>Size</span><span>≈ 5 USDT</span></div><div class="row" style="border:0"><span>Leverage</span><span>None</span></div>
-    <div class="btn" id="b6" style="background:var(--mn);color:#04140C;width:100%;text-align:center">Confirm ✓</div></div>
-</div>
-
-<!-- 7 proof -->
-<div class="sh" id="c7" style="justify-content:space-between;padding:0 160px"><div class="col" style="width:820px">
+<!-- 1 skill -->
+<div class="sh" id="c1" style="justify-content:space-between"><div class="col" style="width:640px"><div class="step">STEP 01 / 07</div><div class="t" style="font-size:84px">Install the<br><em>Agentic skill</em></div><div class="sub">One command in your terminal.<br>The <span class='hi'>--skill agentic</span> flag is required.</div></div>
+  <div class="term" id="cd1"><div class="tbar"><i></i><i></i><i></i>&nbsp;terminal</div><div class="tbody"><span style="color:var(--mut)">$ </span><span id="ty1"></span><div id="r1" style="opacity:0"><div style="color:var(--mut);margin-top:16px">Installing skill: agentic</div><div class="pb"><div id="pb1"></div></div><div class="ok" id="ok1" style="opacity:0">✓ Skill installed · SKILL.md ready</div></div></div></div></div>
+<!-- 2 mcp -->
+<div class="sh" id="c2" style="justify-content:space-between"><div class="col" style="width:640px"><div class="step">STEP 02 / 07</div><div class="t" style="font-size:84px">Connect<br><em>Bitget MCP</em></div><div class="sub">Add the server to Claude.<br>Using the app? Settings → Connectors.</div></div>
+  <div class="col"><div class="term" id="cd2"><div class="tbar"><i></i><i></i><i></i>&nbsp;claude code · terminal</div><div class="tbody"><span style="color:var(--mut)">$ </span><span id="ty2"></span><div class="ok" id="ok2" style="opacity:0;margin-top:16px">✓ Added MCP server bitget-mcp-server</div></div></div>
+  <div class="note" id="n2" style="align-self:flex-start">NO API KEYS · OAUTH LOGIN</div></div></div>
+<!-- 3 authorize -->
+<div class="sh" id="c3" style="justify-content:space-between"><div class="col" style="width:640px"><div class="step">STEP 03 / 07</div><div class="t" style="font-size:84px">Create &amp;<br><em>authorize</em></div><div class="sub">Sign in on bitget.com.<br>Pick a new, dedicated Agentic account.</div></div>
+  <div class="card" id="cd3" style="width:820px"><div class="lbl">🔒 BITGET.COM · AUTHORIZE AGENT</div>
+   <div class="opt" id="o1"><b>Create a new Agentic account</b><span>A dedicated sub-account just for this agent</span></div>
+   <div class="opt" id="o2"><b>Use an existing account</b><span>Connect an Agentic account you already have</span></div>
+   <div class="chk done">✓ Agent trades only inside this account</div><div class="chk done">✓ You can revoke access anytime</div>
+   <div class="btn" id="b3" style="background:var(--or);color:#140A05;width:100%;text-align:center;margin-top:20px">Authorize</div></div></div>
+<!-- 4 security -->
+<div class="sh" id="c4" style="justify-content:space-between"><div class="col" style="width:640px"><div class="step">STEP 04 / 07</div><div class="t" style="font-size:84px">Security<br><em>verification</em></div><div class="sub">Enter your authenticator code<br>to finish the connection.</div></div>
+  <div class="card" id="cd4" style="width:820px;text-align:center"><div class="lbl">GOOGLE AUTHENTICATOR CODE</div>
+   <div class="code"><div id="d0"></div><div id="d1"></div><div id="d2"></div><div id="d3"></div><div id="d4"></div><div id="d5"></div></div>
+   <div class="btn" id="b4" style="background:var(--fg);color:#111;width:100%">Confirm</div></div></div>
+<!-- 5 transfer -->
+<div class="sh" id="c5" style="justify-content:space-between"><div class="col" style="width:640px"><div class="step">STEP 05 / 07</div><div class="t" style="font-size:84px">Fund it<br><em>yourself</em></div><div class="sub">Main account → Agentic UTA.<br>A manual step, by design.</div></div>
+  <div class="card" id="cd5" style="width:820px"><div class="lbl">TRANSFER · MAIN / SUB-ACCOUNT</div>
+   <div class="opt"><span>FROM · Main account</span><b>Spot · USDT</b></div>
+   <div style="text-align:center;font-size:40px;color:var(--or)" id="arr">↓</div>
+   <div class="opt sel"><span>TO · Agentic sub-account</span><b>UTA · USDT</b></div>
+   <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:10px"><span class="lbl">AMOUNT</span><span class="stat" style="font-size:80px"><span id="amt">0.00</span> <span style="font-size:32px;color:var(--mut)">USDT</span></span></div></div></div>
+<!-- 6 prompt -->
+<div class="sh" id="c6" style="justify-content:space-between"><div class="col" style="width:640px"><div class="step">STEP 06 / 07</div><div class="t" style="font-size:84px">Prompt<br><em>the agent</em></div><div class="sub">Plain English.<br>Spot only, small size,<br>confirm before ordering.</div></div>
+  <div class="card" id="cd6" style="width:900px;padding:36px"><div class="lbl">✳ CLAUDE · bitget-mcp-server</div>
+   <div class="bub me" style="max-width:100%;font-size:25px;margin-bottom:18px" id="pm"><span id="ty6"></span></div>
+   <div id="cks"><div class="chk" id="k1">○ Reading Agentic account balance</div><div class="chk" id="k2">○ Fetching BTC/USDT spot data</div><div class="chk" id="k3">○ Checking minimum order size</div></div></div></div>
+<!-- 7 confirm -->
+<div class="sh" id="c7" style="justify-content:space-between"><div class="col" style="width:640px"><div class="step">STEP 07 / 07</div><div class="t" style="font-size:84px">Review.<br><em>Confirm.</em></div><div class="sub">The agent waits for your OK.<br>Nothing is sent before that.</div></div>
+  <div class="col" style="width:820px"><div class="card" id="cd7" style="width:820px"><div class="lbl">ORDER PREVIEW · SPOT ONLY</div>
+    <div class="row"><span>Pair</span><span>BTC / USDT</span></div><div class="row"><span>Type</span><span>Market buy</span></div><div class="row"><span>Est. cost</span><span>≈ 5 USDT</span></div><div class="row" style="border:0"><span>Leverage</span><span>None</span></div></div>
+   <div class="bub me" id="cf" style="margin-top:26px;opacity:0">Confirmed. Place the order. ✓</div></div></div>
+<!-- 8 proof -->
+<div class="sh" id="c8" style="justify-content:space-between;padding:0 160px"><div class="col" style="width:820px">
   <div class="stamp" id="stp">EXECUTED</div>
   <div class="t" style="margin-top:40px;font-size:84px">The real result</div>
   <div style="margin-top:44px" class="col">
@@ -104,32 +102,28 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:var(--bg);color:
   <div class="phone" id="ph"><img id="shot" src="executed_safe.jpg"><div id="hl" style="position:absolute;left:14px;right:14px;top:150px;height:60px;border:4px solid var(--mn);border-radius:14px;box-shadow:0 0 40px rgba(61,255,176,.6);opacity:0"></div></div>
 </div>
 
-<!-- 8 control -->
-<div class="sh" id="c8" style="justify-content:center;text-align:center"><div class="col" style="align-items:center">
-  <div class="lbl" style="font-size:30px">WHAT I LIKED</div>
-  <div class="big" style="font-size:150px">AI does the work.<br><span style="color:var(--or)">I make the call.</span></div></div></div>
-
-<!-- 9 safety -->
-<div class="sh" id="c9" style="justify-content:center"><div style="display:flex;gap:40px">
-  <div class="card" style="width:460px" id="q1"><div class="stat" style="color:var(--or)">01</div><div class="t" style="font-size:52px;margin-top:20px">No API keys</div></div>
-  <div class="card" style="width:460px" id="q2"><div class="stat" style="color:var(--or)">02</div><div class="t" style="font-size:52px;margin-top:20px">Separate sub-account</div></div>
-  <div class="card" style="width:460px" id="q3"><div class="stat" style="color:var(--or)">03</div><div class="t" style="font-size:52px;margin-top:20px">Every order needs my OK</div></div>
-</div></div>
-
+<!-- 9 control -->
+<div class="sh" id="c9" style="justify-content:center;text-align:center"><div class="col" style="align-items:center">
+  <div class="lbl" style="font-size:30px">THE BEST PART</div>
+  <div class="big" style="font-size:140px">AI does the work.<br><span style="color:var(--or)">I make the call.</span></div></div></div>
 <!-- 10 end -->
 <div class="sh" id="c10" style="justify-content:center;text-align:center"><div class="col" style="align-items:center">
-  <div class="lbl" style="font-size:30px">MY FIRST AI-AGENT TRADE ON</div>
+  <div class="lbl" style="font-size:30px">TRY IT ON</div>
   <div class="big" style="font-size:200px">@Bitget_AI</div>
   <div class="sub mono" style="color:var(--or);font-size:40px">#BitgetAgentic · AI × Crypto</div>
-  <div style="font-size:24px;color:var(--mut);margin-top:60px">Not financial advice. Trade small, stay in control.</div></div></div>
+  <div style="font-size:24px;color:var(--mut);margin-top:60px">Illustrative UI except the execution screen. Not financial advice.</div></div></div>
 
 <div id="barbg"></div><div id="bar"></div><div id="flash"></div>
 <script>
-const CUTS=[0,3,6,9.5,12.5,15.5,19.5,23,31,34.5,37.5,41], T=41;
+const CUTS=[0,3,8,13,18,21.5,25.5,31.5,35,41,44.5,48], T=48;
 const $=id=>document.getElementById(id), c=x=>Math.max(0,Math.min(1,x)), e=x=>1-Math.pow(1-c(x),4), eb=x=>{x=c(x);const s=1.7;return 1+(s+1)*Math.pow(x-1,3)+s*Math.pow(x-1,2)};
 function pop(id,t0,t,dy=60){const k=e((t-t0)/.45);const el=$(id);el.style.opacity=k;el.style.transform=`translateY(${(1-k)*dy}px)`;}
-function card(id,u){const k=eb(u/.6);$(id).style.transform=`translateX(${(1-k)*300}px) rotate(${(1-k)*4}deg)`;$(id).style.opacity=c(u/.3);}
-const URL="agent.bitget.com/mcp", MSG="Check my balance and buy ~5 USDT of BTC on spot. Show me the order first.";
+function card(id,u){const k=eb(u/.6);$(id).style.transform=`translateX(${(1-k)*300}px) rotate(${(1-k)*3}deg)`;$(id).style.opacity=c(u/.3);}
+function type(id,txt,u,a,d){$(id).textContent=txt.slice(0,Math.floor(c((u-a)/d)*txt.length));}
+const C1="npx @bitget-ai/bitget-agent-skill --target all --skill agentic";
+const C2="claude mcp add bitget-mcp-server -s user --transport http https://agent.bitget.com/mcp";
+const P="Check my Bitget Agentic account balance. Analyze the BTC/USDT spot market and check the minimum order size. Prepare a small spot market buy within my balance, show me the estimated cost and wait for my confirmation. Spot only. No futures, no leverage.";
+const CODE="482915";
 function render(t){
   let i=0;while(i<CUTS.length-2&&t>=CUTS[i+1])i++;
   const u=t-CUTS[i];
@@ -140,21 +134,20 @@ function render(t){
   $("orb").style.left=(900+500*Math.sin(t*.35))+"px";$("orb").style.top=(-300+200*Math.cos(t*.27))+"px";
   $("orb2").style.left=(-200+300*Math.cos(t*.3))+"px";$("orb2").style.top=(400+150*Math.sin(t*.4))+"px";
   $("grid").style.transform=`translate(${-(t*20)%80}px,${-(t*12)%80}px)`;
-  if(i===0){pop("h0a",.1,t);pop("h0b",.7,t);pop("h0c",1.5,t);}
-  if(i===1){pop("k1",3.05,t);pop("k2",3.8,t);pop("k3",4.5,t);}
-  if(i===2){card("cd2",u);const n=Math.floor(c((u-.6)/1.4)*URL.length);$("url").textContent=URL.slice(0,n);$("cur").style.opacity=(Math.floor(t*3)%2)?1:0;
-    $("b2").style.transform=`scale(${u>2.4&&u<2.6?.92:1})`;$("b2").style.background=u>2.5?"var(--mn)":"var(--fg)";$("b2").textContent=u>2.5?"Connected ✓":"Add";}
-  if(i===3){card("cd3",u);$("sec").textContent="••••••".slice(0,Math.floor(c((u-.6)/1)*6))+"      ".slice(Math.floor(c((u-.6)/1)*6));
-    const on=u>2.1;$("b3").style.background=on?"var(--mn)":"var(--or)";$("b3").textContent=on?"Authorized ✓":"Authorize";$("b3").style.transform=`scale(${u>2&&u<2.2?.95:1})`;}
-  if(i===4){card("cd4",u);$("amt").textContent=(11.2*e((u-.7)/1.4)).toFixed(2);$("arr").style.opacity=.4+.6*Math.abs(Math.sin(t*5));}
-  if(i===5){const k=e(u/.4);$("m1").style.opacity=k;$("m1").style.transform=`translateY(${(1-k)*40}px)`;$("m1t").textContent=MSG.slice(0,Math.floor(c((u-.2)/1.8)*MSG.length));pop("a1",15.5+2.4,t,40);}
-  if(i===6){card("cd6",u);const on=u>2;$("b6").style.transform=`scale(${u>1.9&&u<2.1?.94:1})`;$("b6").textContent=on?"Confirmed · sending…":"Confirm ✓";$("b6").style.opacity=on?.85:1;}
-  if(i===7){const k=eb(u/.5);$("stp").style.transform=`rotate(-6deg) scale(${2-k})`;$("stp").style.opacity=c(u/.2);
+  if(i===0){pop("h0c",.1,t);pop("h0a",.4,t);pop("h0b",1,t);}
+  if(i===1){card("cd1",u);type("ty1",C1,u,.5,1.8);$("r1").style.opacity=c((u-2.5)/.2);$("pb1").style.width=(e((u-2.6)/1.3)*100)+"%";$("ok1").style.opacity=c((u-4)/.2);}
+  if(i===2){card("cd2",u);type("ty2",C2,u,.5,2.2);$("ok2").style.opacity=c((u-3)/.2);pop("n2",13-1.6,t,30);}
+  if(i===3){card("cd3",u);const s1=u>1.2;$("o1").className="opt"+(s1?" sel":"");const on=u>3.2;$("b3").style.background=on?"var(--mn)":"var(--or)";$("b3").textContent=on?"Authorized ✓":"Authorize";$("b3").style.transform=`scale(${u>3.05&&u<3.3?.95:1})`;}
+  if(i===4){card("cd4",u);const n=Math.floor(c((u-.6)/1.5)*6);for(let k=0;k<6;k++){$("d"+k).textContent=k<n?CODE[k]:"";$("d"+k).style.borderColor=k===n?"var(--or)":"var(--ln)";}
+    const on=u>2.5;$("b4").style.background=on?"var(--mn)":"var(--fg)";$("b4").textContent=on?"Verified ✓":"Confirm";}
+  if(i===5){card("cd5",u);$("amt").textContent=(10*e((u-.8)/1.5)).toFixed(2);$("arr").style.transform=`translateY(${Math.sin(t*6)*8}px)`;}
+  if(i===6){card("cd6",u);type("ty6",P,u,.4,3.2);[["k1",3.9],["k2",4.5],["k3",5.1]].forEach(([id,a])=>{const d=u>a;$(id).textContent=(d?"✓ ":"○ ")+$(id).textContent.slice(2);$(id).className="chk"+(d?" done":"");$(id).style.color=d?"var(--mn)":"";});}
+  if(i===7){card("cd7",u);pop("cf",31.5+1.6,t,30);}
+  if(i===8){const k=eb(u/.5);$("stp").style.transform=`rotate(-6deg) scale(${2-k})`;$("stp").style.opacity=c(u/.2);
     const pk=e(u/.7);$("ph").style.transform=`translateY(${(1-pk)*500}px)`;
-    const hk=c((u-1.2)/.3), m=e((u-4)/.5);$("hl").style.opacity=hk;$("hl").style.top=(188+m*182)+"px";$("hl").style.height=(52+m*238)+"px";
-    pop("p1",23.8,t,40);pop("p2",24.6,t,40);pop("p3",25.4,t,40);}
-  if(i===9){[["q1",34.6],["q2",35.1],["q3",35.6]].forEach(([id,a])=>pop(id,a,t,80));}
-  $("hr").textContent=i>=2&&i<=6?`STEP 0${i-1} / 05`:(i===7?"PROOF · REAL ORDER":"CLAUDE × BITGET AGENTIC");
+    const hk=c((u-1.2)/.3), m=e((u-3.2)/.5);$("hl").style.opacity=hk;$("hl").style.top=(179+m*173)+"px";$("hl").style.height=(50+m*227)+"px";
+    pop("p1",35.8,t,40);pop("p2",36.5,t,40);pop("p3",37.2,t,40);}
+  $("hr").textContent=i>=1&&i<=7?`STEP 0${i} / 07`:(i===8?"EXECUTION REPORT · REAL ORDER":"CLAUDE × BITGET AGENTIC");
 }
 window.render=render;render(0);
 </script></body></html>

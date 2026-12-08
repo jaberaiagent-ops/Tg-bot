@@ -1,42 +1,45 @@
-# ভয়েস স্ক্রিপ্ট (ElevenLabs) — ভিডিও ৪১ সেকেন্ড
-ElevenLabs সেটিং: ইংরেজি, শান্ত-আত্মবিশ্বাসী পুরুষ/নারী কণ্ঠ (যেমন "Adam"/"Brian"), Stability ~45%, Similarity ~75%, Style ~20%।
-নিচের পুরো লেখা একসাথে পেস্ট করুন। "..." = ছোট বিরতি। মোট পড়তে ~৩৮–৪০ সেকেন্ড লাগবে।
-অডিও ফাইল (mp3/wav) পাঠালে আমি সময় মিলিয়ে ভিডিওতে বসাব, মিউজিক নিচু করে দেব।
+# ভয়েস স্ক্রিপ্ট (ElevenLabs) — ভিডিও ৪৮ সেকেন্ড, ৭ ধাপের টিউটোরিয়াল
+ElevenLabs সেটিং: ইংরেজি, শান্ত-আত্মবিশ্বাসী কণ্ঠ (যেমন "Brian"/"Adam"), Stability ~45%, Similarity ~75%, Style ~20%, Speed ~1.05।
+পুরো লেখা একসাথে পেস্ট করুন। "..." = ছোট বিরতি। পড়তে ~৪৪–৪৬ সেকেন্ড লাগবে।
+অডিও (mp3/wav) পাঠালে সময় মিলিয়ে বসাব, ভয়েসের নিচে মিউজিক নিচু করে দেব।
 
 ## পুরো স্ক্রিপ্ট (কপি করুন)
-I let an AI agent make my first crypto trade... here's exactly how.
+Here's how to let an AI agent trade for you on Bitget... full setup, under a minute.
 
-No API keys. No code. Just a chat.
+Step one. Install the Agentic skill with one command. Don't forget the skill agentic flag.
 
-Step one: I added the Bitget MCP connector to Claude.
+Step two. Connect the Bitget MCP server to Claude. No API keys... you just log in with OAuth.
 
-Step two: I signed in with OAuth, right on Bitget's own page. My password never leaves Bitget.
+Step three. On Bitget, create a new, dedicated Agentic account, and authorize it.
 
-Step three: I moved a small amount of USDT into my Agentic account.
+Step four. Enter your authenticator code to verify.
 
-Step four: I asked, in plain English, to check my balance and buy about five dollars of Bitcoin.
+Step five. Move a few USDT from your main account into the Agentic account. You do this part yourself.
 
-Step five: Claude showed me the order first... I reviewed it, and confirmed.
+Step six. Prompt the agent in plain English. Spot only, small size, and ask it to wait for your confirmation.
 
-And here's the real result. Executed. Bitcoin bought, tiny fee, and a full report right in the chat.
+Step seven. Review the order... and confirm.
 
-What I liked most? The AI does the work... but I make the call.
+And here's my real result. Executed. Bitcoin bought, tiny fee, full report right in the chat.
 
-My first AI-agent trade, on Bitget Agentic.
+The best part? The AI does the work... but I make the call.
 
-## সময় অনুযায়ী ভাগ (ভিডিওর দৃশ্যের সাথে)
+Try it on Bitget Agentic.
+
+## সময় অনুযায়ী ভাগ
 | সময় | দৃশ্য | লাইন |
 |---|---|---|
-| 0–3s | হুক | I let an AI agent make my first crypto trade... here's exactly how. |
-| 3–6s | No API keys | No API keys. No code. Just a chat. |
-| 6–9.5s | Step 01 | Step one: I added the Bitget MCP connector to Claude. |
-| 9.5–12.5s | Step 02 | Step two: I signed in with OAuth... password never leaves Bitget. |
-| 12.5–15.5s | Step 03 | Step three: I moved a small amount of USDT into my Agentic account. |
-| 15.5–19.5s | Step 04 | Step four: I asked, in plain English... buy about five dollars of Bitcoin. |
-| 19.5–23s | Step 05 | Step five: Claude showed me the order first... confirmed. |
-| 23–31s | প্রমাণ | And here's the real result. Executed... full report right in the chat. |
-| 31–34.5s | মূল কথা | The AI does the work... but I make the call. |
-| 34.5–41s | শেষ | My first AI-agent trade, on Bitget Agentic. |
+| 0–3s | হুক | Here's how to let an AI agent trade for you on Bitget... |
+| 3–8s | Step 01 skill | Step one. Install the Agentic skill... |
+| 8–13s | Step 02 MCP | Step two. Connect the Bitget MCP server... |
+| 13–18s | Step 03 authorize | Step three. On Bitget, create a new Agentic account... |
+| 18–21.5s | Step 04 security | Step four. Enter your authenticator code... |
+| 21.5–25.5s | Step 05 transfer | Step five. Move a few USDT... |
+| 25.5–31.5s | Step 06 prompt | Step six. Prompt the agent in plain English... |
+| 31.5–35s | Step 07 confirm | Step seven. Review the order... and confirm. |
+| 35–41s | আসল ফলাফল | And here's my real result. Executed... |
+| 41–44.5s | মূল কথা | The AI does the work... but I make the call. |
+| 44.5–48s | শেষ | Try it on Bitget Agentic. |
 
 # X পোস্ট (ভিডিওর সাথে)
 I let an AI agent make my first crypto trade 🤖
