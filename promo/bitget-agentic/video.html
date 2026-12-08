@@ -5,149 +5,198 @@
 :root{--bg:#0A0A0B;--fg:#F4EFE6;--mut:#8C877E;--or:#FF6B3D;--mn:#3DFFB0;--card:#16161A;--ln:#2A2A30}
 html,body{width:1920px;height:1080px;overflow:hidden;background:var(--bg);color:var(--fg);font-family:"Inter Display","Inter",sans-serif}
 .mono{font-family:"JetBrains Mono",monospace}
-#grid{position:absolute;inset:-100px;background-image:linear-gradient(var(--ln) 1px,transparent 1px),linear-gradient(90deg,var(--ln) 1px,transparent 1px);background-size:80px 80px;opacity:.35}
-#orb{position:absolute;width:1100px;height:1100px;border-radius:50%;background:radial-gradient(circle,rgba(255,107,61,.35),transparent 65%);filter:blur(30px)}
-#orb2{position:absolute;width:900px;height:900px;border-radius:50%;background:radial-gradient(circle,rgba(61,255,176,.18),transparent 65%);filter:blur(30px)}
-#hud{position:absolute;left:70px;right:70px;top:50px;display:flex;justify-content:space-between;font:600 24px "JetBrains Mono";letter-spacing:3px;color:var(--mut);z-index:5}
+#grid{position:absolute;inset:-100px;background-image:linear-gradient(var(--ln) 1px,transparent 1px),linear-gradient(90deg,var(--ln) 1px,transparent 1px);background-size:80px 80px;opacity:.3}
+#orb{position:absolute;width:1100px;height:1100px;border-radius:50%;background:radial-gradient(circle,rgba(255,107,61,.32),transparent 65%);filter:blur(30px)}
+#orb2{position:absolute;width:900px;height:900px;border-radius:50%;background:radial-gradient(circle,rgba(61,255,176,.16),transparent 65%);filter:blur(30px)}
+#hud{position:absolute;left:70px;right:70px;top:46px;display:flex;justify-content:space-between;font:600 24px "JetBrains Mono";letter-spacing:3px;color:var(--mut);z-index:5}
 #hud b{color:var(--or)}
-#bar{position:absolute;left:70px;bottom:50px;height:4px;background:var(--or);z-index:5}
-#barbg{position:absolute;left:70px;right:70px;bottom:50px;height:4px;background:var(--ln)}
-.sh{position:absolute;inset:0;display:none;align-items:center;padding:0 140px}
-.col{display:flex;flex-direction:column}
-.step{font:700 26px "JetBrains Mono";letter-spacing:4px;color:var(--or);margin-bottom:26px}
-.t{font-size:96px;font-weight:900;line-height:1;letter-spacing:-3px}
-.t em{font-style:normal;color:var(--or)}
-.sub{font-size:38px;font-weight:500;color:var(--mut);margin-top:28px;line-height:1.3}
-.card{background:var(--card);border:2px solid var(--ln);border-radius:28px;padding:44px;width:760px;box-shadow:0 40px 120px rgba(0,0,0,.6)}
-.lbl{font:600 22px "JetBrains Mono";letter-spacing:3px;color:var(--mut);margin-bottom:18px}
-.field{border:2px solid var(--ln);border-radius:16px;padding:24px 28px;font:600 34px "JetBrains Mono";background:#0F0F12}
-.btn{display:inline-block;border-radius:16px;padding:22px 40px;font-size:34px;font-weight:800;margin-top:30px}
-.bub{border-radius:28px;padding:28px 34px;font-size:34px;line-height:1.35;margin-bottom:22px;max-width:700px}
-.me{background:var(--or);color:#140A05;align-self:flex-end;border-bottom-right-radius:8px;font-weight:600}
-.ai{background:#1F1F25;border-bottom-left-radius:8px}
-.row{display:flex;justify-content:space-between;font-size:32px;padding:14px 0;border-bottom:1px solid var(--ln)}
-.row span:first-child{color:var(--mut)}
+#bar{position:absolute;left:70px;bottom:40px;height:4px;background:var(--or);z-index:5}
+#barbg{position:absolute;left:70px;right:70px;bottom:40px;height:4px;background:var(--ln)}
+#flash{position:absolute;inset:0;background:var(--or);opacity:0;z-index:6;mix-blend-mode:screen;pointer-events:none}
+.sh{position:absolute;inset:0;display:none}
+/* left panel */
+#left{position:absolute;left:90px;top:170px;width:600px;bottom:120px;display:none;flex-direction:column}
+.step{font:700 26px "JetBrains Mono";letter-spacing:4px;color:var(--or)}
+#ttl{font-size:76px;font-weight:900;line-height:1;letter-spacing:-2px;margin-top:22px}
+#ttl em{font-style:normal;color:var(--or)}
+#steps{display:flex;gap:10px;margin-top:34px}#steps i{flex:1;height:6px;border-radius:3px;background:var(--ln)}
+#cap{margin-top:auto;border-left:6px solid var(--or);padding:8px 0 8px 30px;font-size:44px;font-weight:700;line-height:1.25;min-height:240px;display:flex;align-items:flex-end}
+#cap .w{opacity:.22;transition:none}#cap .w.on{opacity:1}
+#capc{position:absolute;left:0;right:0;bottom:90px;text-align:center;font-size:46px;font-weight:700;z-index:4;display:none}
+#capct{display:inline-block;background:rgba(10,10,11,.8);padding:12px 30px;border-radius:14px;max-width:1500px}
+#capc .w{opacity:.25}#capc .w.on{opacity:1}
+/* monitor */
+#mon{position:absolute;left:760px;top:150px;width:1080px;display:none}
+#bez{background:#1B1B20;border-radius:28px;padding:18px;box-shadow:0 50px 140px rgba(0,0,0,.7),0 0 0 2px #34343c;position:relative}
+#scr{width:1044px;height:630px;border-radius:14px;overflow:hidden;position:relative;background:#0C0C0F}
+#neck{width:140px;height:70px;margin:0 auto;background:linear-gradient(#26262c,#1a1a1f)}
+#base{width:380px;height:16px;margin:0 auto;border-radius:10px;background:#26262c}
+#glare{position:absolute;inset:18px;border-radius:14px;background:linear-gradient(125deg,rgba(255,255,255,.06),transparent 40%);pointer-events:none}
+.app{position:absolute;inset:0;display:none;flex-direction:column}
+.chrome{height:48px;display:flex;align-items:center;gap:10px;padding:0 18px;background:#141418;border-bottom:1px solid var(--ln);font:600 18px "JetBrains Mono";color:var(--mut);flex:none}
+.chrome i{width:13px;height:13px;border-radius:50%;background:#3a3a42}
+.url{margin-left:20px;background:#0C0C0F;border:1px solid var(--ln);border-radius:8px;padding:5px 16px;flex:1;max-width:560px}
+.cont{position:relative;flex:1;transform-origin:0 0}
+.tbody{padding:60px 50px;font:500 32px/1.6 "JetBrains Mono";word-break:break-all}
+.ok{color:var(--mn)}.hi{color:var(--or)}
+.pb{height:8px;background:var(--ln);border-radius:4px;margin:16px 0;overflow:hidden}.pb div{height:100%;background:var(--or)}
+.pane{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:620px;background:var(--card);border:1px solid var(--ln);border-radius:22px;padding:32px}
+.lbl{font:600 18px "JetBrains Mono";letter-spacing:3px;color:var(--mut);margin-bottom:16px}
+.opt{border:2px solid var(--ln);border-radius:14px;padding:16px 20px;margin-bottom:12px}.opt b{font-size:24px;display:block}.opt span{font-size:18px;color:var(--mut)}
+.sel{border-color:var(--or);box-shadow:0 0 0 4px rgba(255,107,61,.22)}
+.btn{border-radius:12px;padding:16px;font-size:24px;font-weight:800;text-align:center;margin-top:16px}
+.chk{font-size:20px;color:var(--mut);margin:6px 0}
+.code{display:flex;gap:12px;justify-content:center;margin:24px 0}.code div{width:66px;height:84px;border:2px solid var(--ln);border-radius:12px;font:800 44px/80px "JetBrains Mono";text-align:center;background:#0F0F12}
+.row{display:flex;justify-content:space-between;font-size:22px;padding:10px 0;border-bottom:1px solid var(--ln)}.row span:first-child{color:var(--mut)}
+.bub{border-radius:20px;padding:18px 22px;font-size:20px;line-height:1.45;margin-bottom:14px}
+.me{background:var(--or);color:#140A05;border-bottom-right-radius:6px;font-weight:600;margin-left:120px}
+.ai{background:#1F1F25;border-bottom-left-radius:6px;margin-right:120px}
+.toast{position:absolute;right:30px;bottom:30px;background:var(--card);border:2px solid var(--mn);border-radius:16px;padding:18px 24px;font-size:22px;font-weight:700;opacity:0}
+.note{display:inline-block;font:700 18px "JetBrains Mono";letter-spacing:2px;color:var(--or);border:2px dashed var(--or);padding:8px 14px;border-radius:10px;margin-top:14px}
+/* fullscreen scenes */
+.big{font-size:150px;font-weight:900;letter-spacing:-5px;line-height:.95}
+.center{align-items:center;justify-content:center;text-align:center;flex-direction:column}
 .phone{width:420px;height:887px;border-radius:56px;border:10px solid #2B2B31;overflow:hidden;position:relative;background:#111;box-shadow:0 50px 140px rgba(0,0,0,.7),0 0 0 2px #3a3a42}
 .phone img{width:100%;position:absolute;left:0;top:0}
 .stat{font:800 64px "JetBrains Mono";letter-spacing:-1px}
 .stamp{align-self:flex-start;display:inline-block;border:5px solid var(--mn);color:var(--mn);font:900 40px "Inter Display";letter-spacing:6px;padding:12px 28px;border-radius:12px;transform:rotate(-6deg)}
-.big{font-size:170px;font-weight:900;letter-spacing:-6px;line-height:.92}
-#flash{position:absolute;inset:0;background:var(--or);opacity:0;z-index:6;mix-blend-mode:screen}
-.term{background:#0E0E11;border:2px solid var(--ln);border-radius:22px;width:900px;overflow:hidden;box-shadow:0 40px 120px rgba(0,0,0,.6)}
-.tbar{display:flex;align-items:center;gap:12px;padding:18px 24px;border-bottom:2px solid var(--ln);font:600 22px "JetBrains Mono";color:var(--mut)}
-.tbar i{width:16px;height:16px;border-radius:50%;background:#3a3a42;display:inline-block}
-.tbody{padding:30px 32px;font:500 30px/1.5 "JetBrains Mono";min-height:260px;word-break:break-all}
-.ok{color:var(--mn)}.hi{color:var(--or)}
-.pb{height:8px;background:var(--ln);border-radius:4px;margin:18px 0;overflow:hidden}.pb div{height:100%;background:var(--or)}
-.opt{border:2px solid var(--ln);border-radius:18px;padding:24px 28px;margin-bottom:18px}.opt b{font-size:32px;display:block}.opt span{font-size:24px;color:var(--mut)}
-.sel{border-color:var(--or);box-shadow:0 0 0 4px rgba(255,107,61,.25)}
-.code{display:flex;gap:16px;justify-content:center;margin:30px 0}.code div{width:84px;height:104px;border:2px solid var(--ln);border-radius:14px;font:800 56px/100px "JetBrains Mono";text-align:center;background:#0F0F12}
-.chk{font-size:28px;color:var(--mut);margin:8px 0}.chk.done{color:var(--fg)}
-.note{display:inline-block;margin-top:22px;font:600 22px "JetBrains Mono";letter-spacing:2px;color:var(--mut);border:2px dashed var(--ln);padding:10px 16px;border-radius:10px}
+.plbl{font:600 22px "JetBrains Mono";letter-spacing:3px;color:var(--mut);margin-bottom:8px}
 </style></head><body>
 <div id="grid"></div><div id="orb"></div><div id="orb2"></div>
-<div id="hud"><span><b>●</b> AI-AGENT TRADING · HOW TO</span><span id="hr">CLAUDE × BITGET AGENTIC</span></div>
+<div id="hud"><span><b>●</b> AI-AGENT TRADING · HOW TO</span><span id="hr"></span></div>
+
+<!-- left panel for steps -->
+<div id="left"><div class="step" id="stl">STEP 01 / 07</div><div id="ttl"></div><div id="steps"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div id="cap"><div id="capt"></div></div></div>
+
+<!-- monitor -->
+<div id="mon"><div id="bez"><div id="scr">
+  <!-- a1 terminal skill -->
+  <div class="app" id="a1"><div class="chrome"><i></i><i></i><i></i><span style="margin-left:14px">terminal — zsh</span></div><div class="cont" id="w1"><div class="tbody">
+    <span style="color:var(--mut)">$ </span><span id="ty1"></span><span id="flag" class="hi" style="border-bottom:4px solid transparent"></span>
+    <div id="r1" style="opacity:0"><div style="color:var(--mut);margin-top:16px">Installing skill: agentic</div><div class="pb"><div id="pb1"></div></div><div class="ok" id="ok1" style="opacity:0">✓ Skill installed · SKILL.md ready</div></div></div></div></div>
+  <!-- a2 terminal mcp -->
+  <div class="app" id="a2"><div class="chrome"><i></i><i></i><i></i><span style="margin-left:14px">claude code — terminal</span></div><div class="cont" id="w2"><div class="tbody">
+    <span style="color:var(--mut)">$ </span><span id="ty2"></span><span id="ty2b" class="hi"></span>
+    <div class="ok" id="ok2" style="opacity:0;margin-top:16px">✓ Added MCP server bitget-mcp-server</div></div>
+    <div class="toast" id="toast">🔒 Sign in with Bitget · OAuth<br><span style="color:var(--mut);font-size:18px;font-weight:500">No API keys needed</span></div></div></div>
+  <!-- a3 authorize -->
+  <div class="app" id="a3"><div class="chrome"><i></i><i></i><i></i><span class="url">🔒 bitget.com/agent/authorize</span></div><div class="cont" id="w3"><div class="pane">
+    <div class="lbl">AUTHORIZE AGENT</div>
+    <div class="opt" id="o1"><b>Create a new Agentic account</b><span>A dedicated sub-account just for this agent</span></div>
+    <div class="opt"><b>Use an existing account</b><span>Connect an Agentic account you already have</span></div>
+    <div class="chk" style="color:var(--fg)">✓ Agent trades only inside this account</div><div class="chk" style="color:var(--fg)">✓ Revoke access anytime</div>
+    <div class="btn" id="b3" style="background:var(--or);color:#140A05">Authorize</div></div></div></div>
+  <!-- a4 security -->
+  <div class="app" id="a4"><div class="chrome"><i></i><i></i><i></i><span class="url">🔒 bitget.com/security/verify</span></div><div class="cont" id="w4"><div class="pane" style="text-align:center">
+    <div class="lbl">SECURITY VERIFICATION</div><div style="font-size:22px">Google Authenticator code</div>
+    <div class="code" id="code"><div id="d0"></div><div id="d1"></div><div id="d2"></div><div id="d3"></div><div id="d4"></div><div id="d5"></div></div>
+    <div class="btn" id="b4" style="background:var(--fg);color:#111">Confirm</div></div></div></div>
+  <!-- a5 transfer -->
+  <div class="app" id="a5"><div class="chrome"><i></i><i></i><i></i><span class="url">🔒 bitget.com/asset/transfer</span></div><div class="cont" id="w5"><div class="pane">
+    <div class="lbl">TRANSFER · MAIN / SUB-ACCOUNT</div>
+    <div class="opt"><span>FROM · Main account</span><b>Spot · USDT</b></div>
+    <div style="text-align:center;font-size:30px;color:var(--or)" id="arr">↓</div>
+    <div class="opt sel"><span>TO · Agentic sub-account</span><b>UTA · USDT</b></div>
+    <div id="amtrow" style="display:flex;justify-content:space-between;align-items:baseline"><span class="lbl">AMOUNT</span><span style="font:800 56px 'JetBrains Mono'"><span id="amt">0.00</span> <span style="font-size:22px;color:var(--mut)">USDT</span></span></div>
+    <div class="note" id="man" style="opacity:0">✋ MANUAL STEP · YOU DO THIS</div></div></div></div>
+  <!-- a6 prompt -->
+  <div class="app" id="a6"><div class="chrome"><i></i><i></i><i></i><span style="margin-left:14px">✳ Claude · bitget-mcp-server ● connected</span></div><div class="cont" id="w6"><div style="padding:30px 36px">
+    <div class="bub me" id="pm"><span id="ty6"></span><span id="ty6b" style="background:#140A05;color:var(--mn);padding:1px 6px;border-radius:5px"></span></div>
+    <div class="bub ai" id="aiw" style="opacity:0"><div class="chk" id="k1">○ Reading Agentic account balance</div><div class="chk" id="k2">○ Fetching BTC/USDT spot data</div><div class="chk" id="k3">○ Checking minimum order size</div></div></div></div></div>
+  <!-- a7 confirm -->
+  <div class="app" id="a7"><div class="chrome"><i></i><i></i><i></i><span style="margin-left:14px">✳ Claude · bitget-mcp-server ● connected</span></div><div class="cont" id="w7"><div style="padding:30px 36px">
+    <div class="bub ai"><div class="lbl" style="margin-bottom:8px">ORDER PREVIEW · SPOT ONLY</div>
+      <div class="row"><span>Pair</span><span>BTC / USDT</span></div><div class="row"><span>Type</span><span>Market buy</span></div><div class="row"><span>Est. cost</span><span>≈ 5 USDT</span></div><div class="row" style="border:0"><span>Leverage</span><span>None</span></div>
+      <div style="margin-top:8px">Confirm to place the order?</div></div>
+    <div class="bub me" id="cf" style="opacity:0">Confirmed. Place the order. ✓</div></div></div></div>
+</div><div id="glare"></div></div><div id="neck"></div><div id="base"></div></div>
 
 <!-- 0 hook -->
-<div class="sh" id="c0" style="justify-content:center;text-align:center"><div class="col" style="align-items:center">
-  <div class="lbl" style="font-size:30px" id="h0c">FULL SETUP · UNDER A MINUTE</div>
-  <div class="big" id="h0a" style="font-size:150px">Let an <span style="color:var(--or)">AI agent</span></div>
-  <div class="big" id="h0b" style="font-size:150px">trade on Bitget.</div>
-</div></div>
-<!-- 1 skill -->
-<div class="sh" id="c1" style="justify-content:space-between"><div class="col" style="width:640px"><div class="step">STEP 01 / 07</div><div class="t" style="font-size:84px">Install the<br><em>Agentic skill</em></div><div class="sub">One command in your terminal.<br>The <span class='hi'>--skill agentic</span> flag is required.</div></div>
-  <div class="term" id="cd1"><div class="tbar"><i></i><i></i><i></i>&nbsp;terminal</div><div class="tbody"><span style="color:var(--mut)">$ </span><span id="ty1"></span><div id="r1" style="opacity:0"><div style="color:var(--mut);margin-top:16px">Installing skill: agentic</div><div class="pb"><div id="pb1"></div></div><div class="ok" id="ok1" style="opacity:0">✓ Skill installed · SKILL.md ready</div></div></div></div></div>
-<!-- 2 mcp -->
-<div class="sh" id="c2" style="justify-content:space-between"><div class="col" style="width:640px"><div class="step">STEP 02 / 07</div><div class="t" style="font-size:84px">Connect<br><em>Bitget MCP</em></div><div class="sub">Add the server to Claude.<br>Using the app? Settings → Connectors.</div></div>
-  <div class="col"><div class="term" id="cd2"><div class="tbar"><i></i><i></i><i></i>&nbsp;claude code · terminal</div><div class="tbody"><span style="color:var(--mut)">$ </span><span id="ty2"></span><div class="ok" id="ok2" style="opacity:0;margin-top:16px">✓ Added MCP server bitget-mcp-server</div></div></div>
-  <div class="note" id="n2" style="align-self:flex-start">NO API KEYS · OAUTH LOGIN</div></div></div>
-<!-- 3 authorize -->
-<div class="sh" id="c3" style="justify-content:space-between"><div class="col" style="width:640px"><div class="step">STEP 03 / 07</div><div class="t" style="font-size:84px">Create &amp;<br><em>authorize</em></div><div class="sub">Sign in on bitget.com.<br>Pick a new, dedicated Agentic account.</div></div>
-  <div class="card" id="cd3" style="width:820px"><div class="lbl">🔒 BITGET.COM · AUTHORIZE AGENT</div>
-   <div class="opt" id="o1"><b>Create a new Agentic account</b><span>A dedicated sub-account just for this agent</span></div>
-   <div class="opt" id="o2"><b>Use an existing account</b><span>Connect an Agentic account you already have</span></div>
-   <div class="chk done">✓ Agent trades only inside this account</div><div class="chk done">✓ You can revoke access anytime</div>
-   <div class="btn" id="b3" style="background:var(--or);color:#140A05;width:100%;text-align:center;margin-top:20px">Authorize</div></div></div>
-<!-- 4 security -->
-<div class="sh" id="c4" style="justify-content:space-between"><div class="col" style="width:640px"><div class="step">STEP 04 / 07</div><div class="t" style="font-size:84px">Security<br><em>verification</em></div><div class="sub">Enter your authenticator code<br>to finish the connection.</div></div>
-  <div class="card" id="cd4" style="width:820px;text-align:center"><div class="lbl">GOOGLE AUTHENTICATOR CODE</div>
-   <div class="code"><div id="d0"></div><div id="d1"></div><div id="d2"></div><div id="d3"></div><div id="d4"></div><div id="d5"></div></div>
-   <div class="btn" id="b4" style="background:var(--fg);color:#111;width:100%">Confirm</div></div></div>
-<!-- 5 transfer -->
-<div class="sh" id="c5" style="justify-content:space-between"><div class="col" style="width:640px"><div class="step">STEP 05 / 07</div><div class="t" style="font-size:84px">Fund it<br><em>yourself</em></div><div class="sub">Main account → Agentic UTA.<br>A manual step, by design.</div></div>
-  <div class="card" id="cd5" style="width:820px"><div class="lbl">TRANSFER · MAIN / SUB-ACCOUNT</div>
-   <div class="opt"><span>FROM · Main account</span><b>Spot · USDT</b></div>
-   <div style="text-align:center;font-size:40px;color:var(--or)" id="arr">↓</div>
-   <div class="opt sel"><span>TO · Agentic sub-account</span><b>UTA · USDT</b></div>
-   <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:10px"><span class="lbl">AMOUNT</span><span class="stat" style="font-size:80px"><span id="amt">0.00</span> <span style="font-size:32px;color:var(--mut)">USDT</span></span></div></div></div>
-<!-- 6 prompt -->
-<div class="sh" id="c6" style="justify-content:space-between"><div class="col" style="width:640px"><div class="step">STEP 06 / 07</div><div class="t" style="font-size:84px">Prompt<br><em>the agent</em></div><div class="sub">Plain English.<br>Spot only, small size,<br>confirm before ordering.</div></div>
-  <div class="card" id="cd6" style="width:900px;padding:36px"><div class="lbl">✳ CLAUDE · bitget-mcp-server</div>
-   <div class="bub me" style="max-width:100%;font-size:25px;margin-bottom:18px" id="pm"><span id="ty6"></span></div>
-   <div id="cks"><div class="chk" id="k1">○ Reading Agentic account balance</div><div class="chk" id="k2">○ Fetching BTC/USDT spot data</div><div class="chk" id="k3">○ Checking minimum order size</div></div></div></div>
-<!-- 7 confirm -->
-<div class="sh" id="c7" style="justify-content:space-between"><div class="col" style="width:640px"><div class="step">STEP 07 / 07</div><div class="t" style="font-size:84px">Review.<br><em>Confirm.</em></div><div class="sub">The agent waits for your OK.<br>Nothing is sent before that.</div></div>
-  <div class="col" style="width:820px"><div class="card" id="cd7" style="width:820px"><div class="lbl">ORDER PREVIEW · SPOT ONLY</div>
-    <div class="row"><span>Pair</span><span>BTC / USDT</span></div><div class="row"><span>Type</span><span>Market buy</span></div><div class="row"><span>Est. cost</span><span>≈ 5 USDT</span></div><div class="row" style="border:0"><span>Leverage</span><span>None</span></div></div>
-   <div class="bub me" id="cf" style="margin-top:26px;opacity:0">Confirmed. Place the order. ✓</div></div></div>
+<div class="sh center" id="c0" style="display:none"><div class="plbl" style="font-size:30px" id="h0c">FULL SETUP · UNDER A MINUTE</div>
+  <div class="big" id="h0a">Let an <span style="color:var(--or)">AI agent</span></div><div class="big" id="h0b">trade on Bitget.</div></div>
 <!-- 8 proof -->
-<div class="sh" id="c8" style="justify-content:space-between;padding:0 160px"><div class="col" style="width:820px">
+<div class="sh" id="c8" style="align-items:center;justify-content:space-between;padding:0 160px"><div style="display:flex;flex-direction:column;width:800px">
   <div class="stamp" id="stp">EXECUTED</div>
-  <div class="t" style="margin-top:40px;font-size:84px">The real result</div>
-  <div style="margin-top:44px" class="col">
-    <div id="p1"><div class="lbl">BOUGHT</div><div class="stat" style="color:var(--mn)">0.000106 BTC</div></div>
-    <div id="p2" style="margin-top:28px"><div class="lbl">AVG PRICE</div><div class="stat">46,968.04</div></div>
-    <div id="p3" style="margin-top:28px"><div class="lbl">FEE</div><div class="stat" style="font-size:52px">≈ 0.005 USDT</div></div>
-  </div></div>
-  <div class="phone" id="ph"><img id="shot" src="executed_safe.jpg"><div id="hl" style="position:absolute;left:14px;right:14px;top:150px;height:60px;border:4px solid var(--mn);border-radius:14px;box-shadow:0 0 40px rgba(61,255,176,.6);opacity:0"></div></div>
-</div>
+  <div style="font-size:84px;font-weight:900;margin-top:40px;letter-spacing:-2px">The real result</div>
+  <div style="margin-top:40px"><div id="p1"><div class="plbl">BOUGHT</div><div class="stat" style="color:var(--mn)">0.000106 BTC</div></div>
+  <div id="p2" style="margin-top:24px"><div class="plbl">AVG PRICE</div><div class="stat">46,968.04</div></div>
+  <div id="p3" style="margin-top:24px"><div class="plbl">FEE</div><div class="stat" style="font-size:52px">≈ 0.005 USDT</div></div></div></div>
+  <div class="phone" id="ph"><img src="executed_safe.jpg"><div id="hl" style="position:absolute;left:14px;right:14px;top:179px;height:50px;border:4px solid var(--mn);border-radius:14px;box-shadow:0 0 40px rgba(61,255,176,.6);opacity:0"></div></div></div>
+<!-- 9 -->
+<div class="sh center" id="c9"><div class="plbl" style="font-size:30px" id="l0">THE BEST PART?</div><div class="big" id="l1">AI does the work.</div><div class="big" id="l2" style="color:var(--or)">I make the call.</div></div>
+<!-- 10 -->
+<div class="sh center" id="c10"><div class="plbl" style="font-size:30px" id="e1">TRY IT ON</div><div class="big" style="font-size:200px" id="e2">@Bitget_AI</div>
+  <div class="mono" style="color:var(--or);font-size:40px;margin-top:20px" id="e3">#BitgetAgentic · AI × Crypto</div>
+  <div style="font-size:22px;color:var(--mut);margin-top:50px">Illustrative UI except the execution screen. Not financial advice.</div></div>
 
-<!-- 9 control -->
-<div class="sh" id="c9" style="justify-content:center;text-align:center"><div class="col" style="align-items:center">
-  <div class="lbl" style="font-size:30px">THE BEST PART</div>
-  <div class="big" style="font-size:140px">AI does the work.<br><span style="color:var(--or)">I make the call.</span></div></div></div>
-<!-- 10 end -->
-<div class="sh" id="c10" style="justify-content:center;text-align:center"><div class="col" style="align-items:center">
-  <div class="lbl" style="font-size:30px">TRY IT ON</div>
-  <div class="big" style="font-size:200px">@Bitget_AI</div>
-  <div class="sub mono" style="color:var(--or);font-size:40px">#BitgetAgentic · AI × Crypto</div>
-  <div style="font-size:24px;color:var(--mut);margin-top:60px">Illustrative UI except the execution screen. Not financial advice.</div></div></div>
-
+<div id="capc"><span id="capct"></span></div>
 <div id="barbg"></div><div id="bar"></div><div id="flash"></div>
 <script>
-const CUTS=[0,3,8,13,18,21.5,25.5,31.5,35,41,44.5,48], T=48;
-const $=id=>document.getElementById(id), c=x=>Math.max(0,Math.min(1,x)), e=x=>1-Math.pow(1-c(x),4), eb=x=>{x=c(x);const s=1.7;return 1+(s+1)*Math.pow(x-1,3)+s*Math.pow(x-1,2)};
+const CUTS=[0,5.3,11.1,17.6,23,26.3,32.6,39.5,42.5,48.9,52.3,55.5], T=55.5, VD=0.15;
+const TITLES=["","Install the<br><em>Agentic skill</em>","Connect<br><em>Bitget MCP</em>","Create &amp;<br><em>authorize</em>","Security<br><em>verification</em>","Fund it<br><em>yourself</em>","Prompt<br><em>the agent</em>","Review.<br><em>Confirm.</em>"];
+const CAPS=[[0,3.06,"Here's how to let an AI agent trade for you on Bitget…"],[3.4,4.96,"Full setup, under a minute."],
+[6.42,8.68,"Install the Agentic skill with one command."],[9.08,10.74,"Don't forget the --skill agentic flag."],
+[12.11,14.48,"Connect the Bitget MCP server to Claude."],[14.8,17.32,"No API keys… you just log in with OAuth."],
+[18.72,22.74,"On Bitget, create a new, dedicated Agentic account, and authorize it."],
+[24.04,26.03,"Enter your authenticator code to verify."],
+[27.42,31.04,"Move a few USDT from your main account into the Agentic account."],[31.29,32.38,"You do this part yourself."],
+[33.78,39.3,"Prompt the agent in plain English. Spot only, small size, and ask it to wait for your confirmation."],
+[40.58,42.26,"Review the order… and confirm."],[42.66,44.04,"And here's my real result."],[44.41,45.03,"Executed."],
+[45.41,48.75,"Bitcoin bought, tiny fee, full report right in the chat."],[49.12,49.61,"The best part?"],
+[49.95,52.17,"The AI does the work… but I make the call."],[52.51,54.2,"Try it on Bitget Agentic."]];
+const $=id=>document.getElementById(id), c=x=>Math.max(0,Math.min(1,x)), e=x=>1-Math.pow(1-c(x),4), es=x=>{x=c(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2}, eb=x=>{x=c(x);const s=1.7;return 1+(s+1)*Math.pow(x-1,3)+s*Math.pow(x-1,2)};
 function pop(id,t0,t,dy=60){const k=e((t-t0)/.45);const el=$(id);el.style.opacity=k;el.style.transform=`translateY(${(1-k)*dy}px)`;}
-function card(id,u){const k=eb(u/.6);$(id).style.transform=`translateX(${(1-k)*300}px) rotate(${(1-k)*3}deg)`;$(id).style.opacity=c(u/.3);}
-function type(id,txt,u,a,d){$(id).textContent=txt.slice(0,Math.floor(c((u-a)/d)*txt.length));}
-const C1="npx @bitget-ai/bitget-agent-skill --target all --skill agentic";
-const C2="claude mcp add bitget-mcp-server -s user --transport http https://agent.bitget.com/mcp";
-const P="Check my Bitget Agentic account balance. Analyze the BTC/USDT spot market and check the minimum order size. Prepare a small spot market buy within my balance, show me the estimated cost and wait for my confirmation. Spot only. No futures, no leverage.";
+const C1a="npx @bitget-ai/bitget-agent-skill --target all ", C1b="--skill agentic";
+const C2a="claude mcp add bitget-mcp-server -s user --transport http ", C2b="https://agent.bitget.com/mcp";
+const Pa="Check my Bitget Agentic account balance. Analyze the BTC/USDT spot market and check the minimum order size. Prepare a small spot market buy within my balance, show me the estimated cost and wait for my confirmation. ", Pb="Spot only. No futures, no leverage.";
 const CODE="482915";
+const CAM={1:[[3.7,5.8,"flag",2.0]],2:[[1.4,3.4,"ty2b",1.7],[3.7,6.5,"toast",1.8]],3:[[1.5,3.9,"o1",1.6],[4.0,5.5,"b3",1.9]],4:[[0.9,3.3,"code",1.6]],5:[[1.6,4.4,"amtrow",1.7],[4.6,6.4,"man",2.0]],6:[[4.0,7,"pm",1.35]],7:[[1.3,3.1,"cf",1.7]]};
+function cam(i,u){const w=$("w"+i);if(!w)return;w.style.transform="none";const sr=w.getBoundingClientRect();let z=1,tx=0,ty=0;
+  for(const [a,b,id,zz] of (CAM[i]||[])){const k=Math.min(es((u-a)/.55),1-es((u-b+.45)/.45));if(k<=0)continue;
+    const r=$(id).getBoundingClientRect(),cx=r.left-sr.left+r.width/2,cy=r.top-sr.top+r.height/2,W=sr.width,H=sr.height,Z=1+(zz-1)*k;
+    z=Z;tx=W/2-cx*Z;ty=H/2-cy*Z;tx=Math.max(Math.min(tx,0),W-W*Z);ty=Math.max(Math.min(ty,0),H-H*Z);}
+  w.style.transform=`translate(${tx}px,${ty}px) scale(${z})`;}
+function caption(t,el){const tv=t-VD;let cur=null;for(const cp of CAPS){if(tv>=cp[0]-.25&&tv<cp[1]+.6){cur=cp;}}
+  if(!cur){el.innerHTML="";return;}const ws=cur[2].split(" "),k=c((tv-cur[0])/(cur[1]-cur[0]))*ws.length;
+  el.innerHTML=ws.map((w,j)=>`<span class="w${j<k?" on":""}">${w}</span>`).join(" ");}
 function render(t){
   let i=0;while(i<CUTS.length-2&&t>=CUTS[i+1])i++;
-  const u=t-CUTS[i];
-  for(let j=0;j<=10;j++)$("c"+j).style.display=j===i?"flex":"none";
-  const el=$("c"+i);el.style.transform=`scale(${1.04-0.04*e(u/.5)})`;
-  $("flash").style.opacity=i>0?Math.max(0,.35-u*2.2):0;
+  const u=t-CUTS[i], stepScene=i>=1&&i<=7;
+  for(const j of [0,8,9,10])$("c"+j).style.display=j===i?"flex":"none";
+  $("left").style.display=stepScene?"flex":"none";$("mon").style.display=stepScene?"block":"none";$("capc").style.display=(i===0||i>=8)&&i!==9?"block":"none";
+  for(let j=1;j<=7;j++)$("a"+j).style.display=j===i?"flex":"none";
+  $("flash").style.opacity=i>0?Math.max(0,.3-u*2.2):0;
   $("bar").style.width=(1780*t/T)+"px";
   $("orb").style.left=(900+500*Math.sin(t*.35))+"px";$("orb").style.top=(-300+200*Math.cos(t*.27))+"px";
   $("orb2").style.left=(-200+300*Math.cos(t*.3))+"px";$("orb2").style.top=(400+150*Math.sin(t*.4))+"px";
   $("grid").style.transform=`translate(${-(t*20)%80}px,${-(t*12)%80}px)`;
-  if(i===0){pop("h0c",.1,t);pop("h0a",.4,t);pop("h0b",1,t);}
-  if(i===1){card("cd1",u);type("ty1",C1,u,.5,1.8);$("r1").style.opacity=c((u-2.5)/.2);$("pb1").style.width=(e((u-2.6)/1.3)*100)+"%";$("ok1").style.opacity=c((u-4)/.2);}
-  if(i===2){card("cd2",u);type("ty2",C2,u,.5,2.2);$("ok2").style.opacity=c((u-3)/.2);pop("n2",13-1.6,t,30);}
-  if(i===3){card("cd3",u);const s1=u>1.2;$("o1").className="opt"+(s1?" sel":"");const on=u>3.2;$("b3").style.background=on?"var(--mn)":"var(--or)";$("b3").textContent=on?"Authorized ✓":"Authorize";$("b3").style.transform=`scale(${u>3.05&&u<3.3?.95:1})`;}
-  if(i===4){card("cd4",u);const n=Math.floor(c((u-.6)/1.5)*6);for(let k=0;k<6;k++){$("d"+k).textContent=k<n?CODE[k]:"";$("d"+k).style.borderColor=k===n?"var(--or)":"var(--ln)";}
-    const on=u>2.5;$("b4").style.background=on?"var(--mn)":"var(--fg)";$("b4").textContent=on?"Verified ✓":"Confirm";}
-  if(i===5){card("cd5",u);$("amt").textContent=(10*e((u-.8)/1.5)).toFixed(2);$("arr").style.transform=`translateY(${Math.sin(t*6)*8}px)`;}
-  if(i===6){card("cd6",u);type("ty6",P,u,.4,3.2);[["k1",3.9],["k2",4.5],["k3",5.1]].forEach(([id,a])=>{const d=u>a;$(id).textContent=(d?"✓ ":"○ ")+$(id).textContent.slice(2);$(id).className="chk"+(d?" done":"");$(id).style.color=d?"var(--mn)":"";});}
-  if(i===7){card("cd7",u);pop("cf",31.5+1.6,t,30);}
-  if(i===8){const k=eb(u/.5);$("stp").style.transform=`rotate(-6deg) scale(${2-k})`;$("stp").style.opacity=c(u/.2);
+  if(stepScene){
+    $("stl").textContent=`STEP 0${i} / 07`;$("ttl").innerHTML=TITLES[i];
+    const k=e(u/.5);$("ttl").style.opacity=k;$("ttl").style.transform=`translateX(${(1-k)*-60}px)`;
+    [...$("steps").children].forEach((b,j)=>b.style.background=j<i-1?"var(--or)":(j===i-1?`linear-gradient(90deg,var(--or) ${c(u/(CUTS[i+1]-CUTS[i]))*100}%,var(--ln) 0)`:"var(--ln)"));
+    caption(t,$("capt"));
+    if(i===1){const m=e(u/.6);$("mon").style.transform=`translateY(${(1-m)*120}px)`;$("mon").style.opacity=m;}else{$("mon").style.transform="none";$("mon").style.opacity=1;}
+    const sc=$("a"+i);sc.style.opacity=c(u/.25);
+  } else caption(t,$("capct"));
+  if(i===0){pop("h0a",.1,t);pop("h0b",.7,t);pop("h0c",3.4,t,30);}
+  if(i===1){const n=Math.floor(c((u-.9)/2)*(C1a.length+C1b.length));$("ty1").textContent=C1a.slice(0,n);$("flag").textContent=n>C1a.length?C1b.slice(0,n-C1a.length):"";
+    $("r1").style.opacity=c((u-3)/.2);$("pb1").style.width=(e((u-3.1)/1.2)*100)+"%";$("ok1").style.opacity=c((u-4.3)/.2);$("flag").style.borderBottomColor=u>3.7?"var(--or)":"transparent";}
+  if(i===2){const n=Math.floor(c((u-.5)/1.9)*(C2a.length+C2b.length));$("ty2").textContent=C2a.slice(0,n);$("ty2b").textContent=n>C2a.length?C2b.slice(0,n-C2a.length):"";$("ok2").style.opacity=c((u-2.9)/.2);const tk=eb((u-3.5)/.5);$("toast").style.opacity=c((u-3.5)/.2);$("toast").style.transform=`translateY(${(1-tk)*40}px)`;}
+  if(i===3){$("o1").className="opt"+(u>2?" sel":"");const on=u>4.7;$("b3").style.background=on?"var(--mn)":"var(--or)";$("b3").textContent=on?"Authorized ✓":"Authorize";$("b3").style.transform=`scale(${u>4.5&&u<4.75?.93:1})`;}
+  if(i===4){const n=Math.floor(c((u-1)/1.5)*6);for(let k=0;k<6;k++){$("d"+k).textContent=k<n?CODE[k]:"";$("d"+k).style.borderColor=k===n?"var(--or)":"var(--ln)";}
+    const on=u>2.7;$("b4").style.background=on?"var(--mn)":"var(--fg)";$("b4").textContent=on?"Verified ✓":"Confirm";}
+  if(i===5){$("amt").textContent=(10*e((u-1.8)/1.6)).toFixed(2);$("arr").style.transform=`translateY(${Math.sin(t*6)*6}px)`;$("man").style.opacity=c((u-4.8)/.3);}
+  if(i===6){const n=Math.floor(c((u-.4)/3.2)*(Pa.length+Pb.length));$("ty6").textContent=Pa.slice(0,n);$("ty6b").textContent=n>Pa.length?Pb.slice(0,n-Pa.length):"";
+    $("aiw").style.opacity=c((u-3.7)/.3);[["k1",4.3],["k2",5],["k3",5.7]].forEach(([id,a])=>{const d=u>a;const el=$(id);el.textContent=(d?"✓ ":"○ ")+el.textContent.slice(2);el.style.color=d?"var(--mn)":"";});}
+  if(i===7){pop("cf",CUTS[7]+1.1,t,30);}
+  if(i===8){const k=eb((u-1.9)/.5);$("stp").style.transform=`rotate(-6deg) scale(${2-k})`;$("stp").style.opacity=c((u-1.9)/.2);
     const pk=e(u/.7);$("ph").style.transform=`translateY(${(1-pk)*500}px)`;
-    const hk=c((u-1.2)/.3), m=e((u-3.2)/.5);$("hl").style.opacity=hk;$("hl").style.top=(179+m*173)+"px";$("hl").style.height=(50+m*227)+"px";
-    pop("p1",35.8,t,40);pop("p2",36.5,t,40);pop("p3",37.2,t,40);}
-  $("hr").textContent=i>=1&&i<=7?`STEP 0${i} / 07`:(i===8?"EXECUTION REPORT · REAL ORDER":"CLAUDE × BITGET AGENTIC");
+    const hk=c((u-.4)/.3), m=e((u-4.6)/.5);$("hl").style.opacity=hk;$("hl").style.top=(179+m*173)+"px";$("hl").style.height=(50+m*227)+"px";
+    pop("p1",CUTS[8]+3,t,40);pop("p2",CUTS[8]+3.3,t,40);pop("p3",CUTS[8]+3.9,t,40);}
+  if(i===9){pop("l0",CUTS[9]+.15,t,30);pop("l1",CUTS[9]+1,t);pop("l2",CUTS[9]+2.45,t);}
+  if(i===10){pop("e1",CUTS[10]+.1,t,30);pop("e2",CUTS[10]+.3,t);pop("e3",CUTS[10]+.8,t,30);}
+  cam(i,u);
+  $("hr").textContent=stepScene?`STEP 0${i} / 07`:(i===8?"EXECUTION REPORT · REAL ORDER":"CLAUDE × BITGET AGENTIC");
 }
 window.render=render;render(0);
 </script></body></html>

@@ -232,3 +232,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - টাস্ক: Agentic account চালু, কমপক্ষে 10 USDT on-ramp, AI Agent দিয়ে ১টা ট্রেড; X-এ @Bitget_AI follow, অফিসিয়াল পোস্টে comment/like/repost; নিজের অভিজ্ঞতার পোস্ট (টেক্সট ≥100 অক্ষর বা ভিডিও ≥30 সেকেন্ড, @Bitget_AI mention), ফর্মে লিংক জমা।
 - পুরস্কার: ৫০ জন × 100 USDT মূল্যের Anthropic stock token, ড্র; Anthropic IPO-র পর ১৪ কর্মদিবসে বিতরণ। কম view হলে অনুমোদনে প্রভাব পড়তে পারে।
 - রেফারেন্স ভিডিও (Sahidur_420): 1080×1920, ৬৭ সেকেন্ড, গাঢ় teal থিম, অ্যানিমেটেড mockup (ধাপে ধাপে: skill install → OAuth → Agentic account → security → USDT transfer → Claude দিয়ে BTC/ETH বিশ্লেষণ → execution report → Grok/Muse/Codex → "Your AI Agent. Your trade. Your control."), নিচে caption।
+- Bitget ভিডিও (2026-12-08): ভয়েস ৫৪ সেকেন্ড, silencedetect দিয়ে বাক্যের সময় বের করে দৃশ্য/caption মেলানো; ডানে মনিটর mockup, স্ক্রিনের ভেতরে zoom, বামে কারাওকে caption।
