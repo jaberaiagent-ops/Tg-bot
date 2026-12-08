@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#000;font-family:"Inter Display","Inter",sans-serif;color:#fff}
+.sc{position:absolute;inset:0;overflow:hidden;opacity:0}
+.sc img{position:absolute;left:50%;top:50%;width:1920px;height:auto;transform-origin:center}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.65));pointer-events:none}
+#bars:before,#bars:after{content:"";position:absolute;left:0;right:0;height:70px;background:#000;z-index:4}
+#bars:before{top:0}#bars:after{bottom:0}
+#logo{position:absolute;right:70px;top:95px;width:70px;opacity:.85;z-index:5}
+#cap{position:absolute;left:0;right:0;bottom:120px;text-align:center;z-index:5;font-size:52px;font-weight:700;letter-spacing:.5px;text-shadow:0 4px 24px rgba(0,0,0,.9),0 0 2px #000}
+#cap .w{display:inline-block;opacity:0}
+#fx{position:absolute;inset:0;z-index:3;pointer-events:none}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;z-index:6}
+#end{position:absolute;inset:0;background:#fff;opacity:0;z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#end img{width:1920px;position:absolute;left:0;top:150px;height:640px;object-fit:contain}
+#tag{position:absolute;bottom:190px;left:0;right:0;text-align:center;font:800 44px "Inter Display";letter-spacing:14px;color:#13254F}
+#url{position:absolute;bottom:140px;left:0;right:0;text-align:center;font:600 30px "JetBrains Mono";letter-spacing:4px;color:#13254F;opacity:.7}
+</style></head><body>
+<div class="sc" id="k1"><img src="scenes/s1.jpg"></div>
+<div class="sc" id="k2"><img src="scenes/s2.jpg"></div>
+<div class="sc" id="k3"><img src="scenes/s3.jpg"></div>
+<div class="sc" id="k4"><img src="scenes/s4.jpg"></div>
+<div class="sc" id="k5"><img src="scenes/s5.jpg"></div>
+<div class="sc" id="k6"><img src="scenes/s6.jpg"></div>
+<div class="sc" id="k7"><img src="scenes/s7.jpg"></div>
+<canvas id="fx" width="1920" height="1080"></canvas>
+<div id="vig"></div><div id="bars"></div>
+<img id="logo" src="scenes/logo_white.png">
+<div id="cap"></div>
+<div id="flash"></div>
+<div id="end"><img src="scenes/banner.jpg"><div id="tag">BUILD · PROVE · GROW</div><div id="url">tapeout.net · $BEM</div></div>
+<script>
+// [start,end, zoomFrom, zoomTo, yFrom, yTo] y = vertical offset fraction for square images
+const SC=[[0,5.2,1.0,1.06,0,0],[5.2,10.6,1.06,1.0,.13,.16],[10.6,15.6,1.0,1.06,.21,.18],[15.6,20.6,1.0,1.05,.13,.11],[20.6,26,1.06,1.0,.1,.13],[26,32,1.0,1.05,.2,.1],[32,37.2,1.05,1.0,.1,.13]];
+const CAPS=[[0.6,4.8,"One night, the web went dark."],[5.6,10.3,"Blonskr didn't wait. He started drawing, gate by gate."],
+[11,15.3,"Then Ryan arrived."],[16,20.3,"Two builders. One circuit."],[21,25.7,"NAND… LATCH… and a little magic."],
+[26.4,31.7,"They taped it out, and the light came back."],[32.4,36.9,"Every circuit that proves its design mines $BEM."]];
+const T=42, ENDS=37.2;
+const $=id=>document.getElementById(id), c=x=>Math.max(0,Math.min(1,x)), es=x=>{x=c(x);return x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2};
+const ctx=$("fx").getContext("2d");
+const P=[...Array(140)].map((_,i)=>({x:(Math.sin(i*12.9898)*43758.5453%1+1)%1,y:(Math.sin(i*78.233)*12345.678%1+1)%1,s:1+((i*7)%5),v:.02+((i*13)%10)/300,ph:i}));
+function fx(t){ctx.clearRect(0,0,1920,1080);
+  const gold=t>10.6; const dark=t<5.2;
+  for(const p of P){const y=((p.y-t*p.v)%1+1)%1, x=p.x+Math.sin(t*.6+p.ph)*.01;
+    const a=(dark?.25:.7)*(.5+.5*Math.sin(t*3+p.ph));
+    ctx.fillStyle=gold?`rgba(255,${180+(p.ph%60)},80,${a})`:`rgba(140,200,255,${a})`;
+    ctx.beginPath();ctx.arc(x*1920,y*1080,p.s,0,7);ctx.fill();}
+  if(t>32){for(let i=0;i<26;i++){const ph=i*1.7;const y=((t-32)*260+i*97)%1300-120, x=(i*331)%1920;ctx.fillStyle="rgba(255,205,60,.9)";ctx.beginPath();ctx.ellipse(x+Math.sin(t*2+ph)*30,y,14*Math.abs(Math.sin(t*3+ph))+3,14,0,0,7);ctx.fill();}}
+}
+function render(t){
+  SC.forEach(([a,b,z0,z1,y0,y1],i)=>{const el=$("k"+(i+1));const fin=c((t-a)/.8), fout=i===SC.length-1?1-c((t-b+.3)/.3):1-c((t-b)/.8);
+    el.style.opacity=t<a||t>b+.8?0:Math.min(fin,fout);el.style.zIndex=i;
+    const k=c((t-a)/(b-a+.8)), z=z0+(z1-z0)*es(k), y=y0+(y1-y0)*es(k);
+    el.firstChild.style.transform=`translate(-50%,calc(-50% + ${y*1920}px)) scale(${z})`;});
+  // flashes on magic beats
+  let f=0;for(const m of [10.6,20.6,26]){f=Math.max(f,(1-c((t-m)/.6))*(t>=m?1:0));}
+  f=Math.max(f,c((t-ENDS+.4)/.4)*(1-c((t-ENDS)/.5)));
+  $("flash").style.opacity=f*.85;
+  // captions
+  const cp=CAPS.find(x=>t>=x[0]-.1&&t<x[1]+.3);
+  if(cp){const ws=cp[2].split(" ");const n=c((t-cp[0])/((cp[1]-cp[0])*.55))*ws.length;const out=1-c((t-cp[1])/.3);
+    $("cap").innerHTML=ws.map((w,j)=>{const k=c(n-j);return `<span class="w" style="opacity:${k*out};transform:translateY(${(1-k)*14}px)">${w}</span>`}).join(" ");}
+  else $("cap").innerHTML="";
+  fx(t);
+  $("end").style.opacity=c((t-ENDS)/.3);
+  const ek=c((t-ENDS-.6)/.6);$("tag").style.opacity=ek;$("tag").style.transform=`translateY(${(1-ek)*20}px)`;$("url").style.opacity=.7*c((t-ENDS-1.1)/.6);
+  $("logo").style.opacity=t>ENDS?0:.85;
+}
+window.render=render;render(0);
+</script></body></html>
