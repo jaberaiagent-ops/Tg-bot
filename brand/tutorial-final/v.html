@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script>window.__raf=[];window.requestAnimationFrame=f=>{__raf.push(f);return 1};</script>
-<script src="/home/user/Tg-bot/site/js/cards.js"></script><script src="/home/user/Tg-bot/site/js/pxcard.js"></script><script src="cues.js"></script>
+<script src="/home/user/Tg-bot/site/js/cards.js"></script><script src="/home/user/Tg-bot/site/js/pxcard.js"></script><script src="cues.js"></script><script src="capw.js"></script>
 <style>
 *{box-sizing:border-box;margin:0}html,body{width:1600px;height:900px;overflow:hidden;background:#1a130a;color:#fff8ea;font-family:Sora,sans-serif}
 .L{position:absolute;inset:0}
@@ -19,7 +19,7 @@
 .sub{font:500 22px 'IBM Plex Mono';color:#e8d6b0;letter-spacing:.04em}
 .pane{border-radius:26px;background:linear-gradient(160deg,#fff6e01f,#fff6e008);border:1px solid #ffe2a050;box-shadow:0 30px 70px #0007,inset 0 1px 0 #ffffff40}
 .tag{display:inline-block;padding:14px 38px;border-radius:999px;background-image:linear-gradient(105deg,transparent 40%,#ffffffb0 50%,transparent 60%),linear-gradient(90deg,#ffe48a,#ffb22e 60%,#ff8f2e);background-size:300% 100%,100% 100%;background-repeat:no-repeat;color:#2a1700;font:800 34px Sora;box-shadow:0 10px 40px #ff9d2e66,inset 0 1px 0 #fff8}
-#cap{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);max-width:1340px;padding:12px 28px;border-radius:16px;background:#120c06c8;border:1px solid #ffe2a033;font:600 27px/1.35 Sora;color:#fffaf0;text-align:center;box-shadow:0 10px 30px #0006;z-index:60}
+#cap{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);width:1440px;text-align:center;z-index:60;font:800 36px/1.55 Sora;letter-spacing:-.01em}#cap span{display:inline-block;margin:0 10px;will-change:transform}#capbg{position:absolute;left:0;right:0;bottom:0;height:230px;background:linear-gradient(transparent,#0a0703d8 70%);z-index:59;pointer-events:none}
 #chip{position:absolute;left:40px;top:34px;padding:10px 18px;border-radius:12px;background:#120c06b0;border:1px solid #ffd36a66;font:700 16px 'IBM Plex Mono';letter-spacing:.2em;color:#ffd36a;z-index:55}
 #stc{position:absolute;inset:0;display:none;z-index:40;text-align:center;padding-top:300px}
 #stc .n{font:800 34px 'IBM Plex Mono';letter-spacing:.5em;color:#ffd36a}
@@ -89,7 +89,7 @@
 <div class="sc" id="sK"><div id="wallK"></div><div class="ttl" style="top:200px"><div id="lg"></div><div class="h2 gold sh" style="margin-top:22px;font-size:76px">CLICK MY LINK IN THE POST</div><div class="tag" style="margin-top:30px;font-size:40px" id="ktag">playagentclash.io/?ref=vondo.ai</div><div class="h1 gold sh" id="kend" style="margin-top:40px;font-size:84px">See you in the arena!</div></div></div>
 
 <div id="stc"><div class="n" id="stn">STEP 1</div><div class="h2 gold sh" id="stt" style="margin-top:22px;font-size:90px"></div></div>
-<div id="chip"></div><div id="cap"></div>
+<div id="chip"></div><div id="capbg"></div><div id="cap"></div>
 <div class="L" id="vig"></div><div class="L" id="fl"></div>
 <svg class="cur" id="cur" viewBox="0 0 24 24"><path d="M3 2l7 19 2.5-7.5L20 11z" fill="#fff" stroke="#000" stroke-width="1.5"/></svg><div class="rip" id="rip"></div>
 <script>
@@ -145,7 +145,16 @@ function render(t){const cbs=__raf.splice(0);cbs.forEach(f=>f(t*1000));
  P.forEach(([d,x,y,s])=>{const yy=(y*900-t*36*s)%900;d.style.left=(x*1600)+'px';d.style.top=(yy<0?yy+900:yy)+'px';d.style.opacity=.25+.5*s});
  const shp=((t*.35)%1.6);document.querySelectorAll('.sh,.tag').forEach(e=>e.style.backgroundPosition=`${140-shp*110}% 0,0 0`);
  // captions
- let ci=-1;SENTS.forEach((s,i)=>{if(t>=s[0]-.08)ci=i});const cs=ci>=0?SENTS[ci]:null;const capOn=cs&&t<cs[1]+.6;cap.style.display=capOn?'block':'none';if(capOn){cap.textContent=cs[2].replace(/\s?dot A I/g,'.ai').replace(/playagentclash dot io/g,'playagentclash.io');cap.style.opacity=cl((t-cs[0]+.08)/.15)}
+ let ci=-1;SENTS.forEach((s,i)=>{if(t>=s[0]-.12)ci=i});const cs=ci>=0?SENTS[ci]:null;const capOn=cs&&t<cs[1]+.55;cap.style.display=capbg.style.display=capOn?'block':'none';
+ if(capOn){if(cap.dataset.i!=ci){cap.dataset.i=ci;cap.innerHTML=CAPW[ci].map(w=>'<span>'+w[0]+'</span>').join('');}
+  const ws=CAPW[ci],sp=cap.children,s0=cs[0]-.12,out=cl((t-cs[1]-.2)/.35);capbg.style.opacity=1-out;
+  for(let j=0;j<ws.length;j++){const e=sp[j],tw=ws[j][0]&&ws[j][1],nx=j+1<ws.length?ws[j+1][1]:cs[1]+.2;
+   const h=Math.sin((ci*31+j*17)*12.9898)*43758.5453,r1=h-Math.floor(h),r2=(h*7.13)%1,dir=j%3;
+   const a=eo((t-s0-j*.035)/.45);const dx=(1-a)*(dir==0?-1:dir==1?1:0)*(40+r1*60),dy=(1-a)*(dir==2?70:30+r2*40),rot=(1-a)*(r1-.5)*24;
+   const said=t>=tw-.03,cur=said&&t<nx;const p=said?eb((t-tw+.03)/.25):0;const sc=cur?1+.14*Math.sin(Math.PI*cl((t-tw+.03)/.3)):1;
+   e.style.transform=`translate(${dx}px,${dy-(cur?6*Math.sin(Math.PI*cl((t-tw)/.3)):0)+out*20}px) rotate(${rot}deg) scale(${sc})`;
+   e.style.opacity=(a*(said?1:.55))*(1-out);
+   e.style.color=cur?'#ffd36a':said?'#ffffff':'#e8c88a';e.style.textShadow=cur?'0 0 22px #ffb02eaa,0 3px 10px #000':said?'0 0 14px #ffffff55,0 3px 10px #000':'0 3px 10px #000'}}
  // flash
  let f=0;SCN.forEach(([,a],i)=>{if(i&&t>=a&&t<a+.15)f=Math.max(f,1-(t-a)/.15)});fl.style.opacity=f*.12;
  cursor(0,0,false);ripple(0,0,-1);
