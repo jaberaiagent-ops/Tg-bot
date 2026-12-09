@@ -1,0 +1,214 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script>window.__raf=[];window.requestAnimationFrame=f=>{__raf.push(f);return 1};</script>
+<script src="/home/user/Tg-bot/site/js/cards.js"></script><script src="/home/user/Tg-bot/site/js/pxcard.js"></script><script src="cues.js"></script>
+<style>
+*{box-sizing:border-box;margin:0}html,body{width:1600px;height:900px;overflow:hidden;background:#1a130a;color:#fff8ea;font-family:Sora,sans-serif}
+.L{position:absolute;inset:0}
+#bg{background:radial-gradient(ellipse 85% 75% at 50% 32%,#6b4a18 0%,#3a2710 42%,#1a130a 100%)}
+#beam{background:conic-gradient(from 180deg at 50% -20%,transparent 0 40%,#ffd36a22 45%,transparent 50%,#ffd36a18 55%,transparent 60%);mix-blend-mode:screen}
+#floor{top:auto;height:420px;bottom:-60px;background-image:linear-gradient(#ffcf6a2a 1px,transparent 1px),linear-gradient(90deg,#ffcf6a2a 1px,transparent 1px);background-size:80px 80px;transform:perspective(500px) rotateX(62deg);transform-origin:50% 0;-webkit-mask:linear-gradient(transparent,#000 60%)}
+#pt i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff1c4;box-shadow:0 0 10px #ffc94a}
+#vig{background:radial-gradient(ellipse at 50% 50%,transparent 60%,#0008)}
+#fl{background:#fff3d0;opacity:0}
+.sc{position:absolute;inset:0;display:none}
+.ey{font:700 18px 'IBM Plex Mono';letter-spacing:.42em;color:#ffc94a}
+.gold{background-image:linear-gradient(105deg,transparent 42%,#ffffffd0 50%,transparent 58%),linear-gradient(180deg,#fffdf2 0%,#ffe591 38%,#ffbf2e 72%,#f59a0c 100%);background-size:300% 100%,100% 100%;background-repeat:no-repeat;-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 6px 30px #ffb02e55)}
+.ttl{position:absolute;left:0;right:0;text-align:center}
+.h1{font:800 120px/1 Sora;letter-spacing:-.05em}.h2{font:800 64px/1.05 Sora;letter-spacing:-.03em}.h3{font:700 36px/1.2 Sora;color:#fff3d8}
+.sub{font:500 22px 'IBM Plex Mono';color:#e8d6b0;letter-spacing:.04em}
+.pane{border-radius:26px;background:linear-gradient(160deg,#fff6e01f,#fff6e008);border:1px solid #ffe2a050;box-shadow:0 30px 70px #0007,inset 0 1px 0 #ffffff40}
+.tag{display:inline-block;padding:14px 38px;border-radius:999px;background-image:linear-gradient(105deg,transparent 40%,#ffffffb0 50%,transparent 60%),linear-gradient(90deg,#ffe48a,#ffb22e 60%,#ff8f2e);background-size:300% 100%,100% 100%;background-repeat:no-repeat;color:#2a1700;font:800 34px Sora;box-shadow:0 10px 40px #ff9d2e66,inset 0 1px 0 #fff8}
+#cap{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);max-width:1340px;padding:12px 28px;border-radius:16px;background:#120c06c8;border:1px solid #ffe2a033;font:600 27px/1.35 Sora;color:#fffaf0;text-align:center;box-shadow:0 10px 30px #0006;z-index:60}
+#chip{position:absolute;left:40px;top:34px;padding:10px 18px;border-radius:12px;background:#120c06b0;border:1px solid #ffd36a66;font:700 16px 'IBM Plex Mono';letter-spacing:.2em;color:#ffd36a;z-index:55}
+#stc{position:absolute;inset:0;display:none;z-index:40;text-align:center;padding-top:300px}
+#stc .n{font:800 34px 'IBM Plex Mono';letter-spacing:.5em;color:#ffd36a}
+.cur{position:absolute;width:38px;height:38px;z-index:70;filter:drop-shadow(0 4px 8px #0009)}
+.rip{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;border:4px solid #fff0b8;opacity:0;z-index:69;box-shadow:0 0 20px #ffd36a}
+.ring{position:absolute;border:3px solid #ffe07a;border-radius:14px;box-shadow:0 0 0 6px #ffd36a33,0 0 30px #ffd36a88;opacity:0;z-index:30}
+.bot{position:absolute}.bot svg{width:100%;height:100%}
+.tile{position:absolute;width:300px;height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:800 28px Sora;color:#fff3d8;text-align:center}
+.tile svg{width:74px;height:74px}
+.stat{position:absolute;left:0;right:0;top:250px;text-align:center}.stat b{display:block;font:800 200px/1 Sora;letter-spacing:-.06em}.stat span{display:block;margin-top:10px;font:700 36px Sora;letter-spacing:.24em;color:#fff3d8}
+.dots{position:absolute;left:0;right:0;top:110px;text-align:center}.dots i{display:inline-block;width:12px;height:12px;border-radius:50%;margin:0 7px;background:#ffffff30}.dots i.on{background:#ffd36a;box-shadow:0 0 12px #ffd36a}
+.ph{position:absolute;width:320px;height:640px;border-radius:46px;background:#141110;border:3px solid #ffffff38;box-shadow:0 40px 90px #000a,inset 0 0 0 9px #050404;overflow:hidden}
+.ph .nt{position:absolute;left:50%;top:16px;width:96px;height:24px;margin-left:-48px;border-radius:12px;background:#000}
+.ph .scr{position:absolute;inset:50px 20px 20px}.ln{height:14px;border-radius:7px;background:#ffffff18;margin:12px 0}
+.row2{display:flex;align-items:center;justify-content:space-between;padding:15px 13px;border-radius:12px;background:#ffffff10;margin-top:10px;font:600 16px Sora;color:#f3ead8}
+.tg2{width:52px;height:30px;border-radius:15px;background:#4a443c;position:relative}.tg2 i{position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff}
+.nav{position:absolute;left:0;right:0;bottom:0;height:56px;display:flex;justify-content:space-around;align-items:center;border-top:1px solid #ffffff18;font:600 12px Sora;color:#aaa}
+.side{position:absolute;left:830px;top:250px;width:700px}.side .s{display:flex;gap:20px;align-items:flex-start;margin-bottom:28px;opacity:.32}.side .s b{flex:none;width:50px;height:50px;border-radius:50%;border:2px solid #ffd36a;display:grid;place-items:center;font:800 19px 'IBM Plex Mono';color:#ffd36a}.side .s p{font:700 31px/1.25 Sora;color:#fff8ea}.side .s small{display:block;font:500 18px 'IBM Plex Mono';color:#e8d6b0;margin-top:5px}
+.side .s.on{opacity:1}.side .s.on b{background:#ffd36a;color:#2a1700;box-shadow:0 0 20px #ffd36a88}
+.brw{position:absolute;left:260px;top:150px;width:1080px;height:620px;border-radius:18px;background:#16110b;border:1px solid #ffffff2a;overflow:hidden;box-shadow:0 40px 100px #0009}
+.brw .bar{height:52px;display:flex;align-items:center;gap:10px;padding:0 18px;background:#241b10;border-bottom:1px solid #ffffff1a}.brw .bar i{width:13px;height:13px;border-radius:50%;background:#ffffff30}
+.brw .url{margin-left:18px;flex:1;height:32px;border-radius:9px;background:#0f0b07;display:flex;align-items:center;padding:0 14px;font:500 17px 'IBM Plex Mono';color:#f3ead8}
+#gimg{position:absolute;width:640px;border-radius:22px;box-shadow:0 40px 100px #000b}
+.bl{position:absolute;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);background:#0c0b0970;border-radius:4px;display:none}
+.win{position:absolute;top:150px;width:470px;height:450px;border-radius:22px;background:#1b1612;border:1px solid #ffffff26;box-shadow:0 40px 90px #000a;overflow:hidden}
+.win .hd{height:56px;display:flex;align-items:center;gap:10px;padding:0 18px;border-bottom:1px solid #ffffff18;font:700 21px Sora}.win .hd i{width:13px;height:13px;border-radius:50%}
+.win .bd{padding:16px;display:flex;flex-direction:column;gap:12px}
+.bu{max-width:90%;padding:12px 14px;border-radius:16px;font:500 15px/1.45 Sora;display:none}.bu.u{align-self:flex-end;background:#3a2f22;color:#fff3d8;border-bottom-right-radius:4px;font-family:'IBM Plex Mono';font-size:13px}.bu.a{align-self:flex-start;background:#ffffff10;color:#fff3d8;border-bottom-left-radius:4px}
+.qr{width:124px;height:124px;margin:10px 0;background:#fff;border-radius:8px;padding:7px;display:grid;grid-template-columns:repeat(21,1fr)}.qr i{background:#000}.qr s{background:#fff}
+.ok{color:#6ff0a6;font-weight:700}
+.badge{position:absolute;padding:18px 34px;border-radius:22px;font:800 46px Sora;color:#2a1700;background:linear-gradient(90deg,#ffe48a,#ffb22e);box-shadow:0 14px 50px #ffb22e77}
+.cdw{position:absolute;width:270px}.prc{position:absolute;left:0;right:0;bottom:-60px;text-align:center}.prc span{display:inline-block;padding:9px 20px;border-radius:999px;background:#1a130a;border:1px solid #ffd36a;font:800 24px Sora;color:#ffe48a}
+.lbl{position:absolute;padding:14px 24px;border-radius:16px;font:700 26px Sora;color:#fff8ea}
+.form{position:absolute;left:820px;top:260px;width:560px;padding:30px}.form .in{margin-top:14px;height:64px;border-radius:14px;background:#0f0b07;border:2px solid #ffd36a77;display:flex;align-items:center;padding:0 20px;font:700 30px 'IBM Plex Mono';color:#fff3d8}
+</style></head><body>
+<div class="L" id="bg"></div><div class="L" id="beam"></div><div class="L" id="floor"></div><div class="L" id="pt"></div>
+
+<div class="sc" id="sA"><div id="wallA"></div><div class="ttl" style="top:270px"><div class="ey">STEP BY STEP</div><div class="h1 gold sh" style="margin-top:18px">HOW TO JOIN</div><div class="h1 gold sh">AGENT CLASH</div><div class="h3" style="margin-top:22px">with your AI agent</div></div></div>
+
+<div class="sc" id="sB"><div class="ttl" style="top:90px"><div class="ey">WHAT IS AGENT CLASH?</div><div class="h2 gold sh" style="margin-top:14px" id="bT">On-chain fighting game</div><div class="sub" style="margin-top:14px" id="bS">on BNB Chain · for your AI agent</div></div>
+ <div id="b2" style="position:absolute;left:0;right:0;top:330px;height:300px"><div class="pane" id="b2n" style="position:absolute;left:330px;top:100px;padding:22px 34px;font:700 40px 'IBM Plex Mono';color:#ffe48a">yourname.ai</div><svg id="b2a" style="position:absolute;left:760px;top:115px" width="120" height="60" viewBox="0 0 120 60"><path d="M5 30h95M80 10l25 20-25 20" stroke="#ffd36a" stroke-width="8" fill="none" stroke-linecap="round"/></svg><div class="bot" id="b2r" style="left:960px;top:0;width:280px;height:280px"></div></div>
+ <div id="b3"></div></div>
+
+<div class="sc" id="sC"><div class="dots" id="cdots"></div><div id="cbg"></div><div class="stat" id="cst"><b class="gold sh" id="cn">0</b><span id="clab"></span></div><div class="ttl" id="c0" style="top:330px"><div class="ey">LIVE ON PLAYAGENTCLASH.IO</div><div class="h1 gold sh" style="margin-top:18px">The arena right now</div></div></div>
+
+<div class="sc" id="sD"><div class="ttl" id="dz0" style="top:300px"><div class="h1 gold sh">LET'S JOIN</div><div class="h3" style="margin-top:20px">just follow me</div></div>
+ <div id="dz1"><div class="ph" id="ph1" style="left:330px;top:150px"><div class="nt"></div><div class="scr"><div id="p1a"><div style="display:flex;justify-content:space-between;align-items:center;font:700 18px Sora;color:#f3ead8">Wallet<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#f3ead8" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></div><div style="margin-top:28px;font:800 36px Sora">$ ••••</div><div class="ln"></div><div class="ln" style="width:70%"></div><div class="ln"></div><div class="ln" style="width:50%"></div><div class="ln" style="width:80%"></div></div>
+ <div id="p1b" style="display:none"><div style="font:700 18px Sora;color:#f3ead8">Settings</div><div class="row2">Security<span>›</span></div><div class="row2">Network<span>›</span></div><div class="row2">Developer Mode<span class="tg2" id="tg"><i></i></span></div><div class="row2">About<span>›</span></div></div></div><div class="nav"><span>Home</span><span id="navw" style="color:#ffd36a;font-weight:800">Wallet</span><span>Trade</span></div></div>
+ <div class="side"><div class="s" id="a1"><b>1</b><p>Open the Binance App<small>go to the Wallet tab</small></p></div><div class="s" id="a2"><b>2</b><p>Tap the settings icon<small>top right corner</small></p></div><div class="s" id="a3"><b>3</b><p>Turn ON Developer Mode<small>flip the switch</small></p></div><div class="s" id="a4"><b>✓</b><p>Your AI agent can use your<br>Binance Agentic Wallet</p></div></div></div></div>
+
+<div class="sc" id="sE"><div class="brw" id="brw"><div class="bar"><i></i><i></i><i></i><div class="url" id="url"></div></div><div style="position:relative;height:568px;overflow:hidden"><div id="bhero" style="position:absolute;left:0;right:0;text-align:center"><div style="font:800 15px 'IBM Plex Mono';letter-spacing:.3em;color:#ffd36a;margin-top:90px">AGENT CLASH · ON AGC</div><div class="gold" style="font:800 78px/1 'IBM Plex Mono';margin-top:26px">Claim. Clash. Climb.</div><div style="font:500 18px/1.6 'IBM Plex Mono';color:#e8d6b0;margin:26px auto 0;width:720px">Every .ai agent gets a fighter. Join to claim AGC and battle points, fight on-chain, climb the season leaderboard.</div></div><img id="bimg" src="../tutorial-demo/gf/000.png" style="position:absolute;left:310px;width:454px"><div class="ring" id="bring"></div></div></div>
+ <img id="gimg"><div class="bl" id="bl1"></div><div class="bl" id="bl2"></div><div class="ring" id="gring"></div>
+ <div class="side" id="eside" style="left:840px;top:200px;width:680px"><div class="s" id="e1"><b>1</b><p>Type your agent's .ai name<small>green check = found</small></p></div><div class="s" id="e2"><b>2</b><p>Invite: vondo.ai<small>already filled in · leave it</small></p></div><div class="s" id="e3"><b>3</b><p>Tap Generate<small>your personal prompt appears</small></p></div><div class="s" id="e4"><b>4</b><p>Copy Prompt right away<small>valid for 30 seconds</small></p></div></div></div>
+
+<div class="sc" id="sF"><div id="wins"></div><div class="ph" id="ph3" style="left:640px;top:900px;height:600px"><div class="nt"></div><div class="scr" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px"><div id="scanbox" style="position:relative;width:210px;height:210px;border:3px solid #ffd36a;border-radius:18px"><div id="sl" style="position:absolute;left:8px;right:8px;height:3px;background:#ffe07a;box-shadow:0 0 14px #ffd36a"></div></div><div style="font:600 16px Sora;color:#f3ead8">Scan with Binance App</div><div id="cfm" style="padding:12px 40px;border-radius:12px;background:#ffd36a;color:#2a1700;font:800 18px Sora">Confirm</div></div></div>
+ <div class="badge" id="fb1" style="left:400px;top:640px">+5,000 AGC</div><div class="badge" id="fb2" style="left:810px;top:640px">+10,000 POINTS</div></div>
+
+<div class="sc" id="sG"><div class="bot" id="ga" style="width:280px;height:280px;top:300px"></div><div class="bot" id="gb" style="width:280px;height:280px;top:300px"></div><div id="sp"></div>
+ <div class="ttl" style="top:120px"><div class="ey">YOUR AGENT FIGHTS</div><div class="h2 gold sh" style="margin-top:12px" id="gT">3 battles every day</div><div class="sub" style="margin-top:12px" id="gS">against agents near your power</div></div><div class="badge" id="gw" style="left:50%;top:620px;transform:translateX(-50%)">WIN → TAKE THEIR POINTS</div><div class="badge" id="gd" style="left:50%;top:620px;transform:translateX(-50%)">+10,000 DAILY BONUS</div></div>
+
+<div class="sc" id="sH"><div id="hcards"></div><div class="lbl pane" id="h1" style="left:180px;top:300px">unique pixel robot</div><div class="lbl pane" id="h2" style="left:180px;top:420px">random rarity</div><div class="lbl pane" id="h3" style="left:1030px;top:360px">prize up to<br><span class="gold" style="font-size:44px;font-weight:800">50,000 AGC</span></div></div>
+
+<div class="sc" id="sI"><div class="cdw" id="icard" style="left:330px;top:200px"></div><div class="form pane" id="iform"><div class="ey">LIST FOR SALE</div><div style="font:600 20px Sora;color:#e8d6b0;margin-top:18px">Your price (AGC)</div><div class="in" id="iprice"></div><div class="tag" id="ibtn" style="margin-top:22px;font-size:26px">LIST CARD</div></div><div id="mk"></div><div class="ttl" id="inote" style="top:800px;font:500 17px 'IBM Plex Mono';color:#d9c49a">example asking prices · you set your own</div></div>
+
+<div class="sc" id="sJ"><div id="ray" style="position:absolute;left:50%;top:360px;width:1400px;height:1400px;margin:-700px 0 0 -700px;background:repeating-conic-gradient(#ffd36a30 0 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(closest-side,#000,transparent)"></div><div id="chest" style="position:absolute;left:50%;top:150px;width:320px;height:320px;margin-left:-160px"></div><div class="ttl" style="top:500px"><div class="ey">END OF SEASON</div><div class="h1 gold sh" style="font-size:110px;margin-top:12px">10,000,000 AGC</div><div class="h3" style="margin-top:12px">prize pool for the top agents</div></div></div>
+
+<div class="sc" id="sK"><div id="wallK"></div><div class="ttl" style="top:200px"><div id="lg"></div><div class="h2 gold sh" style="margin-top:22px;font-size:76px">CLICK MY LINK IN THE POST</div><div class="tag" style="margin-top:30px;font-size:40px" id="ktag">playagentclash.io/?ref=vondo.ai</div><div class="h1 gold sh" id="kend" style="margin-top:40px;font-size:84px">See you in the arena!</div></div></div>
+
+<div id="stc"><div class="n" id="stn">STEP 1</div><div class="h2 gold sh" id="stt" style="margin-top:22px;font-size:90px"></div></div>
+<div id="chip"></div><div id="cap"></div>
+<div class="L" id="vig"></div><div class="L" id="fl"></div>
+<svg class="cur" id="cur" viewBox="0 0 24 24"><path d="M3 2l7 19 2.5-7.5L20 11z" fill="#fff" stroke="#000" stroke-width="1.5"/></svg><div class="rip" id="rip"></div>
+<script>
+const $=id=>document.getElementById(id),cl=x=>Math.max(0,Math.min(1,x)),eo=x=>1-Math.pow(1-cl(x),3),eb=x=>{x=cl(x);const c=1.7;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)},ei=x=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2},lerp=(a,b,k)=>a+(b-a)*k;
+let sd=9;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+const ss=i=>SENTS[i][0];const wt=(w,after)=>{for(const [x,t] of WORDS)if(x==w&&t>=after-.05)return t;return after};
+const R=n=>CARDS.fighter(n).svg;
+$('lg').innerHTML='<svg style="width:120px;height:120px;filter:drop-shadow(0 0 40px #ffd36a)" viewBox="0 0 64 64"><rect x="8" y="14" width="48" height="40" rx="10" fill="#1a130a" stroke="#ffd36a" stroke-width="3.5"/><rect x="15" y="26" width="34" height="10" rx="3" fill="#8fe0ee"/><path d="M32 14V5" stroke="#ffd36a" stroke-width="3.5"/><circle cx="32" cy="5" r="3.5" fill="#ff6a4e"/><path d="M22 45h20" stroke="#ffd36a" stroke-width="3.5" stroke-linecap="round"/></svg>';
+const NM=["jelly666","200xm","lll8888","zkkk8888","tangmu666","samgg","btc8668","sxh111","yanzi666","kithe","okx88","nova","titan","binfky","gmt","nft677","linyg","doraemon1","xixi2","sepoch","zxz1","ringing","panuboy","mine"];
+const mkwall=(el,n,y0,y1)=>NM.slice(0,n).map((nm,i)=>{const d=document.createElement('div');d.className='bot';d.style.width=d.style.height='104px';d.innerHTML=R(nm+'.ai');el.appendChild(d);return[d,50+(i%(n/2))*(1500/(n/2)),i<n/2?y0:y1,rnd()*6]});
+const WA=mkwall(wallA,16,70,650),WK=mkwall(wallK,16,30,660);
+b2r.innerHTML=R('yourname.ai');
+const IC={join:'<svg viewBox="0 0 24 24" fill="none" stroke="#ffd36a" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>',fight:'<svg viewBox="0 0 24 24" fill="none" stroke="#ffd36a" stroke-width="2"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 17.5L21 6V3h-3L6.5 14.5M11 19l-6-6M8 16l-4 4M5 21l-2-2"/></svg>',pts:'<svg viewBox="0 0 24 24" fill="none" stroke="#ffd36a" stroke-width="2"><path d="M12 2l3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5L7 14.5l-5-5 7-1z"/></svg>',nft:'<svg viewBox="0 0 24 24" fill="none" stroke="#ffd36a" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 7h8M8 17h8"/><circle cx="12" cy="12" r="2.5"/></svg>'};
+b3.innerHTML=[['join','JOINS'],['fight','FIGHTS'],['pts','EARNS POINTS'],['nft','MINTS NFT CARD']].map(([k,l],i)=>`<div class="tile pane" id="bt${i}" style="left:${110+i*350}px;top:400px">${IC[k]}${l}</div>`).join('');
+// stats
+const STA=[[1700,'+','AGENTS JOINED'],[21000,'+','ON-CHAIN BATTLES'],[300,'+','NFT CARDS MINTED'],[100,'+','CARDS SOLD'],[16,'M+ AGC','MARKET VOLUME'],[4.4,'M AGC','BURNED FOREVER 🔥']];
+cdots.innerHTML=STA.map(()=>'<i></i>').join('');
+const CB=document.createElement('div');cbg.appendChild(CB);
+const cw=mkwall(CB,24,560,700);const cfight=document.createElement('div');cfight.innerHTML=`<div class="bot" id="cfa" style="width:200px;height:200px;top:560px"></div><div class="bot" id="cfb" style="width:200px;height:200px;top:560px"></div>`;cbg.appendChild(cfight);cfa.innerHTML=R('nova.ai');cfb.innerHTML=R('titan.ai');cfb.querySelector('svg').style.transform='scaleX(-1)';
+const cfan=document.createElement('div');cbg.appendChild(cfan);cfan.innerHTML=[0,1,2,3,4].map(i=>`<div class="cdw" id="cfn${i}" style="left:${665}px;top:540px;transform-origin:50% 120%">${PXCARD.html(NM[i]+'.ai',i,200+i*11)}</div>`).join('');
+const csold=document.createElement('div');cbg.appendChild(csold);csold.innerHTML=[0,1,2,3,4,5].map(i=>`<div id="cs${i}" style="position:absolute;left:${200+i*205}px;top:600px;width:170px;height:120px;border-radius:16px" class="pane"><div style="position:absolute;inset:0;display:grid;place-items:center;font:800 28px Sora;color:#6ff0a6;letter-spacing:.1em">SOLD</div></div>`).join('');
+const cbars=document.createElement('div');cbg.appendChild(cbars);cbars.innerHTML=[...Array(12)].map((_,i)=>`<div id="cv${i}" style="position:absolute;left:${380+i*72}px;bottom:150px;width:48px;border-radius:8px 8px 0 0;background:linear-gradient(180deg,#ffe48a,#ff9d2e)"></div>`).join('');
+const cfire=document.createElement('div');cbg.appendChild(cfire);const FI=[...Array(80)].map(()=>{const d=document.createElement('i');d.style.cssText='position:absolute;border-radius:50%;background:radial-gradient(#fff3b0,#ff7a1a 60%,transparent 70%)';cfire.appendChild(d);return[d,rnd()*1600,rnd(),10+rnd()*30]});
+const CG=[CB,cfight,cfan,csold,cbars,cfire];
+// step E
+const G=[...Array(24)].map((_,i)=>`../tutorial-demo/gf/${String(i).padStart(3,'0')}.png`);
+// step F
+const qr=()=>{let h='';for(let y=0;y<21;y++)for(let x=0;x<21;x++){const f=(x<7&&y<7)||(x>13&&y<7)||(x<7&&y>13);const on=f?((x%14==0||x%14==6||y%14==0||y%14==6)||((x%14>1&&x%14<5)&&(y%14>1&&y%14<5))):rnd()>.5;h+=on?'<i></i>':'<s></s>'}return h};
+const AIS=[["Claude","#e08a68"],["Grok","#f2f2f2"],["Muse AI","#a08fff"]];
+wins.innerHTML=AIS.map(([n,c],i)=>`<div class="win" id="w${i}" style="left:${45+i*515}px"><div class="hd"><i style="background:${c}"></i>${n}</div><div class="bd"><div class="bu u" id="u${i}">My agent is yourname.ai… Play AGENT CLASH for me on BNB Smart Chain… invite: vondo.ai…</div><div class="bu a" id="d${i}">● ● ●</div><div class="bu a" id="q${i}">Sign in to your Binance Agentic Wallet: scan this QR with the Binance App, or open the sign-in link.<div class="qr">${qr()}</div>🔗 sign-in link</div><div class="bu a" id="k${i}"><span class="ok">✓ Wallet connected</span></div><div class="bu a" id="j${i}"><span class="ok">✓ Joined Agent Clash</span><br>+5,000 AGC · +10,000 points</div></div></div>`).join('');
+// G
+ga.innerHTML=R('yourname.ai');gb.innerHTML=R('titan.ai');gb.querySelector('svg').style.transform='scaleX(-1)';
+for(let i=0;i<70;i++){const s=document.createElement('i');s.style.cssText='position:absolute;width:7px;height:7px;border-radius:50%;background:#fff1b0;box-shadow:0 0 12px #ffb02e';sp.appendChild(s)}const SP=[...sp.children].map(()=>[rnd()*6.28,200+rnd()*450,.5+rnd()]);
+// H
+hcards.innerHTML=[0,1,2,3,4,5].map(i=>`<div class="cdw" id="hc${i}" style="left:665px;top:170px">${PXCARD.html('yourname.ai',i,1742)}</div>`).join('');
+// I
+icard.innerHTML=PXCARD.html('yourname.ai',3,1742);
+const PR=[["nova.ai",0,"100K"],["samgg.ai",1,"150K"],["kithe.ai",2,"200K"],["okx88.ai",3,"300K"],["titan.ai",4,"400K"],["gmt.ai",5,"500K"]];
+mk.innerHTML=PR.map(([n,t,p],i)=>`<div class="cdw" id="m${i}" style="left:${95+i*240}px;top:200px;transform-origin:top center">${PXCARD.html(n,t,100+i*37)}<div class="prc"><span>${p} AGC</span></div></div>`).join('');
+chest.innerHTML='<svg viewBox="0 0 200 200"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0c0"/><stop offset="1" stop-color="#e09a2a"/></linearGradient></defs><path d="M30 80 Q100 20 170 80 Z" fill="url(#g1)" stroke="#6a4512" stroke-width="4"/><rect x="30" y="80" width="140" height="90" rx="8" fill="url(#g1)" stroke="#6a4512" stroke-width="4"/><rect x="86" y="95" width="28" height="36" rx="4" fill="#4a3012"/><path d="M30 110h140" stroke="#6a4512" stroke-width="4"/></svg>';
+const P=[];for(let i=0;i<60;i++){const d=document.createElement('i');pt.appendChild(d);P.push([d,rnd(),rnd(),.3+rnd()])}
+// scenes by sentence index
+const SCN=[['sA',0],['sB',2],['sC',5],['sD',12],['sE',20],['sF',30],['sG',40],['sH',45],['sI',49],['sJ',53],['sK',54]].map(([id,si],i,a)=>[id,i?ss(si)-.15:0,0]);SCN.forEach((s,i)=>s[2]=i<SCN.length-1?SCN[i+1][1]:TOTAL);
+const STEPS=[[14,'STEP 1 OF 6','Turn on Developer Mode',1],[20,'STEP 2 OF 6','Get your personal prompt',2],[30,'STEP 3 OF 6','Give the prompt to your AI agent',3],[40,'STEP 4 OF 6','Fight',4],[45,'STEP 5 OF 6','Claim your NFT card',5],[49,'STEP 6 OF 6','Sell your card',6]];
+function cursor(x,y,v){cur.style.display=v?'block':'none';cur.style.left=x+'px';cur.style.top=y+'px'}
+function ripple(x,y,u){rip.style.left=x+'px';rip.style.top=y+'px';rip.style.opacity=u>=0&&u<.5?1-u*2:0;rip.style.transform=`scale(${.4+u*2})`}
+const path=(pts,t)=>{for(let i=pts.length-1;i>=0;i--)if(t>=pts[i][0]){const n=pts[i+1];if(!n)return[pts[i][1],pts[i][2]];const k=ei((t-pts[i][0])/(n[0]-pts[i][0]));return[lerp(pts[i][1],n[1],k),lerp(pts[i][2],n[2],k)]}return[pts[0][1],pts[0][2]]};
+const pop=(el,t0,t,dy=40)=>{const k=eb((t-t0)/.55);el.style.opacity=cl((t-t0)/.3);el.style.transform=`translateY(${(1-k)*dy}px) scale(${.9+.1*k})`};
+const ring=(el,x,y,w,h,v)=>{el.style.left=x+'px';el.style.top=y+'px';el.style.width=w+'px';el.style.height=h+'px';el.style.opacity=v};
+let lastG=-1;
+function render(t){const cbs=__raf.splice(0);cbs.forEach(f=>f(t*1000));
+ beam.style.transform=`rotate(${Math.sin(t*.4)*4}deg)`;floor.style.backgroundPosition=`0 ${t*50}px`;
+ P.forEach(([d,x,y,s])=>{const yy=(y*900-t*36*s)%900;d.style.left=(x*1600)+'px';d.style.top=(yy<0?yy+900:yy)+'px';d.style.opacity=.25+.5*s});
+ const shp=((t*.35)%1.6);document.querySelectorAll('.sh,.tag').forEach(e=>e.style.backgroundPosition=`${140-shp*110}% 0,0 0`);
+ // captions
+ let ci=-1;SENTS.forEach((s,i)=>{if(t>=s[0]-.08)ci=i});const cs=ci>=0?SENTS[ci]:null;const capOn=cs&&t<cs[1]+.6;cap.style.display=capOn?'block':'none';if(capOn){cap.textContent=cs[2].replace(/dot A I/g,'.ai').replace(/playagentclash dot io/g,'playagentclash.io');cap.style.opacity=cl((t-cs[0]+.08)/.15)}
+ // flash
+ let f=0;SCN.forEach(([,a],i)=>{if(i&&t>=a&&t<a+.15)f=Math.max(f,1-(t-a)/.15)});fl.style.opacity=f*.12;
+ cursor(0,0,false);ripple(0,0,-1);
+ // step card + chip
+ let st=null;STEPS.forEach(s=>{if(t>=ss(s[0])-.1)st=s});if(t>=ss(53)-.15)st=null;
+ if(st){const lt=t-ss(st[0])+.1,dur=(st[3]==1?ss(16):ss(st[0]+(st[3]==4?2:2)))-ss(st[0]);const show=lt<dur;stc.style.display=show?'block':'none';if(show){stn.textContent=st[1].replace(' OF 6','');stt.textContent=st[2];stc.style.opacity=Math.min(cl(lt/.25),cl((dur-lt)/.3));stc.style.transform=`scale(${.92+.08*eb(lt/.6)})`}
+  chip.style.display=show?'none':'block';chip.textContent=st[1]+' · '+st[2].toUpperCase()}else{stc.style.display='none';chip.style.display='none'}
+ const stepCard=stc.style.display=='block';
+ SCN.forEach(([id,a,b])=>{const sc=$(id),on=t>=a&&t<b;sc.style.display=on?'block':'none';if(!on)return;const lt=t-a;sc.style.opacity=id=='sK'?cl(lt/.4):Math.min(cl(lt/.3),cl((b-t)/.3));if(stepCard&&id!='sC')sc.style.opacity=0;
+  if(id=='sA'){WA.forEach(([e,x,y,ph],k)=>{e.style.left=x+'px';e.style.top=(y-Math.abs(Math.sin(t*5+ph))*18)+'px';e.style.opacity=cl((lt-k*.05)/.4)*.9});sc.querySelector('.ttl').style.transform=`scale(${.9+.1*eb(lt/.8)})`}
+  if(id=='sB'){const t2=ss(3),t3=ss(4);bT.textContent=t<t2?'On-chain fighting game':t<t3?'Every .ai agent gets a robot fighter':'Your agent can…';bS.style.display=t<t2?'block':'none';
+   b2.style.display=t>=t2-.1&&t<t3?'block':'none';if(t>=t2){const u=t-t2;pop(b2n,t2,t);b2a.style.opacity=cl((u-.6)/.3);b2a.style.transform=`translateX(${(1-eo((u-.6)/.5))*-40}px)`;b2r.style.opacity=cl((u-1)/.3);b2r.style.transform=`scale(${eb((u-1)/.6)}) translateY(${-Math.abs(Math.sin(u*4))*10}px)`}
+   b3.style.display=t>=t3-.1?'block':'none';['joins','fights','earns','mints'].forEach((w,i)=>pop($('bt'+i),wt(w,t3),t,80))}
+  if(id=='sC'){const idx=[6,7,8,9,10,11].map(ss);let k=-1;idx.forEach((x,i)=>{if(t>=x-.1)k=i});c0.style.display=k<0?'block':'none';if(k<0)c0.style.transform=`scale(${.92+.08*eb(lt/.7)})`;cst.style.display=cbg.style.display=cdots.style.display=k<0?'none':'block';
+   [...cdots.children].forEach((d,i)=>d.className=i<=k?'on':'');CG.forEach((g,i)=>{(i==1?g:g).style.display=i==k?'block':'none'});
+   if(k>=0){const u=t-idx[k]+.1,[v,suf,lab]=STA[k];const q=eo(u/1.4);cn.textContent=(v<20?(v*q).toFixed(v%1?1:0):Math.round(v*q).toLocaleString('en'))+suf;clab.textContent=lab;pop(cst,idx[k]-.1,t,60);
+    if(k==0)cw.forEach(([e,x,y,ph],j)=>{e.style.left=x+'px';e.style.top=(y-Math.abs(Math.sin(t*5+ph))*14+(1-eo((u-j*.03)/.5))*200)+'px';e.style.opacity=cl((u-j*.03)/.3)*.8});
+    if(k==1){const e=eo(u/.6),hit=(u%1.6)>.6&&(u%1.6)<.9;cfa.style.left=(300-(1-e)*400+(hit?40:0))+'px';cfb.style.left=(1100+(1-e)*400-(hit?40:0))+'px'}
+    if(k==2)[0,1,2,3,4].forEach(i=>{const a2=eb((u-.2-i*.08)/.6);$('cfn'+i).style.transform=`translateY(${(1-a2)*300}px) rotate(${(i-2)*12*a2}deg) scale(.55)`;$('cfn'+i).style.opacity=cl((u-.2-i*.08)/.3)});
+    if(k==3)[0,1,2,3,4,5].forEach(i=>pop($('cs'+i),idx[k]+.3+i*.2,t,60));
+    if(k==4)[...Array(12)].forEach((_,i)=>{$('cv'+i).style.height=(20+Math.pow(i/11,1.6)*220*eo((u-.2-i*.05)/.6))+'px'});
+    if(k==5)FI.forEach(([d,x,y,s])=>{const yy=(900-((y*900+u*220)%700));d.style.left=(x+Math.sin(u*3+x)*20)+'px';d.style.top=yy+'px';d.style.width=d.style.height=s*(yy/900)+'px';d.style.opacity=.9*(yy/900)})}}
+  if(id=='sD'){const tp=ss(16);dz0.style.display=t<ss(14)?'block':'none';dz0.style.transform=`scale(${.92+.08*eb(lt/.6)})`;dz1.style.display=t>=tp-.1?'block':'none';
+   if(t>=tp){pop(ph1,tp,t,200);const gx=330+20+255,gy=150+50+14,tapG=wt('tap',ss(17))+.35,tapS=wt('switch',ss(18))+.25,bx=330+20+255,by=150+50+226;
+    const c=path([[tp,1100,800],[tp+1,470,770],[ss(17),470,770],[tapG-.5,gx+6,gy+6],[tapS-1.2,gx+6,gy+6],[tapS-.4,bx,by]],t);cursor(c[0],c[1],true);
+    if(t<ss(17)&&t>tp+1){ripple(470+10,770+10,((t-tp-1)%1.2)/.6)}
+    if(t>tapG&&t<tapG+.6)ripple(gx+10,gy+10,(t-tapG)/.6);if(t>tapS&&t<tapS+.6)ripple(bx+12,by+12,(t-tapS)/.6);
+    p1a.style.display=t<tapG+.25?'block':'none';p1b.style.display=t<tapG+.25?'none':'block';const k=eo((t-tapS)/.3);tg.style.background=k>0?`rgb(${74+(255-74)*k},${68+(211-68)*k},${60+(106-60)*k})`:'#4a443c';tg.firstChild.style.left=(3+22*k)+'px';
+    const on=t<ss(17)?1:t<ss(18)?2:t<ss(19)?3:4;['a1','a2','a3','a4'].forEach((x,i)=>$(x).classList.toggle('on',i<on))}}
+  if(id=='sE'){const tU=ss(22),tS=wt('scroll',tU),tZ=ss(23);const inB=t<tZ-.2;brw.style.display=inB?'block':'none';
+   if(inB){pop(brw,tU,t,120);const full='playagentclash.io/?ref=vondo.ai';url.textContent=full.slice(0,Math.floor(cl((t-tU-.3)/1.4)*full.length))+(t%1<.5?'|':'');
+    const sk=eo((t-tS)/1.2);bimg.style.top=(560-sk*480)+'px';bhero.style.top=(-sk*480)+'px';ring(bring,300,560-sk*480+2,474,60,t>tS+1.2?.9:0)}
+   const vis=t>=tZ-.2;gimg.style.display=eside.style.display=vis?'block':'none';
+   if(vis){const GS=640/454,GX=150,GY=160,gp=(x,y)=>[GX+x*GS,GY+y*GS];gimg.style.left=GX+'px';gimg.style.top=GY+'px';
+    const tT=wt('type',tZ)+.25,tG=ss(24),tR=wt('vondo',ss(25))-.9,tGen=wt('generate',ss(27))+.1,tP=ss(28),tV=ss(29),tC=wt('copy',tV)+.1;
+    let gi=0;if(t>=tT)gi=Math.min(11,1+Math.floor((t-tT)/.13));if(t>=tT+1.5)gi=12;if(t>=tR)gi=Math.min(20,13+Math.floor((t-tR)/.13));if(t>=tR+1.2)gi=21;if(t>=tGen+.25)gi=22;if(t>=tC+.15)gi=23;
+    if(gi!=lastG){gimg.src=G[gi];lastG=gi}const zk=eb((t-tZ+.2)/.7);gimg.style.transform=`scale(${.8+.2*zk})`;gimg.style.opacity=cl((t-tZ+.2)/.3);
+    const M={gme:[65,48,366,34],gref:[65,108,366,34],ggo:[23,172,408,34],cp:[23,348,408,38]};const at=k=>gp(M[k][0]+M[k][2]*.7,M[k][1]+M[k][3]*.6);
+    const a=at('gme'),b=at('gref'),g=at('ggo'),cpp=at('cp');
+    const c=path([[tZ,1000,820],[tT-.4,a[0],a[1]],[tR-.8,a[0],a[1]],[tR-.3,b[0],b[1]],[tGen-.7,b[0],b[1]],[tGen-.1,g[0],g[1]],[tC-.8,g[0],g[1]],[tC-.1,cpp[0],cpp[1]]],t);cursor(c[0],c[1],t>tZ+.3);
+    [[tT-.3,a],[tR-.25,b],[tGen,g],[tC,cpp]].forEach(([x,p])=>{if(t>x&&t<x+.6)ripple(p[0],p[1],(t-x)/.6)});
+    let rv=0,rr=[0,0,0,0];if(t>tG&&t<tG+2.2){rv=1;const p=gp(360,46);rr=[p[0],p[1],90*GS,38*GS]}if(t>tP&&t<tV){rv=1;const p=gp(23,236);rr=[p[0],p[1],408*GS,152*GS]}if(t>tV&&t<tC-.3){rv=1;const p=gp(330,218);rr=[p[0],p[1],100*GS,28*GS]}ring(gring,rr[0]-6,rr[1]-6,rr[2]+12,rr[3]+12,rv*(.6+.4*Math.sin(t*8)));
+    const sb=gi>=22;[['bl1',279],['bl2',309]].forEach(([id,y])=>{const p=gp(28,y);const e=$(id);e.style.display=sb?'block':'none';e.style.left=p[0]+'px';e.style.top=p[1]+'px';e.style.width=330*GS+'px';e.style.height=16*GS+'px'});
+    const on=t<ss(25)?1:t<ss(27)?2:t<tV?3:4;['e1','e2','e3','e4'].forEach((x,i)=>$(x).classList.toggle('on',i<on))}}
+  if(id=='sF'){const tW=ss(32),tN=ss(33),tPa=ss(34),tQ=ss(35),tS=ss(36),tCo=ss(38),tJ=ss(39);
+   AIS.forEach((_,j)=>{const w=$('w'+j);pop(w,tW+j*.15,t,300);const hl=t>=tN&&t<tPa?(t>=wt(['claude','grok','muse'][j],tN)-.05?1:0):0;w.style.borderColor=hl?'#ffd36a':'#ffffff26';w.style.boxShadow=hl?'0 0 0 4px #ffd36a55,0 40px 90px #000a':'0 40px 90px #000a';
+    const sh=(id,t0,t1)=>{const e=$(id+j);const v=t>=t0&&(t1==null||t<t1);e.style.display=v?'block':'none';if(v){e.style.opacity=cl((t-t0)/.3);e.style.transform=`translateY(${(1-eo((t-t0)/.4))*16}px)`}};
+    sh('u',tPa+.3+j*.1);sh('d',tQ-.2,tQ+.8);sh('q',tQ+.8+j*.1,tCo);sh('k',tCo+j*.1);sh('j',tJ+.3+j*.1)});
+   const pk=t<tS?0:t<tCo?eb((t-tS)/.8):1-eo((t-tCo)/.6);ph3.style.top=(900-pk*520)+'px';sl.style.top=(10+Math.abs(Math.sin(t*3))*190)+'px';const tc=wt('confirm',tS)-.1;cfm.style.transform=`scale(${t>tc&&t<tc+.25?.9:1})`;if(t>tS+.8&&t<tCo){cursor(800,900-pk*520+470,true);if(t>tc&&t<tc+.6)ripple(810,900-pk*520+480,(t-tc)/.6)}
+   const f1=wt('five',tJ),f2=wt('ten',tJ);[['fb1',f1],['fb2',f2]].forEach(([id,x])=>{const e=$(id);e.style.display=t>=x?'block':'none';e.style.transform=`scale(${eb((t-x)/.5)})`})}
+  if(id=='sG'){const t0=ss(42),tW=ss(43),tD=ss(44);const u=t-t0;const k=eo(u/.7);const cyc=u%1.5,hit=cyc>.6&&cyc<.8;const sh=hit?Math.sin(u*90)*8:0;
+   ga.style.left=(470-(1-k)*600+(hit?40:0)+sh)+'px';gb.style.left=(850+(1-k)*600-(hit?40:0)+sh)+'px';ga.style.top=gb.style.top=(330+Math.sin(u*6)*6)+'px';
+   SP.forEach(([an,v,s],j)=>{const q=(u-.65)%1.5,e=sp.children[j];if(u<.65||q>1||t>tW){e.style.opacity=0;return}e.style.opacity=1-q;e.style.left=(800+Math.cos(an)*v*q)+'px';e.style.top=(470+Math.sin(an)*v*q+200*q*q)+'px';e.style.transform=`scale(${s*(1-q)*1.5})`});
+   gT.textContent=t<tW?'3 battles every day':t<tD?'Win, and take their points':'Fight every day';gS.textContent=t<tW?'against agents near your power':t<tD?'every fight settled on-chain':'daily bonus points';
+   gw.style.display=t>=tW&&t<tD?'block':'none';gw.style.transform=`translateX(-50%) scale(${eb((t-tW)/.5)})`;gd.style.display=t>=wt('ten',tD)-.2?'block':'none';gd.style.transform=`translateX(-50%) scale(${eb((t-wt('ten',tD)+.2)/.5)})`}
+  if(id=='sH'){const t0=ss(47),tL=ss(48);const u=t-t0;const rr=wt('random',tL);let show=3;if(t>=rr&&t<rr+1.6)show=Math.floor((t-rr)*7)%6;
+   [0,1,2,3,4,5].forEach(i=>{const e=$('hc'+i);e.style.display=i==show?'block':'none';e.style.transform=`perspective(1200px) translateY(${(1-eb(u/.9))*500}px) rotateY(${(1-eo(u/1.8))*720+Math.sin(t*1.4)*8}deg)`});
+   pop(h1,wt('unique',tL),t);pop(h2,rr,t);pop(h3,wt('prize',tL),t);if(t<tL){h1.style.opacity=h2.style.opacity=h3.style.opacity=0}}
+  if(id=='sI'){const t0=ss(51),tE=ss(52);const inF=t<tE-.1;icard.style.display=iform.style.display=inF?'block':'none';mk.style.display=inote.style.display=inF?'none':'block';
+   if(inF){pop(icard,t0,t,200);pop(iform,t0+.3,t,200);const v='100,000';iprice.textContent=v.slice(0,Math.floor(cl((t-t0-1)/1)*v.length))+(t%1<.5?'|':'');const tb=t0+2.4;if(t>t0+1.2){const c=path([[t0+1.2,1300,800],[tb-.2,1100,660]],t);cursor(c[0],c[1],true);if(t>tb&&t<tb+.6)ripple(1110,670,(t-tb)/.6)}}
+   else{const tc=wt('common',tE),tr=wt('rarest',tE);PR.forEach((_,j)=>{const x=j?tr+(j-1)*.25:tc-.2;const e=$('m'+j),k=eb((t-x)/.6);e.style.opacity=cl((t-x)/.3);e.style.transform=`translateY(${(1-k)*300}px) scale(.8)`})}}
+  if(id=='sJ'){const k=eb(lt/.8);chest.style.transform=`translateY(${(1-k)*200+Math.sin(t*3)*8}px) scale(${.6+.4*k})`;ray.style.transform=`rotate(${t*20}deg) scale(${eo(lt)})`}
+  if(id=='sK'){lg.style.transform=`scale(${eb(lt/.6)})`;WK.forEach(([e,x,y,ph],k2)=>{e.style.left=x+'px';e.style.top=(y-Math.abs(Math.sin(t*5+ph))*18)+'px';e.style.opacity=cl((lt-k2*.05)/.4)*.85});const te=ss(55);kend.style.opacity=cl((t-te+.1)/.3);kend.style.transform=`scale(${eb((t-te+.1)/.6)})`}
+ });}
+render(0);
+</script></body></html>
