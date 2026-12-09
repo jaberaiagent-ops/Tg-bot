@@ -275,3 +275,6 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 
 ## 2026-12-09 — 21,000+ battles celebration video
 - brand/video/agent-clash-21k-battles.mp4 (15s, 1600x900, 128bpm). Sources: brand/video/battles-21k/ (v.html, fr.js, mus.py; current audio = mus2.py: major key, claps, snare rolls, firework whistles/crackles synced, crowd cheer). Scenes: MILESTONE UNLOCKED → 21,000+ counter + confetti/fireworks → THANK YOU FIGHTERS (jumping bots) → KEEP FIGHTING + site + hashtags. Site showed 21,022 battles.
+
+## 2026-12-09 — How-to-join tutorial video (plan)
+- User's personal X post + referral link + ~60s pro tutorial with ElevenLabs voice-over (user generates audio). Storyboard demo: brand/tutorial-demo/storyboard.jpg (8 scenes: hook → Binance Wallet → Settings/Developer mode → referral link + copy prompt → paste to agent → fight → NFT card → list on market). Needs from user: real Binance screenshots, tier listing prices (Common 120K AGC given), referral link. Faucet ~161 joins left, so 'free 5,000 AGC' is time-limited.
