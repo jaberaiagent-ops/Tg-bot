@@ -274,4 +274,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - 2026-12-07 লাইভ: featflip (কার্ড 180px, উল্টানো, শব্দ, মেঝের ছায়া) + cpanel (ছোট তালিকা, 2 বাটন, নিয়ম ভাঁজ) + pxcard গোল কোণা/গ্যাপ ফিক্স (v=3, index/card/market)।
 
 ## 2026-12-09 — 21,000+ battles celebration video
-- brand/video/agent-clash-21k-battles.mp4 (15s, 1600x900, 128bpm). Sources: brand/video/battles-21k/ (v.html, fr.js, mus.py). Scenes: MILESTONE UNLOCKED → 21,000+ counter + confetti/fireworks → THANK YOU FIGHTERS (jumping bots) → KEEP FIGHTING + site + hashtags. Site showed 21,022 battles.
+- brand/video/agent-clash-21k-battles.mp4 (15s, 1600x900, 128bpm). Sources: brand/video/battles-21k/ (v.html, fr.js, mus.py; current audio = mus2.py: major key, claps, snare rolls, firework whistles/crackles synced, crowd cheer). Scenes: MILESTONE UNLOCKED → 21,000+ counter + confetti/fireworks → THANK YOU FIGHTERS (jumping bots) → KEEP FIGHTING + site + hashtags. Site showed 21,022 battles.
