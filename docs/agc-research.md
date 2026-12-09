@@ -272,3 +272,6 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - 2026-12-07 ডেমো: কার্ড প্যানেল গোছানো (brand/card-panel/ cpanel.js/css, featflip-এর পরে লোড): odds 2-কলাম টাইল, Mint (জেনারেটরে স্ক্রল+ঝলক) / Market টাইল, স্লিম find, নিয়ম 'HOW CARDS WORK' ভাঁজ করা (মুছিনি), onep বক্স+পুরোনো মার্কেট বাটন লুকানো। EN/中文।
 - 2026-12-07 v2: ফাঁকা জায়গার কারণ .pxk-এর #020306 ব্যাকগ্রাউন্ড (pin ঘুরলেও স্থির থাকে) → background .pin-এ সরানো, সব পিক্সেল কার্ড 14px গোল কোণা (brand/card-flip/pxcard.js); ফিচার্ড কার্ডে filter বাদ, নিচে মেঝের ছায়া কোণ অনুযায়ী ছোট-বড়; ঘোরালে whoosh শব্দ, থামলে টিক (WebAudio)। কার্ড প্যানেল v2: আগের তালিকা ছোট করে, 2টা চিকন বাটন, find, নিয়ম ভাঁজ।
 - 2026-12-07 লাইভ: featflip (কার্ড 180px, উল্টানো, শব্দ, মেঝের ছায়া) + cpanel (ছোট তালিকা, 2 বাটন, নিয়ম ভাঁজ) + pxcard গোল কোণা/গ্যাপ ফিক্স (v=3, index/card/market)।
+
+## 2026-12-09 — 21,000+ battles celebration video
+- brand/video/agent-clash-21k-battles.mp4 (15s, 1600x900, 128bpm). Sources: brand/video/battles-21k/ (v.html, fr.js, mus.py). Scenes: MILESTONE UNLOCKED → 21,000+ counter + confetti/fireworks → THANK YOU FIGHTERS (jumping bots) → KEEP FIGHTING + site + hashtags. Site showed 21,022 battles.
