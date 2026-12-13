@@ -298,3 +298,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - eco: Agent Clash burned 0, users 109, payers 160, txs 273, score 76.7। AgentPerp 78.5 (burned 35,225)।
 - Boost tx 0x559f…dd9ce-এর Transfer log: AGC যায় Pancake pair (0xe560…b8c6) থেকে সরাসরি 0x…dEaD-এ। আমাদের contract কখনো AGC ধরে না।
 - তাই indexer burn-টা আমাদের নামে ধরছে না, আর এই tx "user"-ও গোনে না (contract AGC নড়ায় না)। AgentClash upgradeable নয়, তাই contract বদলে ঠিক করা যাবে না।
+- 18:55 UTC: eco পেজের JS এখনো একই ভার্সন (ecosystem-CqmAnUv8.js), নিয়ম বদলায়নি। লেখা নিয়ম: "Burned = contract-এর dEaD-এ পাঠানো AGC + contract সরাসরি কল করা tx-এ burn হওয়া AGC" → নিয়ম অনুযায়ী boost burn গোনার কথা (Dec 2–5-এ গোনাও হয়েছিল)। সম্ভাব্য কারণ: indexer হয়তো শুধু সেই tx দেখে যেখানে contract-এর নিজের AGC নড়ে (boost tx-এ নড়ে না), অথবা burn হিসাব দেরিতে আপডেট হয়। ব্যবহারকারী অপেক্ষা করবেন, টিমকে নক নয়।
