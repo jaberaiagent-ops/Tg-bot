@@ -247,3 +247,10 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - বিচার: creativity, originality, P2ID কেন জরুরি তা দেখানো। ধরন: বাস্তব ডেমো, অ্যানিমেশন, টিউটোরিয়াল, ক্রিয়েটিভ কনসেপ্ট, ব্যবহারিক কেস।
 - অফিসিয়াল ভিডিও: 1920×1080, ৪১s, গাঢ় নীল-কালো, Pvium লোগো উপরে-বামে, ধাপের কার্ড, শেষে "#P2IDbyPvium"। P2ID স্ক্রিনে $12.00 / $10.00 USDC পাঠানো দেখায়।
 - Pvium: non-custodial পেআউট/ইনভয়েস অ্যাপ (pvium.com, Telegram t.me/pviumapp)। P2ID-এর বিস্তারিত অনলাইনে পাওয়া যায়নি।
+
+## Hermes VPS (Hostinger, 2026-12-13 পরিদর্শন, শুধু দেখা)
+- VPS 2159311 (KVM2)। চালু project: hermes-agent-buwz, traefik। পুরোনো claude-* inspect project মুছে দেওয়া হয়েছে (ব্যবহারকারীর অনুমতিতে)।
+- Hermes ডেটা: /docker/hermes-agent-buwz/data (cron/jobs.json, remote-browser/, skills/x-human-like-engagement)।
+- X অটোমেশন job (x-gradual-engagement, x-priority-accounts, x-own-post-comments, x-scan-queue, x-post-queue, x-pair-notifier, x-worker-watchdog) সব 2026-12-11 ~10:45 UTC থেকে paused।
+- এখনো চালু: remote-browser-watchdog (Chrome চালু রাখে), novnc-tunnel-watch, offer-hunt, agc-bonus-release (error), agc-owner-notify (error), clash-autojoin, clash-watchdog।
+- সিদ্ধান্ত: X auto-comment অটোমেশন আপডেট/চালু করা হবে না (X নিয়মবিরুদ্ধ, shadowban-এর সম্ভাব্য কারণ)।
