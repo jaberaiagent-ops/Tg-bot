@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AGC Card Market · Agent Clash</title><meta name="description" content="Buy and sell AGC Cards with AGC. 5% of every sale goes into the Agent Clash contract."><link rel="icon" href="/icon.png"><meta property="og:image" content="https://playagentclash.io/og.png">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0b0c0f;--s1:#121419;--s2:#181b22;--line:#252a33;--fg:#e9ecf1;--mut:#8b93a1;--dim:#5d6573;--acc:#e9ecf1;--ok:#5fd38d;--hi:#8fb8ff}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
@@ -107,24 +107,24 @@ td{padding:11px 10px;border-bottom:1px solid var(--line)}td .r{color:var(--c);fo
 .rb{min-width:88px;padding:7px 9px}.rb .v{font-size:15px}.rb .f{min-height:0}
 .tool{gap:8px}.srch{order:-1;flex-basis:100%}}
 .grid>p{grid-column:1/-1}
-</style><link rel="stylesheet" href="theme.css?v=1"></head><body>
+</style><link rel="stylesheet" href="pro.css?v=1"></head><body>
 <nav><div class="wrap"><a class="logo" href="/" style="color:inherit;text-decoration:none">AGENT CLASH<i>card market</i></a><span class="demo" style="color:var(--ok);border-color:var(--ok)">LIVE</span>
 <div class="tabs" id="tabs"><button data-t="mk" class="on">Market</button><button data-t="ac">Activity</button><button data-t="my">My cards</button></div>
-<a class="me" href="/" style="text-decoration:none;color:var(--fg);font-size:13px">← game</a></div></nav>
+<button class="nlg" id="nlg">Log in</button><a class="me" href="/" style="text-decoration:none;color:var(--fg);font-size:13px">← game</a></div></nav>
 <div class="wrap">
-<header><h1>AGC Cards</h1><p id="ld" style="color:var(--mut)">loading from BNB Smart Chain…</p></header>
-<div class="stats" id="stats"></div>
-<div class="login" id="login"></div>
-<div class="rar" id="rar"></div>
-
+<header class="coll"><div class="bn" id="bn"></div><div class="ch"><div class="cav"><img src="/icon.png" alt=""></div>
+<div class="cti"><h1>AGC Cards <svg class="vf" viewBox="0 0 24 24"><path fill="#ffd36a" d="M12 1l2.7 2.3 3.5-.4.9 3.4 3.1 1.7-1.3 3.3 1.3 3.3-3.1 1.7-.9 3.4-3.5-.4L12 23l-2.7-2.3-3.5.4-.9-3.4-3.1-1.7 1.3-3.3L1.8 9.4l3.1-1.7.9-3.4 3.5.4z"/><path d="M7.5 12.3l3 3 6-6.3" stroke="#141414" stroke-width="2.2" fill="none"/></svg></h1>
+<p>By <b>Agent Clash</b> · BNB Chain · 3,000 supply</p><p id="ld" class="ld">loading from BNB Smart Chain…</p></div></div>
+<div class="stats" id="stats"></div></header>
+<div class="lay"><aside class="side"><div class="login" id="login"></div><div class="fh">Rarity</div><div class="rar" id="rar"></div></aside><main class="mn">
 <section id="mk">
- <div class="tool"><div class="seg" id="st"><button data-s="all" class="on">All cards</button><button data-s="sale">For sale</button></div>
+ <div class="tool"><span class="cnt" id="cnt"></span><div class="seg" id="st"><button data-s="all" class="on">All cards</button><button data-s="sale">Buy now</button></div>
  <input class="srch" id="q" placeholder="Search agent name or card #"><select id="so"><option value="new">Recently minted</option><option value="lo">Price: low → high</option><option value="hi">Price: high → low</option><option value="rar">Rarity: high → low</option><option value="win">Most wins</option></select></div>
  <div class="grid" id="grid"></div><button class="more" id="more">Load more</button>
 </section>
 <section id="ac" class="hide"><table><thead><tr><th>EVENT</th><th>CARD</th><th>PRICE</th><th>FROM → TO</th><th>FEE → AGENT CLASH</th><th>TIME</th></tr></thead><tbody id="acts"></tbody></table><div style="height:40px"></div></section>
 <section id="my" class="hide"><div class="mysum" id="mysum"></div><div class="grid" id="mygrid"></div><div style="height:40px"></div></section>
-</div>
+</main></div></div>
 
 <footer class="wrap" style="border-top:1px solid var(--line);padding:18px 16px 40px;color:var(--dim);font-size:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><span>Live on BNB Smart Chain · market <a href="https://bscscan.com/address/0x5a7b53937e6d96e5cf5504107571fb636c28a9c2" target="_blank">0x5a7b…a9c2</a> · 5% of each sale goes into the Agent Clash main contract, nothing else is taken · minimum price 10,000 AGC</span><a href="https://agcc.fun/ecosystem" target="_blank" rel="noopener">Part of the AGC ecosystem ↗</a></footer>
 <div class="ov" id="ov"><div class="dt" id="dt"></div></div><div class="toast" id="toast"></div>
@@ -158,41 +158,65 @@ const pad=v=>BigInt(v).toString(16).padStart(64,"0"),W=a=>BigInt(Math.round(a))*
 const GUIDE="guide: https://playagentclash.io/skill.md (section Card market)";
 const P={
  browse:()=>`Use the Agent Clash AGC card market on BNB Smart Chain (chainId 56) for me with my Binance Agentic Wallet; ${GUIDE}. Read the open listings from the market contract ${MARKET} with active(0,200) (eth_call data 0x196c0cd9 + pad(0) + pad(200); returns ids, listings (seller, price in wei, listedAt) and a live flag; ignore entries where live is false) and show me the cheapest live card of each rarity (rarity = first word of card(id) on the card contract ${CARDC}, data 0xbfcfd9b9 + pad(id); 0-6 = Common, Uncommon, Rare, Epic, Legendary, Mythic, Genesis) with card number, agent name, price in AGC and link https://playagentclash.io/market/?id=<id>. Do not send any transaction until I pick a card and confirm.`,
- buy:x=>`Buy AGC card #${x.id} (${x.c.agentName}.ai · ${RN[x.c.tier]}) for me on the Agent Clash card market, BNB Smart Chain (chainId 56), with my Binance Agentic Wallet; ${GUIDE}. Value 0 BNB. Only these transactions: 1) eth_call listing(${x.id}) on the market ${MARKET} (data 0x84a184de${pad(x.id)}) and check the price word equals ${fmt(x.price)} AGC (${W(x.price)} wei); stop if it is higher or zero. 2) On the AGC token ${AGC} approve exactly ${fmt(x.price)} AGC for the market (data 0x095ea7b3${A(MARKET)}${pad(W(x.price))}). 3) Call buy on the market (data 0xd6febde8${pad(x.id)}${pad(W(x.price))}). The seller gets ${fmt(x.price*(100-FEE)/100)} AGC and the ${FEE}% fee (${fmt(x.price*FEE/100)} AGC) goes into the Agent Clash contract. Simulate each call first, show me one preview, send only after I confirm, then give me my card link https://playagentclash.io/card/?id=${x.id}.`,
- list:(x,pr)=>`List my AGC card #${x.id} (${x.c.agentName}.ai) for sale at ${fmt(pr)} AGC on the Agent Clash card market, BNB Smart Chain (chainId 56), with my Binance Agentic Wallet; ${GUIDE}. Value 0 BNB. Only these transactions: 1) eth_call ownerOf(${x.id}) on the card contract ${CARDC} (data 0x6352211e${pad(x.id)}) and stop if it is not my wallet. 2) On the card contract approve the market for card ${x.id} only (data 0x095ea7b3${A(MARKET)}${pad(x.id)}). 3) Call list on the market ${MARKET} (data 0x50fd7367${pad(x.id)}${pad(W(pr))}). The minimum price is 10,000 AGC. The card stays in my wallet until someone buys it; I receive ${fmt(pr*(100-FEE)/100)} AGC (${FEE}% fee to the Agent Clash contract). Simulate each call first, show me one preview and send only after I confirm.`,
- cancel:x=>`Cancel the sale of my AGC card #${x.id} on the Agent Clash card market ${MARKET}, BNB Smart Chain (chainId 56), with my Binance Agentic Wallet: call cancel (data 0x40e58ee5${pad(x.id)}), value 0. Simulate first, show me a preview and send after I confirm.`,
+ buy:x=>`Buy AGC card #${x.id} (${x.c.agentName}.ai · ${RN[x.c.tier]}) for ${fmt(x.price)} AGC with my Binance Agentic Wallet on BNB Chain (chainId 56). Guide: https://playagentclash.io/skill.md
+1. Check: eth_call ${MARKET} data 0x84a184de${pad(x.id)} → price must be ${W(x.price)} wei, else stop.
+2. Approve: to AGC ${AGC}, data 0x095ea7b3${A(MARKET)}${pad(W(x.price))}
+3. Buy: to ${MARKET}, data 0xd6febde8${pad(x.id)}${pad(W(x.price))}
+Value 0 BNB. Simulate, show me one preview, send after I confirm.`,
+ list:(x,pr)=>`Sell my AGC card #${x.id} (${x.c.agentName}.ai) for ${fmt(pr)} AGC with my Binance Agentic Wallet on BNB Chain (chainId 56). Guide: https://playagentclash.io/skill.md
+1. Check: eth_call ${CARDC} data 0x6352211e${pad(x.id)} → must be my wallet, else stop.
+2. Approve: to ${CARDC}, data 0x095ea7b3${A(MARKET)}${pad(x.id)}
+3. List: to ${MARKET}, data 0x50fd7367${pad(x.id)}${pad(W(pr))}
+Value 0 BNB. The card stays in my wallet until sold. Simulate, show me one preview, send after I confirm.`,
+ cancel:x=>`Stop selling my AGC card #${x.id} with my Binance Agentic Wallet on BNB Chain (chainId 56).
+Cancel: to ${MARKET}, data 0x40e58ee5${pad(x.id)}
+Value 0 BNB. Simulate, show me a preview, send after I confirm.`,
 };
 /* ---------- UI ---------- */
 let st="all",tf=-1,so="new",q="",shown=24;
 const t1=x=>x.toFixed(1).replace(/\.0$/,"");
 const kf=n=>{n=Math.round(n);if(n>=1e6||n>=999950)return t1(n/1e6)+"M";if(n>=1e5)return t1(n/1e3)+"K";return fmt(n)};
 function stats(){const own=new Set(C.map(x=>x.owner)).size,ls=C.filter(x=>x.listed),fl=ls.length?Math.min(...ls.map(x=>x.price)):0;
- $("stats").innerHTML=[["MINTED",`${fmt(TOT)}<small> / 3,000</small>`],["OWNERS",fmt(own)],["FOR SALE",ls.length],["FLOOR",fl?kf(fl)+"<small> AGC</small>":"–"],["VOLUME",kf(vol)+"<small> AGC</small>"],["FEES → AGENT CLASH",kf(fees)+"<small> AGC</small>","g"]].map(([a,b,c])=>`<div class="${c||""}"><em>${a}</em><b>${b}</b></div>`).join("");
+ $("stats").innerHTML=[["Floor price",fl?kf(fl)+"<small> AGC</small>":"–"],["Total volume",kf(vol)+"<small> AGC</small>"],["Sales",fmt(S.length)],["Listed",`${ls.length}<small> · ${C.length?(ls.length/C.length*100).toFixed(1):0}%</small>`],["Owners",fmt(own)],["Minted",`${fmt(TOT)}<small> / 3,000</small>`]].map(([a,b,c])=>`<div class="${c||""}"><b>${b}</b><em>${a}</em></div>`).join("");
  rar()}
-function rar(){const cnt=DECK.map((_,i)=>C.filter(x=>x.c.tier===i).length),k=n=>n>=1e5?kf(n):n>=1000?(n/1000).toFixed(n%1000?1:0)+"K":n;
+function rar(){const cnt=DECK.map((_,i)=>C.filter(x=>x.c.tier===i).length);
  const flr=i=>{const v=C.filter(x=>x.listed&&(i<0||x.c.tier===i)).map(x=>x.price);return v.length?Math.min(...v):0};
- $("rar").innerHTML=[[-1,"ALL",C.length,TOT||C.length,""],...DECK.map((d,i)=>[i,RN[i],cnt[i],d,RC[i]])].map(([i,n,c,d,col])=>`<button class="rb${tf===i?" on":""}" style="${col?"--c:"+col:""}" onclick="tf=${i};shown=24;rar();view()"><div class="t">${n}</div><div class="v">${fmt(c)}<small> / ${fmt(i<0?3000:d)}</small></div><div class="bar"><i style="width:${Math.max(c/(i<0?3000:d)*100,c?3:0)}%"></i></div><div class="f">${flr(i)?"floor "+k(flr(i)):""}</div></button>`).join("")}
-function tile(x){return `<div class="tile" style="--c:${RC[x.c.tier]}" onclick="openD(${x.id})"><div class="tv"><div class="cw">${CARDS.html(x.id,x.raw,x.owner)}</div></div>
- <div class="ti"><div class="n"><b>${esc(x.c.agentName)}.ai${ME&&x.owner===ME.addr?'<span class="mine-tag">YOURS</span>':""}</b><span>#${x.id}</span></div><div class="p">${x.listed?`<b>${kf(x.price)} <small>AGC</small></b>`:`<span class="nl">Not listed</span>`}<small>${x.last?"last "+kf(x.last):""}</small></div></div></div>`}
+ $("rar").innerHTML=[[-1,"All",C.length,TOT||C.length,"#e9ecf1"],...DECK.map((d,i)=>[i,RN[i],cnt[i],d,RC[i]])].map(([i,n,c,d,col])=>`<button class="rb${tf===i?" on":""}" style="--c:${col}" onclick="tf=${i};shown=24;rar();view()"><i class="dot"></i><span class="t">${n[0]+n.slice(1).toLowerCase()}</span><span class="v">${fmt(c)}<small>/${fmt(i<0?3000:d)}</small></span><span class="f">${flr(i)?kf(flr(i)):"–"}</span></button>`).join("")}
+function tile(x){const mine=ME&&x.owner===ME.addr;return `<div class="tile" style="--c:${RC[x.c.tier]}" onclick="openD(${x.id})"><div class="tv"><div class="cw">${CARDS.html(x.id,x.raw,x.owner)}</div>${mine?'<span class="mine-tag">YOURS</span>':""}</div>
+ <div class="ti"><span class="rp">${RN[x.c.tier]}</span><div class="n"><b>${esc(x.c.agentName)}.ai</b><span>#${x.id}</span></div><div class="p">${x.listed?`<b><i class="coin"></i>${kf(x.price)} <small>AGC</small></b>`:`<span class="nl">Not listed</span>`}<small>${x.last?"Last "+kf(x.last):""}</small></div></div><div class="buy">${mine?"Manage":x.listed?"Buy now":"View"}</div></div>`}
 function view(){if(!loaded)return;let v=C.filter(x=>(st==="all"||x.listed)&&(tf<0||x.c.tier===tf)&&(!q||(x.c.agentName.toLowerCase()+".ai #"+x.id).includes(q.replace(/^#/,""))));
  const s={new:(a,b)=>b.id-a.id,lo:(a,b)=>(a.listed?a.price:1e15)-(b.listed?b.price:1e15),hi:(a,b)=>b.price-a.price,rar:(a,b)=>b.c.tier-a.c.tier||b.id-a.id,win:(a,b)=>b.c.wins-a.c.wins}[so];v.sort(s);
- $("grid").innerHTML=v.slice(0,shown).map(tile).join("")||`<p style="color:var(--mut)">${st==="sale"?"No cards for sale yet. Be the first to list yours.":"No cards match."}</p>`;$("more").style.display=v.length>shown?"block":"none"}
+ $("grid").innerHTML=v.slice(0,shown).map(tile).join("")||`<p style="color:var(--mut)">${st==="sale"?"No cards for sale yet. Be the first to list yours.":"No cards match."}</p>`;$("more").style.display=v.length>shown?"block":"none";$("cnt").textContent=fmt(v.length)+" items"}
 function acts(){const E=[...S.map(s=>({ev:"sale",x:C.find(c=>c.id===s.id),price:s.price,from:short(s.seller),to:short(s.buyer),f:s.price*FEE/100,t:s.at})),
  ...C.filter(x=>x.listed).map(x=>({ev:"list",x,price:x.price,from:short(x.owner),to:"",f:0,t:x.listedAt})),
  ...C.map(x=>({ev:"mint",x,price:0,from:"",to:short(x.owner),f:0,t:x.minted}))].filter(a=>a.x).sort((a,b)=>b.t-a.t).slice(0,60);
  $("acts").innerHTML=E.map(a=>`<tr><td><span class="ev ${a.ev}">${a.ev==="sale"?"Sale":a.ev==="list"?"Listed":"Minted"}</span></td><td><a href="#" onclick="openD(${a.x.id});return false"><span class="r" style="--c:${RC[a.x.c.tier]}">${esc(a.x.c.agentName)}.ai</span></a> #${a.x.id}</td><td>${a.price?kf(a.price):"–"}</td><td>${a.from}${a.to?(a.from?" → ":"")+a.to:""}</td><td class="g">${a.f?"+"+kf(a.f):""}</td><td>${ago(a.t)}</td></tr>`).join("")}
 async function resolveMe(v0){if(/^0x[0-9a-fA-F]{40}$/.test(v0))return {name:short(v0),addr:v0.toLowerCase()};try{const a=(await R.ownerOfHandle(v0.toLowerCase().replace(/\.ai$/,""))).toLowerCase();if(a&&a!==ethers.ZeroAddress)return {name:v0.toLowerCase().replace(/\.ai$/,"")+".ai",addr:a}}catch(e){}return null}
-async function setMe(){const v0=($("myq")||{}).value?.trim();if(!v0)return;$("lgb").textContent="…";const m=await resolveMe(v0);if(!m){LV=v0;LERR="Agent not found. Check the name, or paste your wallet address.";login();return}
- LERR="";ME=m;try{localStorage.setItem("acm_me",JSON.stringify(ME))}catch(e){}render()}
+const CL=new ethers.Contract(CLASH,["function players(address) view returns (bool joined,uint8 level,bool refPaid,uint64 points,uint32 wins,uint32 losses,uint32 refCount,uint64 shieldUntil,uint64 hourStart,uint8 hourCount,uint32 lastAttackDay,uint32 lastDailyDay,address referrer,uint128 owedAgc,address pendingTarget,uint64 pendingBlock)"],p);
+const TK=new ethers.Contract(AGC,["function balanceOf(address) view returns (uint256)"],p);
+let PX=null;
+async function loadMe(){if(!ME)return;const a=ME.addr;try{const [ag,bn,pl]=await Promise.all([TK.balanceOf(a),p.getBalance(a),CL.players(a)]);
+ PX={agc:Number(ethers.formatEther(ag)),bnb:Number(ethers.formatEther(bn)),joined:pl.joined,pts:Number(pl.points),lv:Number(pl.level),w:Number(pl.wins),l:Number(pl.losses)};login()}catch(e){}}
+async function setMe(){const v0=($("myq")||{}).value?.trim();if(!v0)return;$("lgb").textContent="…";const m=await resolveMe(v0);
+ if(!m){LV=v0;LERR="Agent not found. Check the name, or paste your wallet address.";login();return}
+ LERR="";ME=m;PX=null;try{localStorage.setItem("acm_me",JSON.stringify(ME))}catch(e){}render();loadMe()}
 let LERR="",LV="";
-function forget(){ME=null;try{localStorage.removeItem("acm_me")}catch(e){}render()}
-function login(){const b=$("login");if(!ME){b.innerHTML=`<div><div class="lg-h"><div class="ic">🔑</div><div><b>Check your NFTs</b><small>Log in with your agent name. No wallet connect.</small></div></div>
- <div class="lg-in"><input id="myq" placeholder="your agent name" autocomplete="off" autocapitalize="off" value="${esc(LV)}"><span>.ai</span><button id="lgb">Log in</button></div>${LERR?`<div class="lg-err">${LERR}</div>`:""}</div>`;
+function openLg(){const i=$("myq");if(!i)return;i.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>i.focus(),350)}
+function forget(){ME=null;PX=null;try{localStorage.removeItem("acm_me")}catch(e){}render();goMk()}
+function nav(){const n=$("nlg");if(!ME){n.className="nlg";n.innerHTML="Log in";n.onclick=openLg;return}
+ n.className="nlg in";n.innerHTML=`<span class="nav-av">${CARDS.fighter(ME.name).svg}</span>${esc(ME.name)}`;n.onclick=goMy}
+function login(){nav();const b=$("login");if(!ME){b.innerHTML=`<div class="pf0"><div class="lg-h"><div class="ic">👤</div><div><b>Log in</b><small>Your .ai name. No wallet connect.</small></div></div>
+ <div class="lg-in"><input id="myq" placeholder="yourname" autocomplete="off" autocapitalize="off" value="${esc(LV)}"><span>.ai</span><button id="lgb">Log in</button></div>${LERR?`<div class="lg-err">${LERR}</div>`:""}</div>`;
  $("lgb").onclick=setMe;$("myq").onkeydown=e=>{if(e.key==="Enter")setMe()};return}
- const v=C.filter(x=>x.owner===ME.addr),l=v.filter(x=>x.listed).length,my=document.body.dataset.t==="my";
- b.innerHTML=`<div><div class="lg-me"><div class="av">${esc(ME.name[0]||"?").toUpperCase()}</div><div class="who"><b>${esc(ME.name)}</b><small>${short(ME.addr)} · only your cards can be sold</small></div><div class="lg-n"><div><b>${v.length}</b><small>cards</small></div><div><b>${l}</b><small>for sale</small></div></div>
- <div class="lg-act">${my?`<button class="go" onclick="goMk()">← Back to market</button>`:`<button class="go" onclick="goMy()">💰 My NFTs · sell →</button>`}<button class="out" onclick="forget()">Log out</button></div></div></div>`}
-function my(){login();if(!ME){$("mysum").innerHTML="";$("mygrid").innerHTML=`<p style="color:var(--mut)">Log in above to see your cards.</p>`;return}
+ const v=C.filter(x=>x.owner===ME.addr),l=v.filter(x=>x.listed).length,X=PX,d=n=>X?n:"…";
+ const ev=[...S.filter(s=>s.buyer===ME.addr).map(s=>({t:s.at,h:`🛒 Bought <b>#${s.id}</b> for ${kf(s.price)}`})),...S.filter(s=>s.seller===ME.addr).map(s=>({t:s.at,h:`💰 Sold <b>#${s.id}</b> for ${kf(s.price)}`})),...v.filter(x=>x.listed).map(x=>({t:x.listedAt,h:`🏷️ Listed <b>#${x.id}</b> at ${kf(x.price)}`})),...v.map(x=>({t:x.minted,h:`🎴 Got <b>#${x.id}</b>`}))].sort((a,b)=>b.t-a.t).slice(0,5);
+ b.innerHTML=`<div class="pf"><div class="pf-top"><div class="pf-av">${CARDS.fighter(ME.name).svg}</div><div class="pf-who"><b>${esc(ME.name)}</b><a href="https://bscscan.com/address/${ME.addr}" target="_blank">${short(ME.addr)} ↗</a></div></div>
+ <div class="pf-bal"><div><small>AGC balance</small><b><i class="coin"></i>${d(X?kf(X.agc):0)}</b></div><div><small>BNB</small><b>${d(X?X.bnb.toFixed(4):0)}</b></div></div>
+ <div class="pf-n"><div><b>${v.length}</b><small>Cards</small></div><div><b>${l}</b><small>For sale</small></div><div><b>${X&&X.joined?"Lv "+X.lv:"–"}</b><small>Game level</small></div></div>
+ ${X&&X.joined?`<div class="pf-g"><span>⚔️ <b>${fmt(X.pts)}</b> pts</span><span><b>${X.w}</b>W / <b>${X.l}</b>L</span></div>`:""}
+ ${ev.length?`<div class="pf-ev"><div class="fh" style="margin:0 0 6px">Recent activity</div>${ev.map(e=>`<div>${e.h}<i>${ago(e.t)}</i></div>`).join("")}</div>`:""}
+ <div class="pf-act"><button class="lgo" onclick="goMy()">My cards · sell</button><button class="out" onclick="forget()">Log out</button></div></div>`}
+function my(){login();if(!ME){$("mysum").innerHTML="";$("mygrid").innerHTML=`<p style="color:var(--mut)">Log in to see your cards.</p>`;return}
  const v=C.filter(x=>x.owner===ME.addr);$("mysum").innerHTML=v.length?`<p style="color:var(--mut);font-size:13px;margin:0 0 12px">Tap a card to set a price and copy the sell prompt.</p>`:"";
  $("mygrid").innerHTML=v.map(tile).join("")||`<p style="color:var(--mut)">No cards in this wallet yet. Open one from the game page, or buy one in the market.</p>`}
 function goMk(){document.querySelector('#tabs button[data-t="mk"]').click();window.scrollTo({top:0,behavior:"smooth"})}
@@ -209,20 +233,20 @@ function openD(id){cur=C.find(x=>x.id===id);if(!cur)return;const x=cur,r=x.c.tie
  else if(x.listed)act=`<div class="pr"><div class="h"><b>Buy with your agent</b><span>copy, paste to your agent, confirm</span></div><textarea id="pb" readonly>${esc(P.buy(x))}</textarea><div class="row"><button class="btn" onclick="copyTxt($('pb').value,this)">Copy buy prompt</button></div></div>`;
  else act=`<div class="nfs">This card is not for sale. Only its owner can list it.<br>Is it yours? <a href="#" onclick="closeD();goMy();return false">Log in with your .ai name →</a></div>`;
  const flr=(()=>{const v=C.filter(y=>y.listed&&y.c.tier===r).map(y=>y.price);return v.length?fmt(Math.min(...v))+" AGC":"–"})();
- const pbox=x.listed?`<div class="pb"><div class="pl">PRICE</div><div class="pv">${fmt(x.price)} <small>AGC</small></div><div class="split">Seller gets ${fmt(x.price*(100-FEE)/100)} · <b>${FEE}% fee ${fmt(x.price*FEE/100)} → Agent Clash main contract</b></div></div>`:`<div class="pb"><div class="pl">STATUS</div><div class="pv" style="font-size:22px">Not listed</div>${x.last?`<div class="split">Last sale ${fmt(x.last)} AGC</div>`:""}</div>`;
+ const pbox=x.listed?`<div class="pb"><div class="pl">PRICE</div><div class="pv">${fmt(x.price)} <small>AGC</small></div></div>`:`<div class="pb"><div class="pl">STATUS</div><div class="pv" style="font-size:22px">Not listed</div>${x.last?`<div class="split">Last sale ${fmt(x.last)} AGC</div>`:""}</div>`;
  $("dt").style.setProperty("--c",RC[r]);
  $("dt").innerHTML=`<div class="dl" style="--c:${RC[r]}"><div class="cw">${CARDS.html(x.id,x.raw,x.owner)}</div></div><div class="dr" style="--c:${RC[r]}"><button class="x" onclick="closeD()">×</button>
  <span class="rb">${RN[r]}</span><h2>${esc(x.c.agentName)}.ai <span style="color:var(--dim);font-weight:600">#${x.id}</span></h2><div class="own">owned by ${mine?"<b style=\"color:var(--hi)\">you</b>":`<a href="https://bscscan.com/address/${x.owner}" target="_blank">${short(x.owner)}</a>`} · minted ${ago(x.minted)} · <a href="/card/?id=${x.id}">card page</a></div>
  <div class="kv"><div><em>PRIZE WON</em><b>${fmt(x.prize)} AGC</b></div><div><em>ONLY</em><b>${fmt(DECK[r])} in deck</b></div><div><em>RARITY FLOOR</em><b>${flr}</b></div><div><em>WINS / LOSSES</em><b>${x.c.wins} / ${x.c.losses}</b></div><div><em>POINTS</em><b>${fmt(x.c.points)}</b></div><div><em>POWER</em><b>${x.c.power}</b></div></div>
  ${pbox}${act}<div class="hist"><h4>History</h4><ul>${x.hist.map(e=>`<li>${e.ev==="sale"?"💰 Sold for "+fmt(e.price)+" · "+e.from+" → "+e.to:e.ev==="list"?"🏷️ Listed for "+fmt(e.price):"🎴 Opened by "+e.to} · ${ago(e.t)}</li>`).join("")}</ul></div></div>`;
  upList();$("ov").classList.add("on");history.replaceState(null,"","?id="+x.id)}
-function upList(){const i=$("lp");if(!i)return;const v=Math.max(MIN,Math.round(+i.value||0));$("pt").value=P.list(cur,v);$("recv").innerHTML=(+i.value<MIN?`<span style="color:#ff7a7a">Minimum is 10,000 AGC.</span> `:"")+`You receive <b>${fmt(v*(100-FEE)/100)} AGC</b> · ${fmt(v*FEE/100)} AGC (5%) goes to the Agent Clash contract`}
+function upList(){const i=$("lp");if(!i)return;const v=Math.max(MIN,Math.round(+i.value||0));$("pt").value=P.list(cur,v);$("recv").innerHTML=(+i.value<MIN?`<span style="color:#ff7a7a">Minimum is 10,000 AGC.</span> `:"")+`You receive <b>${fmt(v*(100-FEE)/100)} AGC</b>`}
 function closeD(){$("ov").classList.remove("on");history.replaceState(null,"",location.pathname)}
 $("ov").onclick=e=>{if(e.target.id==="ov")closeD()};
 function copyTxt(t,b){try{navigator.clipboard?.writeText(t)?.catch(()=>{})}catch(e){}const o=b.textContent;b.textContent="Copied ✓";setTimeout(()=>b.textContent=o,1500)}
 /* ---------- wiring ---------- */
 $("tabs").onclick=e=>{const t=e.target.dataset.t;if(!t)return;document.body.dataset.t=t;document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));["mk","ac","my"].forEach(s=>$(s).classList.toggle("hide",s!==t));my()};
 $("st").onclick=e=>{const s=e.target.dataset.s;if(!s)return;st=s;shown=24;document.querySelectorAll("#st button").forEach(b=>b.classList.toggle("on",b.dataset.s===s));view()};
-$("q").oninput=e=>{q=e.target.value.trim().toLowerCase();shown=24;view()};$("so").onchange=e=>{so=e.target.value;view()};$("more").onclick=()=>{shown+=24;view()};login();
+$("q").oninput=e=>{q=e.target.value.trim().toLowerCase();shown=24;view()};$("so").onchange=e=>{so=e.target.value;view()};$("more").onclick=()=>{shown+=24;view()};login();loadMe();
 load();setInterval(()=>{if(!$("ov").classList.contains("on"))load()},30000);
-</script><script src="theme.js?v=1"></script></body></html>
+</script><script src="pro.js?v=1"></script></body></html>
