@@ -107,7 +107,7 @@ td{padding:11px 10px;border-bottom:1px solid var(--line)}td .r{color:var(--c);fo
 .rb{min-width:88px;padding:7px 9px}.rb .v{font-size:15px}.rb .f{min-height:0}
 .tool{gap:8px}.srch{order:-1;flex-basis:100%}}
 .grid>p{grid-column:1/-1}
-</style><link rel="stylesheet" href="pro.css?v=2"></head><body>
+</style><link rel="stylesheet" href="pro.css?v=3"></head><body>
 <nav><div class="wrap"><a class="logo" href="/" style="color:inherit;text-decoration:none">AGENT CLASH<i data-i18n="card market">card market</i></a><span class="demo" style="color:var(--ok);border-color:var(--ok)">LIVE</span>
 <div class="tabs" id="tabs"><button data-t="mk" class="on" data-i18n="Market">Market</button><button data-t="ac" data-i18n="Activity">Activity</button><button data-t="my" data-i18n="My cards">My cards</button></div>
 <a class="me" href="/" style="text-decoration:none;color:var(--fg);font-size:13px">← <span data-i18n="game">game</span></a><div class="lang"><button id="lzh">中文</button><button id="len">EN</button></div><div class="nw"><button class="nlg" id="nlg">Log in</button><div class="lgd" id="lgd"><b data-i18n="Log in">Log in</b><small data-i18n="Your .ai name. No wallet connect.">Your .ai name. No wallet connect.</small><div class="lg-in"><input id="myq" placeholder="yourname" autocomplete="off" autocapitalize="off"><span>.ai</span><button id="lgb" data-i18n="Log in">Log in</button></div><div class="lg-err" id="lge"></div></div></div></div></nav>
@@ -148,7 +148,10 @@ function i18n(){document.documentElement.lang=ZH?"zh-CN":"en";
 function setLang(z){ZH=z;try{localStorage.setItem("clash-lang",z?"zh":"en")}catch(e){}i18n();if(loaded)render();else login();if($("ov").classList.contains("on")&&cur)openD(cur.id);if(window.tickBuild)tickBuild()}
 const now=()=>Date.now()/1000,ago=t=>{const m=Math.max(0,Math.floor((now()-t)/60));return ZH?(m<1?"刚刚":m<60?m+" 分钟前":m<1440?Math.floor(m/60)+" 小时前":Math.floor(m/1440)+" 天前"):(m<1?"just now":m<60?m+"m ago":m<1440?Math.floor(m/60)+"h ago":Math.floor(m/1440)+"d ago")};
 const short=a=>a.slice(0,6)+"…"+a.slice(-4);
-const p=new ethers.JsonRpcProvider(RPC,56,{staticNetwork:true,batchMaxCount:1});
+// reads go through our cached edge RPC (/api/rpc); if it is missing or down, fall back to the public BSC RPC
+const p=new ethers.JsonRpcProvider(location.origin+"/api/rpc",56,{staticNetwork:true,batchMaxCount:1});
+const pd=new ethers.JsonRpcProvider(RPC,56,{staticNetwork:true,batchMaxCount:1});
+{const s0=p._send.bind(p);p._send=async q=>{if(!window._fb&&location.protocol.startsWith("http")){try{return await s0(q)}catch(e){window._fb=1}}return pd._send(q)}}
 const K=new ethers.Contract(CARDC,CARDS.abi,p);
 const M=new ethers.Contract(MARKET,["function active(uint256,uint256) view returns (uint256[] ids,tuple(address seller,uint128 price,uint64 listedAt)[] ls,bool[] live)","function activeCount() view returns (uint256)","function recentSales(uint256) view returns (tuple(uint64 id,uint64 at,uint128 price,address seller,address buyer)[])","function volume() view returns (uint256)","function feesPaid() view returns (uint256)"],p);
 const R=new ethers.Contract(REG,["function ownerOfHandle(string) view returns (address)"],p);
@@ -278,5 +281,6 @@ $("tabs").onclick=e=>{const t=e.target.dataset.t;if(!t)return;document.body.data
 $("st").onclick=e=>{const s=e.target.dataset.s;if(!s)return;st=s;shown=24;document.querySelectorAll("#st button").forEach(b=>b.classList.toggle("on",b.dataset.s===s));view()};
 $("q").oninput=e=>{q=e.target.value.trim().toLowerCase();shown=24;view()};$("so").onchange=e=>{so=e.target.value;view()};$("more").onclick=()=>{shown+=24;view()};$("lgb").onclick=setMe;$("myq").onkeydown=e=>{if(e.key==="Enter")setMe()};$("lzh").onclick=()=>setLang(true);$("len").onclick=()=>setLang(false);i18n();login();loadMe();
 (function(){try{const k=JSON.parse(localStorage.getItem("acm_cache")||"null");if(k&&k.C&&k.C.length){TOT=k.TOT;vol=k.vol;fees=k.fees;S=k.S;C=k.C.map(x=>({...x,raw:x.c}));loaded=true;$("ld").textContent="";window._sig=JSON.stringify([TOT,C.filter(x=>x.listed).map(x=>[x.id,x.price]),S.length,C.map(x=>x.owner)]);render();return}}catch(e){}skel()})();
-load();setInterval(()=>{if(!$("ov").classList.contains("on"))load()},30000);
-</script><script src="pro.js?v=2"></script></body></html>
+load();setInterval(()=>{if(!document.hidden&&!$("ov").classList.contains("on"))load()},45000);document.addEventListener("visibilitychange",()=>{if(!document.hidden&&loaded)load()});
+const nh=()=>document.documentElement.style.setProperty("--navh",document.querySelector("nav").offsetHeight+"px");nh();addEventListener("resize",nh);
+</script><script src="pro.js?v=3"></script></body></html>
