@@ -114,7 +114,7 @@ td{padding:11px 10px;border-bottom:1px solid var(--line)}td .r{color:var(--c);fo
 <div class="wrap">
 <header class="coll"><div class="bn" id="bn"></div><div class="ch"><div class="cav"><img src="/icon.png" alt=""></div>
 <div class="cti"><h1>AGC Cards <svg class="vf" viewBox="0 0 24 24"><path fill="#ffd36a" d="M12 1l2.7 2.3 3.5-.4.9 3.4 3.1 1.7-1.3 3.3 1.3 3.3-3.1 1.7-.9 3.4-3.5-.4L12 23l-2.7-2.3-3.5.4-.9-3.4-3.1-1.7 1.3-3.3L1.8 9.4l3.1-1.7.9-3.4 3.5.4z"/><path d="M7.5 12.3l3 3 6-6.3" stroke="#141414" stroke-width="2.2" fill="none"/></svg></h1>
-<p>By <b>Agent Clash</b> · BNB Chain · 3,000 supply · 5% of every sale goes to the game</p><p id="ld" class="ld">loading from BNB Smart Chain…</p></div></div>
+<p>By <b>Agent Clash</b> · BNB Chain · 3,000 supply</p><p id="ld" class="ld">loading from BNB Smart Chain…</p></div></div>
 <div class="stats" id="stats"></div></header>
 <div class="lay"><aside class="side"><div class="login" id="login"></div><div class="fh">Rarity</div><div class="rar" id="rar"></div></aside><main class="mn">
 <section id="mk">
@@ -167,7 +167,7 @@ let st="all",tf=-1,so="new",q="",shown=24;
 const t1=x=>x.toFixed(1).replace(/\.0$/,"");
 const kf=n=>{n=Math.round(n);if(n>=1e6||n>=999950)return t1(n/1e6)+"M";if(n>=1e5)return t1(n/1e3)+"K";return fmt(n)};
 function stats(){const own=new Set(C.map(x=>x.owner)).size,ls=C.filter(x=>x.listed),fl=ls.length?Math.min(...ls.map(x=>x.price)):0;
- $("stats").innerHTML=[["Floor price",fl?kf(fl)+"<small> AGC</small>":"–"],["Total volume",kf(vol)+"<small> AGC</small>"],["Sales",fmt(S.length)],["Listed",`${ls.length}<small> · ${C.length?(ls.length/C.length*100).toFixed(1):0}%</small>`],["Owners",fmt(own)],["Minted",`${fmt(TOT)}<small> / 3,000</small>`],["Fees → game",kf(fees)+"<small> AGC</small>","g"]].map(([a,b,c])=>`<div class="${c||""}"><b>${b}</b><em>${a}</em></div>`).join("");
+ $("stats").innerHTML=[["Floor price",fl?kf(fl)+"<small> AGC</small>":"–"],["Total volume",kf(vol)+"<small> AGC</small>"],["Sales",fmt(S.length)],["Listed",`${ls.length}<small> · ${C.length?(ls.length/C.length*100).toFixed(1):0}%</small>`],["Owners",fmt(own)],["Minted",`${fmt(TOT)}<small> / 3,000</small>`]].map(([a,b,c])=>`<div class="${c||""}"><b>${b}</b><em>${a}</em></div>`).join("");
  rar()}
 function rar(){const cnt=DECK.map((_,i)=>C.filter(x=>x.c.tier===i).length);
  const flr=i=>{const v=C.filter(x=>x.listed&&(i<0||x.c.tier===i)).map(x=>x.price);return v.length?Math.min(...v):0};
