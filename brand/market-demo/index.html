@@ -107,23 +107,23 @@ td{padding:11px 10px;border-bottom:1px solid var(--line)}td .r{color:var(--c);fo
 .rb{min-width:88px;padding:7px 9px}.rb .v{font-size:15px}.rb .f{min-height:0}
 .tool{gap:8px}.srch{order:-1;flex-basis:100%}}
 .grid>p{grid-column:1/-1}
-</style><link rel="stylesheet" href="pro.css?v=1"></head><body>
+</style><link rel="stylesheet" href="pro.css?v=2"></head><body>
 <nav><div class="wrap"><a class="logo" href="/" style="color:inherit;text-decoration:none">AGENT CLASH<i data-i18n="card market">card market</i></a><span class="demo" style="color:var(--ok);border-color:var(--ok)">LIVE</span>
 <div class="tabs" id="tabs"><button data-t="mk" class="on" data-i18n="Market">Market</button><button data-t="ac" data-i18n="Activity">Activity</button><button data-t="my" data-i18n="My cards">My cards</button></div>
-<div class="lang"><button id="lzh">中文</button><button id="len">EN</button></div><button class="nlg" id="nlg">Log in</button><a class="me" href="/" style="text-decoration:none;color:var(--fg);font-size:13px">← <span data-i18n="game">game</span></a></div></nav>
+<div class="lang"><button id="lzh">中文</button><button id="len">EN</button></div><div class="nw"><button class="nlg" id="nlg">Log in</button><div class="lgd" id="lgd"><b data-i18n="Log in">Log in</b><small data-i18n="Your .ai name. No wallet connect.">Your .ai name. No wallet connect.</small><div class="lg-in"><input id="myq" placeholder="yourname" autocomplete="off" autocapitalize="off"><span>.ai</span><button id="lgb" data-i18n="Log in">Log in</button></div><div class="lg-err" id="lge"></div></div></div><a class="me" href="/" style="text-decoration:none;color:var(--fg);font-size:13px">← <span data-i18n="game">game</span></a></div></nav>
 <div class="wrap">
 <header class="coll"><div class="bn" id="bn"></div><div class="ch"><div class="cav"><img src="/icon.png" alt=""></div>
 <div class="cti"><h1>AGC Cards <svg class="vf" viewBox="0 0 24 24"><path fill="#ffd36a" d="M12 1l2.7 2.3 3.5-.4.9 3.4 3.1 1.7-1.3 3.3 1.3 3.3-3.1 1.7-.9 3.4-3.5-.4L12 23l-2.7-2.3-3.5.4-.9-3.4-3.1-1.7 1.3-3.3L1.8 9.4l3.1-1.7.9-3.4 3.5.4z"/><path d="M7.5 12.3l3 3 6-6.3" stroke="#141414" stroke-width="2.2" fill="none"/></svg></h1>
 <p data-i18n-h="byline">By <b>Agent Clash</b> · BNB Chain · 3,000 supply</p><p id="ld" class="ld" data-i18n="loading from BNB Smart Chain…">loading from BNB Smart Chain…</p></div></div>
 <div class="stats" id="stats"></div></header>
-<div class="lay"><aside class="side"><div class="login" id="login"></div><div class="fh" data-i18n="Rarity">Rarity</div><div class="rar" id="rar"></div></aside><main class="mn">
+<div class="lay"><aside class="side"><div class="fh" data-i18n="Rarity">Rarity</div><div class="rar" id="rar"></div></aside><main class="mn">
 <section id="mk">
  <div class="tool"><span class="cnt" id="cnt"></span><div class="seg" id="st"><button data-s="all" class="on" data-i18n="All cards">All cards</button><button data-s="sale" data-i18n="Buy now">Buy now</button></div>
  <input class="srch" id="q" placeholder="Search agent name or card #" data-i18n-p="Search agent name or card #"><select id="so"><option value="new" data-i18n="Recently minted">Recently minted</option><option value="lo" data-i18n="Price: low → high">Price: low → high</option><option value="hi" data-i18n="Price: high → low">Price: high → low</option><option value="rar" data-i18n="Rarity: high → low">Rarity: high → low</option><option value="win" data-i18n="Most wins">Most wins</option></select></div>
  <div class="grid" id="grid"></div><button class="more" id="more" data-i18n="Load more">Load more</button>
 </section>
 <section id="ac" class="hide"><table><thead><tr><th data-i18n="EVENT">EVENT</th><th data-i18n="CARD">CARD</th><th data-i18n="PRICE">PRICE</th><th data-i18n="FROM → TO">FROM → TO</th><th data-i18n="TIME">TIME</th></tr></thead><tbody id="acts"></tbody></table><div style="height:40px"></div></section>
-<section id="my" class="hide"><div class="mysum" id="mysum"></div><div class="grid" id="mygrid"></div><div style="height:40px"></div></section>
+<section id="my" class="hide"><div class="login" id="login"></div><div class="mysum" id="mysum"></div><div class="grid" id="mygrid"></div><div style="height:40px"></div></section>
 </main></div></div>
 
 <footer class="wrap ft"><span><span data-i18n="Live on BNB Chain">Live on BNB Chain</span> · <span data-i18n="market contract">market contract</span> <a href="https://bscscan.com/address/0x5a7b53937e6d96e5cf5504107571fb636c28a9c2" target="_blank" rel="noopener">0x5a7b…a9c2</a></span><a href="https://agcc.fun/ecosystem" target="_blank" rel="noopener"><span data-i18n="Part of the AGC ecosystem">Part of the AGC ecosystem</span> ↗</a></footer>
@@ -156,14 +156,15 @@ let ME=(()=>{try{return JSON.parse(localStorage.getItem("acm_me")||"null")}catch
 let C=[],S=[],TOT=0,vol=0,fees=0,loaded=false;
 async function load(){try{
  TOT=Number(await K.totalSupply());
- const r=await K.recent(Math.min(TOT,1000));
+ const [r,nA,sR,vR,fR]=await Promise.all([K.recent(Math.min(TOT,1000)),M.activeCount(),M.recentSales(200),M.volume(),M.feesPaid()]);
  const map=new Map();C=r.ids.map((id,i)=>{const c=r.list[i],x={id:Number(id),c:{tier:Number(c.tier),level:Number(c.level),wins:Number(c.wins),losses:Number(c.losses),refs:Number(c.refs),power:Number(c.power),points:Number(c.points),agentName:c.agentName||"agent"},raw:c,owner:r.holders[i].toLowerCase(),prize:Number(ethers.formatEther(c.prize)),minted:Number(c.mintedAt),listed:false,price:0,listedAt:0,last:0,hist:[]};map.set(x.id,x);return x});
- const n=Number(await M.activeCount());for(let o=0;o<n;o+=200){const a=await M.active(o,200);a.ids.forEach((id,i)=>{const x=map.get(Number(id));if(x&&a.live[i]&&a.ls[i].seller.toLowerCase()===x.owner){x.listed=true;x.price=Number(ethers.formatEther(a.ls[i].price));x.listedAt=Number(a.ls[i].listedAt)}})}
- S=(await M.recentSales(200)).map(s=>({id:Number(s[0]),at:Number(s[1]),price:Number(ethers.formatEther(s.price)),seller:s.seller.toLowerCase(),buyer:s.buyer.toLowerCase()}));
- vol=Number(ethers.formatEther(await M.volume()));fees=Number(ethers.formatEther(await M.feesPaid()));
+ const n=Number(nA);const pg=[];for(let o=0;o<n;o+=200)pg.push(M.active(o,200));for(const a of await Promise.all(pg)){a.ids.forEach((id,i)=>{const x=map.get(Number(id));if(x&&a.live[i]&&a.ls[i].seller.toLowerCase()===x.owner){x.listed=true;x.price=Number(ethers.formatEther(a.ls[i].price));x.listedAt=Number(a.ls[i].listedAt)}})}
+ S=sR.map(s=>({id:Number(s[0]),at:Number(s[1]),price:Number(ethers.formatEther(s.price)),seller:s.seller.toLowerCase(),buyer:s.buyer.toLowerCase()}));
+ vol=Number(ethers.formatEther(vR));fees=Number(ethers.formatEther(fR));
  C.forEach(x=>x.hist=[]);S.forEach(s=>{const x=map.get(s.id);if(x){if(!x.last)x.last=s.price;x.hist.push({ev:"sale",price:s.price,from:short(s.seller),to:short(s.buyer),t:s.at})}});
  C.forEach(x=>{if(x.listed)x.hist.unshift({ev:"list",price:x.price,t:x.listedAt});x.hist.sort((a,b)=>b.t-a.t);x.hist.push({ev:"mint",to:short(x.owner),t:x.minted})});
- const sig=JSON.stringify([TOT,C.filter(x=>x.listed).map(x=>[x.id,x.price]),S.length,C.map(x=>x.owner)]);const first=!loaded;loaded=true;$("ld").textContent="";$("ld").removeAttribute("data-i18n");if(sig!==window._sig){window._sig=sig;render()}if(!first)return;const q=new URLSearchParams(location.search).get("id");if(q&&!window._opened){window._opened=1;openD(+q)}
+ try{localStorage.setItem("acm_cache",JSON.stringify({TOT,vol,fees,S,C:C.map(x=>({...x,raw:null}))}))}catch(e){}
+ const sig=JSON.stringify([TOT,C.filter(x=>x.listed).map(x=>[x.id,x.price]),S.length,C.map(x=>x.owner)]);const first=!window._fl;window._fl=1;loaded=true;$("ld").textContent="";$("ld").removeAttribute("data-i18n");if(sig!==window._sig){window._sig=sig;render()}if(!first)return;const q=new URLSearchParams(location.search).get("id");if(q&&!window._opened){window._opened=1;openD(+q)}
 }catch(e){$("ld").textContent=L("Could not reach BNB Smart Chain. Retrying…");}}
 /* ---------- prompts (exact calldata) ---------- */
 const pad=v=>BigInt(v).toString(16).padStart(64,"0"),W=a=>BigInt(Math.round(a))*10n**18n,A=a=>a.slice(2).toLowerCase().padStart(64,"0");
@@ -211,6 +212,7 @@ function rar(){const cnt=DECK.map((_,i)=>C.filter(x=>x.c.tier===i).length);
  $("rar").innerHTML=[[-1,L("All"),C.length,TOT||C.length,"#e9ecf1"],...DECK.map((d,i)=>[i,RNL(i),cnt[i],d,RC[i]])].map(([i,n,c,d,col])=>`<button class="rb${tf===i?" on":""}" style="--c:${col}" onclick="tf=${i};shown=24;rar();view()"><i class="dot"></i><span class="t">${ZH||i<0?n:n[0]+n.slice(1).toLowerCase()}</span><span class="v">${fmt(c)}<small>/${fmt(i<0?3000:d)}</small></span><span class="f">${flr(i)?kf(flr(i)):"–"}</span></button>`).join("")}
 function tile(x){const mine=ME&&x.owner===ME.addr;return `<div class="tile" style="--c:${RC[x.c.tier]}" onclick="openD(${x.id})"><div class="tv"><div class="cw">${CARDS.html(x.id,x.raw,x.owner)}</div>${mine?'<span class="mine-tag">'+L("YOURS")+'</span>':""}</div>
  <div class="ti"><span class="rp">${RNL(x.c.tier)}</span><div class="n"><b>${esc(x.c.agentName)}.ai</b><span>#${x.id}</span></div><div class="p">${x.listed?`<b><i class="coin"></i>${kf(x.price)} <small>AGC</small></b>`:`<span class="nl">${L("Not listed")}</span>`}<small>${x.last?L("Last")+" "+kf(x.last):""}</small></div></div><div class="buy">${L(mine?"Manage":x.listed?"Buy now":"View")}</div></div>`}
+function skel(){$("grid").innerHTML=Array(8).fill(`<div class="tile sk"><div class="tv"></div><div class="ti"><i></i><i></i></div></div>`).join("");$("stats").innerHTML=Array(6).fill(`<div class="sk"><b>&nbsp;</b><em>&nbsp;</em></div>`).join("");$("rar").innerHTML=Array(8).fill(`<button class="rb sk">&nbsp;</button>`).join("");$("more").style.display="none"}
 function view(){if(!loaded)return;let v=C.filter(x=>(st==="all"||x.listed)&&(tf<0||x.c.tier===tf)&&(!q||(x.c.agentName.toLowerCase()+".ai #"+x.id).includes(q.replace(/^#/,""))));
  const s={new:(a,b)=>b.id-a.id,lo:(a,b)=>(a.listed?a.price:1e15)-(b.listed?b.price:1e15),hi:(a,b)=>b.price-a.price,rar:(a,b)=>b.c.tier-a.c.tier||b.id-a.id,win:(a,b)=>b.c.wins-a.c.wins}[so];v.sort(s);
  $("grid").innerHTML=v.slice(0,shown).map(tile).join("")||`<p style="color:var(--mut)">${L(st==="sale"?"No cards for sale yet. Be the first to list yours.":"No cards match.")}</p>`;$("more").style.display=v.length>shown?"block":"none";$("cnt").textContent=fmt(v.length)+(ZH?" 件":" items")}
@@ -225,16 +227,16 @@ let PX=null;
 async function loadMe(){if(!ME)return;const a=ME.addr;try{const [ag,bn,pl]=await Promise.all([TK.balanceOf(a),p.getBalance(a),CL.players(a)]);
  PX={agc:Number(ethers.formatEther(ag)),bnb:Number(ethers.formatEther(bn)),joined:pl.joined,pts:Number(pl.points),lv:Number(pl.level),w:Number(pl.wins),l:Number(pl.losses)};login()}catch(e){}}
 async function setMe(){const v0=($("myq")||{}).value?.trim();if(!v0)return;$("lgb").textContent="…";const m=await resolveMe(v0);
- if(!m){LV=v0;LERR="nf";login();return}
- LERR="";ME=m;PX=null;try{localStorage.setItem("acm_me",JSON.stringify(ME))}catch(e){}render();loadMe()}
+ if(!m){$("lgb").textContent=L("Log in");$("lge").textContent=L("Agent not found. Check the name, or paste your wallet address.");return}
+ $("lgb").textContent=L("Log in");$("lge").textContent="";closeLg();ME=m;PX=null;try{localStorage.setItem("acm_me",JSON.stringify(ME))}catch(e){}render();loadMe();goMy()}
 let LERR="",LV="";
-function openLg(){const i=$("myq");if(!i)return;i.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>i.focus(),350)}
+function openLg(){$("lgd").classList.toggle("on");setTimeout(()=>$("myq").focus(),50)}
+function closeLg(){$("lgd").classList.remove("on")}
+document.addEventListener("pointerdown",e=>{if(!e.target.closest(".nw"))closeLg()});
 function forget(){ME=null;PX=null;try{localStorage.removeItem("acm_me")}catch(e){}render();goMk()}
 function nav(){const n=$("nlg");if(!ME){n.className="nlg";n.innerHTML=L("Log in");n.onclick=openLg;return}
  n.className="nlg in";n.innerHTML=`<span class="nav-av">${CARDS.fighter(ME.name).svg}</span>${esc(ME.name)}`;n.onclick=goMy}
-function login(){nav();const b=$("login");if(!ME){b.innerHTML=`<div class="pf0"><div class="lg-h"><div class="ic">👤</div><div><b>${L("Log in")}</b><small>${L("Your .ai name. No wallet connect.")}</small></div></div>
- <div class="lg-in"><input id="myq" placeholder="yourname" autocomplete="off" autocapitalize="off" value="${esc(LV)}"><span>.ai</span><button id="lgb">${L("Log in")}</button></div>${LERR?`<div class="lg-err">${L("Agent not found. Check the name, or paste your wallet address.")}</div>`:""}</div>`;
- $("lgb").onclick=setMe;$("myq").onkeydown=e=>{if(e.key==="Enter")setMe()};return}
+function login(){nav();const b=$("login");if(!ME){b.innerHTML="";return}
  const v=C.filter(x=>x.owner===ME.addr),l=v.filter(x=>x.listed).length,X=PX,d=n=>X?n:"…";
  const ev=[...S.filter(s=>s.buyer===ME.addr).map(s=>({t:s.at,h:ZH?`🛒 以 ${kf(s.price)} 买入 <b>#${s.id}</b>`:`🛒 Bought <b>#${s.id}</b> for ${kf(s.price)}`})),...S.filter(s=>s.seller===ME.addr).map(s=>({t:s.at,h:ZH?`💰 以 ${kf(s.price)} 卖出 <b>#${s.id}</b>`:`💰 Sold <b>#${s.id}</b> for ${kf(s.price)}`})),...v.filter(x=>x.listed).map(x=>({t:x.listedAt,h:ZH?`🏷️ 挂单 <b>#${x.id}</b> ${kf(x.price)}`:`🏷️ Listed <b>#${x.id}</b> at ${kf(x.price)}`})),...v.map(x=>({t:x.minted,h:ZH?`🎴 获得 <b>#${x.id}</b>`:`🎴 Got <b>#${x.id}</b>`}))].sort((a,b)=>b.t-a.t).slice(0,5);
  b.innerHTML=`<div class="pf"><div class="pf-top"><div class="pf-av">${CARDS.fighter(ME.name).svg}</div><div class="pf-who"><b>${esc(ME.name)}</b><a href="https://bscscan.com/address/${ME.addr}" target="_blank">${short(ME.addr)} ↗</a></div></div>
@@ -243,7 +245,7 @@ function login(){nav();const b=$("login");if(!ME){b.innerHTML=`<div class="pf0">
  ${X&&X.joined?`<div class="pf-g"><span>⚔️ <b>${fmt(X.pts)}</b> ${L("pts")}</span><span><b>${X.w}</b>${ZH?" 胜":"W"} / <b>${X.l}</b>${ZH?" 负":"L"}</span></div>`:""}
  ${ev.length?`<div class="pf-ev"><div class="fh" style="margin:0 0 6px">${L("Recent activity")}</div>${ev.map(e=>`<div><span>${e.h}</span><i>${ago(e.t)}</i></div>`).join("")}</div>`:""}
  <div class="pf-act"><button class="lgo" onclick="goMy()">${L("My cards · sell")}</button><button class="out" onclick="forget()">${L("Log out")}</button></div></div>`}
-function my(){login();if(!ME){$("mysum").innerHTML="";$("mygrid").innerHTML=`<p style="color:var(--mut)">${L("Log in to see your cards.")}</p>`;return}
+function my(){login();if(!ME){$("mysum").innerHTML="";$("mygrid").innerHTML=`<div class="needlg"><p>${L("Log in to see your cards.")}</p><button class="lgo" onclick="event.stopPropagation();openLg()">${L("Log in")}</button></div>`;return}
  const v=C.filter(x=>x.owner===ME.addr);$("mysum").innerHTML=v.length?`<p style="color:var(--mut);font-size:13px;margin:0 0 12px">${L("Tap a card to set a price and copy the sell prompt.")}</p>`:"";
  $("mygrid").innerHTML=v.map(tile).join("")||`<p style="color:var(--mut)">${L("No cards in this wallet yet. Open one from the game page, or buy one in the market.")}</p>`}
 function goMk(){document.querySelector('#tabs button[data-t="mk"]').click();window.scrollTo({top:0,behavior:"smooth"})}
@@ -274,6 +276,7 @@ function copyTxt(t,b){try{navigator.clipboard?.writeText(t)?.catch(()=>{})}catch
 /* ---------- wiring ---------- */
 $("tabs").onclick=e=>{const t=e.target.dataset.t;if(!t)return;document.body.dataset.t=t;document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));["mk","ac","my"].forEach(s=>$(s).classList.toggle("hide",s!==t));my()};
 $("st").onclick=e=>{const s=e.target.dataset.s;if(!s)return;st=s;shown=24;document.querySelectorAll("#st button").forEach(b=>b.classList.toggle("on",b.dataset.s===s));view()};
-$("q").oninput=e=>{q=e.target.value.trim().toLowerCase();shown=24;view()};$("so").onchange=e=>{so=e.target.value;view()};$("more").onclick=()=>{shown+=24;view()};$("lzh").onclick=()=>setLang(true);$("len").onclick=()=>setLang(false);i18n();login();loadMe();
+$("q").oninput=e=>{q=e.target.value.trim().toLowerCase();shown=24;view()};$("so").onchange=e=>{so=e.target.value;view()};$("more").onclick=()=>{shown+=24;view()};$("lgb").onclick=setMe;$("myq").onkeydown=e=>{if(e.key==="Enter")setMe()};$("lzh").onclick=()=>setLang(true);$("len").onclick=()=>setLang(false);i18n();login();loadMe();
+(function(){try{const k=JSON.parse(localStorage.getItem("acm_cache")||"null");if(k&&k.C&&k.C.length){TOT=k.TOT;vol=k.vol;fees=k.fees;S=k.S;C=k.C.map(x=>({...x,raw:x.c}));loaded=true;$("ld").textContent="";window._sig=JSON.stringify([TOT,C.filter(x=>x.listed).map(x=>[x.id,x.price]),S.length,C.map(x=>x.owner)]);render();return}}catch(e){}skel()})();
 load();setInterval(()=>{if(!$("ov").classList.contains("on"))load()},30000);
-</script><script src="pro.js?v=1"></script></body></html>
+</script><script src="pro.js?v=2"></script></body></html>

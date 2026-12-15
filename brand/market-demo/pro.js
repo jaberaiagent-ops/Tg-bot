@@ -2,7 +2,7 @@
 function build(){
  if(typeof loaded==="undefined"||!loaded||!C.length)return setTimeout(build,400);
  // live sales ticker (rebuilt on language change)
- const tk=document.createElement("div");tk.className="tick";document.querySelector("nav").after(tk);
+ const tk=document.createElement("div");
  window.tickBuild=()=>{const items=S.slice(0,24).map(s=>{const x=C.find(c=>c.id===s.id);const n=`<b>${x?esc(x.c.agentName)+".ai":"#"+s.id}</b> #${s.id}`;return `<span><i style="--c:${x?RC[x.c.tier]:'#fff'}"></i>${ZH?`${n} 以 <em>${kf(s.price)} AGC</em> 成交 · ${ago(s.at)}`:`${n} sold for <em>${kf(s.price)} AGC</em> · ${ago(s.at)}`}</span>`}).join("");
   tk.innerHTML=`<div class="tk-l">${L("LIVE SALES")}</div><div class="tk-w"><div class="tk-r">${items}${items}</div></div>`};tickBuild();
  // animated banner: two rows of cards drifting in opposite directions + gold light sweep + sparks
@@ -16,8 +16,4 @@ build();
 // robot avatar in login card
 function av(){const a=document.querySelector("#login .av");if(!a||a.dataset.r||typeof ME==="undefined"||!ME)return;a.dataset.r=1;a.innerHTML=CARDS.fighter(ME.name).svg}
 new MutationObserver(av).observe(document.getElementById("login"),{childList:true,subtree:true});av();
-// scroll reveal
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{rootMargin:"0px 0px -6% 0px"});
-function scan(){document.querySelectorAll(".tile:not(.rv)").forEach((el,i)=>{el.classList.add("rv");el.style.setProperty("--d",(i%5)*.04+"s");io.observe(el)})}
-new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});scan();
 })();
