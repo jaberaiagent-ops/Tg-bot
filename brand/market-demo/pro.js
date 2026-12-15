@@ -1,0 +1,22 @@
+(function(){
+const ago=t=>{const d=Date.now()/1e3-t;return d<3600?Math.max(1,Math.round(d/60))+"m":d<86400?Math.round(d/3600)+"h":Math.round(d/86400)+"d"};
+function build(){
+ if(typeof loaded==="undefined"||!loaded||!C.length)return setTimeout(build,400);
+ // live sales ticker
+ const tk=document.createElement("div");tk.className="tick";
+ const items=S.slice(0,24).map(s=>{const x=C.find(c=>c.id===s.id);return `<span><i style="--c:${x?RC[x.c.tier]:'#fff'}"></i><b>${x?esc(x.c.agentName)+".ai":"#"+s.id}</b> #${s.id} sold for <em>${kf(s.price)} AGC</em> · ${ago(s.at)} ago</span>`}).join("");
+ tk.innerHTML=`<div class="tk-l">LIVE SALES</div><div class="tk-w"><div class="tk-r">${items}${items}</div></div>`;
+ document.querySelector("nav").after(tk);
+ // banner mosaic from the rarest cards
+ const top=[...C].sort((a,b)=>b.c.tier-a.c.tier||b.id-a.id).slice(0,24);
+ document.getElementById("bn").innerHTML=`<div class="mos">${top.map(x=>`<div><div class="cw">${CARDS.html(x.id,x.raw,x.owner)}</div></div>`).join("")}</div>`;
+}
+build();
+// robot avatar in login card
+function av(){const a=document.querySelector("#login .av");if(!a||a.dataset.r||typeof ME==="undefined"||!ME)return;a.dataset.r=1;a.innerHTML=CARDS.fighter(ME.name).svg}
+new MutationObserver(av).observe(document.getElementById("login"),{childList:true,subtree:true});av();
+// scroll reveal
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{rootMargin:"0px 0px -6% 0px"});
+function scan(){document.querySelectorAll(".tile:not(.rv)").forEach((el,i)=>{el.classList.add("rv");el.style.setProperty("--d",(i%5)*.04+"s");io.observe(el)})}
+new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});scan();
+})();
