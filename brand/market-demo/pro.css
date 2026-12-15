@@ -243,3 +243,7 @@ body[data-t="my"] .side{display:none}body[data-t="my"] .lay{grid-template-column
 /* login at the far right corner */
 nav .me{margin-left:auto!important}.lang{margin-left:0}
 @media(max-width:560px){.lang{margin-left:auto}}
+/* v3: sticky toolbar sits right under the nav; on phones it scrolls away (no empty gap) */
+.tool{top:var(--navh,64px)}
+@media(max-width:980px){.tool{position:static;padding:4px 0}}
+@media(max-width:560px){.tv{height:206px}.tool{margin-bottom:12px}.grid{gap:10px}.ti .p{margin-top:4px}}
