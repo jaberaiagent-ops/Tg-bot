@@ -7,9 +7,12 @@ function build(){
  const items=S.slice(0,24).map(s=>{const x=C.find(c=>c.id===s.id);return `<span><i style="--c:${x?RC[x.c.tier]:'#fff'}"></i><b>${x?esc(x.c.agentName)+".ai":"#"+s.id}</b> #${s.id} sold for <em>${kf(s.price)} AGC</em> · ${ago(s.at)} ago</span>`}).join("");
  tk.innerHTML=`<div class="tk-l">LIVE SALES</div><div class="tk-w"><div class="tk-r">${items}${items}</div></div>`;
  document.querySelector("nav").after(tk);
- // banner mosaic from the rarest cards
- const top=[...C].sort((a,b)=>b.c.tier-a.c.tier||b.id-a.id).slice(0,24);
- document.getElementById("bn").innerHTML=`<div class="mos">${top.map(x=>`<div><div class="cw">${CARDS.html(x.id,x.raw,x.owner)}</div></div>`).join("")}</div>`;
+ // animated banner: two rows of cards drifting in opposite directions + gold light sweep + sparks
+ const top=[...C].sort((a,b)=>b.c.tier-a.c.tier||b.id-a.id).slice(0,20);
+ const card=x=>`<div class="bc" style="--c:${RC[x.c.tier]}"><div class="cw">${CARDS.html(x.id,x.raw,x.owner)}</div></div>`;
+ const r1=top.filter((_,i)=>i%2===0).map(card).join(""),r2=top.filter((_,i)=>i%2).map(card).join("");
+ let sp="";for(let i=0;i<26;i++)sp+=`<i style="left:${Math.random()*100}%;animation-delay:${(Math.random()*6).toFixed(2)}s;animation-duration:${(4+Math.random()*4).toFixed(2)}s"></i>`;
+ document.getElementById("bn").innerHTML=`<div class="mos"><div class="br b1">${r1}${r1}</div><div class="br b2">${r2}${r2}</div></div><div class="sweep"></div><div class="sparks">${sp}</div>`;
 }
 build();
 // robot avatar in login card
