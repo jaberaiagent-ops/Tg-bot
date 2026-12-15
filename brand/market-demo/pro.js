@@ -1,12 +1,10 @@
 (function(){
-const ago=t=>{const d=Date.now()/1e3-t;return d<3600?Math.max(1,Math.round(d/60))+"m":d<86400?Math.round(d/3600)+"h":Math.round(d/86400)+"d"};
 function build(){
  if(typeof loaded==="undefined"||!loaded||!C.length)return setTimeout(build,400);
- // live sales ticker
- const tk=document.createElement("div");tk.className="tick";
- const items=S.slice(0,24).map(s=>{const x=C.find(c=>c.id===s.id);return `<span><i style="--c:${x?RC[x.c.tier]:'#fff'}"></i><b>${x?esc(x.c.agentName)+".ai":"#"+s.id}</b> #${s.id} sold for <em>${kf(s.price)} AGC</em> · ${ago(s.at)} ago</span>`}).join("");
- tk.innerHTML=`<div class="tk-l">LIVE SALES</div><div class="tk-w"><div class="tk-r">${items}${items}</div></div>`;
- document.querySelector("nav").after(tk);
+ // live sales ticker (rebuilt on language change)
+ const tk=document.createElement("div");tk.className="tick";document.querySelector("nav").after(tk);
+ window.tickBuild=()=>{const items=S.slice(0,24).map(s=>{const x=C.find(c=>c.id===s.id);const n=`<b>${x?esc(x.c.agentName)+".ai":"#"+s.id}</b> #${s.id}`;return `<span><i style="--c:${x?RC[x.c.tier]:'#fff'}"></i>${ZH?`${n} 以 <em>${kf(s.price)} AGC</em> 成交 · ${ago(s.at)}`:`${n} sold for <em>${kf(s.price)} AGC</em> · ${ago(s.at)}`}</span>`}).join("");
+  tk.innerHTML=`<div class="tk-l">${L("LIVE SALES")}</div><div class="tk-w"><div class="tk-r">${items}${items}</div></div>`};tickBuild();
  // animated banner: two rows of cards drifting in opposite directions + gold light sweep + sparks
  const top=[...C].sort((a,b)=>b.c.tier-a.c.tier||b.id-a.id).slice(0,20);
  const card=x=>`<div class="bc" style="--c:${RC[x.c.tier]}"><div class="cw">${CARDS.html(x.id,x.raw,x.owner)}</div></div>`;
