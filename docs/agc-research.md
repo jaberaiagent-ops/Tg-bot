@@ -323,3 +323,8 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - 40টি app লিস্টেড (1 official, 39 community)। ক্যাম্পেইন Dec 30 পর্যন্ত। পুরস্কার: 1st 1,000U, 2nd 600U, 3rd 300U।
 - লেখা আছে "builders are ranked by users during the campaign"। এখানে eco score নাকি শুধু users সংখ্যা, তা স্পষ্ট না।
 - আমাদের অবস্থা: score-এ #1 (~77–78)। কিন্তু U ~151, আর sidecoo-র U 211 (Dec 15 ডেটা)। শুধু users ধরলে আমরা পিছিয়ে থাকতে পারি।
+
+## Binance Wallet — Agent ID Ecosystem Pioneer Award (Top 10)
+- র‍্যাংকিং: ক্যাম্পেইনের সময়ের on-chain মেট্রিকের weighted score। এতে আছে: submit করা contract-এর সাথে কতগুলো Agent ID holder address interact করেছে, আর সেই contract থেকে কত trading volume বা কতগুলো লেনদেন হয়েছে।
+- তালিকা: 1 Agentic Coin, 2 JAGER AGENT, 3 sidecoo, 4 Kuji Crypto, **5 Agent Clash**, 6 DragonMarket, 7 BIBI, 8 haha meme, 9 SYMPHONY, 10 AUGENT।
+- এটা AGC ecosystem campaign-এর (1,000/600/300U) থেকে আলাদা পুরস্কার।
