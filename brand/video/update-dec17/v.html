@@ -64,7 +64,7 @@ const FI=[];for(let i=0;i<90;i++){const d=document.createElement('i');const s=10
 $('fan').innerHTML=[0,1,2,3,4,5,6].map(i=>`<div class="cdw" id="f${i}" style="left:675px;top:330px;transform-origin:50% 140%">${PXCARD.html(NM[i]+'.ai',i%6,300+i*41)}</div>`).join('');
 $('fan0').innerHTML=[0,1,2,3].map(i=>`<div class="cdw" id="g${i}" style="width:200px">${PXCARD.html(NM[i+10]+'.ai',(i+2)%6,500+i*17)}</div>`).join('');
 const pt=$('pt');const P=[];for(let i=0;i<70;i++){const e=document.createElement('i');pt.appendChild(e);P.push([e,rnd()*1600,rnd()*900,.3+rnd(),rnd()*6])}
-const SC=[[0,3.75],[3.75,8.5],[8.5,14],[14,19.5],[19.5,25],[25,31],[31,40],[40,44.5],[44.5,50]];
+const SC=[[0,4.22],[4.22,9.05],[9.05,16.1],[16.1,20.3],[20.3,23.55],[23.55,31.3],[31.3,40.8],[40.8,45.2],[45.2,50]];
 function render(t){
  let cur=SC.findIndex(s=>t>=s[0]&&t<s[1]);if(cur<0)cur=8;
  document.querySelectorAll('.sc').forEach((s,i)=>s.style.display=i==cur?'block':'none');
@@ -72,7 +72,7 @@ function render(t){
  const fade=cur<7?cl((b-t)/.3):1;sc.style.opacity=fade;sc.style.transform=cur<7?`scale(${1+(1-fade)*.06})`:'';
  for(const p of P){const y=(p[2]-t*20*p[3]+4500)%900;p[0].style.transform=`translate(${p[1]+Math.sin(t*.6+p[4])*20}px,${y}px)`;p[0].style.opacity=.25+.45*Math.sin(t*2+p[4])**2}
  $('beam').style.transform=`rotate(${Math.sin(t*.3)*6}deg)`;
- let fl=0,dk=0;for(const h of[3.75,8.5,14,19.5,25,31,44.5]){const d=t-h;if(d>=0&&d<.35)fl=Math.max(fl,(h==44.5?1:.5)*(1-d/.35))}
+ let fl=0,dk=0;for(const h of[4.22,9.05,16.1,20.3,23.55,31.3,45.2]){const d=t-h;if(d>=0&&d<.35)fl=Math.max(fl,(h==45.2?1:.5)*(1-d/.35))}
  const gold=(el,d)=>el.style.backgroundPosition=`${100-cl((lt-d)/.9)*100}% 0,0 0`;
  if(cur==0){$('lg').style.transform=`scale(${BK(lt/.6)})`;$('s0e').style.opacity=E((lt-.3)/.6);$('s0t').style.transform=`scale(${.7+.3*BK((lt-.4)/.8)})`;$('s0t').style.opacity=E((lt-.4)/.5);gold($('s0t'),1.3);
   [0,1,2,3].forEach(i=>{const g=$('g'+i),e=E((lt-.2-i*.15)/.9),side=i<2?-1:1,k=i%2;g.style.left=(side<0?60+k*170:1340-k*170)+'px';g.style.top=(240+k*90)+'px';g.style.opacity=.55*e;g.style.transform=`translateY(${(1-e)*300}px) rotate(${side*(10+k*6)+Math.sin(t+i)*2}deg)`})}
@@ -87,9 +87,9 @@ function render(t){
   const M=[[22,'M+',22365709],[143,''],[517,''],[60,'']];M.forEach((m,i)=>{const c=$('c'+(i+1)),d=.5+i*.35,e2=BK((lt-d)/.5);c.style.opacity=cl((lt-d)/.25);c.style.transform=`translateX(${(i%2?1:-1)*0+(i<2?-1:1)*(1-cl(e2,0,2))*120}px) scale(${.8+.2*e2}) translateY(${Math.sin(t*1.5+i)*6}px)`;
    const k=(lt-d-.1)/1.4;$('m'+(i+1)).textContent=i==0?(k>=1?'22M+':(22365709*E(k)/1e6).toFixed(1)+'M'):fmt(m[0],k);gold($('m'+(i+1)),d+1.6)});$('mk').style.opacity=cl((lt-2.4)/.5)}
  if(cur==6){$('hj').style.opacity=cl(lt/.3);$('hj').style.transform=`scale(${.8+.2*BK(lt/.5)})`;gold($('hj'),.6);
-  [0,2.5,5.5].forEach((d,i)=>{const p=$('p'+(i+1)),e=BK((lt-.6-d*.55)/.55);p.style.opacity=cl((lt-.6-d*.55)/.25);p.style.transform=`translateY(${(1-cl(e,0,2))*160}px) scale(${.85+.15*e})`;
-   const act=Math.floor(((lt-.6)/(2.2)))%3==i&&lt<8;p.style.borderColor=act?'#ffd36a':'#ffe2a060';p.style.boxShadow=act?'0 0 60px #ffb02e66,0 30px 70px #0008':'0 30px 70px #0008'});
-  if(lt>8.6)dk=(lt-8.6)/.4}
+  [0.9,3.0,6.2].forEach((d,i)=>{const p=$('p'+(i+1)),e=BK((lt-d)/.55);p.style.opacity=cl((lt-d)/.25);p.style.transform=`translateY(${(1-cl(e,0,2))*160}px) scale(${.85+.15*e})`;
+   const act=(lt>=[0.9,3.0,6.2][i])&&(i==2||lt<[0.9,3.0,6.2][i+1])&&lt<8.8;p.style.borderColor=act?'#ffd36a':'#ffe2a060';p.style.boxShadow=act?'0 0 60px #ffb02e66,0 30px 70px #0008':'0 30px 70px #0008'});
+  if(lt>9.1)dk=(lt-9.1)/.4}
  if(cur==7){dk=Math.max(dk,.55-cl(lt/.6)*.3);$('bg').style.filter=`saturate(.4) brightness(${.55+.25*Math.sin(lt*7.4)**8})`;
   $('t1').style.opacity=cl(lt/.6)*(1-cl((lt-1.7)/.3));const q=cl((lt-2)/.4),sh=lt>3.2?(lt-3.2)*10:0;$('t2').style.opacity=q;
   $('t2').style.transform=`scale(${1.4-.4*E((lt-2)/.5)+(lt-2.5)*.04}) translate(${Math.sin(lt*91)*sh}px,${Math.cos(lt*77)*sh}px)`;gold($('t2'),2.6);if(lt>4.1)dk=Math.max(dk,(lt-4.1)/.4)}else $('bg').style.filter='';

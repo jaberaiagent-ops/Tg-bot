@@ -12,7 +12,7 @@ def add(st,x,g,pan=0,rv=0):
     if i>=N or i<0:return
     x=x[:N-i];L[i:i+len(x)]+=x*g*(1-pan);R[i:i+len(x)]+=x*g*(1+pan)
     if rv:VL[i:i+len(x)]+=x*g*rv*(1-pan);VR[i:i+len(x)]+=x*g*rv*(1+pan)
-DROP=3.75;BRK=(40.0,44.5);BOOM=44.5
+DROP=4.22;BRK=(40.8,45.2);BOOM=45.2
 t=tt(.45);K=np.tanh(np.sin(2*np.pi*np.cumsum(45+150*np.exp(-t*35))/SR)*np.exp(-t*6)*2)
 t=tt(.2);SN=np.sin(2*np.pi*190*t)*np.exp(-t*25)*.6+hp(rng.standard_normal(len(t)),.3)*np.exp(-t*16)
 t=tt(.25);n=hp(rng.standard_normal(len(t)),.2);e=sum(np.exp(-np.maximum(0,t-d)*60)*(t>=d) for d in(0,.01,.02));CL=n*(e*.5+np.exp(-t*14)*.5)
@@ -71,7 +71,7 @@ def impact(s,g=1):
     t=tt(1.6);add(s,np.sin(2*np.pi*np.cumsum(40+60*np.exp(-t*8))/SR)*np.exp(-t*3),.45*g);add(s,hp(rng.standard_normal(len(t)),.3)*np.exp(-t*2.5),.12*g)
 def whoosh(s):
     t=tt(.5);add(s-.45,lp(rng.standard_normal(len(t)),.25)*np.sin(np.pi*t/.5)**2,.18)
-for s in[DROP,8.5,14,19.5,25,31,36.5]:impact(s);whoosh(s)
+for s in[DROP,9.05,16.1,20.3,23.55,31.3]:impact(s);whoosh(s)
 # the BOOM: sub drop + distorted crunch + long tail
 t=tt(4.5);sub=np.sin(2*np.pi*np.cumsum(30+90*np.exp(-t*4))/SR)*np.exp(-t*.9);add(BOOM,np.tanh(sub*3),.8)
 add(BOOM,np.tanh(lp(rng.standard_normal(len(t)),.2)*4)*np.exp(-t*1.6),.25);add(BOOM,hp(rng.standard_normal(len(t)),.4)*np.exp(-t*1.2),.12)
@@ -85,9 +85,9 @@ def card(s,g=1,pan=0,pitch=84):
     t=tt(.12);add(s,hp(rng.standard_normal(len(t)),.4)*np.exp(-t*60),.10*g,pan)
     t=tt(1.2);w=sum(a*np.sin(2*np.pi*nf(pitch+o)*t)*np.exp(-t*d) for o,a,d in((0,1,4),(7,.5,5),(12,.6,6),(24,.2,9)))
     add(s+.01,w,.06*g,pan,.8)
-for i,s0 in enumerate([31.6,32.975,34.625]):card(s0,1.2,[-.4,0,.4][i],[84,86,88][i])
-for i in range(7):card(19.9+i*.08*1.0+.25,.45,(i-3)*.12,79+i)
-for i in range(4):card(25.6+i*.35,.7,[-.5,-.5,.5,.5][i],[81,83,84,86][i])
+for i,s0 in enumerate([32.2,34.3,37.5]):card(s0,1.2,[-.4,0,.4][i],[84,86,88][i])
+for i in range(7):card(20.3+.4+i*.08,.45,(i-3)*.12,79+i)
+for i in range(4):card(23.55+.5+i*.35,.7,[-.5,-.5,.5,.5][i],[81,83,84,86][i])
 # reverb bus (decaying noise IR)
 from scipy.signal import fftconvolve
 t=tt(2.2);ir=rng.standard_normal(len(t))*np.exp(-t*2.6);ir=lp(ir,.25);ir/=np.sqrt(np.sum(ir**2))
