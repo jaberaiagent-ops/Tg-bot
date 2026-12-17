@@ -26,8 +26,10 @@ whoosh(4.4,1.6,.35);t=tt(3);add(4.4,lp(rng.standard_normal(len(t)),.12)*np.exp(-
 for i,s in enumerate([6.2,6.8,7.4,8.0,8.6,9.2,9.8]):chime(s,84+i,.07,-.6+i*.2);pop(s+.35,.12)
 whoosh(13.6,.6,.2)
 # gacha: crank clicks, capsule drop & bounces, open burst
-for k in range(10):click(16.0+k*.11,.18)
-thud(17.6,.35);thud(18.05,.2);thud(18.35,.12)
+whoosh(16.5,.8,.25)
+for k in range(14):t=tt(.06);add(17.1+k*.085,hp(lp(rng.standard_normal(len(t)),.6),.2)*np.exp(-t*50),.12,rng.uniform(-.3,.3))
+t=tt(1);add(18.3,np.sin(2*np.pi*np.cumsum(200+900*(t/1)**2)/SR)*(t/1)**2,.06)
+t=tt(.35);add(19.3,hp(rng.standard_normal(len(t)),.15)*np.exp(-t*9)*(1+np.sin(2*np.pi*35*t)),.3)
 pop(19.35,.45);sparkle(19.4,1.4,.08)
 t=tt(2);add(19.4,hp(rng.standard_normal(len(t)),.3)*np.exp(-t*3),.06)
 whoosh(23.6,.6,.2)
