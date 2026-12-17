@@ -264,3 +264,8 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - চালানো: Hermes (@VondoPaybot), DeepSeek ফ্রি, X পড়া সার্ভারের Chrome + আলাদা read-only X অ্যাকাউন্ট। X-এ কোনো স্বয়ংক্রিয় লাইক/কমেন্ট/পোস্ট নয়।
 - অপেক্ষা: নতুন প্রাইভেট চ্যানেল, read-only X অ্যাকাউন্ট, প্রোফাইল তালিকা।
 - রেফারেন্স প্রোফাইল ("আদর্শ"): প্রতিটার স্টাইল-প্রোফাইল বানাবে — পোস্টের গঠন/দৈর্ঘ্য/বিষয়/সময়, কমেন্টের ধরন, কাদের সাথে engage করে, কীভাবে বাড়ছে। ব্যবহারকারী পোস্ট লেখাতে চাইলে ওই স্টাইলে লেখা (কপি নয়)। সাপ্তাহিক "ওরা কী করছে" রিপোর্ট।
+
+## X comment bot — টোকেন জমা (2026-12-17)
+- নতুন বট: @VondoAgent। টোকেন VPS-এ `/docker/x-comment-bot-data/BOT_TOKEN` (0600), ইউজারনেম `BOT_USERNAME`-এ। মান কখনো পড়া/দেখানো হয়নি।
+- একবার-ব্যবহারের ফর্ম Traefik দিয়ে `srv2159311.hstgr.cloud` (letsencrypt) এ দেওয়া হয়েছিল; সেভের পর ফর্ম বন্ধ। trycloudflare quick tunnel কাজ করেনি, বাদ।
+- পরের ধাপ: ইউজার নতুন private চ্যানেল বানিয়ে @VondoAgent-কে admin করবেন → ডেমো মেসেজ।
