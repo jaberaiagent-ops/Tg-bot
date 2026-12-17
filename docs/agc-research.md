@@ -328,3 +328,6 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - র‍্যাংকিং: ক্যাম্পেইনের সময়ের on-chain মেট্রিকের weighted score। এতে আছে: submit করা contract-এর সাথে কতগুলো Agent ID holder address interact করেছে, আর সেই contract থেকে কত trading volume বা কতগুলো লেনদেন হয়েছে।
 - তালিকা: 1 Agentic Coin, 2 JAGER AGENT, 3 sidecoo, 4 Kuji Crypto, **5 Agent Clash**, 6 DragonMarket, 7 BIBI, 8 haha meme, 9 SYMPHONY, 10 AUGENT।
 - এটা AGC ecosystem campaign-এর (1,000/600/300U) থেকে আলাদা পুরস্কার।
+- Binance Wallet-এর আরেকটা তালিকা: Agent Application Innovation Award (Top 10)। এটা জাজ প্যানেল বেছেছে, মাপকাঠি: Agent ID integration-এর গভীরতা, কাজে লাগে কি না, product কতটা সম্পূর্ণ, নতুনত্ব।
+  - তালিকা: 1 Gang fun, 2 Agent Wilds, 3 Forecast League, 4 Ant Nest Wars, 5 Agent Cards, 6 Piupiu, 7 Towack, 8 Contextgraph, 9 FLASH AI, 10 Agent ID Red Packets।
+  - এর পুরস্কারের পরিমাণ পোস্টে নেই, web search-এও পাইনি (Dec 17)।
