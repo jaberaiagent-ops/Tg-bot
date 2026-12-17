@@ -339,6 +339,6 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 
 ## Binance Wallet Christmas Video Campaign (ব্যবহারকারীর personal আইডি থেকে)
 - শর্ত: Meme Trading / Earn / Gacha / Tokenized Securities থেকে যেকোনো ফিচার নিয়ে নিজের বানানো ভিডিও। #BinanceWalletChristmas দিয়ে X-এ পোস্ট, তারপর ফর্মে লিংক জমা। স্ক্রিন রেকর্ডিং চলবে না। পুরস্কার: সেরা 3টা ভিডিও 1 BNB করে, আর বাছাই করা 10 জন মিলে 2 BNB। শেষ তারিখ Dec 31।
-- ভিডিও: brand/xmas/binance-wallet-christmas.mp4 (42s)। সোর্স brand/xmas/video/। গল্পের ক্রম: Meme Sleigh → Gacha Jackpot → Earn Snowball → Merry Christmas।
+- ফাইনাল ভিডিও: brand/xmas/binance-wallet-christmas-final.mp4 (42s, ভয়েস সহ, নিচে কোনো লেখা নেই, Gacha অংশে প্যাক খোলা দেখানো, Gacha মানে প্যাক খোলা, ক্যাপসুল মেশিন নয়)। আগের ভার্সন: binance-wallet-christmas.mp4। সোর্স brand/xmas/video/। গল্পের ক্রম: Meme Sleigh → Gacha Jackpot → Earn Snowball → Merry Christmas।
 - মিউজিক: Jingle Bells (public domain), FluidSynth দিয়ে নিজের orchestration।
 - pollinations-এর ফ্রি লিমিট (একই network থেকে প্রতি 45s-এ 1টা ছবি) সবসময় আটকে যায়। তাই ছবি HTML/SVG দিয়ে নিজে আঁকা।
