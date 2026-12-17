@@ -9,7 +9,7 @@
 #stars i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff}
 #moon{position:absolute;left:1260px;top:90px;width:130px;height:130px;border-radius:50%;background:radial-gradient(circle at 40% 40%,#fffdf0,#ffeeb0);box-shadow:0 0 80px 20px #ffe9a655}
 .snow i{position:absolute;border-radius:50%;background:#fff}
-.cap{position:absolute;left:50%;bottom:54px;transform:translateX(-50%);padding:18px 40px;border-radius:999px;background:#0b1230d9;border:2px solid #ffd36a88;box-shadow:0 20px 60px #000a;white-space:nowrap;font:600 30px Sora;color:#fff}
+.cap{display:none;position:absolute;left:50%;bottom:54px;transform:translateX(-50%);padding:18px 40px;border-radius:999px;background:#0b1230d9;border:2px solid #ffd36a88;box-shadow:0 20px 60px #000a;white-space:nowrap;font:600 30px Sora;color:#fff}
 .cap b{color:#ffd36a;font-weight:800;letter-spacing:.06em;margin-right:12px}
 #hash{position:absolute;left:36px;top:30px;font:700 22px Sora;color:#ffffffcc;letter-spacing:.04em}
 .xm{font-family:'Mountains of Christmas',cursive;font-weight:700}
@@ -32,7 +32,7 @@
 <div class="sc" id="s3"><svg style="position:absolute;left:0;top:0" width="1600" height="900"><path d="M-50 250 L1650 820 L1650 900 L-50 900Z" fill="#f0f6ff"/><path d="M-50 250 L1650 820" stroke="#c9d8f0" stroke-width="10"/></svg><div id="trail"></div><div id="ball" style="position:absolute"></div><div id="cnt" class="gold" style="position:absolute;right:120px;top:270px;font:800 96px Sora;text-align:right"></div><div class="cap" id="c3"><b>☃️ EARN</b>let your stack grow all winter</div></div>
 <div class="sc" id="s4"><div class="L" id="fx"></div><svg id="tree" style="position:absolute;left:600px;top:150px" width="400" height="620" viewBox="0 0 100 155"></svg><div class="bot" id="e4" style="position:absolute;left:390px;top:560px;width:200px;height:200px"></div><div id="gifts"></div><div style="position:absolute;left:0;right:0;top:40px;text-align:center"><div class="xm gold" style="font-size:130px;line-height:1" id="t4">Merry Christmas!</div></div><div class="cap" id="c4" style="bottom:70px"><b>MEME · GACHA · EARN</b>all in one wallet 🎄</div></div>
 <div class="L snow" id="sn2"></div>
-<div id="sub" style="position:absolute;left:0;right:0;bottom:150px;text-align:center;font:800 44px Sora;color:#fff;text-shadow:0 0 4px #000,0 3px 0 #000,0 6px 24px #000c;-webkit-text-stroke:1.5px #0008;padding:0 80px"></div><div id="hash">#BinanceWalletChristmas</div>
+<div id="sub" style="display:none;position:absolute;left:0;right:0;bottom:150px;text-align:center;font:800 44px Sora;color:#fff;text-shadow:0 0 4px #000,0 3px 0 #000,0 6px 24px #000c;-webkit-text-stroke:1.5px #0008;padding:0 80px"></div><div id="hash">#BinanceWalletChristmas</div>
 <div class="L" id="fl" style="background:#fff8e0;opacity:0"></div><div class="L" id="dk" style="background:#000;opacity:1"></div>
 <script>
 const $=i=>document.getElementById(i),cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),E=x=>1-Math.pow(1-cl(x),3),EI=x=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2},BK=x=>{x=cl(x);const c=1.7;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
