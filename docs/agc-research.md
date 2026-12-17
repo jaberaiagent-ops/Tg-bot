@@ -269,3 +269,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - নতুন বট: @VondoAgent। টোকেন VPS-এ `/docker/x-comment-bot-data/BOT_TOKEN` (0600), ইউজারনেম `BOT_USERNAME`-এ। মান কখনো পড়া/দেখানো হয়নি।
 - একবার-ব্যবহারের ফর্ম Traefik দিয়ে `srv2159311.hstgr.cloud` (letsencrypt) এ দেওয়া হয়েছিল; সেভের পর ফর্ম বন্ধ। trycloudflare quick tunnel কাজ করেনি, বাদ।
 - পরের ধাপ: ইউজার নতুন private চ্যানেল বানিয়ে @VondoAgent-কে admin করবেন → ডেমো মেসেজ।
+- চ্যানেল: "x income" (id -1006006644479), @VondoAgent admin; টেস্ট মেসেজ গেছে। id সার্ভারে `/docker/x-comment-bot-data/CHANNEL_ID`-এ। webhook নেই (getUpdates দিয়ে পড়া যায়)।
