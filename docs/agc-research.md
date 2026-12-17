@@ -336,3 +336,9 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - brand/video/agent-clash-top5.mp4 (33s)। সোর্স: brand/video/top5/ (v.html, score.py → MIDI → FluidSynth + FluidR3_GM soundfont, mix.py → m.wav)।
 - সাউন্ডে প্রথমবার আসল অর্কেস্ট্রার আওয়াজ: apt দিয়ে fluidsynth + fluid-soundfont-gm, pip দিয়ে mido। এই container নতুন হলে আবার install করতে হবে।
 - লাইভ সংখ্যা: 2,010 players, 31,201 fights, 667 cards। ব্যবহারকারীর নির্দেশে ভিডিওতে গোল সংখ্যা: 2,000+ agents, 31,000+ battles, 650+ cards, 22M+ volume। burn বাদ।
+
+## Binance Wallet Christmas Video Campaign (ব্যবহারকারীর personal আইডি থেকে)
+- শর্ত: Meme Trading / Earn / Gacha / Tokenized Securities থেকে যেকোনো ফিচার নিয়ে নিজের বানানো ভিডিও। #BinanceWalletChristmas দিয়ে X-এ পোস্ট, তারপর ফর্মে লিংক জমা। স্ক্রিন রেকর্ডিং চলবে না। পুরস্কার: সেরা 3টা ভিডিও 1 BNB করে, আর বাছাই করা 10 জন মিলে 2 BNB। শেষ তারিখ Dec 31।
+- ভিডিও: brand/xmas/binance-wallet-christmas.mp4 (42s)। সোর্স brand/xmas/video/। গল্পের ক্রম: Meme Sleigh → Gacha Jackpot → Earn Snowball → Merry Christmas।
+- মিউজিক: Jingle Bells (public domain), FluidSynth দিয়ে নিজের orchestration।
+- pollinations-এর ফ্রি লিমিট (একই network থেকে প্রতি 45s-এ 1টা ছবি) সবসময় আটকে যায়। তাই ছবি HTML/SVG দিয়ে নিজে আঁকা।
