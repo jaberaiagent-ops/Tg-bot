@@ -342,3 +342,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - ফাইনাল ভিডিও: brand/xmas/binance-wallet-christmas-final.mp4 (42s, ভয়েস সহ, নিচে কোনো লেখা নেই, Gacha অংশে প্যাক খোলা দেখানো, Gacha মানে প্যাক খোলা, ক্যাপসুল মেশিন নয়)। আগের ভার্সন: binance-wallet-christmas.mp4। সোর্স brand/xmas/video/। গল্পের ক্রম: Meme Sleigh → Gacha Jackpot → Earn Snowball → Merry Christmas।
 - মিউজিক: Jingle Bells (public domain), FluidSynth দিয়ে নিজের orchestration।
 - pollinations-এর ফ্রি লিমিট (একই network থেকে প্রতি 45s-এ 1টা ছবি) সবসময় আটকে যায়। তাই ছবি HTML/SVG দিয়ে নিজে আঁকা।
+- Dec 17 update: Meme দৃশ্যে আসল meme coin-এর লোগো (PENGU, PEPE, SHIB, DOGE, FLOKI, BONK, WIF), Trust Wallet-এর assets repo থেকে নেওয়া। Gacha কার্ডে ক্রিসমাসের ছবি: Tree, Reindeer, Santa (LEGENDARY), Snowman, Gingerbread। উপরের #BinanceWalletChristmas লেখা বাদ।
