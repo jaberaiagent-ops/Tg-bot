@@ -313,3 +313,8 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - 2026-12-15 টেস্ট: ব্যবহারকারী অন্য wallet থেকে AGC সরাসরি AgentClash-এ পাঠালেন → eco payers 217→219, inAgc 337,632→545,548 (+207,916), txs 377→379, score 77.1 অপরিবর্তিত (P আগেই সর্বোচ্চ)। প্রমাণ: সরাসরি AGC transfer Payer হিসেবে মিনিটের মধ্যে গোনা হয়।
 - 2026-12-15 Burn Oracle ডেমো: brand/burn-oracle-demo/ (সাপ্তাহিক: ফ্রি 1,000 AGC টিকিট → ইউজারের wallet থেকে AgentClash-এ (payer), পরের সপ্তাহের ইকোসিস্টেম-ব্যাপী burn (0x…dEaD ব্যালান্সের পার্থক্য) অনুমান, পুল 300K: closest 60K, 2–5th 15K, ±10% 90K ভাগ, সবাই 90K ভাগ)। নিয়ম খোলাখুলি লেখা। All-time dEaD ব্যালান্স 11.8B AGC (লাইভ)। ডেমোর অন্য সংখ্যা কাল্পনিক। contract এখনো লেখা হয়নি।
 - 2026-12-16 ফাইট খরচ (চেইন থেকে, BNB $426.6): attack gas ~65,003 × ~0.055 gwei ≈ 0.0000036–0.0000039 BNB (≈$0.0016); resolve ~98–100K gas ≈ 0.0000052–0.0000066 BNB (≈$0.0025); পুরো ফাইট ≈ $0.004 (০.৪ সেন্ট)। Bot: 0.004376 BNB, nonce 2066 (Dec 13 থেকে 39 tx, ~0.000204 BNB ≈ $0.09, প্রতি tx ≈ 0.0000052 BNB)। ওয়ালেটে ১–২ সেন্ট দেখালে সেটা অনুমানের বাফার।
+
+## Dec 17 আপডেট ভিডিও
+- brand/video/agent-clash-update-dec17.mp4 (50s, 1080p)। সোর্স: brand/video/update-dec17/ (v.html render(t), fr.js, mus.py → m.wav, shots/)।
+- লাইভ সংখ্যা (Dec 17): 1,938 agents, 30,972 fights, 5,057,538 AGC burned, 597 cards, market volume 22,365,709 AGC, 143 sales, 60 listings, 517 owners।
+- শেষে টিজার: "SOMETHING BIG IS COMING" → BOOM 44.5s → "NEW GAME · COMING SOON"।
