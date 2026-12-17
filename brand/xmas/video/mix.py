@@ -26,16 +26,16 @@ whoosh(4.4,1.6,.35);t=tt(3);add(4.4,lp(rng.standard_normal(len(t)),.12)*np.exp(-
 for i,s in enumerate([6.2,6.8,7.4,8.0,8.6,9.2,9.8]):chime(s,84+i,.07,-.6+i*.2);pop(s+.35,.12)
 whoosh(13.6,.6,.2)
 # gacha: crank clicks, capsule drop & bounces, open burst
-whoosh(16.5,.8,.25)
-for k in range(14):t=tt(.06);add(17.1+k*.085,hp(lp(rng.standard_normal(len(t)),.6),.2)*np.exp(-t*50),.12,rng.uniform(-.3,.3))
-t=tt(1);add(18.3,np.sin(2*np.pi*np.cumsum(200+900*(t/1)**2)/SR)*(t/1)**2,.06)
-t=tt(.35);add(19.3,hp(rng.standard_normal(len(t)),.15)*np.exp(-t*9)*(1+np.sin(2*np.pi*35*t)),.3)
-pop(19.35,.45);sparkle(19.4,1.4,.08)
-t=tt(2);add(19.4,hp(rng.standard_normal(len(t)),.3)*np.exp(-t*3),.06)
-whoosh(23.6,.6,.2)
+whoosh(17.9,.9,.25)
+for k in range(18):t=tt(.06);add(18.5+k*.09,hp(lp(rng.standard_normal(len(t)),.6),.2)*np.exp(-t*50),.12,rng.uniform(-.3,.3))
+t=tt(1);add(19.6,np.sin(2*np.pi*np.cumsum(200+900*(t/1)**2)/SR)*(t/1)**2,.06)
+t=tt(.35);add(20.54,hp(rng.standard_normal(len(t)),.15)*np.exp(-t*9)*(1+np.sin(2*np.pi*35*t)),.3)
+pop(20.59,.45);sparkle(20.64,1.4,.08)
+t=tt(2);add(20.64,hp(rng.standard_normal(len(t)),.3)*np.exp(-t*3),.06)
+whoosh(25.4,.6,.2)
 # earn snowball: rolling rumble + coin pickups
-t=tt(10);add(24.2,lp(rng.standard_normal(len(t)),.03)*np.minimum(1,t/.5)*np.minimum(1,(10-t)/.5)*(1+.3*np.sin(t*8)),.35)
-for i,s in enumerate(np.linspace(25,33,10)):chime(s,86+i,.06,0)
+t=tt(9);add(25.7,lp(rng.standard_normal(len(t)),.03)*np.minimum(1,t/.5)*np.minimum(1,(9-t)/.5)*(1+.3*np.sin(t*8)),.35)
+for i,s in enumerate(np.linspace(26.6,34,10)):chime(s,86+i,.06,0)
 whoosh(34.6,.6,.2)
 # finale fireworks
 for i,s in enumerate([36.0,36.5,37.0,37.6,38.2,38.8,39.5,40.1]):

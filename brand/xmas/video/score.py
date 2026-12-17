@@ -43,8 +43,8 @@ while t<END-.01:
     else:note(9,38,t,.1,60)
     t+=B
 # gacha win brass fanfare (bar 7 ~ 16.6s) & finale
-for n in(67,72,76,79):note(5,n,19.35,1.2,115)
-note(9,49,19.35,1.5,110)
+for n in(67,72,76,79):note(5,n,20.59,1.2,115)
+note(9,49,20.59,1.5,110)
 prog(10,14);cc(10,91,100)
 for i in range(16):
     s0=T0+i*4*B;note(10,CH[bars[i]][1]+24 if CH[bars[i]][1]<55 else CH[bars[i]][1]+12,s0,2,70)
