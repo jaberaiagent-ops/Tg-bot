@@ -343,3 +343,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - মিউজিক: Jingle Bells (public domain), FluidSynth দিয়ে নিজের orchestration।
 - pollinations-এর ফ্রি লিমিট (একই network থেকে প্রতি 45s-এ 1টা ছবি) সবসময় আটকে যায়। তাই ছবি HTML/SVG দিয়ে নিজে আঁকা।
 - Dec 17 update: Meme দৃশ্যে আসল meme coin-এর লোগো (PENGU, PEPE, SHIB, DOGE, FLOKI, BONK, WIF), Trust Wallet-এর assets repo থেকে নেওয়া। Gacha কার্ডে ক্রিসমাসের ছবি: Tree, Reindeer, Santa (LEGENDARY), Snowman, Gingerbread। উপরের #BinanceWalletChristmas লেখা বাদ।
+- Dec 17: playagentclash.io/api/rpc লাইভে খুলে দেখা হয়েছে, দেখাচ্ছে {"ok":true,"cache":20}। Pages Function ঠিকঠাক চলছে।
