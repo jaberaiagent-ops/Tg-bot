@@ -331,3 +331,8 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - Binance Wallet-এর আরেকটা তালিকা: Agent Application Innovation Award (Top 10)। এটা জাজ প্যানেল বেছেছে, মাপকাঠি: Agent ID integration-এর গভীরতা, কাজে লাগে কি না, product কতটা সম্পূর্ণ, নতুনত্ব।
   - তালিকা: 1 Gang fun, 2 Agent Wilds, 3 Forecast League, 4 Ant Nest Wars, 5 Agent Cards, 6 Piupiu, 7 Towack, 8 Contextgraph, 9 FLASH AI, 10 Agent ID Red Packets।
   - এর পুরস্কারের পরিমাণ পোস্টে নেই, web search-এও পাইনি (Dec 17)।
+
+## TOP 5 উদযাপন ভিডিও (Dec 17)
+- brand/video/agent-clash-top5.mp4 (33s)। সোর্স: brand/video/top5/ (v.html, score.py → MIDI → FluidSynth + FluidR3_GM soundfont, mix.py → m.wav)।
+- সাউন্ডে প্রথমবার আসল অর্কেস্ট্রার আওয়াজ: apt দিয়ে fluidsynth + fluid-soundfont-gm, pip দিয়ে mido। এই container নতুন হলে আবার install করতে হবে।
+- লাইভ সংখ্যা: 2,010 players, 31,201 fights, 667 cards। ব্যবহারকারীর নির্দেশে ভিডিওতে গোল সংখ্যা: 2,000+ agents, 31,000+ battles, 650+ cards, 22M+ volume। burn বাদ।
