@@ -6,10 +6,12 @@ bpm=128;bt=60/bpm;bar=4*bt;nf=lambda m:440*2**((m-69)/12)
 def tt(d):return np.arange(int(d*SR))/SR
 def lp(x,a):return lfilter([a],[1,a-1],x)
 def hp(x,a):return x-lp(x,a)
-def add(st,x,g,pan=0):
+VL=np.zeros(N);VR=np.zeros(N)
+def add(st,x,g,pan=0,rv=0):
     i=int(st*SR)
     if i>=N or i<0:return
     x=x[:N-i];L[i:i+len(x)]+=x*g*(1-pan);R[i:i+len(x)]+=x*g*(1+pan)
+    if rv:VL[i:i+len(x)]+=x*g*rv*(1-pan);VR[i:i+len(x)]+=x*g*rv*(1+pan)
 DROP=3.75;BRK=(40.0,44.5);BOOM=44.5
 t=tt(.45);K=np.tanh(np.sin(2*np.pi*np.cumsum(45+150*np.exp(-t*35))/SR)*np.exp(-t*6)*2)
 t=tt(.2);SN=np.sin(2*np.pi*190*t)*np.exp(-t*25)*.6+hp(rng.standard_normal(len(t)),.3)*np.exp(-t*16)
@@ -61,7 +63,7 @@ for k in range(int(D/(bt/2))):
     s=k*bt/2
     if s<DROP+bar or s>D-2.6 or inb(s) or k%8 in(3,7):continue
     m=mel[k%16];t=tt(.5);w=(np.sin(2*np.pi*nf(m)*t)+.5*np.sin(2*np.pi*nf(m)*2*t)*np.exp(-t*6)+.25*np.sin(2*np.pi*nf(m)*3.01*t)*np.exp(-t*10))*np.exp(-t*5)
-    add(s,w,.075,.3 if k%2 else -.3)
+    add(s,w,.075,.3 if k%2 else -.3,.6)
 def riser(st,d,g):
     t=tt(d);add(st,hp(rng.standard_normal(len(t)),.1)*(t/d)**2.5,.35*g);add(st,np.sin(2*np.pi*np.cumsum(200+1400*(t/d)**2)/SR)*(t/d)**2,.05*g)
 riser(.3,DROP-.3,1);riser(BOOM-3.2,3.15,1.3)
@@ -76,6 +78,25 @@ add(BOOM,np.tanh(lp(rng.standard_normal(len(t)),.2)*4)*np.exp(-t*1.6),.25);add(B
 impact(BOOM+2.0,1.1);impact(BOOM+3.2,.8)
 t=tt(D-BOOM)
 for m in[45,57,60,64,69,72,76]:add(BOOM,np.sin(2*np.pi*nf(m)*t)*np.exp(-t*.55)*np.minimum(1,t/.05),.045)
+# card SFX: whoosh up + soft thump + bright chime (step cards ~32s, card fan, market cards)
+def card(s,g=1,pan=0,pitch=84):
+    t=tt(.4);add(s-.3,hp(lp(rng.standard_normal(len(t)),.35),.05)*(t/.4)**2,.22*g,pan,.3)
+    t=tt(.25);add(s,np.sin(2*np.pi*np.cumsum(90+120*np.exp(-t*30))/SR)*np.exp(-t*18),.35*g,pan)
+    t=tt(.12);add(s,hp(rng.standard_normal(len(t)),.4)*np.exp(-t*60),.10*g,pan)
+    t=tt(1.2);w=sum(a*np.sin(2*np.pi*nf(pitch+o)*t)*np.exp(-t*d) for o,a,d in((0,1,4),(7,.5,5),(12,.6,6),(24,.2,9)))
+    add(s+.01,w,.06*g,pan,.8)
+for i,s0 in enumerate([31.6,32.975,34.625]):card(s0,1.2,[-.4,0,.4][i],[84,86,88][i])
+for i in range(7):card(19.9+i*.08*1.0+.25,.45,(i-3)*.12,79+i)
+for i in range(4):card(25.6+i*.35,.7,[-.5,-.5,.5,.5][i],[81,83,84,86][i])
+# reverb bus (decaying noise IR)
+from scipy.signal import fftconvolve
+t=tt(2.2);ir=rng.standard_normal(len(t))*np.exp(-t*2.6);ir=lp(ir,.25);ir/=np.sqrt(np.sum(ir**2))
+ir2=np.roll(ir,331)
+for B in(chs,pad):pass
+L+=fftconvolve(VL+ .25*(chs*.13+pad*.07),ir)[:N]*.35;R+=fftconvolve(VR+.25*(chs*.13+pad*.07),ir2)[:N]*.35
+# master: gentle high cut + light glue compression
+L=.85*L+.15*lp(L,.3);R=.85*R+.15*lp(R,.3)
+env=lp(np.abs(L)+np.abs(R),.0008);env/=env.max();gr=1/(1+1.2*np.maximum(0,env-.35));L*=gr;R*=gr
 mix=np.stack([L,R],1);mix=np.tanh(mix/np.max(np.abs(mix))*1.6)/np.tanh(1.6)*.75
 f=np.minimum(1,tm/0.03)*np.minimum(1,(D-tm)/1.2);mix*=f[:,None]
 w=wave.open(sys.argv[1],'wb');w.setnchannels(2);w.setsampwidth(2);w.setframerate(SR);w.writeframes((mix*32767).astype(np.int16).tobytes());w.close()
