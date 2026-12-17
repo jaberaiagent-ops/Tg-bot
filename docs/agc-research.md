@@ -318,3 +318,8 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - brand/video/agent-clash-update-dec17.mp4 (50s, 1080p)। সোর্স: brand/video/update-dec17/ (v.html render(t), fr.js, mus.py → m.wav, shots/)।
 - লাইভ সংখ্যা (Dec 17): 1,938 agents, 30,972 fights, 5,057,538 AGC burned, 597 cards, market volume 22,365,709 AGC, 143 sales, 60 listings, 517 owners।
 - শেষে টিজার: "SOMETHING BIG IS COMING" → BOOM 44.5s → "NEW GAME · COMING SOON"।
+
+## Dec 17 AGC ঘোষণা (X পোস্ট)
+- 40টি app লিস্টেড (1 official, 39 community)। ক্যাম্পেইন Dec 30 পর্যন্ত। পুরস্কার: 1st 1,000U, 2nd 600U, 3rd 300U।
+- লেখা আছে "builders are ranked by users during the campaign"। এখানে eco score নাকি শুধু users সংখ্যা, তা স্পষ্ট না।
+- আমাদের অবস্থা: score-এ #1 (~77–78)। কিন্তু U ~151, আর sidecoo-র U 211 (Dec 15 ডেটা)। শুধু users ধরলে আমরা পিছিয়ে থাকতে পারি।
