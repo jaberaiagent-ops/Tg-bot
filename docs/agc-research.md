@@ -321,3 +321,10 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
   - এসবের স্ক্রিন রেকর্ড আর নিজের ভয়েস/ভিডিও দেবেন।
   - আমি কেটে এডিট করব, ভিজ্যুয়াল যোগ করব।
   - Gmail আর ব্যক্তিগত তথ্য ঝাপসা করতে হবে।
+- ভিডিও ফরম্যাট: YouTube 16:9 (1920x1080)। ডানে ফোনের স্ক্রিন জুম করে, বাঁয়ে বাংলা লেখা আর হলুদ দাগ। মোট দৈর্ঘ্য ১–২ মিনিট।
+- রেফারেল কোড: VONDO6969 (Referral Center → Bind inviter's referral code → Bind)। কার্ড নেওয়ার আগে বসাতে হবে।
+- raw ফাইল `promo/bitget-card/raw/`:
+  - 01 = ক্যাম্পেইন পেজ।
+  - 02 = রেফারেল, কার্ড পেজ, KYC, $5 টপআপ, Receive USDC (wallet address ঝাপসা করতে হবে, 8–9s-এ কিবোর্ড/ইমেইল অংশ বাদ)।
+  - 03 = Review order 5 USD → signature → Card activated → $0.00 কার্ড → ক্যাম্পেইন পেজে AI & Digital Subscriptions ক্যাটাগরি লক → Festive skin unlocked → নতুন skin সহ কার্ড (98s)।
+- ডেমো এডিটর: scratchpad `bc/video.html` (HTML, প্রতি ফ্রেম playwright দিয়ে) + ffmpeg। ফন্ট @fontsource/hind-siliguri।
