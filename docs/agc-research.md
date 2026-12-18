@@ -352,5 +352,5 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
   - সালাম দিয়ে শুরু হবে না। শুরু "Hey guys!" দিয়ে, শেষ "See you in the next one!" দিয়ে।
   - বাংলার সাথে ইংরেজি মেশানো থাকবে, ইংরেজি শব্দ ইংরেজি অক্ষরে: spend, cashback, percent, select, top up, confirm ইত্যাদি।
   - "শতাংশ" নয়, "percent" বলতে হবে।
-  - সংখ্যা ইংরেজি শব্দে লিখতে হবে (ten, twenty)। কোড লিখতে হবে "V O N D O, six nine six nine"।
+  - সংখ্যা ইংরেজি শব্দে লিখতে হবে (ten, twenty)। কোড লিখতে হবে "Vondo sixty nine sixty nine" (অক্ষর ভেঙে নয়)।
   - ভয়েস ElevenLabs দিয়ে বানানো হবে। লেখা: `promo/bitget-card/elevenlabs-voice.txt`।
