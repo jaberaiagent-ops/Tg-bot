@@ -356,3 +356,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
   - ভয়েস ElevenLabs দিয়ে বানানো হবে। লেখা: `promo/bitget-card/elevenlabs-voice.txt`।
 
 - 2026-12-18: referral voice line changed: "card purchase-এর আগে আমাদের referral code দিয়ে bind → extra bonus chance". The user will generate only this paragraph in ElevenLabs; splice it in at 45.1s (referral scene).
+- 2026-12-18: the code is no longer in the outro (like/subscribe/See you only). A big VONDO6969 pop-up appears at bottom-left of the referral scene when the voice says the code (CODE=[start,end] in full.html).
