@@ -335,3 +335,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
   - মোট দৈর্ঘ্য ২–২.৫ মিনিট, ভয়েস ইউজার দেবেন।
   - আরো একটা শেষ ভিডিও আসবে।
 - গল্প/ভয়েস স্ক্রিপ্ট: `promo/bitget-card/story.md` (৮ দৃশ্য, ~২:২৫; থিম: Claude আপগ্রেডের বিল কার্ডে দিয়ে ১০% ক্যাশব্যাক)। KYC সংক্ষেপ। ছবি 04–07 raw-এ।
+- raw 08-topup.mp4 (1080x2340, 40s): কার্ডে 20 USDC টপআপ → Review order → Security verification (ইমেইল ray***@gmail.com ঝাপসা করতে হবে) → পাজল → Top-up in progress +20 USD → Transaction details (ঠিকানা/hash ঝাপসা)। ইউজার Daraz থেকে তেল কিনবেন; সতর্ক করা হয়েছে যে লক করা ক্যাটাগরি AI & Digital Subscriptions, তাই Daraz-এর খরচে ১০% বাড়তি পাবেন না, শুধু সাধারণ ক্যাশব্যাক।
