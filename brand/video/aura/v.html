@@ -29,14 +29,14 @@
 const $=i=>document.getElementById(i),cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),E=x=>1-Math.pow(1-cl(x),3),BK=x=>{x=cl(x);const c=1.7;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
 // project list (placeholders until real logos are provided)
 const PJ=[['Agentic Coin','AGC','#ffb22e','#3a2400'],['JAGER AGENT','JA','#2fbf71','#062a18'],['sidecoo','SC','#3d7bff','#08163a'],['Kuji Crypto','KC','#ff4e8a','#3a0818'],['DragonMarket','DM','#ff5a2e','#3a0e04'],['BIBI','BB','#b06aff','#1e0838'],['haha meme','HM','#ffe02e','#3a3204'],['SYMPHONY','SY','#2ee6ff','#04303a'],['AUGENT','AU','#e8e8e8','#1a1a1a']];
-const T0=1.28,HIT=.64,BOOM=7.68;
+const T0=8.86,HIT=.64,BOOM=15.26;
 let sd=4;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
 const P=[];for(let i=0;i<60;i++){const d=document.createElement('i');$('pt').appendChild(d);P.push([d,rnd()*6.28,150+rnd()*400,.5+rnd()])}
 $('flogo').innerHTML='<svg width="320" height="320" viewBox="0 0 64 64" style="filter:drop-shadow(0 0 40px #ffd36a)"><rect x="8" y="14" width="48" height="40" rx="10" fill="#1a130a" stroke="#ffd36a" stroke-width="3.5"/><rect x="15" y="26" width="34" height="10" rx="3" fill="#8fe0ee"/><path d="M32 14V5" stroke="#ffd36a" stroke-width="3.5"/><circle cx="32" cy="5" r="3.5" fill="#ff6a4e"/><path d="M22 45h20" stroke="#ffd36a" stroke-width="3.5" stroke-linecap="round"/></svg>';
 function render(t){
  let fl=0,shx=0,shy=0;const body=document.body;
  if(t<T0){const k=t/T0;$('bg').style.background=`radial-gradient(circle at 50% 50%,#2a1c0a ${k*30}%,#000 70%)`;$('ttl').style.display='block';$('card').style.display='none';$('fin').style.display='none';
-  $('t1').style.opacity=cl(t/.3);$('t2').style.opacity=cl((t-.2)/.3);$('t2').style.transform=`scale(${1+k*.12})`;const s=k*k*8;shx=Math.sin(t*90)*s;shy=Math.cos(t*77)*s;$('lines').style.opacity=k*.6;$('lines').style.transform=`rotate(${t*30}deg)`}
+  $('t1').style.opacity=cl(t/.3);$('t2').style.opacity=cl((t-.2)/.3);$('t2').style.transform=`scale(${1+k*.12})`;const s=k*k*8;shx=Math.sin(t*90)*s;shy=Math.cos(t*77)*s;$('lines').style.opacity=k*.6;$('lines').style.transform=`rotate(${t*30}deg)`;for(const h of [3.72,7.58]){if(t>h)fl=Math.max(fl,.55*Math.exp(-(t-h)*7))}}
  else if(t<BOOM-.64){$('ttl').style.display='none';$('card').style.display='block';$('fin').style.display='none';
   const i=Math.min(8,Math.floor((t-T0)/HIT)),lt=t-T0-i*HIT;const p=PJ[i];
   $('bg').style.background=`radial-gradient(circle at 50% 45%,${p[2]}cc 0%,${p[3]} 55%,#000 100%)`;
