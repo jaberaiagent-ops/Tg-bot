@@ -270,3 +270,10 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - একবার-ব্যবহারের ফর্ম Traefik দিয়ে `srv2159311.hstgr.cloud` (letsencrypt) এ দেওয়া হয়েছিল; সেভের পর ফর্ম বন্ধ। trycloudflare quick tunnel কাজ করেনি, বাদ।
 - পরের ধাপ: ইউজার নতুন private চ্যানেল বানিয়ে @VondoAgent-কে admin করবেন → ডেমো মেসেজ।
 - চ্যানেল: "x income" (id -1006006644479), @VondoAgent admin; টেস্ট মেসেজ গেছে। id সার্ভারে `/docker/x-comment-bot-data/CHANNEL_ID`-এ। webhook নেই (getUpdates দিয়ে পড়া যায়)।
+
+## Comment bot — ডেমো ও স্পেক আপডেট (2026-12-18)
+- "x income" চ্যানেলে ২টা ডেমো পাঠানো হয়েছে: POST COMMENT (@zx_hey Ant Nest Wars পোস্ট) + MY COMMENT REPLY (নমুনা)। বাটন ✅1/✅2/✅3/✏️/⏭ শুধু দেখানো, এখনো কাজ করে না।
+- কমেন্ট ৩ ধরন: ১ সংক্ষেপ, ২ খুচরা (মাঝারি), ৩ রিসার্চ করা (পোস্ট ও লিংক পড়ে তথ্য দিয়ে)।
+- ইউজার চান: রেফারেন্স প্রোফাইলের (Sejan71, 0x_Samir) মতো হওয়া, পোস্ট প্রতিদিন আপডেট, কিছুই যেন না হারায়।
+- মেমরি পরিকল্পনা: সব সার্ভারে `/docker/x-comment-bot-data/` এ (style.md, picks.jsonl, seen.json, profiles.txt) + দৈনিক ব্যাকআপ; সিদ্ধান্ত এই ফাইলে।
+- বাধা: X পড়া যাচ্ছে না (fxtwitter প্রোফাইল 404; nitter/xcancel টেস্ট auto-mode-এ আটকে গেছে)। সমাধান: আলাদা read-only X অ্যাকাউন্ট + সার্ভার Chrome, ইউজার নিজে লগইন।
