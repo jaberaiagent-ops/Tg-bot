@@ -354,3 +354,5 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
   - "শতাংশ" নয়, "percent" বলতে হবে।
   - সংখ্যা ইংরেজি শব্দে লিখতে হবে (ten, twenty)। কোড লিখতে হবে "Vondo sixty nine sixty nine" (অক্ষর ভেঙে নয়)।
   - ভয়েস ElevenLabs দিয়ে বানানো হবে। লেখা: `promo/bitget-card/elevenlabs-voice.txt`।
+
+- 2026-12-18: referral voice line changed: "card purchase-এর আগে আমাদের referral code দিয়ে bind → extra bonus chance". The user will generate only this paragraph in ElevenLabs; splice it in at 45.1s (referral scene).
