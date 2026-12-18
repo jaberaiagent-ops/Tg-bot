@@ -1,0 +1,61 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Sora:wght@600;800&family=JetBrains+Mono:wght@800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;box-sizing:border-box}html,body{width:900px;height:900px;overflow:hidden;background:#000;font-family:Sora;color:#fff}
+.L{position:absolute;inset:0}
+#bg{transition:none}
+#lines{background:repeating-conic-gradient(from 0deg at 50% 50%,#ffffff10 0 2deg,transparent 2deg 9deg);mix-blend-mode:screen}
+#card{position:absolute;left:150px;top:130px;width:600px;height:640px;text-align:center}
+#logo{width:330px;height:330px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font:400 150px Anton;letter-spacing:.02em;border:8px solid #fff;box-shadow:0 0 80px #fff6}
+#nm{font:400 92px/1 Anton;letter-spacing:.02em;margin-top:40px;text-transform:uppercase;text-shadow:5px 0 0 #ff2a5a99,-5px 0 0 #2af0ff99}
+#tg{font:800 20px 'JetBrains Mono';letter-spacing:.35em;margin-top:18px;color:#ffffffcc}
+#ttl{position:absolute;left:0;right:0;top:330px;text-align:center}
+#fin{position:absolute;inset:0;display:none;text-align:center}
+.gold{background:linear-gradient(180deg,#fffdf2,#ffe591 38%,#ffbf2e 72%,#f59a0c);-webkit-background-clip:text;color:transparent}
+#vig{background:radial-gradient(ellipse at 50% 50%,transparent 50%,#000d)}
+#fl{background:#fff;opacity:0}
+#grain{opacity:.08;background-image:radial-gradient(#fff 1px,transparent 1px);background-size:3px 3px}
+#pt i{position:absolute;width:6px;height:6px;border-radius:50%;background:#ffe48a;box-shadow:0 0 12px #ffb02e}
+</style></head><body>
+<div class="L" id="bg"></div><div class="L" id="lines"></div>
+<div id="ttl"><div style="font:800 20px 'JetBrains Mono';letter-spacing:.4em;color:#ffd36a" id="t1">BINANCE WALLET</div><div style="font:400 84px/1.05 Anton;margin-top:16px" id="t2">AGENT ID<br>PIONEER AWARD</div></div>
+<div id="card"><div id="logo"></div><div id="nm"></div><div id="tg">AGENT ID PIONEER</div></div>
+<div id="fin"><div class="L" id="pt"></div><div id="flogo" style="position:absolute;left:290px;top:90px;width:320px;height:320px"></div>
+<div style="position:absolute;left:0;right:0;top:420px"><div class="gold" style="font:400 130px/1 Anton;letter-spacing:.02em" id="f1">AGENT CLASH</div>
+<div style="margin-top:22px" id="f2"><span style="display:inline-block;padding:10px 36px;border-radius:999px;background:linear-gradient(90deg,#ffe48a,#ffb22e 60%,#ff8f2e);color:#2a1700;font:400 64px/1.1 Anton;letter-spacing:.04em;box-shadow:0 0 50px #ffb02e99">TOP 5 🏆</span></div>
+<div style="font:800 19px 'JetBrains Mono';letter-spacing:.25em;color:#ffd36a;margin-top:26px" id="f3">BINANCE WALLET · AGENT ID PIONEER AWARD</div></div></div>
+<div class="L" id="grain"></div><div class="L" id="vig"></div><div class="L" id="fl"></div>
+<script>
+const $=i=>document.getElementById(i),cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),E=x=>1-Math.pow(1-cl(x),3),BK=x=>{x=cl(x);const c=1.7;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+// project list (placeholders until real logos are provided)
+const PJ=[['Agentic Coin','AGC','#ffb22e','#3a2400'],['JAGER AGENT','JA','#2fbf71','#062a18'],['sidecoo','SC','#3d7bff','#08163a'],['Kuji Crypto','KC','#ff4e8a','#3a0818'],['DragonMarket','DM','#ff5a2e','#3a0e04'],['BIBI','BB','#b06aff','#1e0838'],['haha meme','HM','#ffe02e','#3a3204'],['SYMPHONY','SY','#2ee6ff','#04303a'],['AUGENT','AU','#e8e8e8','#1a1a1a']];
+const T0=1.28,HIT=.64,BOOM=7.68;
+let sd=4;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+const P=[];for(let i=0;i<60;i++){const d=document.createElement('i');$('pt').appendChild(d);P.push([d,rnd()*6.28,150+rnd()*400,.5+rnd()])}
+$('flogo').innerHTML='<svg width="320" height="320" viewBox="0 0 64 64" style="filter:drop-shadow(0 0 40px #ffd36a)"><rect x="8" y="14" width="48" height="40" rx="10" fill="#1a130a" stroke="#ffd36a" stroke-width="3.5"/><rect x="15" y="26" width="34" height="10" rx="3" fill="#8fe0ee"/><path d="M32 14V5" stroke="#ffd36a" stroke-width="3.5"/><circle cx="32" cy="5" r="3.5" fill="#ff6a4e"/><path d="M22 45h20" stroke="#ffd36a" stroke-width="3.5" stroke-linecap="round"/></svg>';
+function render(t){
+ let fl=0,shx=0,shy=0;const body=document.body;
+ if(t<T0){const k=t/T0;$('bg').style.background=`radial-gradient(circle at 50% 50%,#2a1c0a ${k*30}%,#000 70%)`;$('ttl').style.display='block';$('card').style.display='none';$('fin').style.display='none';
+  $('t1').style.opacity=cl(t/.3);$('t2').style.opacity=cl((t-.2)/.3);$('t2').style.transform=`scale(${1+k*.12})`;const s=k*k*8;shx=Math.sin(t*90)*s;shy=Math.cos(t*77)*s;$('lines').style.opacity=k*.6;$('lines').style.transform=`rotate(${t*30}deg)`}
+ else if(t<BOOM-.64){$('ttl').style.display='none';$('card').style.display='block';$('fin').style.display='none';
+  const i=Math.min(8,Math.floor((t-T0)/HIT)),lt=t-T0-i*HIT;const p=PJ[i];
+  $('bg').style.background=`radial-gradient(circle at 50% 45%,${p[2]}cc 0%,${p[3]} 55%,#000 100%)`;
+  const lg=$('logo');lg.textContent=p[1];lg.style.background=`radial-gradient(circle at 35% 30%,#fff8,${p[2]} 45%,${p[3]})`;lg.style.color=p[3];lg.style.borderColor='#fff';$('nm').textContent=p[0];
+  const punch=1+.28*Math.exp(-lt*14);$('card').style.transform=`scale(${punch}) rotate(${(i%2?1:-1)*3*Math.exp(-lt*10)}deg)`;
+  fl=.75*Math.exp(-lt*22);const s=22*Math.exp(-lt*12);shx=Math.sin(t*97)*s;shy=Math.cos(t*83)*s;
+  $('nm').style.textShadow=`${8*Math.exp(-lt*8)+3}px 0 0 #ff2a5aaa,${-8*Math.exp(-lt*8)-3}px 0 0 #2af0ffaa`;
+  $('lines').style.opacity=.7;$('lines').style.transform=`rotate(${t*40}deg) scale(${1.4+.3*Math.exp(-lt*8)})`}
+ else if(t<BOOM){$('card').style.display='none';$('ttl').style.display='block';$('fin').style.display='none';const k=(t-(BOOM-.64))/.64;
+  $('bg').style.background='#000';$('t1').style.opacity=1;$('t1').textContent='AND AT';$('t2').innerHTML='#5…';$('t2').style.fontSize='190px';$('t2').style.transform=`scale(${1+k*.25})`;$('t2').style.opacity=1;const s=k*k*14;shx=Math.sin(t*90)*s;shy=Math.cos(t*77)*s;$('lines').style.opacity=0}
+ else{const lt=t-BOOM;$('ttl').style.display='none';$('card').style.display='none';$('fin').style.display='block';
+  const beat=((t-BOOM)%1.28);const pulse=Math.exp(-beat*10);
+  $('bg').style.background=`radial-gradient(circle at 50% 40%,#6b4a18 0%,#2a1c0a 45%,#000 85%)`;$('lines').style.opacity=.5+.3*pulse;$('lines').style.transform=`rotate(${t*20}deg) scale(${1.3+.15*pulse})`;
+  fl=Math.max(fl,1*Math.exp(-lt*8));const s=30*Math.exp(-lt*4)+5*pulse;shx=Math.sin(t*97)*s;shy=Math.cos(t*83)*s;
+  $('flogo').style.transform=`scale(${(.3+.7*BK(lt/.4))*(1+.06*pulse)}) rotate(${(1-E(lt/.5))*-20}deg)`;
+  $('f1').style.transform=`scale(${(2.2-1.2*BK((lt-.1)/.4))*(1+.03*pulse)})`;$('f1').style.opacity=cl((lt-.1)/.1);
+  $('f2').style.transform=`scale(${.4+.6*BK((lt-.5)/.4)})`;$('f2').style.opacity=cl((lt-.5)/.1);$('f3').style.opacity=cl((lt-1)/.4);
+  for(const[d,a,r,sp]of P){const k=((lt*sp*.5)%1);d.style.transform=`translate(${450+Math.cos(a)*r*(.3+k)}px,${300+Math.sin(a)*r*(.3+k)}px)`;d.style.opacity=(1-k)*cl(lt/.3)}}
+ body.style.transform=`translate(${shx}px,${shy}px)`;$('fl').style.opacity=fl;
+}
+render(0);
+</script></body></html>
