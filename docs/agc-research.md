@@ -336,3 +336,12 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
   - আরো একটা শেষ ভিডিও আসবে।
 - গল্প/ভয়েস স্ক্রিপ্ট: `promo/bitget-card/story.md` (৮ দৃশ্য, ~২:২৫; থিম: Claude আপগ্রেডের বিল কার্ডে দিয়ে ১০% ক্যাশব্যাক)। KYC সংক্ষেপ। ছবি 04–07 raw-এ।
 - raw 08-topup.mp4 (1080x2340, 40s): কার্ডে 20 USDC টপআপ → Review order → Security verification (ইমেইল ray***@gmail.com ঝাপসা করতে হবে) → পাজল → Top-up in progress +20 USD → Transaction details (ঠিকানা/hash ঝাপসা)। ইউজার Daraz থেকে তেল কিনবেন; সতর্ক করা হয়েছে যে লক করা ক্যাটাগরি AI & Digital Subscriptions, তাই Daraz-এর খরচে ১০% বাড়তি পাবেন না, শুধু সাধারণ ক্যাশব্যাক।
+- 2026-12-18: পুরো ভিডিও v1 (ভয়েস ছাড়া, ২:২৮, 16:9) — এডিটর scratchpad `bc/full.html`, রেন্ডার `render.js full.html frf 148.5`, মিউজিক `nfp-nov/music.py`।
+  - ক্রম: Daraz কেনাকাটা → অফার → রেফারেল → কার্ড → KYC → চালু → টপআপ → ক্যাটাগরি → eligible merchants → নিয়ম → কোড।
+  - ঝাপসা করা জায়গা:
+    - Daraz-এ নাম, ফোন আর ঠিকানা: y80–168।
+    - Daraz-এ অন্য কার্ড আর bKash: y530–652।
+    - টপআপে ইমেইল।
+    - লেনদেনের ID।
+  - Daraz ক্লিপ 5.2–6.0s-এ স্ক্রল হয়, তাই 6.83s আর 8.5s-এর ফ্রেম ফ্রিজ করে ব্যবহার করা হয়েছে।
+  - ভয়েস স্ক্রিপ্ট: `promo/bitget-card/voice-script.md`।
