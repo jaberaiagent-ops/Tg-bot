@@ -328,3 +328,9 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
   - 02 = রেফারেল, কার্ড পেজ, KYC, $5 টপআপ, Receive USDC (wallet address ঝাপসা করতে হবে, 8–9s-এ কিবোর্ড/ইমেইল অংশ বাদ)।
   - 03 = Review order 5 USD → signature → Card activated → $0.00 কার্ড → ক্যাম্পেইন পেজে AI & Digital Subscriptions ক্যাটাগরি লক → Festive skin unlocked → নতুন skin সহ কার্ড (98s)।
 - ডেমো এডিটর: scratchpad `bc/video.html` (HTML, প্রতি ফ্রেম playwright দিয়ে) + ffmpeg। ফন্ট @fontsource/hind-siliguri।
+- 2026-12-18 ইউজার ফিডব্যাক:
+  - ডেমোর স্টাইল ঠিক আছে, তবে আরো স্লো করতে হবে।
+  - KYC আর সাইন আপ বিস্তারিত দেখাতে হবে না।
+  - গুরুত্ব দিতে হবে শেষের অংশে: অফার পেজে ঢুকে ১০% ক্যাশব্যাকের জন্য কোন ক্যাটাগরি বাছবে, লক করা, তারপর skin claim।
+  - মোট দৈর্ঘ্য ২–২.৫ মিনিট, ভয়েস ইউজার দেবেন।
+  - আরো একটা শেষ ভিডিও আসবে।
