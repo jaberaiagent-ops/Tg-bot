@@ -357,3 +357,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 
 - 2026-12-18: referral voice line changed: "card purchase-এর আগে আমাদের referral code দিয়ে bind → extra bonus chance". The user will generate only this paragraph in ElevenLabs; splice it in at 45.1s (referral scene).
 - 2026-12-18: the code is no longer in the outro (like/subscribe/See you only). A big VONDO6969 pop-up appears at bottom-left of the referral scene when the voice says the code (CODE=[start,end] in full.html).
+- 2026-12-18 voice-v2: the user sent only the referral paragraph (19.33s). Spliced: v1[0:45.0]+v2+v1[63.6:178.4]+v1[183.1:] = 183.1s (code line cut from outro). Video 185.13s. Scenes: referral 45.1(9.8) code 54.9(6.9) bind 61.8(2.73) card 64.53; outro 6.0. Code spoken 58.1, Bind 60.8. Taps [17.85,60.7,68.28,90.88,98.48,122.98,130.38]. Code pop CODE=[57.9,62.4], 84px.
