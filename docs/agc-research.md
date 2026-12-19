@@ -359,3 +359,7 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 ## 2026-12-19 টপ ২০ ফাইটারের খরচ
 - bsc-dataseed এখন eth_getLogs দেয় না ("limit exceeded"), তাই প্রতি tx-এর আসল ফি বের করা যায়নি। পদ্ধতি: players(addr).wins+losses (attack ও defend দুটোই গোনে) + wallet nonce × ≈0.0000045 BNB/tx (attack 65k ও resolve 100k gas-এর গড়, 0.055 gwei), BNB $456.9।
 - #1 pwo.ai 1,502 ফাইট, 2,911 tx, ≈0.0131 BNB ($5.99)। টপ ২০ মোট 20,029 ফাইট, ≈0.20 BNB ($92)। nonce-এ অন্য প্রজেক্টের tx-ও থাকতে পারে (যেমন xiaoxin8755.ai: 750 ফাইট কিন্তু 3,229 tx)। ডেটা: scratchpad sol/players.json, top.js।
+
+## 2026-12-19 কমিউনিটি ফাইট রিফান্ড ফর্ম
+- brand/community-form/create-form.gs: Google Apps Script — চালালে EN+中文 ফর্ম (.ai নাম [regex .ai], BSC payout address [0x+40 hex], কত ফাইট, Telegram, confirm) + responses Google Sheet বানায়। ফর্মে ফি অঙ্ক লেখা নেই।
+- brand/community-form/check.js: Sheet-এর CSV → registry ownerOfHandle(নাম .ai ছাড়া) → players() wins+losses, nonce; fee = min(nonce, 2×fights+5)×0.0000045 BNB, bonus % (ডিফল্ট 20)। duplicate নাম/ঠিকানা, না-পাওয়া নাম, 0 ফাইট, দাবি ±30% আলাদা হলে চিহ্ন। আউটপুট winners.csv, rejected.csv। চালাতে ethers লাগে (scratchpad sol/node_modules)। টেস্ট পাস।
