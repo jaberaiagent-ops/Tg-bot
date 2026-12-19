@@ -362,3 +362,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - 2026-12-18 v3 final: voice-v3 (133.5s) → bitget-card-v3.mp4 (134.6s). Scene timings from whisper; cues4.json; CODE=[50.4,52.6].
 - 2026-12-18 v4: intro redesigned (3D card with "Up to $20" instead of balance, 10% badge, coins, snow, LIVE pill, toasts); "ক্রিসমাস" → "হলিডে"; subscribe cut from voice (129.8–132.2) and outro text; new music promo/bitget-card/music2.py (92 BPM festive lofi + bells, ducks under voice). → bitget-card-v4.mp4 (132.9s).
 - 2026-12-19 v5: intro voice line replaced (voice-v4-intro.mp3, 10.92s; old cut at 8.52, +2.4s shift); voice EQ+compressor+light reverb; loudnorm -14 LUFS; intro dur 10.9. → bitget-card-v5.mp4 (135.3s), single version only.
+- 2026-12-19 YouTube thumbnail: promo/bitget-card/thumbnail.png (1280x720), source thumbnail.html (scratchpad bc/ এ img/fonts সহ রেন্ডার)।

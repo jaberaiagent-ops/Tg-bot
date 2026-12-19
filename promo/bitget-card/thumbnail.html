@@ -1,0 +1,36 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Hind;font-weight:600;src:url(fonts/hind-siliguri-bengali-600-normal.woff2)}
+@font-face{font-family:Hind;font-weight:700;src:url(fonts/hind-siliguri-bengali-700-normal.woff2)}
+html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:#04121A;font-family:Hind,Inter,sans-serif;color:#fff}
+#bg{position:absolute;inset:0;background:radial-gradient(circle at 78% 50%,rgba(25,240,230,.45),rgba(40,90,255,.18) 35%,transparent 62%),radial-gradient(circle at 10% 90%,rgba(255,210,63,.18),transparent 40%)}
+.sn{position:absolute;border-radius:50%;background:#fff;opacity:.7;filter:blur(.6px)}
+#k{position:absolute;left:52px;top:58px;font:700 40px Inter;letter-spacing:1px;color:#19F0E6}
+#t1{position:absolute;left:46px;top:96px;font:900 158px/1 Inter;color:#FFD23F;text-shadow:0 8px 0 #9A6A00,0 20px 50px rgba(0,0,0,.6);letter-spacing:-4px}
+#t1 small{font:900 76px Inter;letter-spacing:0}
+#t2{position:absolute;left:50px;top:285px;font:700 118px/1.05 Hind;color:#fff;text-shadow:0 8px 30px rgba(0,0,0,.7)}
+#p{position:absolute;left:52px;top:470px;font:700 44px Inter,Hind;color:#04121A;background:#19F0E6;padding:8px 30px;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#p2{position:absolute;left:52px;top:560px;font:700 40px Inter,Hind;color:#fff;background:#FF3B4E;padding:8px 28px;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#cw{position:absolute;left:700px;top:180px;width:520px;height:294px;perspective:1400px}
+#card{position:relative;width:100%;height:100%;border-radius:28px;overflow:hidden;transform:rotateY(-18deg) rotateX(8deg) rotateZ(-5deg);box-shadow:0 0 0 3px rgba(255,255,255,.35),0 40px 90px rgba(0,0,0,.7),0 0 120px rgba(25,240,230,.55)}
+#card img{width:100%;height:100%;object-fit:cover}
+.cov{position:absolute;background:rgb(18,224,216)}
+#badge{position:absolute;left:1035px;top:70px;width:215px;height:215px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFF3B0,#FFD23F 45%,#E09A00);box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 70px rgba(255,210,63,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#1A1200;transform:rotate(12deg)}
+#badge b{font:900 84px/1 Inter}#badge span{font:800 18px Inter;letter-spacing:2px;margin-top:4px}
+.coin{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFF1A8,#F4C430 55%,#B07800);box-shadow:0 10px 25px rgba(0,0,0,.5),inset 0 0 0 5px rgba(255,255,255,.25);font:900 34px Inter;color:#7A5200;display:flex;align-items:center;justify-content:center}
+#toast{position:absolute;left:720px;top:540px;display:flex;gap:16px;align-items:center;padding:16px 26px;border-radius:22px;background:rgba(10,30,40,.85);box-shadow:0 0 0 2px rgba(25,240,230,.6),0 20px 50px rgba(0,0,0,.6);font:500 26px/1.25 Inter}
+#toast i{display:flex;width:54px;height:54px;border-radius:50%;background:#19F0E6;color:#04121A;font:900 30px/54px Inter;justify-content:center;font-style:normal}
+#toast b{font-weight:800}#toast span{color:#19F0E6;font-weight:700}
+</style></head><body><div id="bg"></div>
+<script>for(let k=0;k<45;k++){const d=document.createElement('div');d.className='sn';const s=3+(k*7)%7;d.style.cssText=`left:${(k*137)%1280}px;top:${(k*89)%720}px;width:${s}px;height:${s}px`;document.body.appendChild(d)}</script>
+<div id="k">BITGET WALLET CARD</div>
+<div id="t1">10%<small> EXTRA</small></div>
+<div id="t2">ক্যাশব্যাক!</div>
+<div id="p">Step by Step · বাংলায়</div>
+<div id="p2">অফার ৫ জানুয়ারি পর্যন্ত</div>
+<div class="coin" style="left:660px;top:120px;width:70px;height:70px">$</div>
+<div class="coin" style="left:1170px;top:430px;width:80px;height:80px">$</div>
+<div class="coin" style="left:640px;top:440px;width:56px;height:56px;font-size:26px">$</div>
+<div id="cw"><div id="card"><img src="img/mycard.png"><div class="cov" style="left:28px;top:56px;width:236px;height:124px"><div style="font:700 18px Inter;color:#0A5652;letter-spacing:1px">HOLIDAY CASHBACK</div><div style="font:900 46px/1.1 Inter;color:#04121A;white-space:nowrap">Up to $20</div></div><div class="cov" style="left:28px;top:222px;width:240px;height:38px;font:800 20px/38px Inter;color:#0A5652">Bitget Wallet Card</div></div></div>
+<div id="badge"><b>10%</b><span>EXTRA CASHBACK</span></div>
+<div id="toast"><i>✓</i><div><b>Cashback received</b><br><span>Unwrap Holiday Cashback</span></div></div>
+</body></html>
