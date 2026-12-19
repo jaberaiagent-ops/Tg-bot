@@ -348,3 +348,10 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 ## Aura demo v2 (Dec 18)
 - রেফারেন্স ভিডিওর আসল অডিও ব্যবহার: ড্রপ 8.86s, হিট প্রতি 0.64s। v.html: T0=8.86, BOOM=15.26 (৯ প্রজেক্ট, তারপর "AND AT #5…", তারপর Agent Clash)। আউটপুট brand/video/agent-clash-aura-demo2.mp4
 - ঝুঁকি: গানটা কপিরাইটেড হলে X-এ ক্লেইম/মিউট হতে পারে।
+
+## 2026-12-19 ইউজারদের মোট gas খরচ (আনুমানিক)
+- লাইভ: fights 33,008, players 2,029, cards 682, sales 143, active listing 60; BNB $456.9; gas ≈0.055 gwei।
+- Fights: attack 65k + resolve ~100k gas → ≈0.30 BNB (≈$137; resolve-এর কিছু bot করেছে, তাই এটা উপরের সীমা)।
+- Cards: approve+open ≈274k (+reveal 246k যদি নিজে করে) → ≈0.010–0.019 BNB (≈$5–9)। AGC 1,000/প্যাক আলাদা।
+- Market: list ~176k (approve সহ) ×~203, buy ~276k ×143 → ≈0.004 BNB (≈$2)।
+- মোট ≈0.32 BNB ≈ $145–150; প্রতি ইউজার গড় ≈$0.07; প্রতি ফাইট ≈$0.004। Register tx-এর gas গোনা হয়নি।
