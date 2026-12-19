@@ -363,3 +363,13 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - 2026-12-18 v4: intro redesigned (3D card with "Up to $20" instead of balance, 10% badge, coins, snow, LIVE pill, toasts); "ক্রিসমাস" → "হলিডে"; subscribe cut from voice (129.8–132.2) and outro text; new music promo/bitget-card/music2.py (92 BPM festive lofi + bells, ducks under voice). → bitget-card-v4.mp4 (132.9s).
 - 2026-12-19 v5: intro voice line replaced (voice-v4-intro.mp3, 10.92s; old cut at 8.52, +2.4s shift); voice EQ+compressor+light reverb; loudnorm -14 LUFS; intro dur 10.9. → bitget-card-v5.mp4 (135.3s), single version only.
 - 2026-12-19 YouTube thumbnail: promo/bitget-card/thumbnail.png (1280x720), source thumbnail.html (scratchpad bc/ এ img/fonts সহ রেন্ডার)।
+
+## X comment-assistant bot (xbot) — 2026-12-20
+- VPS project `xbot` (playwright/python:v1.49.0-jammy), code in `xbot/` (bot.py, start.sh) goes in as gzip+base64 env APP_B64 → /data/app.
+- Data: /docker/x-comment-bot-data (BOT_TOKEN, CHANNEL_ID, chrome profile, seen.json, state.json, sent.jsonl, style.md, samples.txt, profiles.txt, refs.txt).
+- DeepSeek: /docker/hermes-agent-buwz/data/.env mounted read-only at /hermes.env.
+- noVNC login: Traefik random path (on the server only), stripprefix → port 6080. After login, set VNC=0 / remove the labels.
+- Logic: mentions every 2.5–5 min → 💬 REPLY; Following tab (+profiles.txt when given) → pool (≤75 min old, max 2/user/day) → 8–10/hour at random times, 08:00–02:00 BD.
+- Short suggestions: comment 2–6 / <12 / <22 words; reply 1–8 words.
+- Learning: daily at 4–5am reads with_replies from refs (Sejan71, 0x_Samir, zx_hey) + own @0x_vondo → updates style.md with DeepSeek (own replies weigh more).
+- Test: a VPS container cannot reach its own domain → extra_hosts host-gateway.
