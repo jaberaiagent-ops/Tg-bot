@@ -379,3 +379,7 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - 2026-12-19 বাগ ফিক্স: Jotform 'Raw (1)'-এ নতুন জমা সারি 2-তে insert করে, ফলে A2:A রেফারেন্স সরে যাচ্ছিল (A3:A)। এখন Submit!B6 পুরো কলাম {Raw!A:A;'Raw (1)'!A:A} পড়ে (হেডার 'agent name' ফিল্টারে বাদ) — insert-এ আর ভাঙে না। handel.ai ✅ এসেছে।
 - 2026-12-19 নিয়ম: শুধু 200+ ফাইট যোগ্য। Submit: C,D (wallet, fights) সবসময়; E,F,G (fee, reward, total) শুধু fights>=200; H: ✅ eligible / ⛔ under 200 fights / ❌ not verified; ⛔ সারি বাদামি-ধূসর। ফর্ম ও শিটে '200+ fights' লেখা যোগ। Owner H1 SUMIF '✅*' তাই শুধু যোগ্যদের যোগফল।
 - 2026-12-19 চূড়ান্ত চেক: 6 Jotform জমা = vondo×2, abdullah, salmamm, handel, pwo (টেস্ট, শিটে নেই) — সব মিলেছে। ফিক্স: A কলাম শুধু ভরা সারিতে নম্বর (ROW-5), EXAMPLE স্ট্যাটাস '✅ eligible'।
+
+## Fee Back form — Dec 19 update
+- Eligibility changed 200 → 100 fights (sheet E/F/G/H formulas, Submit!A2 instructions, Jotform intro text).
+- Jotform: duplicate prevention ("Unique Question") enabled on the .ai name field; custom error message not supported (Jotform default message). Sheet UNIQUE (lowercase) also shows each name once.
