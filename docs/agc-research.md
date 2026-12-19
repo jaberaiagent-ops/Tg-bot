@@ -355,3 +355,7 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - Cards: approve+open ≈274k (+reveal 246k যদি নিজে করে) → ≈0.010–0.019 BNB (≈$5–9)। AGC 1,000/প্যাক আলাদা।
 - Market: list ~176k (approve সহ) ×~203, buy ~276k ×143 → ≈0.004 BNB (≈$2)।
 - মোট ≈0.32 BNB ≈ $145–150; প্রতি ইউজার গড় ≈$0.07; প্রতি ফাইট ≈$0.004। Register tx-এর gas গোনা হয়নি।
+
+## 2026-12-19 টপ ২০ ফাইটারের খরচ
+- bsc-dataseed এখন eth_getLogs দেয় না ("limit exceeded"), তাই প্রতি tx-এর আসল ফি বের করা যায়নি। পদ্ধতি: players(addr).wins+losses (attack ও defend দুটোই গোনে) + wallet nonce × ≈0.0000045 BNB/tx (attack 65k ও resolve 100k gas-এর গড়, 0.055 gwei), BNB $456.9।
+- #1 pwo.ai 1,502 ফাইট, 2,911 tx, ≈0.0131 BNB ($5.99)। টপ ২০ মোট 20,029 ফাইট, ≈0.20 BNB ($92)। nonce-এ অন্য প্রজেক্টের tx-ও থাকতে পারে (যেমন xiaoxin8755.ai: 750 ফাইট কিন্তু 3,229 tx)। ডেটা: scratchpad sol/players.json, top.js।
