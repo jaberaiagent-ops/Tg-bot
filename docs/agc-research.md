@@ -391,3 +391,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - True on-chain (joined/active): vondo 421/122, 0xcn 124/75, vip86 106/103, nft677 82/82, kithe 78/56, okx88 46/46, lvxhaoyangq11 43/39, xiaoxin8755 40/39, shuaige 39/39, qkyimu 36/9.
 - Dec 20 LIVE: referral board fix — all players' details load from 2nd refresh (~15-30s), joined=max(joinedVia,refCount), sort by active(refCount); mobile: .cols>*{min-width:0} + smaller table padding ≤520px (ACTIVE column no longer overflows).
 - Dec 20: referral board sort by JOINED desc (tie → active); shows 'loading on-chain referral data…' until all players loaded (~30-40s) instead of partial wrong list.
+- Dec 20: personal ID hidden from referral board (by address hash in live.js XR set; not by name). Committed locally, awaiting 'লাইভ করো'.

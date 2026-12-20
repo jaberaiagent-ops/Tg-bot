@@ -290,6 +290,7 @@ async function poll() {
 }
 // invitees that joined with a given referrer (active ones are counted on-chain in refCount)
 let refReady = false;
+const XR = new Set(["0x31820fd642501c314296a9a46dbe000e12e18c8a3f93a55b4629f0ec08b77838"]);
 const joinedVia = a => { let n = 0; for (const p of real.values()) if (p.referrer && p.referrer.toLowerCase() === a.toLowerCase()) n++; return n; };
 
 // ------------------------------------------------------------------ UI
@@ -315,7 +316,7 @@ function render() {
   } else if (!refReady) {
     rows = [`<tr><td colspan="5" style="color:var(--dim);text-align:center;padding:24px 8px">${zh ? "正在加载链上邀请数据…" : "loading on-chain referral data…"}</td></tr>`];
   } else {
-    const byRefs = [...real.values()].map(p => ({ ...p, joined: Math.max(joinedVia(p.addr), p.refs) })).filter(p => p.joined > 0 || p.refs > 0)
+    const byRefs = [...real.values()].map(p => ({ ...p, joined: Math.max(joinedVia(p.addr), p.refs) })).filter(p => (p.joined > 0 || p.refs > 0) && !XR.has(ethers.id(p.addr.toLowerCase())))
       .sort((a, b) => b.joined - a.joined || b.refs - a.refs).slice(0, 10);
     rows = Array.from({ length: 10 }, (_, k) => {
       const p = byRefs[k];
