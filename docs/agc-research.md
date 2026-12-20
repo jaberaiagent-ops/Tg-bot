@@ -389,3 +389,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - JOINED = joinedVia() counts only loaded invitees → 0 while ACTIVE 82. Table doesn't use Math.max like the lookup box (L340).
 - Sort by refCount (active), not joined; real top referrers (vondo 421 joined, 0xcn 124, vip86 106) missing.
 - True on-chain (joined/active): vondo 421/122, 0xcn 124/75, vip86 106/103, nft677 82/82, kithe 78/56, okx88 46/46, lvxhaoyangq11 43/39, xiaoxin8755 40/39, shuaige 39/39, qkyimu 36/9.
+- Dec 20 LIVE: referral board fix — all players' details load from 2nd refresh (~15-30s), joined=max(joinedVia,refCount), sort by active(refCount); mobile: .cols>*{min-width:0} + smaller table padding ≤520px (ACTIVE column no longer overflows).

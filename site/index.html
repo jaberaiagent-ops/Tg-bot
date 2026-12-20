@@ -147,6 +147,8 @@ td.prize{color:var(--amber);font-weight:600}
 tr.top{background:linear-gradient(90deg,rgba(242,169,59,.08),transparent)}
 #lb tr{transition:background .4s}#lb tr:hover{background:var(--raise)}
 .av{width:26px;height:26px;vertical-align:middle;margin-right:8px}
+.cols>*{min-width:0}
+@media (max-width:520px){#board table{font-size:12px}#board th{padding:6px 4px;letter-spacing:.03em;font-size:10px}#board td{padding:7px 4px}#lb td:nth-child(2){word-break:break-all}#lb .av{margin-right:4px}}
 .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .step{background:var(--panel);border:1px solid var(--line);padding:16px}
 .step b{display:block;color:var(--amber);font-size:22px;margin-bottom:6px}
