@@ -275,10 +275,18 @@ async function poll() {
     // refresh per-player details only for new players or players whose points changed (cheap, and instant)
     // players whose points moved, plus a capped slice of not-yet-loaded ones (highest points first) so the first load stays fast
     const moved = [...fresh.keys()].filter(a => info.has(a) && real.has(a) && real.get(a).pts !== fresh.get(a).pts);
-    const missing = byPts.filter(a => !info.has(a)).slice(0, first ? 60 : Infinity);
+    const missing = byPts.filter(a => !info.has(a)).slice(0);
     const changed = [...moved, ...missing];
-    for (let ci = 0; ci < changed.length; ci += 25) await Promise.all(changed.slice(ci, ci + 25).map(async a => { try { const i = await C.players(a); info.set(a, { referrer: i.referrer, refs: Number(i.refCount), wins: Number(i.wins) }); } catch (e) {} }));
+    // one multicall per 150 players instead of one request per player
+    const MC = new ethers.Contract("0xcA11bde05977b3631167028862bE2a173976CA11", ["function aggregate3((address target,bool allowFailure,bytes callData)[] calls) view returns ((bool success,bytes returnData)[])"], prov);
+    const chunks = []; for (let ci = 0; ci < changed.length; ci += 150) chunks.push(changed.slice(ci, ci + 150));
+    await Promise.all(chunks.map(async ch => { try {
+      const res = await MC.aggregate3(ch.map(a => ({ target: CA, allowFailure: true, callData: C.interface.encodeFunctionData("players", [a]) })));
+      res.forEach((r, k) => { if (!r.success) return; const i = C.interface.decodeFunctionResult("players", r.returnData); info.set(ch[k], { referrer: i.referrer, refs: Number(i.refCount), wins: Number(i.wins) }); });
+    } catch (e) {} }));
     changed.forEach(a => tried.add(a)); refReady = byPts.every(a => info.has(a) || tried.has(a));
+    if (refReady) { const cnt = new Map(); for (const d of info.values()) if (d.referrer && d.referrer !== ethers.ZeroAddress) cnt.set(d.referrer, (cnt.get(d.referrer) || 0) + 1);
+      await resolveNames([...cnt.entries()].sort((x, y) => y[1] - x[1]).slice(0, 12).map(x => x[0]), 12).catch(() => {}); }
     real.clear(); fresh.forEach((v, k) => { const d = info.get(k) || {}; real.set(k, { ...v, refs: d.refs || 0, wins: d.wins ?? 0, referrer: d.referrer }); });
     stats = { count: n, fights: Number(fights), burned: Number(ethers.formatEther(burned)), free: Number(ethers.formatEther(free)) };
     if (first) {
