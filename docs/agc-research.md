@@ -383,3 +383,9 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 ## Fee Back form — Dec 19 update
 - Eligibility changed 200 → 100 fights (sheet E/F/G/H formulas, Submit!A2 instructions, Jotform intro text).
 - Jotform: duplicate prevention ("Unique Question") enabled on the .ai name field; custom error message not supported (Jotform default message). Sheet UNIQUE (lowercase) also shows each name once.
+
+## Referral board bug (Dec 20) — site/js/live.js ~L276-320 (not fixed yet, awaiting OK)
+- players() details loaded only for 60 top-by-points on first load, +150 per refresh → most referrers have refs=0, invitees' referrer unknown.
+- JOINED = joinedVia() counts only loaded invitees → 0 while ACTIVE 82. Table doesn't use Math.max like the lookup box (L340).
+- Sort by refCount (active), not joined; real top referrers (vondo 421 joined, 0xcn 124, vip86 106) missing.
+- True on-chain (joined/active): vondo 421/122, 0xcn 124/75, vip86 106/103, nft677 82/82, kithe 78/56, okx88 46/46, lvxhaoyangq11 43/39, xiaoxin8755 40/39, shuaige 39/39, qkyimu 36/9.
