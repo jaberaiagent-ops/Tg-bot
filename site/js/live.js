@@ -275,6 +275,7 @@ async function poll() {
     const moved = [...fresh.keys()].filter(a => info.has(a) && real.has(a) && real.get(a).pts !== fresh.get(a).pts);
     const missing = byPts.filter(a => !info.has(a)).slice(0, first ? 60 : Infinity);
     const changed = [...moved, ...missing];
+    refReady = byPts.every(a => info.has(a) || missing.includes(a));
     for (let ci = 0; ci < changed.length; ci += 25) await Promise.all(changed.slice(ci, ci + 25).map(async a => { try { const i = await C.players(a); info.set(a, { referrer: i.referrer, refs: Number(i.refCount), wins: Number(i.wins) }); } catch (e) {} }));
     real.clear(); fresh.forEach((v, k) => { const d = info.get(k) || {}; real.set(k, { ...v, refs: d.refs || 0, wins: d.wins ?? 0, referrer: d.referrer }); });
     stats = { count: n, fights: Number(fights), burned: Number(ethers.formatEther(burned)), free: Number(ethers.formatEther(free)) };
@@ -288,6 +289,7 @@ async function poll() {
   } catch (e) { rpcIdx++; connect(); }
 }
 // invitees that joined with a given referrer (active ones are counted on-chain in refCount)
+let refReady = false;
 const joinedVia = a => { let n = 0; for (const p of real.values()) if (p.referrer && p.referrer.toLowerCase() === a.toLowerCase()) n++; return n; };
 
 // ------------------------------------------------------------------ UI
@@ -310,9 +312,11 @@ function render() {
       const f = fighter(label(t.addr)), w = real.get(t.addr)?.wins;
       return `<tr class="${k < 3 ? "top" : ""}"><td>${k + 1}</td><td><span class="av">${f.svg.replace("<svg", '<svg width="26" height="26"')}</span>${link(t.addr)}</td><td class="num">${w ?? "—"}</td><td class="num">${fmt(t.pts)}</td><td class="num prize">${p}</td></tr>`;
     });
+  } else if (!refReady) {
+    rows = [`<tr><td colspan="5" style="color:var(--dim);text-align:center;padding:24px 8px">${zh ? "正在加载链上邀请数据…" : "loading on-chain referral data…"}</td></tr>`];
   } else {
     const byRefs = [...real.values()].map(p => ({ ...p, joined: Math.max(joinedVia(p.addr), p.refs) })).filter(p => p.joined > 0 || p.refs > 0)
-      .sort((a, b) => b.refs - a.refs || b.joined - a.joined).slice(0, 10);
+      .sort((a, b) => b.joined - a.joined || b.refs - a.refs).slice(0, 10);
     rows = Array.from({ length: 10 }, (_, k) => {
       const p = byRefs[k];
       if (!p) return `<tr><td>${k + 1}</td><td style="color:var(--dim)">${open}</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>`;
