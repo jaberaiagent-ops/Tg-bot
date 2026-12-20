@@ -392,3 +392,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - Dec 20 LIVE: referral board fix — all players' details load from 2nd refresh (~15-30s), joined=max(joinedVia,refCount), sort by active(refCount); mobile: .cols>*{min-width:0} + smaller table padding ≤520px (ACTIVE column no longer overflows).
 - Dec 20: referral board sort by JOINED desc (tie → active); shows 'loading on-chain referral data…' until all players loaded (~30-40s) instead of partial wrong list.
 - Dec 20: personal ID hidden from referral board (by address hash in live.js XR set; not by name). Committed locally, awaiting 'লাইভ করো'.
+- Dec 20 bug: referral 'loading' stuck on phone — poll() every 12s had no re-entrancy guard, overlapping 2000-call loads flooded RPC. Fix: polling guard + tried set for refReady + immediate re-poll until ready. Slow-3G test: ready in ~70s. Committed, awaiting 'লাইভ করো'.

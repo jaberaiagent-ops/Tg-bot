@@ -223,7 +223,9 @@ function npcBattle() {
 }
 
 // ------------------------------------------------------------------ chain polling
+let polling = false, tried = new Set();
 async function poll() {
+  if (polling) return; polling = true;
   try {
     const [count, fights, burned, free, dead] = await Promise.all([C.playerCount(), C.fights(), C.totalBurned(), C.faucetFree(), TOK.balanceOf(DEAD)]);
     const deadN = Number(ethers.formatEther(dead)); ecoBurned = deadN;
@@ -275,8 +277,8 @@ async function poll() {
     const moved = [...fresh.keys()].filter(a => info.has(a) && real.has(a) && real.get(a).pts !== fresh.get(a).pts);
     const missing = byPts.filter(a => !info.has(a)).slice(0, first ? 60 : Infinity);
     const changed = [...moved, ...missing];
-    refReady = byPts.every(a => info.has(a) || missing.includes(a));
     for (let ci = 0; ci < changed.length; ci += 25) await Promise.all(changed.slice(ci, ci + 25).map(async a => { try { const i = await C.players(a); info.set(a, { referrer: i.referrer, refs: Number(i.refCount), wins: Number(i.wins) }); } catch (e) {} }));
+    changed.forEach(a => tried.add(a)); refReady = byPts.every(a => info.has(a) || tried.has(a));
     real.clear(); fresh.forEach((v, k) => { const d = info.get(k) || {}; real.set(k, { ...v, refs: d.refs || 0, wins: d.wins ?? 0, referrer: d.referrer }); });
     stats = { count: n, fights: Number(fights), burned: Number(ethers.formatEther(burned)), free: Number(ethers.formatEther(free)) };
     if (first) {
@@ -287,6 +289,7 @@ async function poll() {
     }
     syncStage(); render();
   } catch (e) { rpcIdx++; connect(); }
+  finally { polling = false; if (!refReady) setTimeout(poll, 300); }
 }
 // invitees that joined with a given referrer (active ones are counted on-chain in refCount)
 let refReady = false;
