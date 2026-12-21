@@ -173,7 +173,25 @@ def plan_hour(now):
     base = now.replace(minute=0, second=0, microsecond=0)
     return sorted(base + datetime.timedelta(seconds=random.randint(60, 3540)) for _ in range(n))
 
+def plain_login():
+    import glob, sqlite3, shutil, subprocess
+    if os.path.exists(D + '/LOGGED'): return
+    exe = glob.glob('/ms-playwright/chromium-*/chrome-linux/chrome')[0]
+    for f in glob.glob(D + '/chrome/Singleton*'): os.remove(f)
+    p = subprocess.Popen([exe, '--no-sandbox', '--password-store=basic', '--use-mock-keychain', '--no-first-run',
+                          '--user-data-dir=' + D + '/chrome', '--lang=en-US', '--start-maximized', 'https://x.com/i/flow/login'])
+    log('plain chrome open for login')
+    while True:
+        time.sleep(15)
+        try:
+            shutil.copy(D + '/chrome/Default/Cookies', '/tmp/ck')
+            if sqlite3.connect('/tmp/ck').execute("select count(*) from cookies where name='auth_token' and host_key like '%x.com'").fetchone()[0]: break
+        except Exception: pass
+    log('login detected'); time.sleep(20); p.terminate(); p.wait(); time.sleep(3)
+    open(D + '/LOGGED', 'w').write('1')
+
 def main():
+    plain_login()
     st = jload('state.json', {})
     with sync_playwright() as p:
         ctx = p.chromium.launch_persistent_context(D + '/chrome', headless=False, viewport={'width': 1280, 'height': 860},
