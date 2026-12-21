@@ -373,3 +373,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - Short suggestions: comment 2–6 / <12 / <22 words; reply 1–8 words.
 - Learning: daily at 4–5am reads with_replies from refs (Sejan71, 0x_Samir, zx_hey) + own @0x_vondo → updates style.md with DeepSeek (own replies weigh more).
 - Test: a VPS container cannot reach its own domain → extra_hosts host-gateway.
+- 2026-12-21 update: 10–20/hour; reply suggestions very short (option 1 = 1-2 emojis/words, e.g. "yes boss", "🫡🔥"); people who reply to me → fans.json → their profiles' new posts; accounts the refs reply to → engaged.json → their posts too. Priority: list > fan > ref > following. Mobile noVNC: keyboard via the left side tab; computer is easier.

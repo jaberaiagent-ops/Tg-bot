@@ -25,6 +25,7 @@ def readlines(p):
     except Exception: return []
 
 seen = jload('seen.json', {})  # status_id -> ts
+fans = jload('fans.json', {})  # people who reply to me -> ts
 
 def tg(method, data):
     d = urllib.parse.urlencode(data).encode()
@@ -63,7 +64,7 @@ def sugg_comment(author, text):
     return llm('Post by @%s:\n"""%s"""\n\nWrite 3 different replies I could post under it. Keep them SHORT like real X replies:\n1) 2-6 words\n2) one line, under 12 words\n3) under 22 words, adds a small thought or question\nDecide like a human what fits this post (gm post -> casual, alpha/news -> sharp take).\nReturn ONLY a JSON array of 3 strings.' % (author, text))
 
 def sugg_reply(author, text, mine):
-    return llm('Someone (@%s) replied to my post.\nMy post: """%s"""\nTheir reply: """%s"""\n\nWrite 3 short replies back like a human (1-8 words each, different tone; e.g. thanks, agree, small joke). Return ONLY a JSON array of 3 strings.' % (author, mine[:400], text))
+    return llm('Someone (@%s) replied to my post or comment.\nMy post: """%s"""\nTheir reply: """%s"""\n\nWrite 3 very short replies back like crypto X people do (e.g. "yes boss", "still cooking 🔥", "appreciate it fam", or just 1-2 emojis like "🫡🔥"). Option 1: only 1-2 emojis or 1-2 words. Option 2: 2-5 words. Option 3: up to 10 words, friendly. Fit what they said. Return ONLY a JSON array of 3 strings.' % (author, mine[:400], text))
 
 JS = r'''() => [...document.querySelectorAll('article[data-testid="tweet"]')].map(a => {
   const t = a.querySelector('time'); const l = t ? t.closest('a') : null;
@@ -97,14 +98,14 @@ def check_replies(page, mine_cache):
     if 'login' in page.url: return False
     for t in parse(page):
         if t['id'] in seen or t['user'].lower() == ME: continue
-        seen[t['id']] = int(time.time())
+        seen[t['id']] = int(time.time()); fans[t['user'].lower()] = int(time.time())
         if t['age'] > 6 * 3600 or not t['text'].strip(): continue
         try:
             s = sugg_reply(t['user'], t['text'], mine_cache.get('last', ''))
             send('reply', t['user'], t['text'], t['url'], s)
             log('reply sent', t['url'])
         except Exception as e: log('reply llm err', e)
-    jsave('seen.json', seen)
+    jsave('seen.json', seen); jsave('fans.json', fans)
     return True
 
 def collect(page, pool, daily):
@@ -112,9 +113,13 @@ def collect(page, pool, daily):
     profs = readlines('profiles.txt')
     if profs:
         for p in random.sample(profs, min(3, len(profs))):
-            srcs.append('https://x.com/' + p.strip('@').split('/')[-1])
-    srcs.append('FOLLOWING')
-    for s in srcs:
+            srcs.append(('list', 'https://x.com/' + p.strip('@').split('/')[-1]))
+    f = [u for u, ts in fans.items() if time.time() - ts < 7 * 86400]
+    for u in random.sample(f, min(3, len(f))): srcs.append(('fan', 'https://x.com/' + u))
+    e = jload('engaged.json', [])
+    for u in random.sample(e, min(2, len(e))): srcs.append(('ref', 'https://x.com/' + u))
+    srcs.append(('following', 'FOLLOWING'))
+    for src, s in srcs:
         if s == 'FOLLOWING':
             page.goto('https://x.com/home', wait_until='domcontentloaded'); page.wait_for_timeout(4000)
             tab = page.query_selector('a[role="tab"]:has-text("Following"), [role="tab"]:has-text("Following")')
@@ -128,7 +133,7 @@ def collect(page, pool, daily):
             if t['id'] in seen or t['id'] in pool or t['user'].lower() == ME or t['repost'] or t['rep']: continue
             if t['age'] > 75 * 60 or len(t['text']) < 15: continue
             if daily.get(t['user'].lower(), 0) >= 2: continue
-            t['src'] = 'list' if s != 'FOLLOWING' else 'following'; t['found'] = time.time()
+            t['src'] = src; t['found'] = time.time()
             pool[t['id']] = t
         page.wait_for_timeout(random.randint(3000, 7000))
     for k in [k for k, v in pool.items() if time.time() - v['found'] + v['age'] > 3 * 3600]: pool.pop(k)
@@ -136,15 +141,20 @@ def collect(page, pool, daily):
 REFS = ['Sejan71', '0x_Samir', 'zx_hey']
 def learn(page):
     refs = readlines('refs.txt') or REFS
-    samples = []
+    samples, eng = [], {}
     for r in refs + [ME]:
         try:
             page.goto('https://x.com/%s/with_replies' % r.strip('@'), wait_until='domcontentloaded'); page.wait_for_timeout(5000)
             got = []
             for _ in range(4): got += parse(page); human_scroll(page, 2)
             mine = [t['text'] for t in got if t['user'].lower() == r.strip('@').lower() and t['text'].strip()]
+            if r != ME:
+                for t in got:
+                    for h in re.findall(r'@(\w+)', t['rep']):
+                        if h.lower() not in (ME, r.lower()): eng[h.lower()] = eng.get(h.lower(), 0) + 1
             samples += ['@%s: %s' % (r, x[:200]) for x in dict.fromkeys(mine)][:25]
         except Exception as e: log('learn err', r, e)
+    if eng: jsave('engaged.json', sorted(eng, key=eng.get, reverse=True)[:40])
     if len(samples) < 10: return
     open(D + '/samples.txt', 'w').write('\n'.join(samples))
     req = urllib.request.Request(LLM_URL.rstrip('/') + '/chat/completions', json.dumps({'model': MODEL, 'messages': [{'role': 'user', 'content':
@@ -159,7 +169,7 @@ def active(now):
 
 def plan_hour(now):
     if not active(now): return []
-    n = random.randint(8, 10)
+    n = random.randint(10, 20)
     base = now.replace(minute=0, second=0, microsecond=0)
     return sorted(base + datetime.timedelta(seconds=random.randint(60, 3540)) for _ in range(n))
 
@@ -193,12 +203,12 @@ def main():
                 if time.time() >= next_mentions:
                     if not check_replies(page, mine): log('logged out?')
                     next_mentions = time.time() + random.randint(150, 300)
-                if active(now) and time.time() >= next_collect and len(pool) < 25:
-                    collect(page, pool, st['authors']); next_collect = time.time() + random.randint(600, 1100)
+                if active(now) and time.time() >= next_collect and len(pool) < 40:
+                    collect(page, pool, st['authors']); next_collect = time.time() + random.randint(400, 800)
                     log('pool', len(pool))
                 if slots and now >= slots[0]:
                     slots.pop(0)
-                    cands = sorted(pool.values(), key=lambda t: (t['src'] != 'list', t['age'] + time.time() - t['found']))
+                    cands = sorted(pool.values(), key=lambda t: (['list', 'fan', 'ref', 'following'].index(t['src']), t['age'] + time.time() - t['found']))
                     if cands:
                         t = cands[0]; pool.pop(t['id']); seen[t['id']] = int(time.time())
                         s = sugg_comment(t['user'], t['text'])
