@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Agent Clash · fee back payout</title>
+<style>
+:root{--bg:#0c0b09;--panel:#11100d;--line:#2a2620;--fg:#e6e0d4;--muted:#8e877a;--amber:#f2a93b;--cyan:#7fc8d6;--green:#7fd68a;--red:#e8553e}
+*{box-sizing:border-box;margin:0}body{background:var(--bg);color:var(--fg);font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace;padding:24px 16px;font-size:14px;line-height:1.6}
+.w{max-width:760px;margin:0 auto}h1{font-size:22px;margin-bottom:4px}h1 em{font-style:normal;color:var(--amber)}
+.s{color:var(--muted);font-size:12px}.box{background:var(--panel);border:1px solid var(--line);padding:18px;margin-top:16px}
+.box h2{font-size:14px;color:var(--amber);margin-bottom:10px}
+button{background:var(--amber);color:#1a1206;border:0;font:inherit;font-weight:700;padding:12px 20px;cursor:pointer;margin-top:8px}
+button:disabled{opacity:.35;cursor:not-allowed}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--muted);font-weight:500}
+td.n{text-align:right}.addr{color:var(--muted);word-break:break-all}
+.tot{font-size:18px;color:var(--amber);font-weight:700}
+#log{white-space:pre-wrap;font-size:12px;color:var(--muted);margin-top:10px}.ok{color:var(--green)}.err{color:var(--red)}a{color:var(--cyan)}
+</style></head><body><div class="w">
+<h1>AGENT CLASH · <em>fee back payout</em></h1>
+<p class="s">একটা লেনদেনে সবাইকে BNB পাঠানো (Multicall3 · aggregate3Value, BSC)। একজনেরও ব্যর্থ হলে পুরো লেনদেন বাতিল হয় — কারো টাকা আধা-পাঠানো হবে না। কোনো private key লাগে না, তুমি নিজের wallet-এ Confirm করবে।</p>
+
+<div class="box"><h2>১. তালিকা যাচাই</h2>
+<div class="s" id="chk">on-chain-এ প্রতিটা .ai নামের মালিক ঠিকানা মেলানো হচ্ছে…</div>
+<table><thead><tr><th>#</th><th>.ai</th><th>wallet</th><th class="n">fights</th><th class="n">BNB</th><th></th></tr></thead><tbody id="tb"></tbody></table>
+<p style="margin-top:12px">মোট: <span class="tot" id="tot"></span> <span class="s" id="cnt"></span></p>
+</div>
+
+<div class="box"><h2>২. Wallet</h2>
+<button id="bC">Connect wallet</button>
+<div class="s" id="me"></div>
+</div>
+
+<div class="box"><h2>৩. পাঠাও</h2>
+<button id="bS" disabled>Send to all</button>
+<div id="log"></div>
+</div>
+</div>
+<script src="/js/ethers.umd.min.js"></script>
+<script>
+// [name, wallet, fights, total BNB]  — Fee Back results sheet, 22 Dec (vondo.ai excluded)
+const LIST=[
+["handel.ai","0x2C96C7B577ae17b95B1c032169334306443fd194",97,"0.00135"],
+["jaber.ai","0x8133C5C35824f34c8d96E9f57Da8E263761097e4",40,"0.00057"],
+["raevae.ai","0xf7B3cF9641FcBdAB9795CD3505E98b9B1cF89c18",11,"0.00018"],
+["mondol009.ai","0xDCC34a698f40A5A3A7202fadb03d9499B7e48aA8",21,"0.00032"],
+["epe.ai","0xef977be333C67e36d8DBEC17326E254C0B5bEd7a",3,"0.00008"],
+["rbd5160.ai","0xf1A9c78Edf8eE19A3ff2682aCc481122bdc7AEaD",293,"0.00357"],
+["killuazoldyck69.ai","0xd3Cd35DE9b488035D187710BA1D4116E8c4079c4",46,"0.00066"],
+["yilonmask.ai","0x601c42dfaCA38Cb7F4763B2DFa378CCe84743309",110,"0.00152"],
+["billzx.ai","0xD82043bBb1f15ce494D43F6a0ff8634366f5fcD5",110,"0.00152"],
+["nasuanti.ai","0x5cc9a3642d6718DbE59d0139535f69a95e016A79",121,"0.00161"],
+["helalvai.ai","0xd6997E7cd3E68a0f83f6C93a9617851e4034CA18",181,"0.00172"],
+["skb69.ai","0xa42770d4816045BF9751d518822a42AE80044003",70,"0.00097"],
+["coder.ai","0x119459d26B0E25633cA73b5C036dc2e31200db01",22,"0.00033"],
+["picchi133.ai","0xd82b9659C654498861B80Ac44F9F43d6E73EbCCA",1,"0.00005"],
+["shadowx.ai","0x5C1d6581Bd4D8Bb31e25Ffa04Be25d0c22261c27",76,"0.00106"],
+["sagor.ai","0x94cc39A1AFE6EB76A8490c4288e1Bd278aDAe0c2",7,"0.00014"],
+["mamun112.ai","0x509e784660D6992bAAD74Cf0803Ed5D34451F9a5",151,"0.00115"],
+["th3hb.ai","0x9375845a057f20A0f3723fa3f306853F0495Dc3b",7,"0.00014"],
+["eemran.ai","0xACD790F5E04B1A4D734Ea54db7D3D1af289a89A8",39,"0.00055"],
+["sabbir.ai","0xe8eCADF4F2195301AB03F165f006E384f9842aFf",238,"0.00253"],
+["xdotdexter.ai","0x2B8BDEc5686caAc0220632CB072a616340C1695A",19,"0.00028"],
+["ffridoy.ai","0xBEd1270Ad3AAf767828DCF0932094321485a20E3",298,"0.00278"],
+["babababa.ai","0x7AF1Ae99E0A0d8A77045A804e2483B18a612004D",5,"0.0001"],
+["sasym.ai","0xDf5936942e0C7453CAbD9E39Cc3fcD263053D967",312,"0.00138"],
+["rokonl.ai","0x325EaDc2Db25238128286Ac6538a8D9c65A063c2",9,"0.00015"],
+["0xbstock.ai","0x3fF48304C69eAAC2Ca26BCE829Bd58a1a9302C5e",10,"0.00016"],
+["mahbubjahid.ai","0x7aD4689fB53F4361ed80DAE008E8F6C1F1aBa776",73,"0.00102"]];
+const MC="0xcA11bde05977b3631167028862bE2a173976CA11",REG="0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F";
+const $=id=>document.getElementById(id),log=(m,c)=>{$('log').innerHTML+=`<span class="${c||''}">${m}</span>\n`};
+const wei=LIST.map(r=>ethers.parseEther(r[3])),TOTAL=wei.reduce((a,b)=>a+b,0n);
+$('tot').textContent=ethers.formatEther(TOTAL)+' BNB';$('cnt').textContent='· '+LIST.length+' জন';
+$('tb').innerHTML=LIST.map((r,i)=>`<tr><td>${i+1}</td><td>${r[0]}</td><td class="addr">${r[1]}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td><td id="v${i}">…</td></tr>`).join('');
+let verified=false,signer=null;
+(async()=>{try{const p=new ethers.JsonRpcProvider("https://bsc-dataseed.binance.org",56,{staticNetwork:true});
+ const R=new ethers.Contract(REG,["function ownerOfHandle(string) view returns (address)"],p);let bad=0;
+ await Promise.all(LIST.map(async(r,i)=>{const o=await R.ownerOfHandle(r[0].replace(/\.ai$/,''));const ok=o.toLowerCase()===r[1].toLowerCase();if(!ok)bad++;$('v'+i).innerHTML=ok?'<span class="ok">✓</span>':'<span class="err">✗ '+o.slice(0,8)+'</span>'}));
+ if(LIST.some(r=>LIST.filter(x=>x[1].toLowerCase()===r[1].toLowerCase()).length>1))bad++;
+ verified=bad===0;$('chk').innerHTML=verified?'<span class="ok">✓ সব ঠিকানা on-chain-এ .ai মালিকের সাথে মিলেছে, কোনো ডুপ্লিকেট নেই।</span>':'<span class="err">✗ '+bad+'টা মেলেনি — পাঠানো বন্ধ।</span>';upd()}catch(e){$('chk').innerHTML='<span class="err">যাচাই ব্যর্থ: '+(e.shortMessage||e.message)+' — পেজ রিফ্রেশ করো।</span>'}})();
+function upd(){$('bS').disabled=!(verified&&signer)}
+$('bC').onclick=async()=>{try{if(!window.ethereum)throw new Error('wallet পাওয়া যায়নি — wallet-এর dApp browser-এ পেজটা খোলো');
+ await ethereum.request({method:'eth_requestAccounts'});try{await ethereum.request({method:'wallet_switchEthereumChain',params:[{chainId:'0x38'}]})}catch(e){}
+ const prov=new ethers.BrowserProvider(window.ethereum);const net=await prov.getNetwork();if(net.chainId!==56n)throw new Error('BNB Smart Chain-এ যাও');
+ signer=await prov.getSigner();const me=await signer.getAddress(),bal=await prov.getBalance(me);
+ $('me').innerHTML=me+'<br>balance: '+ethers.formatEther(bal)+' BNB'+(bal<TOTAL?' <span class="err">(কম আছে)</span>':'');upd()}catch(e){log('connect ব্যর্থ: '+(e.shortMessage||e.message),'err')}};
+$('bS').onclick=async()=>{$('bS').disabled=true;try{
+ const M=new ethers.Contract(MC,["function aggregate3Value((address target,bool allowFailure,uint256 value,bytes callData)[] calls) payable returns ((bool success,bytes returnData)[])"],signer);
+ const calls=LIST.map((r,i)=>({target:r[1],allowFailure:false,value:wei[i],callData:"0x"}));
+ log('wallet-এ Confirm করো: মোট '+ethers.formatEther(TOTAL)+' BNB, '+LIST.length+' জন…');
+ const tx=await M.aggregate3Value(calls,{value:TOTAL});log('পাঠানো হয়েছে, অপেক্ষা… <a href="https://bscscan.com/tx/'+tx.hash+'" target="_blank">'+tx.hash+'</a>');
+ const rc=await tx.wait();log(rc.status===1?'✓ সম্পূর্ণ! BscScan: https://bscscan.com/tx/'+tx.hash:'✗ ব্যর্থ',rc.status===1?'ok':'err')}
+ catch(e){log('ব্যর্থ: '+(e.shortMessage||e.message),'err');$('bS').disabled=false}};
+</script></body></html>
