@@ -19,7 +19,9 @@ def jload(p, d):
     except Exception: return d
 def jsave(p, o):
     t = D + '/' + p + '.tmp'; json.dump(o, open(t, 'w')); os.replace(t, D + '/' + p)
-def log(*a): print(datetime.datetime.now(BD).strftime('%m-%d %H:%M:%S'), *a, flush=True)
+def log(*a):
+    l = datetime.datetime.now(BD).strftime('%m-%d %H:%M:%S ') + ' '.join(map(str, a)); print(l, flush=True)
+    with open(D + '/bot.log', 'a') as f: f.write(l + '\n')
 def readlines(p):
     try: return [l.strip() for l in open(D + '/' + p) if l.strip() and not l.startswith('#')]
     except Exception: return []
@@ -77,6 +79,7 @@ JS = r'''() => [...document.querySelectorAll('article[data-testid="tweet"]')].ma
 
 def parse(page):
     out = []
+    if not page.query_selector('article'): log('no tweets', page.url, page.title()[:60])
     for x in page.evaluate(JS):
         m = re.match(r'^/([^/]+)/status/(\d+)', x['href'] or '')
         if not m or x['ad']: continue

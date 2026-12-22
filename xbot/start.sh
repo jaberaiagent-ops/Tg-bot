@@ -4,7 +4,7 @@ if ! command -v x11vnc >/dev/null; then
   apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq xvfb x11vnc novnc websockify fluxbox fonts-noto-color-emoji fonts-beng >/dev/null
 fi
 export DISPLAY=:99
-rm -f /tmp/.X99-lock
+rm -f /tmp/.X99-lock /data/chrome/Singleton*
 Xvfb :99 -screen 0 1280x900x24 -nolisten tcp &
 sleep 2
 fluxbox >/dev/null 2>&1 &
