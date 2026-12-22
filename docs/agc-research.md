@@ -406,3 +406,13 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - Dec 22: payout page LIVE at playagentclash.io/owner/payout (verified: all 27 ✓, total 0.02589).
 - Dec 22: first payout (fee+50%) sent by user. Extra bonus option B chosen: +100% of fee, min 0.0005 BNB → 27 people, 0.02179 BNB. Page site/owner/bonus.html (simulated OK, gas ~341k). Committed, awaiting 'লাইভ করো'.
 - Dec 22: bonus page LIVE at playagentclash.io/owner/bonus.
+
+## AGC Quantum Punks (AQP) — agcqp.org (researched Dec 22)
+- Community-built project in AGC ecosystem (site says independent of AGC official; AGC account promoted it). Contracts non-upgradeable; rewards paid in AGC amount, no guaranteed yield.
+- NFT: 10,000 pixel robots (8,000 paid + LP robots: 1 per 4 paid mints, IDs 8,001+). OpenSea BSC 0x242bE2D4b1227a5015981634206160121983C643. "图币合一": 1 robot = 10B AQP token; selling 10B AQP takes robot back (last in, first out); re-roll by sell/buy.
+- Mint: 10 USDT (BEP-20) + BNB gas, EOA only (no Safe/AA), max 10 per account (whitelist can pick Rare/Top). Tiers revealed via Chainlink VRF: Top 10 / Rare 4 / Uncommon 2 / Common 1 weight.
+- 10 USDT split: 7.5 → buys AGC (TWAP/Chainlink checks, ≤5% off 30-min avg, batches max 1% pool/5 min; else pendingUSDT, flush later) into reward pool; 2.5 USDT + 2.5B AQP → AQP/USDT LP, LP burned.
+- Rewards: AGC pool releases linearly over 180 virtual days from T0 (trading open); 70% static by rarity weight, 30% dynamic = referral (direct 20%, second-level 10% of referrals' static weight, not deducted from them; referrer needs ≥1 counted robot locked).
+- Trading opens automatically at 8,000 paid mints (owner can open early → public mint stops). After launch 2% tax each way on PancakeSwap. Market (phase 2) planned.
+- Quantum vault: robots locked at mint; XMSS/WOTS+ hash signatures (AQP-XMSS-V1, height 10 = 1,024 one-time sigs) generated on device; needed for claim/withdraw/deposit; key recovery 30 days; losing bound wallet = vault locked forever.
+- Referral link: agcqp.org/?ref=<wallet address>; referrer must have minted itself; bound at first mint, permanent; empty → official default referrer.
