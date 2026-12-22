@@ -99,7 +99,8 @@ def logged_in(page):
 def check_replies(page, mine_cache):
     page.goto('https://x.com/notifications/mentions', wait_until='domcontentloaded'); page.wait_for_timeout(random.randint(4000, 6000))
     if 'login' in page.url: return False
-    for t in parse(page):
+    ps = parse(page); log('mentions', len(ps), page.url)
+    for t in ps:
         if t['id'] in seen or t['user'].lower() == ME: continue
         seen[t['id']] = int(time.time()); fans[t['user'].lower()] = int(time.time())
         if t['age'] > 6 * 3600 or not t['text'].strip(): continue
@@ -132,6 +133,7 @@ def collect(page, pool, daily):
         got = []
         for _ in range(3):
             got += parse(page); human_scroll(page, 2)
+        log('src', src, len(got), [int(t['age'] / 60) for t in got[:8]], sum(1 for t in got if t['rep']))
         for t in got:
             if t['id'] in seen or t['id'] in pool or t['user'].lower() == ME or t['repost'] or t['rep']: continue
             if t['age'] > 75 * 60 or len(t['text']) < 15: continue
