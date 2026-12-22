@@ -78,7 +78,12 @@ def learn():
     if len(notes) > 100: open(D + '/style.md', 'w').write(notes[:3000]); log('style updated', len(notes))
 
 def visit():
-    v = ['https://x.com/' + p for p in random.sample(lines('profiles.txt'), min(3, len(lines('profiles.txt'))))]
+    v = [] if st.get('fl') == st.get('day') else ['https://x.com/%s/following' % ME]
+    fo = jload('follows.json', [])
+    for _ in range(3 if fo else 0):
+        q = '(' + ' OR '.join('from:' + h for h in random.sample(fo, min(15, len(fo)))) + ') -filter:replies'
+        v.append('https://x.com/search?f=live&q=' + urllib.parse.quote(q))
+    v += ['https://x.com/' + p for p in random.sample(lines('profiles.txt'), min(3, len(lines('profiles.txt'))))]
     f = [u for u, ts in fans.items() if time.time() - ts < 7 * 86400]
     v += ['https://x.com/' + u for u in random.sample(f, min(3, len(f)))]
     e = jload('engaged.json', [])
@@ -96,8 +101,12 @@ def ingest(d):
                 seen[t['id']] = now; fans[t['user'].lower()] = now
                 if age(t) < 6 * 3600 and t.get('text', '').strip(): threading.Thread(target=reply_job, args=(t,)).start()
             jsave('seen.json', seen); jsave('fans.json', fans)
+        elif k == 'follows':
+            fo = jload('follows.json', [])
+            fo += [t['user'] for t in items if t.get('user') and t['user'] not in fo and t['user'].lower() != ME]
+            jsave('follows.json', fo); st['fl'] = st.get('day'); jsave('state.json', st)
         elif k == 'post':
-            src = 'following' if d.get('url', '').endswith('/home') else 'profile'
+            src = 'following' if '/search' in d.get('url', '') else 'profile'
             for t in items:
                 if not t.get('id') or t['id'] in seen or t['id'] in pool or t['user'].lower() == ME or t.get('repost') or t.get('rep') or t.get('ad'): continue
                 if age(t) > 75 * 60 or len(t.get('text', '')) < 15 or st.get('authors', {}).get(t['user'].lower(), 0) >= 2: continue
@@ -112,7 +121,7 @@ def ingest(d):
                         if h.lower() not in (ME, who.lower()) and h.lower() not in eng: eng.insert(0, h.lower())
                 jsave('engaged.json', eng[:40])
         log('in', k, len(items), 'pool', len(pool))
-        return {'visit': visit()}
+        return {'visit': visit(), 'mention': 'https://x.com/search?f=live&q=to%3A' + ME}
 
 class H(BaseHTTPRequestHandler):
     def do_POST(self):

@@ -2,7 +2,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const start = () => chrome.alarms.create('tick', {periodInMinutes: 3});
 chrome.runtime.onInstalled.addListener(start);
 chrome.runtime.onStartup.addListener(start);
+chrome.alarms.get('tick').then(a => a || start());
 chrome.alarms.onAlarm.addListener(tick);
+let busy = false;
+chrome.runtime.onMessage.addListener(m => { if (m === 'run') tick(); });
 
 async function getTab() {
   const {tabId} = await chrome.storage.local.get('tabId');
@@ -13,38 +16,47 @@ async function getTab() {
 }
 
 async function tick() {
-  const {server, on = true, visit = [], n = 0} = await chrome.storage.local.get(['server', 'on', 'visit', 'n']);
-  if (!server || !on) return;
+  const {server, on = true, visit = [], n = 0, mention} = await chrome.storage.local.get(['server', 'on', 'visit', 'n', 'mention']);
+  if (!server || !on) { await chrome.storage.local.set({last: new Date().toLocaleTimeString() + ' ✗ server link নেই/বন্ধ'}); return; }
+  if (busy) return; busy = true;
   try {
-    await run(server, 'https://x.com/notifications/mentions', 'mention');
-    const others = ['https://x.com/home', ...visit];
+    await run(server, mention || 'https://x.com/search?f=live&q=to%3A0x_vondo', 'mention');
+    const others = visit.length ? visit : ['https://x.com/0x_vondo/following'];
     const u = others[n % others.length];
     await chrome.storage.local.set({n: n + 1});
-    await run(server, u, u.endsWith('/with_replies') ? 'sample' : 'post');
+    await run(server, u, u.endsWith('/following') ? 'follows' : u.endsWith('/with_replies') ? 'sample' : 'post');
     await chrome.storage.local.set({last: new Date().toLocaleTimeString() + ' ✓'});
   } catch (e) {
     await chrome.storage.local.set({last: new Date().toLocaleTimeString() + ' ✗ ' + e});
   }
+  busy = false;
 }
 
 async function run(server, url, kind) {
   const t = await getTab();
   await chrome.tabs.update(t.id, {url});
   await sleep(7000);
-  const [{result}] = await chrome.scripting.executeScript({target: {tabId: t.id}, func: scrape, args: [url.endsWith('/home')]});
+  const [{result}] = await chrome.scripting.executeScript({target: {tabId: t.id}, func: scrape, args: [kind]});
   const r = await fetch(server, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({kind, url, items: result || []})});
   const j = await r.json();
-  if (j.visit) await chrome.storage.local.set({visit: j.visit});
+  if (j.visit) await chrome.storage.local.set({visit: j.visit, mention: j.mention});
   await chrome.storage.local.set({count: (result || []).length});
 }
 
-async function scrape(home) {
+async function scrape(kind) {
   const sl = ms => new Promise(r => setTimeout(r, ms));
-  if (home) {
-    const tab = [...document.querySelectorAll('[role="tab"]')].find(e => e.innerText.trim() === 'Following');
-    if (tab && tab.getAttribute('aria-selected') !== 'true') { tab.click(); await sl(4000); }
-  }
   const out = {};
+  if (kind === 'follows') {
+    for (let i = 0; i < 25; i++) {
+      for (const c of document.querySelectorAll('[data-testid="UserCell"]'))
+        for (const a of c.querySelectorAll('a[href]')) {
+          const m = (a.getAttribute('href') || '').match(/^\/(\w{1,15})$/);
+          if (m) { out[m[1]] = {user: m[1]}; break; }
+        }
+      window.scrollBy(0, 1500); await sl(1200);
+    }
+    return Object.values(out);
+  }
   for (let i = 0; i < 4; i++) {
     for (const a of document.querySelectorAll('article[data-testid="tweet"]')) {
       const t = a.querySelector('time'), l = t && t.closest('a');
