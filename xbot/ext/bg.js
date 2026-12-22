@@ -1,5 +1,5 @@
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const start = () => chrome.alarms.create('tick', {periodInMinutes: 3});
+const start = () => chrome.alarms.create('tick', {periodInMinutes: 5});
 chrome.runtime.onInstalled.addListener(start);
 chrome.runtime.onStartup.addListener(start);
 chrome.alarms.get('tick').then(a => a || start());
@@ -22,9 +22,11 @@ async function tick() {
   try {
     await run(server, mention || 'https://x.com/search?f=live&q=to%3A0x_vondo', 'mention');
     const others = visit.length ? visit : ['https://x.com/0x_vondo/following'];
-    const u = others[n % others.length];
-    await chrome.storage.local.set({n: n + 1});
-    await run(server, u, u.endsWith('/following') ? 'follows' : u.endsWith('/with_replies') ? 'sample' : 'post');
+    for (let k = 0; k < 2; k++) {
+      const u = others[(n + k) % others.length];
+      await run(server, u, u.endsWith('/following') ? 'follows' : u.endsWith('/with_replies') ? 'sample' : 'post');
+    }
+    await chrome.storage.local.set({n: n + 2});
     await chrome.storage.local.set({last: new Date().toLocaleTimeString() + ' ✓'});
   } catch (e) {
     await chrome.storage.local.set({last: new Date().toLocaleTimeString() + ' ✗ ' + e});

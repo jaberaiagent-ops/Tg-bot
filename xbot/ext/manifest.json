@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "X Comment Helper",
-  "version": "1.1",
+  "version": "1.2",
   "description": "Reads new X posts/replies and sends them to your own server for comment suggestions.",
   "permissions": ["alarms", "tabs", "scripting", "storage"],
   "host_permissions": ["https://x.com/*", "https://srv2159311.hstgr.cloud/*"],
