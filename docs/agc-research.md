@@ -403,3 +403,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - Dec 22: user rule change — ALL verified submitters who fought (1+ fights) eligible (sheet formulas <1, status '⛔ no fights'). Now 28 ✅, total 0.02853 BNB ≈ $13.04 @456.9 (without vondo 0.02589).
 - Dec 22: vondo.ai removed from fee back list (Data!H2:H 'skip' list, B6 formula filters it out). Now 60 rows, 27 ✅, total 0.02589 BNB ≈ $11.83 @456.9.
 - Dec 22: payout page site/owner/payout.html — Multicall3 aggregate3Value one tx, 27 recipients, 0.02589 BNB, on-chain ownerOfHandle check per row; simulated via staticCall from funded addr: OK, gas ~341k (~$0.01). Committed locally, NOT pushed (awaiting 'লাইভ করো'). Screenshot brand/post/payout-demo.png.
+- Dec 22: payout page LIVE at playagentclash.io/owner/payout (verified: all 27 ✓, total 0.02589).
