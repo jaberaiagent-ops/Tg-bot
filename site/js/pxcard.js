@@ -145,7 +145,7 @@ const io=window.IntersectionObserver?new IntersectionObserver(es=>es.forEach(e=>
 function scan(){document.querySelectorAll(".pxk:not([data-m])").forEach(el=>{el.setAttribute("data-m","1");try{make(el)}catch(e){}})}
 const RM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;let last=0;
 function loop(now){requestAnimationFrame(loop);const step=now-last>=80;if(step)last=now;
- for(let i=CARDS_.length-1;i>=0;i--){const c=CARDS_[i];if(!c.el.isConnected){io&&io.unobserve(c.el);CARDS_.splice(i,1);continue}if(!c.vis||document.hidden)continue;
+ for(let i=CARDS_.length-1;i>=0;i--){const c=CARDS_[i];if(!c.el.isConnected){io&&io.unobserve(c.el);CARDS_.splice(i,1);continue}if(!c.vis||document.hidden)continue;if(c.st===undefined)c.st=!!c.el.closest(".bn");if(c.st&&c.tick>40)continue;
   if(step){c.tick++;draw(c)}if(RM)continue;const dt=Math.min(.05,(now-(c.lt||now))/1000)||.016;c.lt=now;
    const gx=c.on?c.tx:Math.cos(now/1900+c.ph)*4,gy=c.on?c.ty:Math.sin(now/1500+c.ph)*7,gs=c.on?c.ts:1+Math.sin(now/1100+c.ph)*.008;
    const K=c.on?140:70,D=c.on?16:9;c.vx+=((gx-c.rx)*K-c.vx*D)*dt;c.vy+=((gy-c.ry)*K-c.vy*D)*dt;c.vs+=((gs-c.sc)*180-c.vs*14)*dt;

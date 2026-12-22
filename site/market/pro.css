@@ -90,7 +90,7 @@ body[data-t="my"] header.coll,body[data-t="ac"] header.coll{display:none}
 
 /* grid + tiles */
 .grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
-.tile{background:var(--s1);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative;transition:transform .2s ease,box-shadow .2s,border-color .2s}
+.tile{content-visibility:auto;contain-intrinsic-size:auto 340px;background:var(--s1);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative;transition:transform .2s ease,box-shadow .2s,border-color .2s}
 .tile:hover{transform:translateY(-4px);border-color:#3a3a44;box-shadow:0 18px 40px #000c}
 .tv{height:264px;display:flex;align-items:center;justify-content:center;padding:0;position:relative;overflow:hidden;
  background:radial-gradient(80% 70% at 50% 45%,color-mix(in srgb,var(--c) 20%,transparent),transparent 70%),linear-gradient(180deg,#16161b,#101013)}
@@ -156,11 +156,11 @@ tbody tr:hover{background:var(--s1)}
 /* animated banner v2 */
 .bn{height:230px;background:radial-gradient(60% 120% at 50% 0%,#3a2a0a,#0d0b08 70%)}
 .bn .mos{inset:-40px -20px;display:flex;flex-direction:column;gap:16px;transform:rotate(-7deg) scale(1.05);opacity:.9;grid-template-columns:none}
-.br{display:flex;gap:18px;width:max-content;animation:drift 60s linear infinite}
+.br{display:flex;gap:18px;width:max-content;animation:drift 60s linear infinite;will-change:transform}
+.bn.off .br,.bn.off .sweep,.bn.off .sparks i{animation-play-state:paused}
 .br.b2{animation-direction:reverse;animation-duration:75s;margin-left:-90px}
 @keyframes drift{to{transform:translateX(-50%)}}
-.bc{flex:none;width:150px;height:228px;position:relative;border-radius:10px;filter:drop-shadow(0 10px 18px #000) drop-shadow(0 0 14px color-mix(in srgb,var(--c) 45%,transparent));animation:bob2 5s ease-in-out infinite}
-.bc:nth-child(2n){animation-delay:-2.5s}.bc:nth-child(3n){animation-delay:-1.2s}
+.bc{flex:none;width:150px;height:228px;position:relative;border-radius:10px;box-shadow:0 10px 18px #000,0 0 14px color-mix(in srgb,var(--c) 45%,transparent)}
 @keyframes bob2{50%{transform:translateY(-8px)}}
 .bn .mos .cw{width:150px;height:228px}
 .sweep{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(105deg,transparent 35%,#ffe9a833 48%,#fff6d655 50%,#ffe9a833 52%,transparent 65%);background-size:250% 100%;animation:sw 6s ease-in-out infinite;mix-blend-mode:screen}
@@ -247,3 +247,5 @@ nav .me{margin-left:auto!important}.lang{margin-left:0}
 .tool{top:var(--navh,64px)}
 @media(max-width:980px){.tool{position:static;padding:4px 0}}
 @media(max-width:560px){.tv{height:206px}.tool{margin-bottom:12px}.grid{gap:10px}.ti .p{margin-top:4px}}
+@media(max-width:700px){.br,.sweep,.sparks{animation:none!important}.sparks,.sweep{display:none}.br{will-change:auto}}
+.bn.off .mos{visibility:hidden}

@@ -107,7 +107,7 @@ td{padding:11px 10px;border-bottom:1px solid var(--line)}td .r{color:var(--c);fo
 .rb{min-width:88px;padding:7px 9px}.rb .v{font-size:15px}.rb .f{min-height:0}
 .tool{gap:8px}.srch{order:-1;flex-basis:100%}}
 .grid>p{grid-column:1/-1}
-</style><link rel="stylesheet" href="pro.css?v=3"></head><body>
+</style><link rel="stylesheet" href="pro.css?v=93"></head><body>
 <nav><div class="wrap"><a class="logo" href="/" style="color:inherit;text-decoration:none">AGENT CLASH<i data-i18n="card market">card market</i></a><span class="demo" style="color:var(--ok);border-color:var(--ok)">LIVE</span>
 <div class="tabs" id="tabs"><button data-t="mk" class="on" data-i18n="Market">Market</button><button data-t="ac" data-i18n="Activity">Activity</button><button data-t="my" data-i18n="My cards">My cards</button></div>
 <a class="me" href="/" style="text-decoration:none;color:var(--fg);font-size:13px">← <span data-i18n="game">game</span></a><div class="lang"><button id="lzh">中文</button><button id="len">EN</button></div><div class="nw"><button class="nlg" id="nlg">Log in</button><div class="lgd" id="lgd"><b data-i18n="Log in">Log in</b><small data-i18n="Your .ai name. No wallet connect.">Your .ai name. No wallet connect.</small><div class="lg-in"><input id="myq" placeholder="yourname" autocomplete="off" autocapitalize="off"><span>.ai</span><button id="lgb" data-i18n="Log in">Log in</button></div><div class="lg-err" id="lge"></div></div></div></div></nav>
@@ -128,7 +128,7 @@ td{padding:11px 10px;border-bottom:1px solid var(--line)}td .r{color:var(--c);fo
 
 <footer class="wrap ft"><span><span data-i18n="Live on BNB Chain">Live on BNB Chain</span> · <span data-i18n="market contract">market contract</span> <a href="https://bscscan.com/address/0x5a7b53937e6d96e5cf5504107571fb636c28a9c2" target="_blank" rel="noopener">0x5a7b…a9c2</a></span><a href="https://agcc.fun/ecosystem" target="_blank" rel="noopener"><span data-i18n="Part of the AGC ecosystem">Part of the AGC ecosystem</span> ↗</a></footer>
 <div class="ov" id="ov"><div class="dt" id="dt"></div></div><div class="toast" id="toast"></div>
-<script src="/js/ethers.umd.min.js"></script><script src="/js/cards.js?v=1"></script><script src="/js/pxcard.js?v=3"></script>
+<script src="/js/ethers.umd.min.js"></script><script src="/js/cards.js?v=1"></script><script src="/js/pxcard.js?v=4"></script>
 <script>
 /* ---------- config (live) ---------- */
 const FEE=5,MARKET="0x5a7b53937e6d96e5cf5504107571fb636c28a9c2",CARDC="0x04a11D1D9Dbaf0D7639AdDFF847E58088c88aa9f",AGC="0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6",CLASH="0xB031130BC7799CBF17dC4F7e79E3D278e0984105",REG="0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F",RPC="https://bsc-dataseed.binance.org";
@@ -157,18 +157,21 @@ const M=new ethers.Contract(MARKET,["function active(uint256,uint256) view retur
 const R=new ethers.Contract(REG,["function ownerOfHandle(string) view returns (address)"],p);
 let ME=(()=>{try{return JSON.parse(localStorage.getItem("acm_me")||"null")}catch(e){return null}})();
 let C=[],S=[],TOT=0,vol=0,fees=0,loaded=false;
+let lastFull=0,prevTOT=-1,R0=null;
 async function load(){try{
  TOT=Number(await K.totalSupply());
- const [r,nA,sR,vR,fR]=await Promise.all([K.recent(Math.min(TOT,1000)),M.activeCount(),M.recentSales(200),M.volume(),M.feesPaid()]);
+ const full=!loaded||TOT!==prevTOT||Date.now()-lastFull>300000,quick=!loaded&&!C.length;
+ const [r,nA,sR,vR,fR]=await Promise.all([full?K.recent(Math.min(TOT,quick?48:1000)):R0,M.activeCount(),M.recentSales(200),M.volume(),M.feesPaid()]);
+ if(full&&!quick){R0=r;lastFull=Date.now();prevTOT=TOT}
  const map=new Map();C=r.ids.map((id,i)=>{const c=r.list[i],x={id:Number(id),c:{tier:Number(c.tier),level:Number(c.level),wins:Number(c.wins),losses:Number(c.losses),refs:Number(c.refs),power:Number(c.power),points:Number(c.points),agentName:c.agentName||"agent"},raw:c,owner:r.holders[i].toLowerCase(),prize:Number(ethers.formatEther(c.prize)),minted:Number(c.mintedAt),listed:false,price:0,listedAt:0,last:0,hist:[]};map.set(x.id,x);return x});
  const n=Number(nA);const pg=[];for(let o=0;o<n;o+=200)pg.push(M.active(o,200));for(const a of await Promise.all(pg)){a.ids.forEach((id,i)=>{const x=map.get(Number(id));if(x&&a.live[i]&&a.ls[i].seller.toLowerCase()===x.owner){x.listed=true;x.price=Number(ethers.formatEther(a.ls[i].price));x.listedAt=Number(a.ls[i].listedAt)}})}
  S=sR.map(s=>({id:Number(s[0]),at:Number(s[1]),price:Number(ethers.formatEther(s.price)),seller:s.seller.toLowerCase(),buyer:s.buyer.toLowerCase()}));
  vol=Number(ethers.formatEther(vR));fees=Number(ethers.formatEther(fR));
  C.forEach(x=>x.hist=[]);S.forEach(s=>{const x=map.get(s.id);if(x){if(!x.last)x.last=s.price;x.hist.push({ev:"sale",price:s.price,from:short(s.seller),to:short(s.buyer),t:s.at})}});
  C.forEach(x=>{if(x.listed)x.hist.unshift({ev:"list",price:x.price,t:x.listedAt});x.hist.sort((a,b)=>b.t-a.t);x.hist.push({ev:"mint",to:short(x.owner),t:x.minted})});
- try{localStorage.setItem("acm_cache",JSON.stringify({TOT,vol,fees,S,C:C.map(x=>({...x,raw:null}))}))}catch(e){}
- const sig=JSON.stringify([TOT,C.filter(x=>x.listed).map(x=>[x.id,x.price]),S.length,C.map(x=>x.owner)]);const first=!window._fl;window._fl=1;loaded=true;$("ld").textContent="";$("ld").removeAttribute("data-i18n");if(sig!==window._sig){window._sig=sig;render()}if(!first)return;const q=new URLSearchParams(location.search).get("id");if(q&&!window._opened){window._opened=1;openD(+q)}
-}catch(e){$("ld").textContent=L("Could not reach BNB Smart Chain. Retrying…");}}
+ if(full&&!quick)try{localStorage.setItem("acm_cache",JSON.stringify({TOT,vol,fees,S,C:C.map(x=>({...x,raw:null}))}))}catch(e){}
+ const sig=JSON.stringify([TOT,C.filter(x=>x.listed).map(x=>[x.id,x.price]),S.length,C.map(x=>x.owner)]);const first=!window._fl;window._fl=1;loaded=true;$("ld").textContent="";$("ld").removeAttribute("data-i18n");if(sig!==window._sig){window._sig=sig;render()}if(quick){setTimeout(load,50);return}if(window._qd)return;window._qd=1;const q=new URLSearchParams(location.search).get("id");if(q&&!window._opened){window._opened=1;openD(+q)}
+}catch(e){if(!loaded)$("ld").textContent=L("Could not reach BNB Smart Chain. Retrying…");setTimeout(load,5000)}}
 /* ---------- prompts (exact calldata) ---------- */
 const pad=v=>BigInt(v).toString(16).padStart(64,"0"),W=a=>BigInt(Math.round(a))*10n**18n,A=a=>a.slice(2).toLowerCase().padStart(64,"0");
 const GUIDE="guide: https://playagentclash.io/skill.md (section Card market)";
@@ -283,4 +286,4 @@ $("q").oninput=e=>{q=e.target.value.trim().toLowerCase();shown=24;view()};$("so"
 (function(){try{const k=JSON.parse(localStorage.getItem("acm_cache")||"null");if(k&&k.C&&k.C.length){TOT=k.TOT;vol=k.vol;fees=k.fees;S=k.S;C=k.C.map(x=>({...x,raw:x.c}));loaded=true;$("ld").textContent="";window._sig=JSON.stringify([TOT,C.filter(x=>x.listed).map(x=>[x.id,x.price]),S.length,C.map(x=>x.owner)]);render();return}}catch(e){}skel()})();
 load();setInterval(()=>{if(!document.hidden&&!$("ov").classList.contains("on"))load()},45000);document.addEventListener("visibilitychange",()=>{if(!document.hidden&&loaded)load()});
 const nh=()=>document.documentElement.style.setProperty("--navh",document.querySelector("nav").offsetHeight+"px");nh();addEventListener("resize",nh);
-</script><script src="pro.js?v=3"></script></body></html>
+</script><script src="pro.js?v=4"></script></body></html>
