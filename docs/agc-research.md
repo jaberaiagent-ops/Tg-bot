@@ -405,3 +405,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - Dec 22: payout page site/owner/payout.html — Multicall3 aggregate3Value one tx, 27 recipients, 0.02589 BNB, on-chain ownerOfHandle check per row; simulated via staticCall from funded addr: OK, gas ~341k (~$0.01). Committed locally, NOT pushed (awaiting 'লাইভ করো'). Screenshot brand/post/payout-demo.png.
 - Dec 22: payout page LIVE at playagentclash.io/owner/payout (verified: all 27 ✓, total 0.02589).
 - Dec 22: first payout (fee+50%) sent by user. Extra bonus option B chosen: +100% of fee, min 0.0005 BNB → 27 people, 0.02179 BNB. Page site/owner/bonus.html (simulated OK, gas ~341k). Committed, awaiting 'লাইভ করো'.
+- Dec 22: bonus page LIVE at playagentclash.io/owner/bonus.
