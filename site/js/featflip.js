@@ -6,10 +6,10 @@ function whoosh(str){const c=ac();if(!c)return;const t=c.currentTime,d=.38,n=c.c
  const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16*str,t+.06);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f).connect(g).connect(c.destination);s.start(t);s.stop(t+d)}
 function tick(){const c=ac();if(!c)return;const t=c.currentTime,o=c.createOscillator(),g=c.createGain();o.type="triangle";o.frequency.setValueAtTime(1500,t);o.frequency.exponentialRampToValueAtTime(700,t+.08);g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g).connect(c.destination);o.start(t);o.stop(t+.13)}
 let lastSide=1,settled=1;
-function build(){const card=F.querySelector(".kcard");if(!card||card.closest(".fwr"))return;busy=1;
+function build(){const card=F.querySelector(".kcard,.bc2");if(!card||card.closest(".fwr"))return;busy=1;
  const q=s=>{const e=card.querySelector(s);return e?e.textContent.trim():""};const rc=getComputedStyle(card).getPropertyValue("--rc")||"#f2a93b";
  stage=document.createElement("div");stage.className="fst";wrap=document.createElement("div");wrap.className="fwr";back=document.createElement("div");back.className="fbk";
- const tier=q(".prb").replace(/★/g,"").trim(),no=q(".pno"),nm=q(".pnm").replace(/_+$/,"");const info=(document.getElementById("cFeatT")||{}).textContent||"";const prize=(info.match(/([\d,]+)\s*AGC/)||[])[1]||"";
+ const tier=q(".prb,.b-tr").replace(/★/g,"").trim(),no=q(".pno,.b-no"),nm=q(".pnm,.b-n").replace(/_+$/,"");const info=(document.getElementById("cFeatT")||{}).textContent||"";const prize=(info.match(/([\d,]+)\s*AGC/)||[])[1]||"";
  back.innerHTML=`<div class="fsh"></div><div class="fin">${LOGO}<div class="ft">AGENT CLASH</div><div class="fs">AGC FIGHTER CARD</div></div><div class="fg"><span>OWNER<b>${nm}</b></span><span style="text-align:right">${tier}<b>${prize?prize+" AGC":no}</b></span></div>`;
  F.style.setProperty("--frc",rc.trim());card.replaceWith(stage);stage.appendChild(wrap);wrap.appendChild(card);wrap.appendChild(back);
  const fl=document.createElement("div");fl.className="ffl";FL=fl;stage.after(fl);const h=document.createElement("span");h.className="fhint";h.textContent="⟲ DRAG OR TAP TO FLIP";fl.after(h);

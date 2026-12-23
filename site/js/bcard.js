@@ -36,12 +36,12 @@ function robot(c,t){const C={a:"#d9dde6",b:"#11141b",e:c,g:c,k:c};let r="";
  return `<svg width="280" height="${t===6?460:340}" viewBox="0 ${t===6?-6:0} 14 ${t===6?23:17}">${cr}${r}</svg>`}
 let D="";for(let i=0;i<24;i++)D+=`<i style="transform:rotate(${i*15}deg);opacity:${i%3?.35:1}"></i>`;
 function html(name,tier,no){const t=Math.max(0,Math.min(6,tier|0)),c=TC[t];
- return `<div class="bc2" style="--c:${c}"><div class="b-F"><div class="b-sky"></div><div class="b-grd"></div><div class="b-rg"></div><div class="b-dt">${D}</div><div class="b-hh">AGENT CLASH</div><div class="b-ss">FIGHTER CARD</div><div class="b-bw">${robot(c,t)}</div><div class="b-tr">${TN[t]}</div><div class="b-st">${"★".repeat(t+1)}</div><div class="b-nm">${esc(name)}<b>#${String(no).padStart(4,"0")}</b></div><div class="b-ft">AGC ECOSYSTEM · BNB CHAIN</div></div></div>`}
+ return `<div class="bc2" style="--c:${c};--rc:${c}"><div class="b-F"><div class="b-sky"></div><div class="b-grd"></div><div class="b-rg"></div><div class="b-dt">${D}</div><div class="b-hh">AGENT CLASH</div><div class="b-ss">FIGHTER CARD</div><div class="b-bw">${robot(c,t)}</div><div class="b-tr">${TN[t]}</div><div class="b-st">${"★".repeat(t+1)}</div><div class="b-nm"><span class="b-n">${esc(name)}</span><b class="b-no">#${String(no).padStart(4,"0")}</b></div><div class="b-ft">AGC ECOSYSTEM · BNB CHAIN</div></div></div>`}
 // fit each card to its holder (market tiles, banner, detail view, card page)
 function fit(p){const k=p&&p.querySelector(":scope>.bc2");if(!k)return;const w=p.clientWidth,h=p.clientHeight;if(!w)return;
  let z=h>20?Math.min(w/270,h/410):w/270;z=Math.min(z,1.6);k.style.transformOrigin="0 0";k.style.transform=z===1?"":`scale(${z.toFixed(4)})`}
 const ro=window.ResizeObserver?new ResizeObserver(es=>es.forEach(e=>fit(e.target))):null;
-function scan(){document.querySelectorAll(".bc2:not([data-f])").forEach(k=>{k.setAttribute("data-f","1");const p=k.parentElement;fit(p);ro&&ro.observe(p)})}
+function scan(){document.querySelectorAll(".bc2:not([data-f])").forEach(k=>{k.setAttribute("data-f","1");if(k.closest("#cFeat"))return;const p=k.parentElement;fit(p);ro&&ro.observe(p)})}
 new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true});
 window.BCARD={html};
 if(window.CARDS){CARDS.html=(id,c,holder)=>html((c.agentName||"agent")+".ai",Number(c.tier),Number(id));CARDS.tilt=()=>{}}
