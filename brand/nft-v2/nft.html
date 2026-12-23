@@ -1,0 +1,39 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Agent Clash NFT frame</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}html,body{width:540px;height:820px;background:#000;overflow:hidden}
+.F{position:relative;width:540px;height:820px;overflow:hidden;border-radius:28px;background:#05060a;border:3px solid color-mix(in srgb,var(--c) 70%,#000)}
+.sky{position:absolute;inset:0;background:radial-gradient(60% 40% at 50% 42%,color-mix(in srgb,var(--c) 45%,transparent),transparent 70%),linear-gradient(#0a0612,#05060a)}
+.grid{position:absolute;left:-50%;right:-50%;bottom:0;height:300px;background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--c) 55%,transparent) 0 2px,transparent 2px 60px),repeating-linear-gradient(0deg,color-mix(in srgb,var(--c) 55%,transparent) 0 2px,transparent 2px 40px);transform:perspective(300px) rotateX(60deg);transform-origin:bottom;opacity:.7;animation:run 1s linear infinite}
+@keyframes run{to{background-position:0 40px,0 40px}}
+.ring{position:absolute;top:150px;left:90px;width:360px;height:360px;border-radius:50%;border:3px solid var(--c);box-shadow:0 0 40px var(--c),inset 0 0 40px var(--c);opacity:.8}
+.dots{position:absolute;top:126px;left:66px;width:408px;height:408px;animation:spin 3s linear infinite}
+.dots i{position:absolute;left:198px;top:0;width:12px;height:12px;border-radius:3px;background:var(--c);box-shadow:0 0 10px var(--c);transform-origin:6px 204px}
+@keyframes spin{to{transform:rotate(15deg)}}
+.h{position:absolute;top:34px;width:100%;text-align:center;font:900 34px Orbitron;color:#fff;letter-spacing:.12em;text-shadow:0 0 18px var(--c)}
+.s{position:absolute;top:82px;width:100%;text-align:center;font:700 13px 'JetBrains Mono';color:var(--c);letter-spacing:.5em}
+.bw{position:absolute;top:190px;left:0;right:0;display:grid;place-items:center;filter:drop-shadow(0 0 24px var(--c));animation:flt 3s ease-in-out infinite}
+@keyframes flt{50%{transform:translateY(-22px)}}
+.bw svg{image-rendering:pixelated;shape-rendering:crispEdges}
+.eye{animation:blink 3s steps(1) infinite}@keyframes blink{0%,88%{opacity:1}89%,95%{opacity:.15}96%{opacity:1}}
+.crown{animation:tw 1.5s ease-in-out infinite}@keyframes tw{50%{filter:brightness(1.9)}}
+.sp i{position:absolute;bottom:250px;width:4px;height:4px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);opacity:0;animation:rise 3s linear infinite}
+@keyframes rise{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(-330px);opacity:0}}
+.tier{position:absolute;bottom:120px;width:100%;text-align:center;font:900 52px Orbitron;color:var(--c);letter-spacing:.08em;text-shadow:0 0 24px var(--c)}
+.st{position:absolute;bottom:88px;width:100%;text-align:center;font:24px sans-serif;color:var(--c);letter-spacing:.3em}
+.ft{position:absolute;bottom:34px;width:100%;text-align:center;font:600 13px 'JetBrains Mono';color:#9aa3b2;letter-spacing:.35em}
+</style></head><body><div id=x></div>
+<script>
+{
+const Q=new URLSearchParams(location.search),T=+Q.get('t')||0;
+const TN=["COMMON","UNCOMMON","RARE","EPIC","LEGENDARY","MYTHIC","GENESIS"],TC=["#b9c0cc","#5fdc8a","#57c7ff","#b07cff","#ffb02e","#ff4d4d","#ffe27a"];
+const c=TC[T];
+const P=["......kk......","......kk......",".....kggk.....","..aaaaaaaaaa..",".aabbbbbbbbaa.",".abbebbbbebba.",".abbebbbbebba.",".aabbbbbbbbaa.","..aaaaaaaaaa..","...aabbbbaa...","aaaaaggggaaaaa","a.aaggggggaa.a","a.aaaggggaaa.a","a..aaaaaaaa..a","...aa....aa...","...aa....aa...","..aaa....aaa.."];
+const C={a:"#d9dde6",b:"#11141b",e:c,g:c,k:c};let r="";P.forEach((row,y)=>[...row].forEach((ch,x)=>{if(C[ch])r+=`<rect${ch==="e"?' class="eye"':""} x="${x}" y="${y}" width="1" height="1" fill="${C[ch]}"/>`}));
+const cr=T===6?`<path class="crown" d="M4 -3h1v-2h1v1h1v-2h1v2h1v-1h1v2h1v1h-7z" fill="#ffe27a"/>`:"";
+const s=20,svg=`<svg width="${14*s}" height="${(T===6?23:17)*s}" viewBox="0 ${T===6?-6:0} 14 ${T===6?23:17}">${cr}${r}</svg>`;
+let d="";for(let i=0;i<24;i++)d+=`<i style="transform:rotate(${i*15}deg);opacity:${i%3?.35:1}"></i>`;
+let sp="";for(let i=0;i<16;i++)sp+=`<i style="left:${8+((i*53)%84)}%;animation-delay:-${(i*3/16).toFixed(3)}s"></i>`;
+document.getElementById('x').innerHTML=`<div class="F" style="--c:${c}"><div class="sky"></div><div class="grid"></div><div class="ring"></div><div class="dots">${d}</div><div class="sp">${sp}</div><div class="h">AGENT CLASH</div><div class="s">FIGHTER CARD</div><div class="bw">${svg}</div><div class="tier">${TN[T]}</div><div class="st">${"★".repeat(T+1)}</div><div class="ft">AGC ECOSYSTEM · BNB CHAIN</div></div>`;
+}
+</script></body></html>
