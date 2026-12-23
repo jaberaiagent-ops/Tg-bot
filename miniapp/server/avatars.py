@@ -10,6 +10,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import sqlite3
 import time
 import urllib.parse
@@ -78,6 +79,66 @@ def one(tok, sec, tid):
     return "ok"
 
 
+def offer_ids_and_apis():
+    """All offers users ever worked on, with the offer's config API when known."""
+    out = {}
+    try:
+        raw = json.load(open(os.path.join(os.path.dirname(DB), "offers.json")))
+        rows = raw.get("offers") if isinstance(raw, dict) else raw
+        for o in rows or []:
+            if isinstance(o, dict) and o.get("id"):
+                out[o["id"]] = ((o.get("partner") or {}).get("api") or "")
+    except Exception:  # noqa: BLE001
+        pass
+    c = sqlite3.connect("file:%s?mode=ro" % DB, uri=True, timeout=10)
+    try:
+        for (oid,) in c.execute("SELECT DISTINCT offer FROM orders WHERE offer IS NOT NULL"):
+            out.setdefault(oid, "")
+    finally:
+        c.close()
+    return out
+
+
+
+
+def logos():
+    d = os.path.join(OUT, "logos")
+    os.makedirs(d, exist_ok=True)
+    n = {"ok": 0, "miss": 0}
+    ids = offer_ids_and_apis()
+    base = next((a for a in ids.values() if a), "")
+    host = "%s://%s" % urllib.parse.urlsplit(base)[:2] if base else ""
+    for oid, api in ids.items():
+        if not re.match(r"^[a-z0-9_]{1,40}$", str(oid)):
+            continue
+        urls = []
+        if api:
+            try:
+                with urllib.request.urlopen(api.rstrip("/") + "/api/config", timeout=15) as r:
+                    lu = (json.load(r) or {}).get("logo_url") or ""
+                if lu:
+                    urls.append(urllib.parse.urljoin(api, lu))
+            except Exception:  # noqa: BLE001
+                pass
+        if host:
+            urls.append("%s/brand/project-%s.png" % (host, oid))
+        for u in urls:
+            try:
+                with urllib.request.urlopen(u, timeout=20) as r:
+                    b = r.read(1_000_000)
+                if b[:8] == b"\x89PNG\r\n\x1a\n" or b[:3] == b"\xff\xd8\xff":
+                    tmp = os.path.join(d, oid + ".png.tmp")
+                    open(tmp, "wb").write(b)
+                    os.replace(tmp, os.path.join(d, oid + ".png"))
+                    n["ok"] += 1
+                    break
+            except Exception:  # noqa: BLE001
+                continue
+        else:
+            n["miss"] += 1
+    print(time.strftime("%Y-%m-%d %H:%M"), "logos", n, flush=True)
+
+
 def sweep():
     tok, sec = token(), secret()
     os.makedirs(AV_DIR, exist_ok=True)
@@ -93,6 +154,10 @@ def sweep():
 
 if __name__ == "__main__":
     while True:
+        try:
+            logos()
+        except Exception as e:  # noqa: BLE001
+            print("logos failed:", type(e).__name__, flush=True)
         try:
             sweep()
         except Exception as e:  # noqa: BLE001

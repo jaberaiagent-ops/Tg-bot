@@ -31,6 +31,8 @@ DB = os.path.join(BOT_DIR, "bot.db")
 OFFERS_JSON = os.path.join(BOT_DIR, "offers.json")
 SECRET_FILE = os.path.join(APP_DIR, "wa_secret")
 AV_DIR = os.path.join(APP_DIR, "avatars")
+LOGO_DIR = os.path.join(APP_DIR, "logos")
+USDT = "0x55d398326f99059fF775485246999027B3197955"  # BSC USDT (BEP-20)
 ALLOW = {s.strip() for s in os.environ.get("ALLOW_IDS", "").split(",") if s.strip()}
 OPEN_ALL = os.environ.get("OPEN_ALL", "") == "1"
 MAX_AGE = 24 * 3600
@@ -65,6 +67,13 @@ def verify(init_data):
 def av_key(tid):
     """Unguessable file name for a user's photo (so ids can't be enumerated)."""
     return hmac.new(_secret(), b"av:%d" % int(tid), hashlib.sha256).hexdigest()[:20]
+
+
+def logo_url(oid):
+    oid = str(oid or "")
+    if re.match(r"^[a-z0-9_]{1,40}$", oid) and os.path.exists(os.path.join(LOGO_DIR, oid + ".png")):
+        return "%s/logo/%s.png" % (PREFIX, oid)
+    return ""
 
 
 def av_url(tid):
@@ -133,6 +142,27 @@ def offers_meta():
     return out
 
 
+def _rpc(method, params):
+    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
+    for url in RPCS:
+        try:
+            req = urllib.request.Request(url, body, {"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=3) as r:
+                return json.load(r)["result"]
+        except Exception:  # noqa: BLE001
+            continue
+    return None
+
+
+def usdt_balance(addr):
+    try:
+        data = "0x70a08231" + "0" * 24 + addr.lower().replace("0x", "")
+        r = _rpc("eth_call", [{"to": USDT, "data": data}, "latest"])
+        return int(r, 16) / 1e18 if r else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def bnb_balance(addr):
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "eth_getBalance",
                        "params": [addr, "latest"]}).encode()
@@ -146,46 +176,33 @@ def bnb_balance(addr):
     return None
 
 
-_LB = {"at": 0, "d": None, "w": None}
+_LB = {"at": 0, "d": None, "w": None, "a": None}
 _LB_LOCK = threading.Lock()
 
 
 def _period_board(c, since):
+    """Every user's done tasks since `since`, ranked. One task = one wallet's
+    Mint+Sell, so 10 wallets x 2 tasks each = 20 tasks. Reward = that user's
+    task rewards in the same period, so tasks and money always match."""
+    names = {r[0]: (r[1] or r[2] or "User") for r in c.execute("SELECT tg_id, name, username FROM users")}
     rows = c.execute(
-        "SELECT o.tg_id, COUNT(*) n FROM orders o WHERE o.status='done' AND o.created>=?"
-        " GROUP BY o.tg_id ORDER BY n DESC LIMIT 20", (since,)).fetchall()
-    out = []
-    for i, r in enumerate(rows):
-        u = c.execute("SELECT name, username FROM users WHERE tg_id=?", (r["tg_id"],)).fetchone()
-        e = c.execute("SELECT COALESCE(SUM(delta),0) FROM ledger WHERE tg_id=? AND created>=?"
-                      " AND status!='void' AND kind IN (%s)" % ",".join("?" * len(REWARD_KINDS)),
-                      (r["tg_id"], since) + REWARD_KINDS).fetchone()[0]
-        nm = (u and (u["name"] or u["username"])) or "User"
-        out.append({"rank": i + 1, "name": str(nm)[:18], "tg_id": r["tg_id"],
-                    "done": r["n"], "earned": round(float(e or 0), 2)})
-    return out
+        "SELECT tg_id, COUNT(*) n, COUNT(DISTINCT lower(address)) w, COALESCE(SUM(usdt_out),0) e"
+        " FROM orders WHERE status='done' AND created>=? GROUP BY tg_id"
+        " ORDER BY n DESC, e DESC", (since,)).fetchall()
+    return [{"rank": i + 1, "name": str(names.get(r["tg_id"], "User"))[:18], "tg_id": r["tg_id"],
+             "done": r["n"], "wallets": r["w"], "earned": round(float(r["e"] or 0), 2)}
+            for i, r in enumerate(rows)]
 
 
 def boards(c):
     with _LB_LOCK:
         if time.time() - _LB["at"] > 300:
             now = time.time()
-            day = now - (now % 86400)
-            _LB["d"] = _period_board(c, day)
+            _LB["d"] = _period_board(c, now - (now % 86400))
             _LB["w"] = _period_board(c, now - 7 * 86400)
+            _LB["a"] = _period_board(c, 0)
             _LB["at"] = now
-        return _LB["d"], _LB["w"]
-
-
-def all_time_board(c):
-    r = c.execute("SELECT v FROM meta WHERE k='lb_cache'").fetchone()
-    try:
-        rows = json.loads(r[0]).get("rows") or []
-    except Exception:  # noqa: BLE001
-        rows = []
-    return [{"rank": x.get("rank"), "name": str(x.get("name") or "User")[:18],
-             "tg_id": x.get("tg_id"), "done": x.get("done") or 0,
-             "earned": round(float(x.get("earned") or 0), 2)} for x in rows]
+        return _LB["d"], _LB["w"], _LB["a"]
 
 
 def me(user):
@@ -221,10 +238,8 @@ def me(user):
                 s = c.execute("SELECT COUNT(*) n, COUNT(DISTINCT tg_id) w, MAX(created) last FROM orders"
                               " WHERE offer=? AND status='done'", (oid,)).fetchone()
                 stats[oid] = dict(s)
-        lb_a = decorate(c, all_time_board(c))
-        lb_d, lb_w = boards(c)
-        lb_d = decorate(c, [dict(x) for x in lb_d])
-        lb_w = decorate(c, [dict(x) for x in lb_w])
+        full = dict(zip("dwa", boards(c)))
+        top = {k: decorate(c, [dict(x) for x in v[:20]]) for k, v in full.items()}
 
     seen, uniq = set(), []
     for w in wals:
@@ -234,9 +249,10 @@ def me(user):
             uniq.append(w)
     uniq = uniq[-20:]
     bals = list(_POOL.map(lambda w: bnb_balance(w["address"]), uniq))
+    usdts = list(_POOL.map(lambda w: usdt_balance(w["address"]), uniq))
     wallets = [{"addr": short(w["address"]), "full": w["address"],
                 "name": w["handle"] or w["label"] or short(w["address"]),
-                "active": bool(w["active"]), "bnb": b} for w, b in zip(uniq, bals)]
+                "active": bool(w["active"]), "bnb": b, "usdt": us} for w, b, us in zip(uniq, bals, usdts)]
     hmap = {w["full"].lower(): w["name"] for w in wallets}
 
     def oname(oid):
@@ -247,6 +263,7 @@ def me(user):
             if str(r["tg_id"]) == str(tid):
                 return r
         return None
+    lb_d, lb_w, lb_a = top["d"], top["w"], top["a"]
 
     return {
         "ok": True,
@@ -264,14 +281,14 @@ def me(user):
                          "at": w["created"], "tx": w["tx_hash"], "to": short(w["address"])} for w in wds],
         "ledger": ledger,
         "wallets": wallets,
-        "offers": [dict(o, **{"done_all": (stats.get(k) or {}).get("n", 0),
+        "offers": [dict(o, **{"logo": logo_url(k), "done_all": (stats.get(k) or {}).get("n", 0),
                               "workers": (stats.get(k) or {}).get("w", 0),
                               "last": (stats.get(k) or {}).get("last")})
                    for k, o in om.items() if o["live"]],
-        "ended": [{"id": k, "name": oname(k), "done_all": s["n"], "workers": s["w"], "last": s["last"]}
+        "ended": [{"id": k, "name": oname(k), "logo": logo_url(k), "done_all": s["n"], "workers": s["w"], "last": s["last"]}
                   for k, s in stats.items() if not (om.get(k) or {}).get("live")],
         "board": {"a": lb_a, "d": lb_d, "w": lb_w,
-                  "me": {"a": mine(lb_a), "d": mine(lb_d), "w": mine(lb_w)}},
+                  "me": {k: mine(full[k]) for k in "dwa"}},
     }
 
 
@@ -296,6 +313,20 @@ class H(BaseHTTPRequestHandler):
         if p in (PREFIX, PREFIX + "/", PREFIX + "/index.html"):
             with open(os.path.join(APP_DIR, "index.html"), "rb") as f:
                 return self._send(200, f.read(), "text/html; charset=utf-8")
+        m = re.match(r"^%s/logo/([a-z0-9_]{1,40})\.png$" % re.escape(PREFIX), p)
+        if m:
+            f = os.path.join(LOGO_DIR, m.group(1) + ".png")
+            if os.path.exists(f):
+                with open(f, "rb") as fh:
+                    b = fh.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "image/png")
+                self.send_header("Content-Length", str(len(b)))
+                self.send_header("Cache-Control", "public, max-age=21600")
+                self.end_headers()
+                self.wfile.write(b)
+                return
+            return self._send(404, '{"ok":false}')
         m = re.match(r"^%s/av/([0-9a-f]{20})\.jpg$" % re.escape(PREFIX), p)
         if m:
             f = os.path.join(AV_DIR, m.group(1) + ".jpg")
