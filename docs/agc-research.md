@@ -381,3 +381,8 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - Test: a fake mention → Telegram REPLY ok ("🫡🔥", "still cooking boss" …).
 - 12-22 v1.1: The extension runs on a second account (a different Chrome profile). Mentions come from search `to:0x_vondo`. Each day the extension reads x.com/0x_vondo/following → follows.json; posts come from search `(from:a OR from:b …) -filter:replies` f=live, 15 handles per query. Popup has an "এখনই চালাও" (run now) button and shows the error.
 - 12-22 v1.2: the extension checks every 5 min (to:0x_vondo search, then 2 other pages). The server has memory.json (40 real replies per ref/ME, updated every 5h) → each prompt includes 8 of my replies + 14 ref replies as examples; style.md is rewritten every 5h. A banned-words list for AI-sounding text; emoji 1-2 only when it fits. Telegram card design A (no post text, English <code> + ↳ Bangla italic, 📋 buttons). Deleting old chrome/LOGGED/app: the Hostinger firewall gives 403 and auto mode blocks workarounds → the user can delete them themselves (Hostinger File Manager: /docker/x-comment-bot-data).
+
+## PANews #K线圣诞树 (12-23 → 12-31, draw 1/1)
+- Site xmas.panewslab.com (EN toggle available): pick a coin or US stock → its 2026 daily K-line becomes a Christmas tree → decorate → write a card (to / signature / greeting / theme / font) → 分享到社媒 → "保存 X 版视频" (6-second video). No login or wallet needed.
+- Entry: quote-tweet the original post + video + @3 friends + #K线圣诞树; follow @PANews @Bitget_zh @BAI_AGI @DeFi_JUST @TurboFlow_xyz @deepcoincn @flap_eco. One entry per person; multiple accounts invalid; plain RT, a separate post, or image/link only do not count.
+- Prizes: 200×1, 50×8, 20×20 USDT, merch×7 (36 winners in total).
