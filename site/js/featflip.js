@@ -11,6 +11,7 @@ function build(){const card=F.querySelector(".kcard,.bc2");if(!card||card.closes
  stage=document.createElement("div");stage.className="fst";wrap=document.createElement("div");wrap.className="fwr";back=document.createElement("div");back.className="fbk";
  const tier=q(".prb,.b-tr").replace(/★/g,"").trim(),no=q(".pno,.b-no"),nm=q(".pnm,.b-n").replace(/_+$/,"");const info=(document.getElementById("cFeatT")||{}).textContent||"";const prize=(info.match(/([\d,]+)\s*AGC/)||[])[1]||"";
  back.innerHTML=`<div class="fsh"></div><div class="fin">${LOGO}<div class="ft">AGENT CLASH</div><div class="fs">AGC FIGHTER CARD</div></div><div class="fg"><span>OWNER<b>${nm}</b></span><span style="text-align:right">${tier}<b>${prize?prize+" AGC":no}</b></span></div>`;
+ if(window.BCARD&&card.classList.contains("bc2")){const d=card.dataset,tn=BCARD.TN.indexOf(tier.toUpperCase());back.innerHTML=BCARD.back({name:nm,no,tier:tn<0?0:tn,w:d.w,l:d.l,p:d.p,v:d.v,pw:d.pw,r:d.r,z:+d.z||+(prize||"").replace(/,/g,"")});back.classList.add("fbk2")}
  F.style.setProperty("--frc",rc.trim());card.replaceWith(stage);stage.appendChild(wrap);wrap.appendChild(card);wrap.appendChild(back);
  const fl=document.createElement("div");fl.className="ffl";FL=fl;stage.after(fl);const h=document.createElement("span");h.className="fhint";h.textContent="⟲ DRAG OR TAP TO FLIP";fl.after(h);
  let sx=0,base=0,drag=0,lastX=0,lastT=0,v=0;

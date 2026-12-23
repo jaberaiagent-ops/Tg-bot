@@ -18,3 +18,5 @@
 .fwr>.kcard{background:none!important;box-shadow:none!important;border:0!important;outline:0!important}
 .fwr .pin{filter:none!important}
 .ffl{transition:none;margin-top:6px;width:170px;height:22px;background:radial-gradient(closest-side,#000d,#0006 55%,transparent)}
+
+.fwr>.bc2{position:absolute;left:0;top:0}.fbk.fbk2{background:none;border:0;box-shadow:0 0 40px color-mix(in srgb,var(--frc,#f2a93b) 45%,transparent)}.fbk.fbk2::before{display:none}
