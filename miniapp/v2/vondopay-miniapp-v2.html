@@ -148,6 +148,8 @@ button.qr{border:0;cursor:pointer;display:grid}
 .qwait{display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;font-weight:600;color:var(--mute);margin:4px 0 14px}
 .qwait i{width:16px;height:16px;border-radius:50%;border:2.5px solid var(--line);border-top-color:#16c060;animation:spin .9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+.okbox{background:rgba(22,192,96,.12);border:1px solid rgba(22,192,96,.45);color:#16c060;border-radius:14px;padding:12px 14px;font-weight:700;margin-bottom:6px}
+.code6{font-size:28px;letter-spacing:12px;text-align:center;font-weight:800}
 .devbox{background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.5);border-radius:16px;padding:14px;margin-bottom:14px}
 .devbox b{display:block;color:#f59e0b;font-size:15.5px;margin-bottom:6px}.devbox p{margin:4px 0;font-size:14px}
 .pct button{min-height:32px;font-size:13px;border-radius:9px}
@@ -355,6 +357,9 @@ const LBT={bn:{lb:"লিডারবোর্ড",lbsub:"কে কত কা�
 zh:{lb:"排行榜",lbsub:"谁完成的任务最多 — 前 20",lbd:"今天",lbw:"本周",lba:"全部",lbme:"我的排名",lbup:"每 5 分钟更新",lbby:"按完成任务数排名",earned:"收益"},
 en:{lb:"Leaderboard",lbsub:"Who did the most tasks — top 20",lbd:"Today",lbw:"This week",lba:"All time",lbme:"My rank",lbup:"Updates every 5 minutes",lbby:"Ranked by tasks done",earned:"earned"}};
 LBT.bn.keeph="অফার শেষ বা সরানো হলেও আপনার সব কাজের হিসাব থেকে যায়";LBT.zh.keeph="任务结束或移除后，您的所有记录仍会保留";LBT.en.keeph="Your history stays even after an offer ends or is removed";
+Object.assign(LBT.bn,{cscan:"Binance-এ কানেক্ট হয়েছে — এখন কোডটা দিন",clab:"Binance যে ৬ সংখ্যার কোড দেখাচ্ছে",chint:"Binance অ্যাপে দেখানো ৬ সংখ্যার কোডটা এখানে লিখুন",cgo:"কানেক্ট করুন",cbad:"৬ সংখ্যার কোডটা ঠিকমতো লিখুন",cdev2:"তারপর নিচে \"রিফ্রেশ\" চাপুন — এই পেজেই থাকবেন",crefresh:"রিফ্রেশ",checking:"যাচাই হচ্ছে…"});
+Object.assign(LBT.zh,{cscan:"已在币安确认 — 请输入验证码",clab:"币安显示的 6 位验证码",chint:"请输入币安 App 中显示的 6 位验证码",cgo:"连接",cbad:"请输入正确的 6 位验证码",cdev2:"然后点击下方“刷新” — 无需离开此页",crefresh:"刷新",checking:"验证中…"});
+Object.assign(LBT.en,{cscan:"Approved in Binance — now enter the code",clab:"6-digit code shown by Binance",chint:"Type the 6-digit code shown in the Binance app",cgo:"Connect",cbad:"Enter the 6-digit code",cdev2:"Then tap \"Refresh\" below — you stay on this page",crefresh:"Refresh",checking:"Checking…"});
 for(const l in LBT)Object.assign(T[l],LBT[l]);
 const t=k=>T[S.lang][k];
 const usd=n=>"$"+n.toFixed(2);
@@ -505,12 +510,17 @@ function qrSvg(seed){let r=seed*9301+49297,cells="";const N=25,rnd=()=>(r=(r*930
  const fin=(x,y)=>`<rect x="${x}" y="${y}" width="7" height="7" fill="#111"/><rect x="${x+1}" y="${y+1}" width="5" height="5" fill="#fff"/><rect x="${x+2}" y="${y+2}" width="3" height="3" fill="#111"/>`;
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){if((x<8&&y<8)||(x>16&&y<8)||(x<8&&y>16))continue;if(rnd()>.52)cells+=`<rect x="${x}" y="${y}" width="1" height="1"/>`}
  return `<svg viewBox="-1 -1 27 27" shape-rendering="crispEdges"><rect x="-1" y="-1" width="27" height="27" fill="#fff"/><g fill="#111">${cells}</g>${fin(0,0)}${fin(18,0)}${fin(0,18)}<rect x="10" y="10" width="5" height="5" rx="1" fill="#fff"/><rect x="10.6" y="10.6" width="3.8" height="3.8" rx=".8" fill="#e3202a"/></svg>`}
-function openQR(){if(WAL.length>=20){toast(t("full"));return}cur=null;cw=-1;qrT=Date.now()+300e3;$("stitle").textContent=t("qrt");$("sheet").hidden=false;qrArm();drawQR()}
+function openQR(){qrCode="";qrDev=false;if(WAL.length>=20){toast(t("full"));return}cur=null;cw=-1;qrT=Date.now()+300e3;$("stitle").textContent=t("qrt");$("sheet").hidden=false;qrArm();drawQR()}
 let qrS="wait",qrTo=0;
-function qrArm(){clearTimeout(qrTo);qrS="wait";qrTo=setTimeout(()=>{if(!$("sheet").hidden&&cw===-1&&qrS==="wait")addWal()},7000)}
+function qrArm(){clearTimeout(qrTo);qrS="wait";qrTo=setTimeout(()=>{if(!$("sheet").hidden&&cw===-1&&qrS==="wait"){qrS="code";drawQR()}},7000)}
 function addWal(){const n=WAL.length+1,cs=["#111110","#0ea5e9","#f59e0b","#ef4444","#8b5cf6","#14b8a6"];WAL.push({n:"W",aid:"wallet"+n+".ai",addr:"0x"+(Math.random().toString(16).slice(2,5))+"…"+(Math.random().toString(16).slice(2,6)),bnb:0,usdt:0,c:cs[n%cs.length],on:true});$("sheet").hidden=true;S.tab="agent";render();toast(t("added2")+" · wallet"+n+".ai")}
+let qrCode="",qrDev=false;
 function drawQR(){$("sbody").innerHTML=`<div class="cap"><b style="color:var(--ink)">${t("slot")} ${WAL.length+1}</b><span>${WAL.length}/20</span></div>
- ${qrS==="dev"?`<div class="devbox"><b>⚠ ${t("devt")}</b><p>1. ${t("dev1")}</p><p>2. ${t("dev2")}</p></div><button class="btn y" data-act="retry">${t("retry")}</button>`:
+ ${qrS==="code"||qrS==="dev"?`${qrS==="dev"?`<div class="devbox"><b>⚠ ${t("devt")}</b><p>1. ${t("dev1")}</p><p>2. ${t("cdev2")}</p></div>`:`<div class="okbox">✓ ${t("cscan")}</div>`}
+ <label for="qcode">${t("clab")}</label><input id="qcode" class="code6" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••" value="${qrCode}">
+ <p class="note" id="qerr" style="text-align:left;margin:6px 0 10px">${t("chint")}</p>
+ ${qrS==="dev"?`<button class="btn y" data-act="crefresh">↻ ${t("crefresh")}</button>`:`<button class="btn y" data-act="csub">${t("cgo")}</button>`}
+ <p class="note"><button data-act="cdemodev" style="text-decoration:underline;color:var(--mute);font-size:12.5px">${t("demodev")}</button></p>`:
  `<button class="qr" data-act="openbn" aria-label="${t("openbn")}">${qrSvg(qrSeed)}</button><p class="note" style="margin:-6px 0 10px">${t("tapqr")}</p>
  <button class="btn y" data-act="openbn">${t("openbn")}</button>
  <div class="qwait" style="margin-top:14px"><i></i>${t("qwait")}</div>
@@ -563,7 +573,11 @@ document.addEventListener("click",e=>{
  if(b.dataset.act==="newqr"){qrSeed++;qrT=Date.now()+300e3;qrArm();drawQR();return}
  if(b.dataset.act==="cpy"){try{navigator.clipboard.writeText(WAL[cw].addr)}catch(x){}toast(t("copied"));return}
  if(b.dataset.act==="openbn"){toast(t("opening"));return}
- if(b.dataset.act==="demodev"){clearTimeout(qrTo);qrS="dev";drawQR();return}
+ if(b.dataset.act==="demodev"){clearTimeout(qrTo);qrDev=true;qrS="code";drawQR();return}
+ if(b.dataset.act==="cdemodev"){qrDev=true;toast(t("demodev"));return}
+ if(b.dataset.act==="csub"||b.dataset.act==="crefresh"){const v=($("qcode").value||"").replace(/\D/g,"");qrCode=v;if(v.length!==6){$("qerr").textContent=t("cbad");$("qerr").style.color="var(--bad,#e5484d)";return}
+  if(b.dataset.act==="csub"&&qrDev){qrS="dev";drawQR();return}
+  toast(t("checking"));setTimeout(()=>{qrDev=false;qrCode="";addWal()},900);return}
  if(b.dataset.act==="retry"){qrSeed++;qrT=Date.now()+300e3;qrArm();drawQR();return}
  if(b.dataset.coin){coin=b.dataset.coin;drawW();return}
  if(b.dataset.pct){const m=maxOf(WAL[cw])*(+b.dataset.pct)/100;$("tamt").value=coin==="BNB"?+m.toFixed(5):+m.toFixed(2);return}
