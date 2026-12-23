@@ -87,7 +87,12 @@ rep('<span style="text-align:right;font-weight:700">+${usd(r.rw)}<small class="$
 rep('document.addEventListener("click",e=>{\n const b=e.target.closest("button");if(!b)return;\n',
     'document.addEventListener("click",e=>{\n const j=e.target.closest("[data-jump]");if(j){if(j.dataset.jump==="bal"){S.tab="wallet";S.bsub="wd";render()}else openAcc();return}\n const u=e.target.closest("[data-tgu]");if(u&&!e.target.closest("button")){openTgUser(u.dataset.tgu);return}\n const b=e.target.closest("button");if(!b)return;\n if(b.dataset.th){setTheme(b.dataset.th);return}\n if(LIVE&&liveBlock(b))return;\n')
 rep('document.addEventListener("submit",e=>{\n e.preventDefault();\n',
-    'document.addEventListener("submit",e=>{\n e.preventDefault();\n if(LIVE){toBot();return}\n')
+    'document.addEventListener("submit",e=>{\n e.preventDefault();\n if(LIVE){if(e.target.id==="wdf")liveWd(e.target);else toBot();return}\n')
+# live withdraw form: goes to the saved payout address only
+rep('<form id="wdf" novalidate><label for="addr">${t("to")}</label><input id="addr" placeholder="${t("aiph")}" autocomplete="off" autocapitalize="off"><p class="note" id="ares" style="text-align:left;margin:6px 0 0"></p>',
+    '<form id="wdf" novalidate>${LIVE?`<label>${t("wdto")}</label><div class="wdto">${S.wd&&S.wd.addr?esc(S.wd.addr):`<span style="color:var(--warn)">${t("noaddr")}</span>`}</div>`:`<label for="addr">${t("to")}</label><input id="addr" placeholder="${t("aiph")}" autocomplete="off" autocapitalize="off"><p class="note" id="ares" style="text-align:left;margin:6px 0 0"></p>`}')
+rep('<p class="note" id="werr" style="text-align:left">${t("min")}</p>', '<p class="note" id="werr" style="text-align:left">${LIVE?t("wdmin")+" $"+((S.wd&&S.wd.min)||0.2).toFixed(2)+" · "+t("wdappr"):t("min")}</p>')
+rep('.pod b{display:block;font-size:14px}', '.pod b{display:block;font-size:14px}.wdto{background:var(--card);border-radius:12px;padding:12px 14px;font-weight:700;font-family:ui-monospace,monospace;margin-bottom:4px}')
 
 ADAPTER = r'''
 /* ---------- live adapter (phase 1: read-only) ---------- */
@@ -114,7 +119,7 @@ function liveBlock(b){const a=b.dataset.act;
  if(b.dataset.pick!=null||b.dataset.fund!=null||b.dataset.wpay||b.dataset.wcnl||["go","ask","qr","wal","openbn","newqr","csub","crefresh","disc","again","demodev","cdemodev","mode","bell"].includes(a)){if(a==="bell")return true;toBot();return true}
  return false}
 const COLS=["#f59e0b","#14b8a6","#ef4444","#10b981","#f97316","#6366f1","#0ea5e9","#8b5cf6"];
-function applyLive(d){LIVE=true;S.owner=false;S.mode="user";S.tab="home";
+function applyLive(d,keep){LIVE=true;S.owner=false;S.mode="user";if(!keep)S.tab="home";S.wd=d.wd||null;
  S.uname=d.user.name||d.user.username||"";try{S.av=(TG.initDataUnsafe.user||{}).photo_url||d.user.av||""}catch(e){S.av=d.user.av||""}S.bal=d.balance;S.total=d.earned;
  S.today=d.tasks.filter(x=>x.at>=Date.now()/1000-86400).length;
  if(d.user.joined){const ds=dstr(d.user.joined);T.en.joined="Member since "+ds;T.bn.joined="সদস্য "+ds+" থেকে";T.zh.joined=ds+" 加入"}
@@ -142,6 +147,22 @@ function applyLive(d){LIVE=true;S.owner=false;S.mode="user";S.tab="home";
 function liveMsg(k){const m=$("main");$("nav").innerHTML="";$("mch").innerHTML="";
  m.innerHTML=`<div style="padding:48px 20px;text-align:center"><p style="font-size:17px;font-weight:700;line-height:1.5">${t(k)}</p>
  ${k==="neterr"?`<button class="btn y" onclick="location.reload()">${t("tryagain")}</button>`:`<button class="btn y" onclick="(function(){try{Telegram.WebApp.openTelegramLink('${BOT}')}catch(e){location.href='${BOT}'}})()">${t("openbot")}</button>`}</div>`}
+const WDT={en:{wdto:"Payout address (saved in the bot)",noaddr:"No payout address yet — set it once in the bot",wdmin:"Minimum",wdappr:"approved by Vondo Pay, then sent",wdsent:"Withdrawal requested — check the bot chat",e_min:"Below the minimum",e_lowbal:"Not enough balance",e_noaddr:"Set your payout address in the bot first",e_max:"You already have 3 open withdrawals",e_busy:"Please wait a few seconds",e_amount:"Enter an amount",e_blocked:"Account blocked",e_x:"Could not send — try again"},
+bn:{wdto:"পেমেন্ট অ্যাড্রেস (বটে সেভ করা)",noaddr:"এখনো পেমেন্ট অ্যাড্রেস নেই — বটে একবার সেট করুন",wdmin:"সর্বনিম্ন",wdappr:"অনুমোদনের পর পাঠানো হয়",wdsent:"উইথড্র রিকোয়েস্ট হয়েছে — বটের চ্যাট দেখুন",e_min:"সর্বনিম্নের চেয়ে কম",e_lowbal:"ব্যালান্স যথেষ্ট নয়",e_noaddr:"আগে বটে পেমেন্ট অ্যাড্রেস সেট করুন",e_max:"আপনার ৩টি উইথড্র অপেক্ষায় আছে",e_busy:"কয়েক সেকেন্ড পরে আবার চেষ্টা করুন",e_amount:"পরিমাণ লিখুন",e_blocked:"অ্যাকাউন্ট বন্ধ",e_x:"পাঠানো যায়নি — আবার চেষ্টা করুন"},
+zh:{wdto:"收款地址（在机器人中保存）",noaddr:"还没有收款地址 — 请先在机器人中设置",wdmin:"最低",wdappr:"审核后发送",wdsent:"已提交提现 — 请查看机器人消息",e_min:"低于最低金额",e_lowbal:"余额不足",e_noaddr:"请先在机器人中设置收款地址",e_max:"您已有 3 笔提现在处理中",e_busy:"请稍等几秒",e_amount:"请输入金额",e_blocked:"账户已被封禁",e_x:"发送失败，请重试"}};
+for(const l in WDT)Object.assign(T[l],WDT[l]);
+function wdErr(k){const e=$("werr");if(e){e.textContent=t("e_"+k)||t("e_x");e.style.color="var(--warn)"}}
+function reload(){return fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:TG.initData})}).then(r=>r.json()).then(d=>{if(d&&d.ok){applyLive(d,true);render()}})}
+function liveWd(f){const v=Math.round(parseFloat(($("amt")||{}).value)*100)/100;
+ if(!(S.wd&&S.wd.addr)){wdErr("noaddr");setTimeout(toBot,1200);return}
+ if(!(v>0)){wdErr("amount");return}
+ if(v<(S.wd.min||0.2)-1e-9){wdErr("min");return}
+ if(v>S.bal+1e-9){wdErr("lowbal");return}
+ if(S.cf!=="wdf"){S.cf="wdf";cfBox(f,S.wd.addr,usd(v)+" USDT");return}S.cf=null;
+ const btn=f.querySelector("button:not([type=button])");if(btn)btn.disabled=true;
+ fetch("/vondopay/api/withdraw",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:TG.initData,amount:v})})
+  .then(r=>r.json()).then(d=>{if(d&&d.ok){toast(t("wdsent"));S.bsub="hist";setTimeout(reload,4000);setTimeout(reload,15000)}else{if(btn)btn.disabled=false;wdErr((d&&d.err)||"x")}})
+  .catch(()=>{if(btn)btn.disabled=false;wdErr("x")})}
 function boot(){const demo=/[?&]demo=1/.test(location.search);
  if(!(TG&&TG.initData)){if(demo){render();return}liveMsg("tgonly");return}
  try{TG.ready();TG.expand()}catch(e){}

@@ -15,11 +15,13 @@
     "ALLOW_IDS": "6114991388,1090380200",
     "OPEN_ALL": "1",
     "PYTHONDONTWRITEBYTECODE": "1",
-    "APP_REV": "ddde9eb"
+    "APP_REV": "wd1",
+    "SPOOL": "/spool"
    },
    "volumes": [
     "/docker/hermes-agent-buwz/data/agentbot:/bot",
-    "/docker/hermes-agent-buwz/data/vondoapp:/app:ro"
+    "/docker/hermes-agent-buwz/data/vondoapp:/app:ro",
+    "/docker/hermes-agent-buwz/data/vondoapp/spool:/spool"
    ],
    "mem_limit": "256m",
    "labels": {

@@ -32,6 +32,10 @@ OFFERS_JSON = os.path.join(BOT_DIR, "offers.json")
 SECRET_FILE = os.path.join(APP_DIR, "wa_secret")
 AV_DIR = os.path.join(APP_DIR, "avatars")
 LOGO_DIR = os.path.join(APP_DIR, "logos")
+SPOOL = os.environ.get("SPOOL", "/spool")
+WD_MIN = float(os.environ.get("WD_MIN", "0.20"))  # same as the bot's MIN_WD
+MAX_OPEN_WD = 3                                    # same as the bot's db.MAX_OPEN_WD
+_LAST_REQ = {}
 USDT = "0x55d398326f99059fF775485246999027B3197955"  # BSC USDT (BEP-20)
 ALLOW = {s.strip() for s in os.environ.get("ALLOW_IDS", "").split(",") if s.strip()}
 OPEN_ALL = os.environ.get("OPEN_ALL", "") == "1"
@@ -205,6 +209,46 @@ def boards(c):
         return _LB["d"], _LB["w"], _LB["a"]
 
 
+def withdraw(user, amount):
+    """Check like the bot does, then hand the request to the bot (appbridge)."""
+    tid = int(user["id"])
+    try:
+        amt = round(float(amount), 2)
+    except Exception:  # noqa: BLE001
+        return {"ok": False, "err": "amount"}
+    if not (amt == amt) or amt <= 0:
+        return {"ok": False, "err": "amount"}
+    now = time.time()
+    if now - _LAST_REQ.get(tid, 0) < 15:
+        return {"ok": False, "err": "busy"}
+    with db() as c:
+        u = c.execute("SELECT wd_addr, banned FROM users WHERE tg_id=?", (tid,)).fetchone()
+        if not u:
+            return {"ok": False, "err": "nouser"}
+        if u["banned"]:
+            return {"ok": False, "err": "blocked"}
+        addr = (u["wd_addr"] or "").strip()
+        bal = c.execute("SELECT COALESCE(SUM(delta),0) FROM ledger WHERE tg_id=? AND status!='void'",
+                        (tid,)).fetchone()[0]
+        nopen = c.execute("SELECT COUNT(*) FROM withdrawals WHERE tg_id=? AND status IN ('queued','sending')",
+                          (tid,)).fetchone()[0]
+    if not addr:
+        return {"ok": False, "err": "noaddr"}
+    if amt < WD_MIN - 1e-9:
+        return {"ok": False, "err": "min", "min": WD_MIN}
+    if amt > float(bal or 0) + 1e-9:
+        return {"ok": False, "err": "lowbal"}
+    if nopen >= MAX_OPEN_WD:
+        return {"ok": False, "err": "max"}
+    _LAST_REQ[tid] = now
+    name = "%d_%d.req" % (int(now * 1000), tid)
+    tmp = os.path.join(SPOOL, "." + name + ".tmp")
+    with open(tmp, "w") as fh:
+        json.dump({"kind": "withdraw", "tg_id": tid, "amount": amt, "at": now}, fh)
+    os.replace(tmp, os.path.join(SPOOL, name))
+    return {"ok": True, "to": short(addr), "amount": amt}
+
+
 def me(user):
     tid = int(user["id"])
     om = offers_meta()
@@ -228,6 +272,8 @@ def me(user):
         wals = [dict(r) for r in c.execute(
             "SELECT address, label, handle, active, created FROM wallets WHERE tg_id=?"
             " ORDER BY id", (tid,))]
+        nopen = c.execute("SELECT COUNT(*) FROM withdrawals WHERE tg_id=? AND status IN ('queued','sending')",
+                          (tid,)).fetchone()[0]
         stats = {}
         for oid in {t["offer"] for t in tasks}:
             s = c.execute("SELECT COUNT(*) n, COUNT(DISTINCT tg_id) w, MAX(created) last FROM orders"
@@ -273,6 +319,7 @@ def me(user):
         "balance": round(float(bal or 0), 4),
         "earned": round(float(earned or 0), 4),
         "withdrawn": round(float(wd_done or 0), 4),
+        "wd": {"addr": short((u and u["wd_addr"]) or ""), "min": WD_MIN, "open": nopen, "max_open": MAX_OPEN_WD},
         "tasks": [{"id": t["id"], "offer": t["offer"], "name": oname(t["offer"]),
                    "reward": float(t["usdt_out"] or 0), "at": t["created"],
                    "wallet": t["handle"] or hmap.get((t["address"] or "").lower()) or short(t["address"]),
@@ -347,7 +394,7 @@ class H(BaseHTTPRequestHandler):
 
     def do_POST(self):
         p = urllib.parse.urlparse(self.path).path
-        if p != PREFIX + "/api/me":
+        if p not in (PREFIX + "/api/me", PREFIX + "/api/withdraw"):
             return self._send(404, '{"ok":false}')
         try:
             n = min(int(self.headers.get("Content-Length") or 0), 8192)
@@ -360,6 +407,8 @@ class H(BaseHTTPRequestHandler):
         if not OPEN_ALL and str(user["id"]) not in ALLOW:
             return self._send(200, '{"ok":false,"err":"soon"}')
         try:
+            if p == PREFIX + "/api/withdraw":
+                return self._send(200, json.dumps(withdraw(user, body.get("amount"))))
             return self._send(200, json.dumps(me(user)))
         except Exception as e:  # noqa: BLE001
             print("api error:", type(e).__name__, str(e)[:120], flush=True)
