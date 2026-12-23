@@ -1,1 +1,57 @@
-{"services": {"app": {"image": "python:3.12-alpine", "restart": "unless-stopped", "user": "10000:10000", "working_dir": "/app", "command": ["python", "-u", "/app/server.py"], "environment": {"BOT_DIR": "/bot", "ALLOW_IDS": "6114991388,1090380200", "OPEN_ALL": "1", "PYTHONDONTWRITEBYTECODE": "1"}, "volumes": ["/docker/hermes-agent-buwz/data/agentbot:/bot", "/docker/hermes-agent-buwz/data/vondoapp:/app:ro"], "mem_limit": "256m", "labels": {"traefik.enable": "true", "traefik.http.routers.vondopay.rule": "Host(`srv2159311.hstgr.cloud`) && PathPrefix(`/vondopay`)", "traefik.http.routers.vondopay.entrypoints": "websecure", "traefik.http.routers.vondopay.tls.certresolver": "letsencrypt", "traefik.http.services.vondopay.loadbalancer.server.port": "8080"}}}}
+{
+ "services": {
+  "app": {
+   "image": "python:3.12-alpine",
+   "restart": "unless-stopped",
+   "user": "10000:10000",
+   "working_dir": "/app",
+   "command": [
+    "python",
+    "-u",
+    "/app/server.py"
+   ],
+   "environment": {
+    "BOT_DIR": "/bot",
+    "ALLOW_IDS": "6114991388,1090380200",
+    "OPEN_ALL": "1",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "APP_REV": "ddde9eb"
+   },
+   "volumes": [
+    "/docker/hermes-agent-buwz/data/agentbot:/bot",
+    "/docker/hermes-agent-buwz/data/vondoapp:/app:ro"
+   ],
+   "mem_limit": "256m",
+   "labels": {
+    "traefik.enable": "true",
+    "traefik.http.routers.vondopay.rule": "Host(`srv2159311.hstgr.cloud`) && PathPrefix(`/vondopay`)",
+    "traefik.http.routers.vondopay.entrypoints": "websecure",
+    "traefik.http.routers.vondopay.tls.certresolver": "letsencrypt",
+    "traefik.http.services.vondopay.loadbalancer.server.port": "8080"
+   }
+  },
+  "avatars": {
+   "image": "python:3.12-alpine",
+   "restart": "unless-stopped",
+   "user": "10000:10000",
+   "working_dir": "/out",
+   "command": [
+    "python",
+    "-u",
+    "/out/avatars.py"
+   ],
+   "environment": {
+    "BOT_DIR": "/bot",
+    "OUT_DIR": "/out",
+    "ENV_FILE": "/env/.env",
+    "PYTHONDONTWRITEBYTECODE": "1"
+   },
+   "volumes": [
+    "/docker/hermes-agent-buwz/data/agentbot:/bot",
+    "/docker/hermes-agent-buwz/data/vondoapp:/out",
+    "/docker/hermes-agent-buwz/data/.env:/env/.env:ro"
+   ],
+   "mem_limit": "128m"
+  }
+ }
+}
