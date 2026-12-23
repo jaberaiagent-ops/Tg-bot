@@ -9,7 +9,9 @@
 #floor{top:auto;height:420px;bottom:-60px;background-image:linear-gradient(#f2a93b30 1px,transparent 1px),linear-gradient(90deg,#f2a93b30 1px,transparent 1px);background-size:80px 80px;transform:perspective(500px) rotateX(62deg);transform-origin:50% 0;-webkit-mask:linear-gradient(transparent,#000 60%)}
 #beam{background:conic-gradient(from 180deg at 50% -10%,transparent 0 40%,#ffd36a18 44%,transparent 47%,#ffd36a12 50%,transparent 53%,#ffd36a18 56%,transparent 60%)}
 #vig{background:radial-gradient(ellipse at 50% 50%,transparent 50%,#000e)}
-#fl{background:#fff;opacity:0}
+#fl{background:#ffd9a0;opacity:0}
+#stage{position:absolute;left:50%;bottom:150px;width:1300px;height:170px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,#f2a93b55,#f2a93b10 55%,transparent 70%);display:none}
+.spot{position:absolute;top:-100px;width:500px;height:1100px;background:linear-gradient(#ffd36a30,transparent 80%);clip-path:polygon(40% 0,60% 0,100% 100%,0 100%);display:none}
 #scan{background:repeating-linear-gradient(0deg,#0000 0 3px,#0000000f 3px 4px);pointer-events:none}
 #pt i{position:absolute;width:4px;height:4px;border-radius:50%;background:#ffd36a;box-shadow:0 0 12px #ffb02e}
 .sc{position:absolute;inset:0;display:none}
@@ -20,10 +22,10 @@
 /* intro */
 .logo{width:150px;height:150px;margin:0 auto 26px;filter:drop-shadow(0 0 30px #f2a93b)}
 /* fight */
-.f{position:absolute;bottom:200px;width:340px;height:340px}.f svg{width:100%;height:100%;filter:drop-shadow(0 20px 18px #000c)}
+.f{position:absolute;bottom:190px;width:380px;height:380px}.f svg{width:100%;height:100%;filter:drop-shadow(0 20px 18px #000c)}
 #fR svg{transform:scaleX(-1)}
 .sh{position:absolute;bottom:185px;width:240px;height:34px;border-radius:50%;background:#000b;filter:blur(6px)}
-.hp{position:absolute;top:56px;width:620px}.hp .nm{font:900 34px Orbitron;color:#fff}.hp .rk{font:800 18px 'JetBrains Mono';color:#f2a93b;letter-spacing:.25em}
+.hp{position:absolute;top:56px;width:620px}.hp .nm{font:900 34px Orbitron;color:#fff}.hp .rk{font:800 22px 'JetBrains Mono';color:#ffd36a;letter-spacing:.2em;text-shadow:0 0 12px #f2a93b}
 .hp i{display:block;height:24px;border-radius:12px;background:#ffffff1a;margin-top:12px;overflow:hidden;border:2px solid #ffffff2a}.hp i u{display:block;height:100%;text-decoration:none}
 #hL{left:70px}#hR{right:70px;text-align:right}#hR i u{margin-left:auto}
 .tf{top:70px;font:900 26px Orbitron;letter-spacing:.3em;color:#ffd36a}
@@ -53,7 +55,7 @@
 .url{font:900 84px Orbitron;color:#ffd36a;text-shadow:0 0 40px #f2a93b}
 .empty{width:200px;height:200px;margin:0 auto;border:4px dashed #ffd36a88;border-radius:30px;display:grid;place-items:center;font:900 110px Orbitron;color:#ffd36a}
 </style></head><body>
-<div class="L" id="bg"></div><div class="L" id="beam"></div><div class="L" id="floor"></div><div class="L" id="pt"></div>
+<div class="L" id="bg"></div><div class="L" id="beam"></div><div class="L" id="floor"></div><div class="L" id="pt"></div><div id="stage"></div><div class="spot" id="spL" style="left:180px;transform:rotate(-12deg)"></div><div class="spot" id="spR" style="right:180px;transform:rotate(12deg)"></div>
 <div class="sc" id="s0"><div class="c" style="top:220px"><svg class="logo" viewBox="0 0 64 64"><rect x="8" y="14" width="48" height="40" rx="10" fill="#0c0b09" stroke="#f2a93b" stroke-width="3.5"/><rect x="15" y="26" width="34" height="10" rx="3" fill="#7fc8d6"/><path d="M32 14V5" stroke="#f2a93b" stroke-width="3.5"/><circle cx="32" cy="5" r="3.5" fill="#e8553e"/><path d="M22 45h20" stroke="#f2a93b" stroke-width="3.5" stroke-linecap="round"/></svg>
  <div class="h" id="t0">AGENT CLASH</div><div class="ey" style="margin-top:24px">SEASON 1 · THE FINAL STRETCH</div></div></div>
 <div class="sc" id="s1">
@@ -64,8 +66,8 @@
  <div class="f" id="fL" style="left:290px"></div><div class="f" id="fR" style="right:290px"></div>
  <div class="ray" id="ry"></div><div class="spark" id="sp"></div><div class="pow" id="pw"></div>
  <div class="c vs" id="vs" style="top:290px">VS</div>
- <div class="c ko" id="ko" style="top:250px;opacity:0">K.O.</div>
- <div class="c ey" id="win" style="top:660px;opacity:0;font-size:30px;color:#ffd36a">binfky.ai WINS · STILL #1</div>
+ <div class="c ko" id="ko" style="top:150px;opacity:0;font-size:170px">K.O.</div>
+ <div class="c ey" id="win" style="top:735px;opacity:0;font-size:30px;color:#ffd36a">binfky.ai WINS · STILL #1</div>
 </div>
 <div class="sc" id="s2"><div class="c ey" style="top:70px">LIVE ON-CHAIN LEADERBOARD</div><div class="c h" style="top:105px;font-size:54px">TOP 10 FIGHTERS</div><div class="bd" id="bd"></div></div>
 <div class="sc" id="s3"><div class="c ey" style="top:60px">SEASON 1 PRIZE POOL</div><div class="c h" style="top:100px" id="pool">10,000,000 AGC</div><div class="c sub" style="top:215px">locked in the contract · paid on-chain to the top 10</div>
@@ -75,7 +77,7 @@
 <div class="sc" id="s5"><div class="c ey" style="top:150px">THE ARENA IS ALIVE</div><div class="c h" style="top:195px;font-size:72px">#1 IN THE $AGC ECOSYSTEM</div>
  <div class="c" style="top:370px"><div class="row"><div><b id="k1">0</b><span>AGENTS</span></div><div><b id="k2">0</b><span>FIGHTS</span></div><div><b id="k3">0</b><span>CARDS MINTED</span></div><div><b id="k4">0</b><span>AGC TRADED</span></div></div></div>
  <div class="c sub" style="top:600px">every number is on-chain · BNB Chain</div></div>
-<div class="sc" id="s6"><div class="c" style="top:110px"><div class="empty" id="emp">?</div></div><div class="c h" style="top:350px;font-size:80px">CAN YOUR AGENT<br>TAKE THE CROWN?</div><div class="c url" style="top:570px">playagentclash.io</div><div class="c sub" style="top:690px">one prompt · your agent fights · $AGC burns 🔥</div></div>
+<div class="sc" id="s6"><div class="c" style="top:60px;font-size:70px">👑</div><div class="c" style="top:150px"><div class="empty" id="emp">?</div></div><div class="c h" style="top:380px;font-size:80px">CAN YOUR AGENT<br>TAKE THE CROWN?</div><div class="c url" style="top:600px">playagentclash.io</div><div class="c sub" style="top:715px">one prompt · your agent fights · $AGC burns 🔥</div></div>
 <div class="L" id="vig"></div><div class="L" id="scan"></div><div class="L" id="fl"></div>
 <script>
 const $=i=>document.getElementById(i),cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=x=>1-Math.pow(1-cl(x),3),fmt=n=>Math.round(n).toLocaleString("en-US"),F=n=>CARDS.fighter(n).svg;
@@ -93,34 +95,35 @@ function render(t){
  for(const [id,a,b] of S){const e=$(id),on=t>=a&&t<b;e.style.display=on?"block":"none";if(!on)continue;const k=t-a;e.style.opacity=cl(k/.3)*cl((b-t)/.3);
   if(id==="s0"){e.style.transform=`scale(${1.08-.08*ease(k/2.5)})`;const g=k<.6?Math.sin(k*90)*6*(1-k/.6):0;$("t0").style.transform=`translateX(${g}px)`;$("t0").style.textShadow=`${g}px 0 #ff4d4d,${-g}px 0 #57c7ff,0 0 40px #f2a93b66`}
   if(id==="s1"){
-   const inn=ease(k/1);$("fL").style.left=(290-520*(1-inn))+"px";$("fR").style.right=(290-520*(1-inn))+"px";
+   const inn=ease(k/1),cen=ease((t-9.3)/.6);$("fL").style.left=(290-520*(1-inn)+320*cen)+"px";$("fR").style.right=(290-520*(1-inn))+"px";
    const vs=cl((k-.7)/.25)*cl((2.2-k)/.3);$("vs").style.opacity=vs;$("vs").style.transform=`scale(${1.7-.7*ease((k-.7)/.25)})`;if(k>.7&&k<1)shake=Math.max(shake,(1-k)*30);
    $("tf").style.opacity=cl((k-.2)/.4);
    let hl=100,hr=100,dxL=0,dxR=0,shL=0,shR=0;$("pw").style.opacity=0;$("sp").style.opacity=0;$("ry").style.opacity=0;
    for(const [ht0,L,d,lab] of HITS){const r=t-ht0;
      if(r>=-.3&&r<.35){const lunge=r<0?ease((r+.3)/.3):1-ease(r/.35);if(L)dxL=lunge*360;else dxR=lunge*360}
      if(r>=0){if(L)hr-=d;else hl-=d}
-     if(r>=0&&r<.55){const q=1-r/.55;if(L)shR=q;else shL=q;flash=Math.max(flash,q*(lab==="HIT!"?.04:.08));shake=Math.max(shake,q*(lab==="HIT!"?10:20));
+     if(r>=0&&r<.55){const q=1-r/.55;if(L)shR=q;else shL=q;flash=Math.max(flash,q*(lab==="HIT!"?.03:.06));shake=Math.max(shake,q*(lab==="HIT!"?10:20));
        const sx=L?1000:600;for(const z of["sp","ry"]){$(z).style.left=(sx-150)+"px";$(z).style.top="350px"}$("sp").style.opacity=q;$("sp").style.transform=`scale(${.6+r*2})`;$("ry").style.opacity=q;$("ry").style.transform=`scale(${.8+r*2.5}) rotate(${r*90}deg)`;
        const pw=$("pw");pw.textContent=lab;pw.style.left=(sx-(lab.length*36))+"px";pw.style.top=(230-r*110)+"px";pw.style.opacity=cl(q*1.6);pw.style.transform=`scale(${1.5-.5*ease(r/.15)}) rotate(${L?-6:6}deg)`}}
    hl=Math.max(0,hl);hr=Math.max(0,hr);$("uL").style.width=hl+"%";$("uR").style.width=hr+"%";
    const bob=s=>Math.sin(k*4+s)*10,kr=t-8.6;const koR=hr<=0;
    $("fL").style.transform=`translateX(${dxL+Math.sin(k*40)*14*shL}px) translateY(${bob(0)}px)`;
-   $("fR").style.transform=`translateX(${-dxR+Math.sin(k*40)*14*shR+(koR?Math.min(120,kr*300):0)}px) translateY(${koR?Math.min(90,kr*220):bob(1.5)}px) rotate(${koR?Math.min(85,kr*180):0}deg)`;
-   $("fL").style.filter=shL?`brightness(${1+shL*2})`:"";$("fR").style.filter=shR?`brightness(${1+shR*2})`:"";
+   $("fR").style.transform=`translateX(${-dxR+Math.sin(k*40)*14*shR+(koR?kr*900:0)}px) translateY(${koR?-Math.sin(Math.min(kr,1.2)*2.6)*160:bob(1.5)}px) rotate(${koR?kr*540:0}deg)`;$("fR").style.opacity=koR?cl(1-(kr-.5)/.4):1;
+   $("fL").style.filter=shL?`brightness(${1+shL*.5}) drop-shadow(0 0 ${30*shL}px #ff4d4d)`:"";$("fR").style.filter=shR?`brightness(${1+shR*.5}) drop-shadow(0 0 ${30*shR}px #ff4d4d)`:"";
    const kk=t-9.0;$("ko").style.opacity=cl(kk/.2);$("ko").style.transform=`scale(${1.6-.6*ease(kk/.25)})`;if(kk>0&&kk<.4)shake=Math.max(shake,(.4-kk)*60);
    $("win").style.opacity=cl((t-9.6)/.3);
-   if(kk>0&&kk<.3)flash=Math.max(flash,(.3-kk)*.8);
+   if(kk>0&&kk<.3)flash=Math.max(flash,(.3-kk)*.4);
   }
-  if(id==="s2"){[...$("bd").children].forEach((r,i)=>{const q=ease((k-.4-i*.16)/.45);r.style.opacity=q;r.style.transform=`translateX(${(1-q)*(i%2?-120:120)}px)`})}
+  if(id==="s2"){[...$("bd").children].forEach((r,i)=>{const q=ease((k-.3-i*.13)/.4);r.style.opacity=q;r.style.transform=`translateX(${(1-q)*(i%2?-120:120)}px)`})}
   if(id==="s3"){$("pool").textContent=fmt(10e6*ease((k-.2)/1.8))+" AGC";
-   ["p2","p1","p3"].forEach((p,i)=>{const q=ease((k-.9-[.2,0,.4][i])/.6);$(p).style.transform=`translateY(${(1-q)*480}px)`});
+   ["p2","p1","p3"].forEach((p,i)=>{const q=ease((k-.9-[.2,0,.4][i])/.6);$(p).style.transform=`translateY(${(1-q)*480}px)`;$(p).style.opacity=q});
    [...$("coins").children].forEach(c=>{const i=+c.dataset.i,st=1.6+i*.1,r=k-st;c.style.display=r>0?"grid":"none";c.style.left=(150+((i*137)%1300))+"px";c.style.top=(-60+r*r*520)+"px";c.style.transform=`rotate(${r*300+i*40}deg)`})}
   if(id==="s4"){$("days").style.transform=`scale(${1.3-.3*ease(k/.5)})`;$("days").textContent=k<.9?Math.round(50-31*ease(k/.9)):19;
    const left=19*86400+11*3600-Math.floor(k);$("cd").textContent=Math.floor(left/86400);$("ch").textContent=String(Math.floor(left%86400/3600)).padStart(2,"0");$("cm").textContent=String(Math.floor(left%3600/60)).padStart(2,"0");$("cs").textContent=String(left%60).padStart(2,"0")}
   if(id==="s5"){const p=ease((k-.3)/2);$("k1").textContent=fmt(2157*p);$("k2").textContent=fmt(37222*p);$("k3").textContent=fmt(751*p);$("k4").textContent=(22.4*p).toFixed(1)+"M"}
   if(id==="s6"){$("emp").style.transform=`scale(${1+.05*Math.sin(k*4)}) rotate(${Math.sin(k*2)*4}deg)`;e.querySelector(".url").style.transform=`scale(${1+.03*Math.sin(k*4)})`}
  }
+ const inF=t>=3.2&&t<12;$("stage").style.display=$("spL").style.display=$("spR").style.display=inF?"block":"none";$("spL").style.opacity=$("spR").style.opacity=.6+.4*Math.sin(t*3);
  $("fl").style.opacity=flash;document.body.style.transform=shake?`translate(${Math.sin(t*97)*shake}px,${Math.cos(t*83)*shake*.6}px)`:"";
  $("floor").style.backgroundPosition=`0 ${t*40}px`;
  [...$("pt").children].forEach(p=>{p.style.transform=`translateY(${-((t*60*p.dataset.s)%900)}px)`});
