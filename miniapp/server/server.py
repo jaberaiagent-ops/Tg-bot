@@ -77,7 +77,14 @@ def offers_meta():
             raw = json.load(f)
     except Exception:  # noqa: BLE001
         raw = []
-    rows = raw if isinstance(raw, list) else list((raw or {}).values())
+    rows = raw
+    if isinstance(raw, dict):
+        rows = raw.get("offers")
+        if not isinstance(rows, list):
+            rows = [v for v in raw.values() if isinstance(v, dict)]
+            for v in raw.values():
+                if isinstance(v, list):
+                    rows += v
     out = {}
     for o in rows:
         if not isinstance(o, dict) or not o.get("id"):
