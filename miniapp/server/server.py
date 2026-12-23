@@ -15,6 +15,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import sqlite3
 import threading
 import time
@@ -29,6 +30,7 @@ BOT_DIR = os.environ.get("BOT_DIR", "/bot")
 DB = os.path.join(BOT_DIR, "bot.db")
 OFFERS_JSON = os.path.join(BOT_DIR, "offers.json")
 SECRET_FILE = os.path.join(APP_DIR, "wa_secret")
+AV_DIR = os.path.join(APP_DIR, "avatars")
 ALLOW = {s.strip() for s in os.environ.get("ALLOW_IDS", "").split(",") if s.strip()}
 OPEN_ALL = os.environ.get("OPEN_ALL", "") == "1"
 MAX_AGE = 24 * 3600
@@ -58,6 +60,36 @@ def verify(init_data):
         return json.loads(d.get("user", "{}"))
     except Exception:  # noqa: BLE001
         return None
+
+
+def av_key(tid):
+    """Unguessable file name for a user's photo (so ids can't be enumerated)."""
+    return hmac.new(_secret(), b"av:%d" % int(tid), hashlib.sha256).hexdigest()[:20]
+
+
+def av_url(tid):
+    try:
+        k = av_key(tid)
+        if os.path.exists(os.path.join(AV_DIR, k + ".jpg")):
+            return "%s/av/%s.jpg" % (PREFIX, k)
+    except Exception:  # noqa: BLE001
+        pass
+    return ""
+
+
+def decorate(c, rows):
+    """Add photo url and public @username to leaderboard rows."""
+    for r in rows:
+        tid = r.get("tg_id")
+        r["av"] = av_url(tid) if tid else ""
+        un = ""
+        try:
+            u = c.execute("SELECT username FROM users WHERE tg_id=?", (tid,)).fetchone()
+            un = (u and u[0]) or ""
+        except Exception:  # noqa: BLE001
+            pass
+        r["un"] = str(un).lstrip("@")
+    return rows
 
 
 def db():
@@ -189,8 +221,10 @@ def me(user):
                 s = c.execute("SELECT COUNT(*) n, COUNT(DISTINCT tg_id) w, MAX(created) last FROM orders"
                               " WHERE offer=? AND status='done'", (oid,)).fetchone()
                 stats[oid] = dict(s)
-        lb_a = all_time_board(c)
+        lb_a = decorate(c, all_time_board(c))
         lb_d, lb_w = boards(c)
+        lb_d = decorate(c, [dict(x) for x in lb_d])
+        lb_w = decorate(c, [dict(x) for x in lb_w])
 
     seen, uniq = set(), []
     for w in wals:
@@ -218,7 +252,7 @@ def me(user):
         "ok": True,
         "user": {"id": tid, "name": (u and u["name"]) or user.get("first_name") or "",
                  "username": (u and u["username"]) or user.get("username") or "",
-                 "joined": (u and (u["created"] or u["joined"])) or 0},
+                 "joined": (u and (u["created"] or u["joined"])) or 0, "av": av_url(tid)},
         "balance": round(float(bal or 0), 4),
         "earned": round(float(earned or 0), 4),
         "withdrawn": round(float(wd_done or 0), 4),
@@ -262,6 +296,20 @@ class H(BaseHTTPRequestHandler):
         if p in (PREFIX, PREFIX + "/", PREFIX + "/index.html"):
             with open(os.path.join(APP_DIR, "index.html"), "rb") as f:
                 return self._send(200, f.read(), "text/html; charset=utf-8")
+        m = re.match(r"^%s/av/([0-9a-f]{20})\.jpg$" % re.escape(PREFIX), p)
+        if m:
+            f = os.path.join(AV_DIR, m.group(1) + ".jpg")
+            if os.path.exists(f):
+                with open(f, "rb") as fh:
+                    b = fh.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "image/jpeg")
+                self.send_header("Content-Length", str(len(b)))
+                self.send_header("Cache-Control", "public, max-age=3600")
+                self.end_headers()
+                self.wfile.write(b)
+                return
+            return self._send(404, '{"ok":false}')
         if p == PREFIX + "/health":
             return self._send(200, '{"ok":true}')
         return self._send(404, '{"ok":false}')

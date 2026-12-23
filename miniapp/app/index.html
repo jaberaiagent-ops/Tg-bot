@@ -109,7 +109,9 @@ h2{font-size:17px;font-weight:700;margin:22px 0 10px}
 .pod .p2{background:linear-gradient(180deg,#e3e6ea,#aab1ba);color:#1c1f24}
 .pod .p3{background:linear-gradient(180deg,#e8a272,#b8693a);color:#2b1406}
 .pod .lbmd{width:26px;height:26px;margin:0 auto;border-radius:50%;background:rgba(255,255,255,.55);display:grid;place-items:center;font-weight:800;font-size:14px;line-height:1}.pod .av2{width:40px;height:40px;border-radius:50%;margin:6px auto;background:rgba(0,0,0,.18);display:grid;place-items:center;font-weight:800;color:#fff}
-.pod b{display:block;font-size:14px}.pod small{display:block;font-size:12px;opacity:.85}
+.pod b{display:block;font-size:14px}.av img,.av2 img,.lbav img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}.av,.av2{overflow:hidden}
+.lbav{width:30px;height:30px;flex:none;border-radius:50%;overflow:hidden;background:var(--line);display:grid;place-items:center;font-weight:800;font-size:13px}[data-tgu]{cursor:pointer}
+.thseg{display:flex;gap:3px;margin-left:auto;background:var(--line);padding:3px;border-radius:10px}.thseg button{border:0;background:none;padding:6px 11px;border-radius:8px;font:inherit;font-size:13px;font-weight:700;color:var(--mute);cursor:pointer}.thseg button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink)}.pod small{display:block;font-size:12px;opacity:.85}
 .lbme{position:sticky;bottom:0;margin-top:10px;background:var(--acc);color:var(--acc-ink);border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px}
 .lbme .rk{font-weight:800;width:34px;text-align:center}.lbme .t{flex:1;font-weight:700}.lbme small{display:block;font-weight:500;opacity:.85}
 label{font-size:14px;font-weight:600;display:block;margin:14px 0 6px}
@@ -341,11 +343,11 @@ const LBD={d:LBN.map((n,i)=>[n,Math.max(1,Math.round(14-i*0.6))]),w:LBN.map((n,i
 const LBME={d:[37,3],w:[29,18],a:[24,61]};let lbP="a";
 function openLB(){cur=null;cw=-6;$("stitle").textContent=t("lb");$("sheet").hidden=false;drawLB()}
 function drawLB(){const R=LBD[lbP]||[],rw=0.38,m=LBME[lbP]||["–",0,0],E=r=>r[2]!=null?r[2]:r[1]*rw;
- const pod=[1,0,2].filter(i=>R[i]).map(i=>`<div class="p${i+1}"><div class="lbmd">${i+1}</div><div class="av2">${R[i][0][0]}</div><b>${R[i][0]}</b><small>${R[i][1]} ${t("tasks")}</small><small>${usd(E(R[i]))}</small></div>`).join("");
+ const pod=[1,0,2].filter(i=>R[i]).map(i=>`<div class="p${i+1}"${R[i][4]?` data-tgu="${R[i][4]}"`:""}><div class="lbmd">${i+1}</div><div class="av2">${R[i][3]?`<img src="${R[i][3]}" alt="">`:(R[i][5]||R[i][0].charAt(0))}</div><b>${R[i][0]}</b><small>${R[i][1]} ${t("tasks")}</small><small>${usd(E(R[i]))}</small></div>`).join("");
  $("sbody").innerHTML=`<p class="note" style="text-align:left;margin:0 0 10px">${t("lbsub")}</p>
  <div class="lbseg">${[["d","lbd"],["w","lbw"],["a","lba"]].map(([k,l])=>`<button data-lbp="${k}" aria-pressed="${lbP===k}">${t(l)}</button>`).join("")}</div>
  <div class="pod">${pod}</div>
- <div class="list board">${(R.length?"":`<p class="note">${t("lbnone")}</p>`)+R.slice(3).map((r,i)=>`<div class="item"><span class="rk">${i+4}</span><div class="t">${r[0]}<small>${r[1]} ${t("tasks")}</small></div><span class="plus">${usd(E(r))}</span></div>`).join("")}</div>
+ <div class="list board">${(R.length?"":`<p class="note">${t("lbnone")}</p>`)+R.slice(3).map((r,i)=>`<div class="item"${r[4]?` data-tgu="${r[4]}"`:""}><span class="rk">${i+4}</span><span class="lbav">${r[3]?`<img src="${r[3]}" alt="">`:(r[5]||r[0].charAt(0))}</span><div class="t">${r[0]}<small>${r[1]} ${t("tasks")}</small></div><span class="plus">${usd(E(r))}</span></div>`).join("")}</div>
  <div class="lbme"><span class="rk">#${m[0]}</span><div class="t">${t("lbme")} · ${t("you")}<small>${m[1]} ${t("tasks")} · ${usd(m[2]!=null?m[2]:m[1]*rw)} ${t("earned")}</small></div></div>
  <p class="note">${t("lbby")} · ${t("lbup")}</p>`}
 function openAcc(){cur=null;cw=-2;$("stitle").textContent=t("accnt");$("sheet").hidden=false;drawAcc()}
@@ -461,12 +463,13 @@ admin:()=>{const sg=S.aseg||"wd",P=WDQ.filter(w=>w.st==="pending"||w.st==="sendi
   h+=`<h2>${t("proc")}</h2><div class="list">${D.map(w=>`<div class="item"><div class="t">${w.user} → ${w.to}<small><span class="stt ${w.st}" style="margin:0 4px 0 0">${stl(w.st)}</span>${ago(w.min)}</small></div><span class="${w.st==="cancel"?"strike":""}" style="font-weight:700">${usd(w.amt)}</span></div>`).join("")}</div>`}
  else{h+=`<p class="note" style="text-align:left;margin:0 0 12px">${t("ofnote")}</p>`+OFFERS.filter(o=>o.st!=="end").map(o=>`<div class="aor"><div class="tok" style="background:${o.c}">${o.name.slice(0,2)}</div><button class="mid" data-aof="${o.id}"><b>${o.name}${o.auto?`<span class="autob">${t("autoadd")}</span>`:""}</b><small><em>${usd(o.earn)}</em> · ${t("margin")} ${usd(o.prate-o.earn)} · ${o.st==="soon"?t("soon"):o.hidden?t("offof"):t("live")} ›</small></button><button class="tg" data-tog="${o.id}" aria-pressed="${!o.hidden}" aria-label="on/off"></button></div>`).join("")}
  return h+`</div>`},
-me:()=>`<div class="prof"><div class="av">${(S.uname||"Rahim").trim().charAt(0).toUpperCase()}</div><div><div class="oname">${esc(S.uname||"Rahim")}</div><div class="osub">${t("joined")}</div></div></div>
+me:()=>`<div class="prof"><div class="av">${S.av?`<img src="${esc(S.av)}" alt="">`:esc((S.uname||"Rahim").trim().charAt(0).toUpperCase())}</div><div><div class="oname">${esc(S.uname||"Rahim")}</div><div class="osub">${t("joined")}</div></div></div>
  <div class="big2"><div><b>${usd(S.bal)}</b><span>${t("botbal")}</span></div><div><b>${usd(S.total)}</b><span>${t("total")}</span></div></div>
  <h2 style="margin-top:4px">${t("accnt")}</h2>${accStats()}<button class="btn y" data-act="acc" style="margin-bottom:10px">${t("allrc")}</button><button class="item" data-act="lb" style="width:100%;margin-bottom:18px;border:0;background:var(--card);border-radius:14px;padding:12px;text-align:left;font:inherit;color:inherit;cursor:pointer"><div class="ic" style="font-size:20px">🏆</div><div class="t">${t("lb")}<small>${t("lbsub")}</small></div><span style="font-weight:800">#${(LBME[lbP]||["–"])[0]} ›</span></button>
  <div class="list">
  
  <div class="item"><div class="ic">${ico("globe")}</div><div class="t">${t("lang")}<small>বাংলা · 中文 · English</small></div></div>
+ <div class="item"><div class="ic">${ico("moon")}</div><div class="t">${t("theme")}</div><span class="thseg">${["light","dark"].map(k=>`<button data-th="${k}" aria-pressed="${curTheme()===k}">${t("th_"+k)}</button>`).join("")}</span></div>
  <div class="item"><div class="ic">${ico("book")}</div><div class="t">${t("help")}</div></div>
  <a class="item" href="https://t.me/VondoArmy" style="color:inherit;text-decoration:none"><img src="data:image/jpeg;base64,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" alt="" style="width:38px;height:38px;border-radius:12px;flex:none"><div class="t">${t("support")}<small>${t("army")} · @VondoArmy</small></div><span class="osub">↗</span></a>
  </div><p class="note">${t("sample")}</p>`};
@@ -545,7 +548,9 @@ function maxOf(w){return coin==="BNB"?Math.max(0,+(w.bnb-GAS).toFixed(4)):w.usdt
 function go(){run=1;drawSheet();const tick=()=>{run++;if(run===2)cur.done++;if(run===6){S.bal+=cur.earn;S.total+=cur.earn;S.today++;S.hist.unshift(["task",cur.name,cur.earn,0]);{const r=mkRec(cur,pick,"0 min",Date.now()%9),w=WAL[pick];if(r.pay==="USDT"){r.bb=+w.usdt.toFixed(2);r.ba=+(w.usdt-r.mint+r.sell).toFixed(2);w.usdt=r.ba;w.bnb=Math.max(0,w.bnb-r.gas)}else{r.bb=+w.bnb.toFixed(5);r.ba=+(w.bnb-r.mint+r.sell-r.gas).toFixed(5);w.bnb=r.ba}RECS.unshift(r)}drawSheet();return}drawSheet();setTimeout(tick,1100)};setTimeout(tick,1100)}
 
 document.addEventListener("click",e=>{
+ const u=e.target.closest("[data-tgu]");if(u&&!e.target.closest("button")){openTgUser(u.dataset.tgu);return}
  const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.th){setTheme(b.dataset.th);return}
  if(LIVE&&liveBlock(b))return;
  if(b.dataset.l){S.lang=b.dataset.l;try{localStorage.setItem("vp_lang",S.lang)}catch(x){}render();return}
  if(b.dataset.go){$("sheet").hidden=true;S.tab=b.dataset.go;render();return}
@@ -618,6 +623,14 @@ const LIVET={en:{usebot:"Coming soon in the app — opening the bot",soon:"The V
 bn:{usebot:"অ্যাপে শীঘ্রই আসছে — বট খোলা হচ্ছে",soon:"Vondo Pay অ্যাপ শীঘ্রই চালু হবে। আপাতত বট ব্যবহার করুন।",tgonly:"Telegram-এ Vondo Pay বট থেকে অ্যাপটি খুলুন।",neterr:"তথ্য আনা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।",openbot:"বট খুলুন",tryagain:"আবার চেষ্টা করুন",lbnone:"এই সময়ে এখনো কোনো কাজ হয়নি",loading:"লোড হচ্ছে…"},
 zh:{usebot:"应用内即将开放 — 正在打开机器人",soon:"Vondo Pay 应用即将开放，请先使用机器人。",tgonly:"请在 Telegram 的 Vondo Pay 机器人中打开此应用。",neterr:"无法加载数据，请检查网络后重试。",openbot:"打开机器人",tryagain:"重试",lbnone:"该时段暂无任务",loading:"加载中…"}};
 for(const l in LIVET)Object.assign(T[l],LIVET[l]);
+const THT={en:{theme:"Appearance",th_light:"Light",th_dark:"Dark"},bn:{theme:"থিম",th_light:"লাইট",th_dark:"ডার্ক"},zh:{theme:"外观",th_light:"浅色",th_dark:"深色"}};
+for(const l in THT)Object.assign(T[l],THT[l]);
+I.moon='<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>';
+function curTheme(){const r=document.documentElement.dataset.theme;if(r)return r;return matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}
+function paintTheme(th){document.documentElement.dataset.theme=th;try{const c=th==="dark"?"#1a1a19":"#ffffff";TG.setHeaderColor(c);TG.setBackgroundColor(c)}catch(e){}}
+function setTheme(th){try{localStorage.setItem("vp_theme",th)}catch(e){}paintTheme(th);render()}
+(function(){let th=null;try{th=localStorage.getItem("vp_theme")}catch(e){}if(!th&&TG&&TG.colorScheme)th=TG.colorScheme;paintTheme(th==="dark"?"dark":th==="light"?"light":curTheme())})();
+function openTgUser(u){if(!/^[A-Za-z0-9_]{4,32}$/.test(u||""))return;const l="https://t.me/"+u;try{TG.openTelegramLink(l)}catch(e){location.href=l}}
 function dstr(ts){try{return new Date(ts*1000).toLocaleDateString(S.lang==="zh"?"zh-CN":S.lang==="bn"?"bn-BD":"en-GB",{day:"numeric",month:"short"})}catch(e){return ""}}
 const minAgo=ts=>Math.max(0,Math.round((Date.now()/1000-ts)/60));
 function toBot(){toast(t("usebot"));setTimeout(()=>{try{TG.openTelegramLink(BOT)}catch(e){location.href=BOT}},700)}
@@ -626,24 +639,24 @@ function liveBlock(b){const a=b.dataset.act;
  return false}
 const COLS=["#f59e0b","#14b8a6","#ef4444","#10b981","#f97316","#6366f1","#0ea5e9","#8b5cf6"];
 function applyLive(d){LIVE=true;S.owner=false;S.mode="user";S.tab="home";
- S.uname=d.user.name||d.user.username||"";S.bal=d.balance;S.total=d.earned;
+ S.uname=d.user.name||d.user.username||"";try{S.av=(TG.initDataUnsafe.user||{}).photo_url||d.user.av||""}catch(e){S.av=d.user.av||""}S.bal=d.balance;S.total=d.earned;
  S.today=d.tasks.filter(x=>x.at>=Date.now()/1000-86400).length;
  if(d.user.joined){const ds=dstr(d.user.joined);T.en.joined="Member since "+ds;T.bn.joined="সদস্য "+ds+" থেকে";T.zh.joined=ds+" 加入"}
- for(const l in T){T[l].hi=String(T[l].hi||"").replace("Rahim",S.uname||"");T[l].sample=""}
- WAL.splice(0,WAL.length,...d.wallets.map((w,i)=>({n:(w.name||"W").charAt(0).toUpperCase(),aid:w.name,addr:w.addr,bnb:w.bnb==null?0:w.bnb,usdt:0,c:COLS[i%COLS.length],on:w.active})));
+ for(const l in T){T[l].hi=String(T[l].hi||"").replace("Rahim",esc(S.uname||""));T[l].sample=""}
+ WAL.splice(0,WAL.length,...d.wallets.map((w,i)=>({n:esc((w.name||"W").charAt(0).toUpperCase()),aid:esc(w.name),addr:esc(w.addr),bnb:w.bnb==null?0:w.bnb,usdt:0,c:COLS[i%COLS.length],on:w.active})));
  S.wallet=WAL.length>0;
  OFFERS.splice(0,OFFERS.length);
- d.offers.forEach((o,i)=>OFFERS.push({id:o.id,name:o.name,c:COLS[i%COLS.length],st:"live",prate:o.reward,earn:o.reward,bnb:String(o.cost_bnb==null?"—":o.cost_bnb),done:o.minted||0,cap:o.slots_total||1,noSupply:!o.slots_total}));
- d.ended.forEach((o,i)=>{const mine=d.tasks.filter(x=>x.offer===o.id);OFFERS.push({id:o.id,name:o.name,c:COLS[(i+3)%COLS.length],st:"end",earn:mine.length?mine.reduce((a,x)=>a+x.reward,0)/mine.length:0,date:o.last?dstr(o.last):"",mine:mine.length,tasks:o.done_all,workers:o.workers})});
- RECS.splice(0,RECS.length,...d.tasks.map(x=>({o:x.name,id:x.offer,wn:x.wallet||"",wc:"#111110",wi:(x.wallet||"W").charAt(0).toUpperCase(),pay:"BNB",mint:0,sell:0,gas:0,price:PRICE,rw:x.reward,when:minAgo(x.at)<60?minAgo(x.at)+" min":dstr(x.at),bb:0,ba:0,live:1,mh:x.mint,sh:x.sell,at:x.at})));
- const H=[...d.tasks.map(x=>["task",x.name,x.reward,minAgo(x.at),"",0,x.at]),...d.withdrawals.map(w=>["wd","",w.amount,minAgo(w.at),w.status==="done"?"done":w.status==="failed"?"cancel":"pending",w.id,w.at])];
+ d.offers.forEach((o,i)=>OFFERS.push({id:o.id,name:esc(o.name),c:COLS[i%COLS.length],st:"live",prate:o.reward,earn:o.reward,bnb:String(o.cost_bnb==null?"—":o.cost_bnb),done:o.minted||0,cap:o.slots_total||1,noSupply:!o.slots_total}));
+ d.ended.forEach((o,i)=>{const mine=d.tasks.filter(x=>x.offer===o.id);OFFERS.push({id:o.id,name:esc(o.name),c:COLS[(i+3)%COLS.length],st:"end",earn:mine.length?mine.reduce((a,x)=>a+x.reward,0)/mine.length:0,date:o.last?dstr(o.last):"",mine:mine.length,tasks:o.done_all,workers:o.workers})});
+ RECS.splice(0,RECS.length,...d.tasks.map(x=>({o:esc(x.name),id:x.offer,wn:esc(x.wallet||""),wc:"#111110",wi:esc((x.wallet||"W").charAt(0).toUpperCase()),pay:"BNB",mint:0,sell:0,gas:0,price:PRICE,rw:x.reward,when:minAgo(x.at)<60?minAgo(x.at)+" min":dstr(x.at),bb:0,ba:0,live:1,mh:x.mint,sh:x.sell,at:x.at})));
+ const H=[...d.tasks.map(x=>["task",esc(x.name),x.reward,minAgo(x.at),"",0,x.at]),...d.withdrawals.map(w=>["wd","",w.amount,minAgo(w.at),w.status==="done"?"done":w.status==="failed"?"cancel":"pending",w.id,w.at])];
  S.hist=H.sort((a,b)=>b[6]-a[6]);
  BOARD.splice(0,BOARD.length);NOTI.splice(0,NOTI.length);
- for(const p of ["a","w","d"]){LBD[p]=(d.board[p]||[]).map(r=>[r.name,r.done,r.earned]);const m=d.board.me[p];LBME[p]=m?[m.rank,m.done,m.earned]:null}
+ for(const p of ["a","w","d"]){LBD[p]=(d.board[p]||[]).map(r=>[esc(r.name),r.done,r.earned,r.av?esc(r.av):"",/^[A-Za-z0-9_]{4,32}$/.test(r.un||"")?r.un:"",esc(String(r.name||"?").replace(/^@/,"").charAt(0).toUpperCase())]);const m=d.board.me[p];LBME[p]=m?[m.rank,m.done,m.earned]:null}
  lbP="a";
  rnet=r=>r.live?{usd:0,net:r.rw}:{usd:0,net:r.rw};
  rcpt=r=>`<div class="res up" style="padding:12px 14px"><span>${t("rwd")}</span><b style="font-size:26px">+${usd(r.rw)}</b><span>${t("addedb")}</span></div>
- <div class="rc"><div class="r"><span>${t("offers")}</span><b>${esc(r.o)}</b></div><div class="r"><span>${t("with")}</span><b>${esc(r.wn)}</b></div><div class="r"><span>${t("time")}</span><b>${r.at?new Date(r.at*1000).toLocaleString():""}</b></div>
+ <div class="rc"><div class="r"><span>${t("offers")}</span><b>${r.o}</b></div><div class="r"><span>${t("with")}</span><b>${r.wn}</b></div><div class="r"><span>${t("time")}</span><b>${r.at?new Date(r.at*1000).toLocaleString():""}</b></div>
  ${r.mh?`<div class="r"><span>Mint</span><b><a href="https://bscscan.com/tx/${esc(r.mh)}" target="_blank" rel="noopener">BscScan ↗</a></b></div>`:""}
  ${r.sh?`<div class="r"><span>Sell</span><b><a href="https://bscscan.com/tx/${esc(r.sh)}" target="_blank" rel="noopener">BscScan ↗</a></b></div>`:""}</div>`;
  accStats=()=>{const off=new Set(RECS.map(r=>r.id)).size,rw=RECS.reduce((a,r)=>a+r.rw,0);
