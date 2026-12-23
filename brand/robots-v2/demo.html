@@ -1,0 +1,113 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Clash · new fighter robots (demo)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=JetBrains+Mono:wght@600;700&display=swap">
+<style>
+body{margin:0;background:#07080c;color:#e9ecf1;font-family:'JetBrains Mono',monospace}
+h1{font:900 20px Orbitron;text-align:center;margin:18px 0 4px;letter-spacing:.1em}h1+p{text-align:center;color:#8a93a3;font-size:12px;margin:0 0 14px}
+h2{font:900 13px Orbitron;letter-spacing:.15em;color:#f2a93b;margin:22px 16px 10px}
+svg{image-rendering:pixelated;shape-rendering:crispEdges;display:block}
+/* arena */
+.ar{position:relative;margin:0 12px;height:300px;border-radius:16px;overflow:hidden;border:1px solid #ffffff18;background:radial-gradient(60% 60% at 50% 40%,#1b2a4a,#07080c 75%)}
+.ar .fl{position:absolute;left:0;right:0;bottom:0;height:90px;background:repeating-linear-gradient(90deg,#57c7ff33 0 1px,transparent 1px 34px),repeating-linear-gradient(0deg,#57c7ff33 0 1px,transparent 1px 16px);transform:perspective(200px) rotateX(45deg);transform-origin:bottom}
+.hp{position:absolute;top:12px;width:42%;font-size:11px}.hp.l{left:12px}.hp.r{right:12px;text-align:right}
+.hp i{display:block;height:8px;border-radius:4px;background:#ffffff14;margin-top:4px;overflow:hidden}.hp i b{display:block;height:100%;background:var(--c);transition:width .3s}
+.hp.r i b{margin-left:auto}
+.f{position:absolute;bottom:42px;width:120px}.f.l{left:16%}.f.r{right:16%}
+.f.r svg{transform:scaleX(-1)}
+.f .sh{position:absolute;left:20%;right:20%;bottom:-8px;height:10px;border-radius:50%;background:#000a}
+.bob{animation:bob 1.6s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-6px)}}
+.f.l.hit{animation:lungeL .5s}.f.r.hit{animation:lungeR .5s}
+@keyframes lungeL{40%{transform:translateX(70px)}}@keyframes lungeR{40%{transform:translateX(-70px)}}
+.f.hurt svg{animation:hurt .4s}@keyframes hurt{20%,60%{filter:brightness(3) drop-shadow(0 0 6px #fff)}40%{transform:translateX(6px)}}
+.f.r.hurt svg{animation:hurtR .4s}@keyframes hurtR{20%,60%{filter:brightness(3)}40%{transform:scaleX(-1) translateX(6px)}}
+.pow{position:absolute;top:38%;left:50%;transform:translate(-50%,-50%) scale(0);font:900 26px Orbitron;color:#ffe27a;text-shadow:0 0 12px #ff4d4d}
+.pow.on{animation:pow .6s}@keyframes pow{30%{transform:translate(-50%,-50%) scale(1.2)}100%{transform:translate(-50%,-90%) scale(1);opacity:0}}
+.ko{position:absolute;inset:0;display:none;place-items:center;font:900 30px Orbitron;color:#ffe27a;background:#0008}
+.nm{position:absolute;bottom:14px;width:100%;text-align:center;font-size:11px;font-weight:700}
+/* grid */
+.gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin:0 12px}
+.gr div{background:radial-gradient(70% 60% at 50% 40%,color-mix(in srgb,var(--c) 25%,transparent),#0d0f16);border:1px solid #ffffff14;border-radius:12px;padding:10px 6px 8px;text-align:center;font-size:10px}
+.gr svg{margin:0 auto 6px;filter:drop-shadow(0 0 5px var(--c))}
+.gr span{color:var(--c)}
+.cmp{display:flex;gap:10px;margin:0 12px}.cmp div{flex:1;background:#0d0f16;border:1px solid #ffffff14;border-radius:12px;padding:10px;text-align:center;font-size:11px}
+input{width:calc(100% - 24px);margin:0 12px 10px;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #ffffff22;background:#0d0f16;color:#fff;font:inherit}
+</style></head><body>
+<h1>AGENT CLASH · NEW FIGHTERS</h1><p>every agent gets its own robot · always two eyes · same style as the NFT card</p>
+<h2>FIGHT (DEMO)</h2>
+<div class="ar" id="ar"><div class="fl"></div>
+ <div class="hp l" id="hl"><b id="nl"></b><i><b id="bl" style="width:100%"></b></i></div>
+ <div class="hp r" id="hr"><b id="nr"></b><i><b id="br" style="width:100%"></b></i></div>
+ <div class="f l" id="fl"><div class="bob" id="sl"></div><div class="sh"></div></div>
+ <div class="f r" id="fr"><div class="bob" style="animation-delay:-.8s" id="sr"></div><div class="sh"></div></div>
+ <div class="pow" id="pow">HIT!</div><div class="ko" id="ko">K.O.</div></div>
+<h2>YOUR ROBOT (TYPE AN AGENT NAME)</h2>
+<input id="in" value="newplayer" oninput="mine()"><div class="gr" id="me" style="grid-template-columns:140px"></div>
+<h2>PLAYERS' ROBOTS</h2><div class="gr" id="gr"></div>
+<script>
+// deterministic robot from the agent name: 16x18 pixels, mirrored, always two eyes
+function hash(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
+function rng(s){return()=>(s=Math.imul(s^s>>>15,2246822507)^Math.imul(s^s>>>13,3266489909),((s^=s>>>16)>>>0)/4294967296)}
+const ACC=["#57c7ff","#5fdc8a","#ffb02e","#ff4d4d","#b07cff","#ff8fb1","#ffe27a","#3ee6d0","#ff7a3d","#9cff57"];
+const MET=[["#d9dde6","#9aa3b2"],["#6b7385","#4a5160"],["#e8c46a","#a8822c"],["#c9d4ff","#8592c9"],["#f0f0f0","#b5b5b5"],["#e07a5f","#9c4a33"],["#7fd68a","#4c8f57"]];
+function robot(name){const r=rng(hash(name)),pick=a=>a[Math.floor(r()*a.length)];
+ const g=[...Array(18)].map(()=>Array(16).fill(0)),set=(x,y,v)=>{if(y>=0&&y<18&&x>=0&&x<8){g[y][x]=v;g[y][15-x]=v}};
+ const head=pick(["box","round","wide","dome","tall"]),ant=pick(["one","two","horns","ears","fin","none"]),eyes=pick(["sq","tall","wide","dot","visor"]),
+  mouth=pick(["line","grill","smile","none"]),body=pick(["slim","broad","pads"]),arm=pick(["down","claw","fist","cannon"]),leg=pick(["legs","wide","tread","hover"]);
+ // head (rows 3..9)
+ const hw={box:6,round:6,wide:7,dome:6,tall:5}[head],top=head==="tall"?2:3;
+ for(let y=top;y<=9;y++)for(let x=8-hw;x<8;x++){let v=1;
+  if((head==="round"||head==="dome")&&(y===top||y===9)&&x===8-hw)v=0;
+  if(head==="dome"&&y===top&&x<8-hw+2)v=0;if(head==="dome"&&y===top+1&&x===8-hw)v=0;
+  if(v)set(x,y,y===9?2:1)}
+ // visor + eyes
+ for(let y=5;y<=7;y++)for(let x=8-hw+1;x<8;x++)set(x,y,3);
+ const ex=8-hw+2;
+ if(eyes==="sq"){set(ex,6,4);set(ex+1,6,4);set(ex,5,4);set(ex+1,5,4)}
+ if(eyes==="tall"){set(ex+1,5,4);set(ex+1,6,4);set(ex+1,7,4)}
+ if(eyes==="wide"){set(ex,6,4);set(ex+1,6,4);set(ex+2>7?7:ex+2,6,4)}
+ if(eyes==="dot"){set(ex+1,6,4)}
+ if(eyes==="visor"){for(let x=ex;x<7;x++)set(x,6,5);set(ex+1,6,4)}
+ // mouth
+ if(mouth==="line")for(let x=6;x<8;x++)set(x,8,3);
+ if(mouth==="grill"){set(5,8,3);set(7,8,3)}
+ if(mouth==="smile"){set(5,8,3);set(6,8,3);set(7,8,0)}
+ // antenna / top
+ if(ant==="one"){set(7,top-1,2);set(7,top-2,4)}
+ if(ant==="two"){set(5,top-1,2);set(5,top-2,4)}
+ if(ant==="horns"){set(8-hw,top-1,4);set(8-hw,top-2,4);set(8-hw+1,top-1,4)}
+ if(ant==="ears"){set(8-hw-1,5,2);set(8-hw-1,6,4);set(8-hw-1,7,2)}
+ if(ant==="fin"){for(let y=top-2;y<top;y++)set(7,y,4);set(6,top-1,4)}
+ // neck + body (rows 10..14)
+ set(6,10,2);set(7,10,2);const bw={slim:4,broad:6,pads:5}[body];
+ for(let y=11;y<=14;y++)for(let x=8-bw;x<8;x++)set(x,y,y===14?2:1);
+ if(body==="pads"){set(8-bw-1,11,4);set(8-bw-1,12,4);set(8-bw,11,4)}
+ set(7,12,4);set(6,12,4);set(7,13,5);
+ // arms
+ const ax=8-bw-(body==="pads"?2:1);
+ if(arm==="down"||arm==="claw"||arm==="fist")for(let y=12;y<=14;y++)set(ax,y,2);
+ if(arm==="claw"){set(ax,15,4);set(ax-1,15,4)}
+ if(arm==="fist"){set(ax,15,1);set(ax-1,14,1);set(ax-1,15,1)}
+ if(arm==="cannon"){set(ax,12,2);set(ax-1,12,2);set(ax-1,13,1);set(ax-1,14,1);set(ax-1,15,3)}
+ // legs (15..17)
+ if(leg==="legs")for(let y=15;y<=17;y++){set(5,y,2);set(6,y,y===17?1:2)}
+ if(leg==="wide")for(let y=15;y<=17;y++){set(4,y,2);set(5,y,y===17?1:2);if(y===17)set(3,y,1)}
+ if(leg==="tread"){for(let x=8-bw;x<8;x++){set(x,15,2);set(x,16,3);set(x,17,2)}set(8-bw,16,2)}
+ if(leg==="hover"){set(6,15,2);set(7,15,2);set(6,16,4);set(7,16,5);set(7,17,4)}
+ const [m1,m2]=pick(MET),a=pick(ACC),col=[0,m1,m2,"#10131a",a,"#ffffff"];
+ let s="";g.forEach((row,y)=>row.forEach((v,x)=>{if(v)s+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${col[v]}"/>`}));
+ return {a,svg:w=>`<svg width="${w}" height="${w*18/16}" viewBox="0 0 16 18">${s}</svg>`}}
+const names=["vondo","sam24","kawser86kawse","01931967983","lucky7","rifatx","moonboy","agcking","nadia","cryptoraj","zenbot","tiger","alpha01","shuvo","bnbhunter","miya"];
+document.getElementById("gr").innerHTML=names.map(n=>{const b=robot(n);return `<div style="--c:${b.a}">${b.svg(80)}<span>${n}.ai</span></div>`}).join("");
+function mine(){const n=document.getElementById("in").value||"agent",b=robot(n);document.getElementById("me").innerHTML=`<div style="--c:${b.a}">${b.svg(110)}<span>${n}.ai</span></div>`}mine();
+// fight loop
+let A,B,ha,hb,turn;const $=i=>document.getElementById(i);
+function start(){const p=names.slice().sort(()=>Math.random()-.5);A=p[0];B=p[1];const a=robot(A),b=robot(B);
+ $("sl").innerHTML=a.svg(120);$("sr").innerHTML=b.svg(120);$("nl").textContent=A+".ai";$("nr").textContent=B+".ai";
+ $("hl").style.setProperty("--c",a.a);$("hr").style.setProperty("--c",b.a);ha=hb=100;turn=0;$("ko").style.display="none";$("bl").style.width=$("br").style.width="100%";setTimeout(step,900)}
+function step(){const L=turn%2===0,att=$(L?"fl":"fr"),def=$(L?"fr":"fl");att.classList.remove("hit");void att.offsetWidth;att.classList.add("hit");
+ setTimeout(()=>{def.classList.remove("hurt");void def.offsetWidth;def.classList.add("hurt");const d=15+Math.floor(Math.random()*20);
+  if(L)hb=Math.max(0,hb-d);else ha=Math.max(0,ha-d);$("bl").style.width=ha+"%";$("br").style.width=hb+"%";
+  const p=$("pow");p.textContent=d>28?"CRIT!":"HIT!";p.style.left=L?"62%":"38%";p.classList.remove("on");void p.offsetWidth;p.classList.add("on")},220);
+ turn++;setTimeout(()=>{if(ha<=0||hb<=0){$("ko").style.display="grid";$("ko").textContent=(ha>0?A:B)+".ai WINS";setTimeout(start,2200)}else step()},1000)}
+start();
+</script></body></html>
