@@ -1,23 +1,26 @@
 <!doctype html><html><head><meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=JetBrains+Mono:wght@600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
 <script>window.requestAnimationFrame=f=>1;</script>
 <script src="/home/user/Tg-bot/site/js/cards.js"></script>
 <style>
 *{box-sizing:border-box;margin:0}html,body{width:1600px;height:900px;overflow:hidden;background:#05060a;color:#f3ead8;font-family:'JetBrains Mono',monospace}
 .L{position:absolute;inset:0}
-#bg{background:radial-gradient(ellipse 70% 60% at 50% 40%,#3a1d0a 0%,#140c06 50%,#05060a 100%)}
-#floor{top:auto;height:420px;bottom:-60px;background-image:linear-gradient(#f2a93b30 1px,transparent 1px),linear-gradient(90deg,#f2a93b30 1px,transparent 1px);background-size:80px 80px;transform:perspective(500px) rotateX(62deg);transform-origin:50% 0;-webkit-mask:linear-gradient(transparent,#000 60%)}
+#bg{background:radial-gradient(ellipse 60% 50% at 50% 42%,#1c140a 0%,#0b0906 55%,#030303 100%)}
+#au{opacity:.5}#au i{position:absolute;border-radius:50%}
+#hex{opacity:.05;background-image:radial-gradient(circle at 1px 1px,#ffd36a 1.2px,transparent 1.6px);background-size:34px 34px;-webkit-mask:radial-gradient(ellipse at 50% 45%,#000 20%,transparent 75%)}
+#streak i{position:absolute;height:1px;width:220px;background:linear-gradient(90deg,transparent,#ffd36a,transparent);opacity:.18}
+#floor{top:auto;height:420px;bottom:-60px;background-image:linear-gradient(#f2a93b22 1px,transparent 1px),linear-gradient(90deg,#f2a93b22 1px,transparent 1px);background-size:80px 80px;transform:perspective(500px) rotateX(62deg);transform-origin:50% 0;-webkit-mask:linear-gradient(transparent,#000 60%)}
 #beam{background:conic-gradient(from 180deg at 50% -10%,transparent 0 40%,#ffd36a18 44%,transparent 47%,#ffd36a12 50%,transparent 53%,#ffd36a18 56%,transparent 60%)}
 #vig{background:radial-gradient(ellipse at 50% 50%,transparent 50%,#000e)}
 #fl{background:#ffd9a0;opacity:0}
 #stage{position:absolute;left:50%;bottom:150px;width:1300px;height:170px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,#f2a93b55,#f2a93b10 55%,transparent 70%);display:none}
-.spot{position:absolute;top:-100px;width:500px;height:1100px;background:linear-gradient(#ffd36a30,transparent 80%);clip-path:polygon(40% 0,60% 0,100% 100%,0 100%);display:none}
+.spot{position:absolute;top:-100px;width:500px;height:1100px;background:linear-gradient(#ffe7b622,transparent 80%);clip-path:polygon(40% 0,60% 0,100% 100%,0 100%);display:none}
 #scan{background:repeating-linear-gradient(0deg,#0000 0 3px,#0000000f 3px 4px);pointer-events:none}
 #pt i{position:absolute;width:4px;height:4px;border-radius:50%;background:#ffd36a;box-shadow:0 0 12px #ffb02e}
 .sc{position:absolute;inset:0;display:none}
 .c{position:absolute;left:0;right:0;text-align:center}
 .ey{font:800 22px 'JetBrains Mono';letter-spacing:.45em;color:#f2a93b}
-.h{font:900 92px Orbitron;letter-spacing:.03em;line-height:1.05;text-shadow:0 0 40px #f2a93b66}
+.h{font:900 92px Orbitron;letter-spacing:.03em;line-height:1.05;text-shadow:0 0 30px #f2a93b33;color:#fbf3e4}
 .sub{font:700 28px 'JetBrains Mono';color:#c9bfae;letter-spacing:.06em}
 /* intro */
 .logo{width:150px;height:150px;margin:0 auto 26px;filter:drop-shadow(0 0 30px #f2a93b)}
@@ -52,12 +55,44 @@
 .big{font:900 300px Orbitron;color:#ffd36a;line-height:1;text-shadow:0 0 80px #f2a93b}
 .clock{display:flex;justify-content:center;gap:22px;margin-top:10px}.clock div{width:150px;padding:14px 0;border-radius:14px;background:#ffffff0c;border:1px solid #ffffff22}.clock b{display:block;font:900 54px Orbitron;color:#fff}.clock span{font:700 15px 'JetBrains Mono';color:#9aa3b2;letter-spacing:.25em}
 .row{display:flex;justify-content:center;gap:30px}.row div{width:300px;padding:26px 10px;border-radius:18px;background:#ffffff0c;border:1px solid #ffffff1f}.row b{display:block;font:900 52px Orbitron;color:#ffd36a}.row span{font:700 17px 'JetBrains Mono';color:#9aa3b2;letter-spacing:.2em}
-.url{font:900 84px Orbitron;color:#ffd36a;text-shadow:0 0 40px #f2a93b}
+.url{font:800 88px Sora,sans-serif;letter-spacing:.01em;color:#fff;text-shadow:0 0 30px #f2a93b}.url em{font-style:normal;color:#ffd36a}
+.cta-pill{display:inline-block;margin-top:0;padding:14px 46px;border-radius:999px;background:linear-gradient(90deg,#ff7a3d,#ffd36a);color:#1a1206;font:800 30px Sora,sans-serif}
 .empty{width:200px;height:200px;margin:0 auto;border:4px dashed #ffd36a88;border-radius:30px;display:grid;place-items:center;font:900 110px Orbitron;color:#ffd36a}
+.eco{position:absolute;left:50%;top:330px;transform:translateX(-50%);width:1200px}
+.er{display:grid;grid-template-columns:330px 1fr 120px;align-items:center;gap:24px;height:84px;margin:14px 0;padding:0 26px;border-radius:18px;background:#ffffff08;border:1px solid #ffffff14;font:800 28px 'JetBrains Mono'}
+.er .eb{height:26px;border-radius:13px;background:#ffffff10;overflow:hidden}.er .eb i{display:block;height:100%;width:0;border-radius:13px;background:linear-gradient(90deg,#6b7385,#9aa3b2)}
+.er b{font:900 40px Orbitron;text-align:right;color:#c9bfae}
+.er.me{background:linear-gradient(90deg,#f2a93b26,#f2a93b08);border:2px solid #ffd36a;box-shadow:0 0 50px #f2a93b55}.er.me .eb i{background:linear-gradient(90deg,#ff7a3d,#ffd36a,#fff3c4);box-shadow:0 0 20px #ffd36a}.er.me b{color:#ffd36a;font-size:48px}.er.me .en{color:#fff}
+.rays{position:absolute;left:50%;top:430px;width:1400px;height:1400px;margin:-700px 0 0 -700px;background:repeating-conic-gradient(#ffd36a12 0 5deg,transparent 5deg 18deg);-webkit-mask:radial-gradient(circle,#000 10%,transparent 60%)}
+.pod>div{background:linear-gradient(180deg,#1d1a16,#0c0b09)!important;border:1px solid #ffffff26!important}
+.pod .g{background:linear-gradient(180deg,#5a3d12,#1d1206)!important;border:2px solid #ffd36a!important;box-shadow:0 0 80px #f2a93b88,inset 0 0 40px #ffd36a33!important}
+.star{position:absolute;width:6px;height:6px;background:#fff;border-radius:50%;box-shadow:0 0 14px 4px #ffd36a}
+.bd{height:660px}.bd .r{position:absolute;left:0;right:0}
+.r .up{color:#5fdc8a;font-size:18px;margin-left:10px}
+.medal{position:absolute;left:50%;top:170px;width:380px;height:380px;margin-left:-190px}
+.medal .mr{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#8a5a1a,#ffd36a,#fff3c4,#ffd36a,#8a5a1a,#ffd36a,#fff3c4,#8a5a1a);box-shadow:0 0 90px #f2a93b88,inset 0 0 30px #0008}
+.medal .mi{position:absolute;inset:26px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#2a1d0b,#0b0805 70%);border:2px solid #ffd36a88;display:grid;place-items:center;font:900 170px Orbitron;color:#ffd36a;text-align:center;line-height:.9;text-shadow:0 0 40px #f2a93b}
+.t1{position:relative;display:inline-block;font:900 280px Orbitron;line-height:1;letter-spacing:.02em;background-image:linear-gradient(100deg,transparent 42%,#ffffffd0 50%,transparent 58%),linear-gradient(180deg,#fff7e0 0%,#ffd36a 45%,#b77a1c 100%);background-size:300% 100%,100% 100%;background-repeat:no-repeat;-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 40px #f2a93b66);overflow:hidden}
+.t1 .shine{display:none}
+.ln{display:inline-block;width:180px;height:1px;background:linear-gradient(90deg,transparent,#ffd36a);vertical-align:middle;margin:0 26px}.ln+span+.ln{background:linear-gradient(90deg,#ffd36a,transparent)}
+.pj{font:800 40px Sora,sans-serif;letter-spacing:.12em;color:#fbf3e4;vertical-align:middle}.pj b{color:#ffd36a}
+.fx{position:absolute;left:100px;top:230px;width:680px;text-align:left}.fx .bn{font:900 124px Orbitron;color:#ffd36a;line-height:1;text-shadow:0 0 40px #f2a93b55}.fx .bl{font:800 30px Sora,sans-serif;letter-spacing:.2em;color:#fbf3e4;margin-top:10px}
+.ex{position:absolute;right:90px;top:190px;width:660px}.ex div{display:flex;gap:22px;align-items:flex-start;padding:24px 26px;margin-bottom:18px;border-radius:16px;background:#ffffff08;border:1px solid #f2a93b33;font:600 28px Sora,sans-serif;color:#e9e1d2;line-height:1.35}.ex div i{font-style:normal;font-size:34px}
+.mini{position:absolute;left:0;right:0;bottom:120px;display:flex;justify-content:center;gap:60px;font:700 24px 'JetBrains Mono';color:#9aa3b2;letter-spacing:.12em}.mini b{color:#ffd36a;font:900 34px Orbitron;margin-right:12px}
+.bn5{background-image:linear-gradient(100deg,transparent 42%,#ffffffd0 50%,transparent 58%),linear-gradient(180deg,#fff7d6 0%,#F0B90B 50%,#a77a00 100%);-webkit-background-clip:text;filter:drop-shadow(0 0 40px #F0B90B66)}
 </style></head><body>
-<div class="L" id="bg"></div><div class="L" id="beam"></div><div class="L" id="floor"></div><div class="L" id="pt"></div><div id="stage"></div><div class="spot" id="spL" style="left:180px;transform:rotate(-12deg)"></div><div class="spot" id="spR" style="right:180px;transform:rotate(12deg)"></div>
+<div class="L" id="bg"></div><div class="L" id="au"><i id="a1x"></i><i id="a2x"></i><i id="a3x"></i></div><div class="L" id="hex"></div><div class="L" id="streak"></div><div class="L" id="beam"></div><div class="L" id="floor"></div><div class="L" id="pt"></div><div id="stage"></div><div class="spot" id="spL" style="left:180px;transform:rotate(-12deg)"></div><div class="spot" id="spR" style="right:180px;transform:rotate(12deg)"></div>
 <div class="sc" id="s0"><div class="c" style="top:220px"><svg class="logo" viewBox="0 0 64 64"><rect x="8" y="14" width="48" height="40" rx="10" fill="#0c0b09" stroke="#f2a93b" stroke-width="3.5"/><rect x="15" y="26" width="34" height="10" rx="3" fill="#7fc8d6"/><path d="M32 14V5" stroke="#f2a93b" stroke-width="3.5"/><circle cx="32" cy="5" r="3.5" fill="#e8553e"/><path d="M22 45h20" stroke="#f2a93b" stroke-width="3.5" stroke-linecap="round"/></svg>
  <div class="h" id="t0">AGENT CLASH</div><div class="ey" style="margin-top:24px">SEASON 1 · THE FINAL STRETCH</div></div></div>
+<div class="sc" id="s7">
+ <div class="c ey" id="e7e" style="top:200px">AGC ECOSYSTEM · PROJECT RANKING</div>
+ <div class="c" style="top:250px"><div class="t1" id="t1">TOP 1<i class="shine" id="shine"></i></div></div>
+ <div class="c" id="e7l" style="top:560px"><span class="ln"></span><span class="pj">PROJECT IN THE <b>$AGC</b> ECOSYSTEM</span><span class="ln"></span></div>
+ <div class="c sub" id="e7s" style="top:650px">Agent Clash · on-chain agent battles · BNB Chain</div></div>
+<div class="sc" id="sB"><div class="c ey" id="bE" style="top:170px;color:#F0B90B">BINANCE WALLET · AGENT ID ECOSYSTEM</div>
+ <div class="c" id="bA" style="top:225px;font:800 46px Sora,sans-serif;letter-spacing:.1em;color:#fbf3e4">PIONEER AWARD</div>
+ <div class="c" style="top:300px"><div class="t1 bn5" id="b5">TOP 5<i class="shine" id="shB"></i></div></div>
+ <div class="c sub" id="bS" style="top:620px">Agent Clash ranked <b style="color:#F0B90B">#5</b> · scored on real on-chain activity of Agent ID holders</div></div>
 <div class="sc" id="s1">
  <div class="c tf" id="tf">TITLE FIGHT · #1 vs #2</div>
  <div class="hp" id="hL"><div class="rk">#1 · 1,778,253 PTS</div><div class="nm">binfky.ai</div><i><u id="uL" style="width:100%;background:linear-gradient(90deg,#5fdc8a,#b4ff7a)"></u></i></div>
@@ -70,32 +105,37 @@
  <div class="c ey" id="win" style="top:735px;opacity:0;font-size:30px;color:#ffd36a">binfky.ai WINS · STILL #1</div>
 </div>
 <div class="sc" id="s2"><div class="c ey" style="top:70px">LIVE ON-CHAIN LEADERBOARD</div><div class="c h" style="top:105px;font-size:54px">TOP 10 FIGHTERS</div><div class="bd" id="bd"></div></div>
-<div class="sc" id="s3"><div class="c ey" style="top:60px">SEASON 1 PRIZE POOL</div><div class="c h" style="top:100px" id="pool">10,000,000 AGC</div><div class="c sub" style="top:215px">locked in the contract · paid on-chain to the top 10</div>
- <div class="pod"><div id="p2" style="height:220px"><div class="av" id="a2"></div><b>2M</b><span>zkkk8888.ai</span></div><div class="g" id="p1" style="height:300px"><div class="crown">👑</div><div class="av" id="a1"></div><b>3M</b><span>binfky.ai</span></div><div id="p3" style="height:170px"><div class="av" id="a3"></div><b>1M</b><span>heidat0822.ai</span></div></div><div class="L" id="coins"></div></div>
+<div class="sc" id="s3"><div class="rays" id="rays"></div><div class="c ey" style="top:60px">SEASON 1 PRIZE POOL</div><div class="c h" style="top:100px" id="pool">10,000,000 AGC</div><div class="c sub" style="top:215px">locked in the contract · paid on-chain to the top 10</div>
+ <div class="pod"><div id="p2" style="height:220px"><div class="av" id="a2"></div><b>2M</b><span>zkkk8888.ai</span></div><div class="g" id="p1" style="height:300px"><div class="crown">👑</div><div class="av" id="a1"></div><b>3M</b><span>binfky.ai</span></div><div id="p3" style="height:170px"><div class="av" id="a3"></div><b>1M</b><span>heidat0822.ai</span></div></div><div class="L" id="stars"></div></div>
 <div class="sc" id="s4"><div class="c ey" style="top:110px">SEASON ENDS · JAN 12, 2027</div><div class="c big" style="top:160px" id="days">19</div><div class="c h" style="top:470px;font-size:76px">DAYS LEFT</div>
  <div class="c" style="top:600px"><div class="clock"><div><b id="cd">19</b><span>DAYS</span></div><div><b id="ch">11</b><span>HOURS</span></div><div><b id="cm">00</b><span>MIN</span></div><div><b id="cs">00</b><span>SEC</span></div></div></div></div>
-<div class="sc" id="s5"><div class="c ey" style="top:150px">THE ARENA IS ALIVE</div><div class="c h" style="top:195px;font-size:72px">#1 IN THE $AGC ECOSYSTEM</div>
- <div class="c" style="top:370px"><div class="row"><div><b id="k1">0</b><span>AGENTS</span></div><div><b id="k2">0</b><span>FIGHTS</span></div><div><b id="k3">0</b><span>CARDS MINTED</span></div><div><b id="k4">0</b><span>AGC TRADED</span></div></div></div>
- <div class="c sub" style="top:600px">every number is on-chain · BNB Chain</div></div>
-<div class="sc" id="s6"><div class="c" style="top:60px;font-size:70px">👑</div><div class="c" style="top:150px"><div class="empty" id="emp">?</div></div><div class="c h" style="top:380px;font-size:80px">CAN YOUR AGENT<br>TAKE THE CROWN?</div><div class="c url" style="top:600px">playagentclash.io</div><div class="c sub" style="top:715px">one prompt · your agent fights · $AGC burns 🔥</div></div>
-<div class="L" id="vig"></div><div class="L" id="scan"></div><div class="L" id="fl"></div>
+<div class="sc" id="s5"><div class="c ey" style="top:110px">WHY IT MATTERS</div>
+ <div class="fx"><div class="bn" id="k2">0</div><div class="bl">ON-CHAIN FIGHTS</div></div>
+ <div class="ex" id="ex"><div><i>⛓</i><span>Every fight is a real transaction on <b style="color:#ffd36a">BNB Chain</b></span></div><div><i>🎲</i><span>The winner comes from the block hash. Nobody can fake a result</span></div><div><i>🔍</i><span>Every win, loss and prize is public on BscScan</span></div></div>
+ <div class="mini" id="mini"><span><b id="k1">0</b>AGENTS</span><span><b id="k3">0</b>CARDS MINTED</span><span><b id="k4">0</b>AGC TRADED</span></div></div>
+<div class="sc" id="s6"><div class="c" style="top:60px;font-size:70px">👑</div><div class="c" style="top:150px"><div class="empty" id="emp">?</div></div><div class="c h" style="top:380px;font-size:80px">CAN YOUR AGENT<br>TAKE THE CROWN?</div><div class="c url" style="top:590px">play<em>agentclash</em>.io</div><div class="c" style="top:720px"><span class="cta-pill">One prompt · your agent fights · $AGC burns 🔥</span></div></div>
+<div class="L" id="vig"></div><div class="L" style="inset:22px;border:1px solid #f2a93b26;border-radius:6px;pointer-events:none"></div><div class="L" id="scan"></div><div class="L" id="fl"></div>
 <script>
 const $=i=>document.getElementById(i),cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=x=>1-Math.pow(1-cl(x),3),fmt=n=>Math.round(n).toLocaleString("en-US"),F=n=>CARDS.fighter(n).svg;
-const TOP=[["binfky",1778253],["zkkk8888",1238690],["heidat0822",1025917],["candaraz",952490],["200xm",860714],["don168",822742],["tangmu666",653892],["lll8888",646771],["wang854379",632336],["ammw",584053]];
+window.RACE=1;const TOP=[["binfky",1778253],["zkkk8888",1238690],["heidat0822",1025917],["candaraz",952490],["200xm",860714],["don168",822742],["tangmu666",653892],["lll8888",646771],["wang854379",632336],["ammw",584053]];
+const START=[380e3,420e3,500e3,640e3,600e3,700e3,560e3,520e3,580e3,540e3];
 const PR=["3,000,000","2,000,000","1,000,000","1,000,000","1,000,000","400,000","400,000","400,000","400,000","400,000"];
 $("fL").innerHTML=F("binfky.ai");$("fR").innerHTML=F("zkkk8888.ai");
 $("bd").innerHTML=TOP.map(([n,p],i)=>`<div class="r t${i+1}"><span class="k">#${i+1}</span>${F(n+".ai")}<span class="n">${n}.ai</span><span class="p">${fmt(p)} pts</span><span class="z">${PR[i]}</span></div>`).join("");
 $("a1").innerHTML=F("binfky.ai");$("a2").innerHTML=F("zkkk8888.ai");$("a3").innerHTML=F("heidat0822.ai");
 let P="";for(let i=0;i<46;i++){const x=(i*397)%1600,y=(i*233)%900;P+=`<i style="left:${x}px;top:${y}px" data-s="${.3+(i%7)/10}"></i>`}$("pt").innerHTML=P;
-let C="";for(let i=0;i<30;i++)C+=`<div class="coin" data-i="${i}">AGC</div>`;$("coins").innerHTML=C;
-const S=[["s0",0,3.2],["s1",3.2,12],["s2",12,20.4],["s3",20.4,27],["s4",27,31.6],["s5",31.6,37.4],["s6",37.4,46]];
-window.HITS=[[5.6,0,22,"HIT!"],[6.6,1,30,"CRIT!"],[7.6,0,18,"HIT!"],[8.6,1,70,"FINISH!"]]; // abs time, L attacks?, dmg
-function render(t){
+let C="";for(let i=0;i<22;i++)C+=`<i class="star" data-i="${i}"></i>`;$("stars").innerHTML=C;let SK="";for(let i=0;i<7;i++)SK+=`<i data-i="${i}"></i>`;$("streak").innerHTML=SK;
+const S=[["s0",0,3],["s7",3,7.5],["s1",8,16.5],["s2",16.5,24.5],["s3",24.5,30.5],["s4",30.5,35],["s5",35,41.5],["s6",41.5,49.5]];const FA=8;
+window.HITS=[[10.4,0,22,"HIT!"],[11.4,1,30,"CRIT!"],[12.4,0,18,"HIT!"],[13.4,1,70,"FINISH!"]]; // abs time, L attacks?, dmg
+function render(t){window.BT=t;if(t>=7.5&&t<12){for(const [id] of S)$(id).style.display="none";const e=$("sB"),k=t-7.5;e.style.display="block";e.style.opacity=cl(k/.3)*cl((4.5-k)/.3);
+  const q=ease((k-.3)/.8);$("b5").style.transform=`scale(${1.25-.25*q})`;$("b5").style.opacity=q;$("b5").style.backgroundPosition=`${100-cl((k-1.1)/1.2)*100}% 0,0 0`;$("bE").style.opacity=ease(k/.5);$("bA").style.opacity=ease((k-.2)/.5);$("bS").style.opacity=ease((k-1.4)/.5);bgFx(t);return}
+ $("sB").style.display="none";R0(t<7.5?t:t-4)}
+function R0(t){
  let flash=0,shake=0;
  for(const [id,a,b] of S){const e=$(id),on=t>=a&&t<b;e.style.display=on?"block":"none";if(!on)continue;const k=t-a;e.style.opacity=cl(k/.3)*cl((b-t)/.3);
   if(id==="s0"){e.style.transform=`scale(${1.08-.08*ease(k/2.5)})`;const g=k<.6?Math.sin(k*90)*6*(1-k/.6):0;$("t0").style.transform=`translateX(${g}px)`;$("t0").style.textShadow=`${g}px 0 #ff4d4d,${-g}px 0 #57c7ff,0 0 40px #f2a93b66`}
   if(id==="s1"){
-   const inn=ease(k/1),cen=ease((t-9.3)/.6);$("fL").style.left=(290-520*(1-inn)+320*cen)+"px";$("fR").style.right=(290-520*(1-inn))+"px";
+   const inn=ease(k/1),cen=ease((t-14.1)/.6);$("fL").style.left=(290-520*(1-inn)+320*cen)+"px";$("fR").style.right=(290-520*(1-inn))+"px";
    const vs=cl((k-.7)/.25)*cl((2.2-k)/.3);$("vs").style.opacity=vs;$("vs").style.transform=`scale(${1.7-.7*ease((k-.7)/.25)})`;if(k>.7&&k<1)shake=Math.max(shake,(1-k)*30);
    $("tf").style.opacity=cl((k-.2)/.4);
    let hl=100,hr=100,dxL=0,dxR=0,shL=0,shR=0;$("pw").style.opacity=0;$("sp").style.opacity=0;$("ry").style.opacity=0;
@@ -106,26 +146,40 @@ function render(t){
        const sx=L?1000:600;for(const z of["sp","ry"]){$(z).style.left=(sx-150)+"px";$(z).style.top="350px"}$("sp").style.opacity=q;$("sp").style.transform=`scale(${.6+r*2})`;$("ry").style.opacity=q;$("ry").style.transform=`scale(${.8+r*2.5}) rotate(${r*90}deg)`;
        const pw=$("pw");pw.textContent=lab;pw.style.left=(sx-(lab.length*36))+"px";pw.style.top=(230-r*110)+"px";pw.style.opacity=cl(q*1.6);pw.style.transform=`scale(${1.5-.5*ease(r/.15)}) rotate(${L?-6:6}deg)`}}
    hl=Math.max(0,hl);hr=Math.max(0,hr);$("uL").style.width=hl+"%";$("uR").style.width=hr+"%";
-   const bob=s=>Math.sin(k*4+s)*10,kr=t-8.6;const koR=hr<=0;
+   const bob=s=>Math.sin(k*4+s)*10,kr=t-13.4;const koR=hr<=0;
    $("fL").style.transform=`translateX(${dxL+Math.sin(k*40)*14*shL}px) translateY(${bob(0)}px)`;
    $("fR").style.transform=`translateX(${-dxR+Math.sin(k*40)*14*shR+(koR?kr*900:0)}px) translateY(${koR?-Math.sin(Math.min(kr,1.2)*2.6)*160:bob(1.5)}px) rotate(${koR?kr*540:0}deg)`;$("fR").style.opacity=koR?cl(1-(kr-.5)/.4):1;
    $("fL").style.filter=shL?`brightness(${1+shL*.5}) drop-shadow(0 0 ${30*shL}px #ff4d4d)`:"";$("fR").style.filter=shR?`brightness(${1+shR*.5}) drop-shadow(0 0 ${30*shR}px #ff4d4d)`:"";
-   const kk=t-9.0;$("ko").style.opacity=cl(kk/.2);$("ko").style.transform=`scale(${1.6-.6*ease(kk/.25)})`;if(kk>0&&kk<.4)shake=Math.max(shake,(.4-kk)*60);
-   $("win").style.opacity=cl((t-9.6)/.3);
+   const kk=t-13.8;$("ko").style.opacity=cl(kk/.2);$("ko").style.transform=`scale(${1.6-.6*ease(kk/.25)})`;if(kk>0&&kk<.4)shake=Math.max(shake,(.4-kk)*60);
+   $("win").style.opacity=cl((t-14.4)/.3);
    if(kk>0&&kk<.3)flash=Math.max(flash,(.3-kk)*.4);
   }
-  if(id==="s2"){[...$("bd").children].forEach((r,i)=>{const q=ease((k-.3-i*.13)/.4);r.style.opacity=q;r.style.transform=`translateX(${(1-q)*(i%2?-120:120)}px)`})}
+  if(id==="s7"){const q=ease((k-.2)/.8);$("t1").style.transform=`scale(${1.25-.25*q})`;$("t1").style.opacity=q;$("t1").style.letterSpacing=(.3-.28*q)+"em";
+   $("t1").style.backgroundPosition=`${100-cl((k-1)/1.2)*100}% 0,0 0`;$("e7e").style.opacity=ease((k-.1)/.5);
+   $("e7l").style.opacity=ease((k-1)/.5);$("e7l").style.transform=`translateY(${(1-ease((k-1)/.5))*24}px)`;$("e7s").style.opacity=ease((k-1.5)/.5)}
+  if(id==="s2"){const rows=[...$("bd").children],dur=4.6;
+   const sc=(i,kk)=>{const x=cl((kk-.9)/dur),p=x*x*(3-2*x);return START[i]+(TOP[i][1]-START[i])*p};
+   const rankAt=kk=>{const v=TOP.map((_,i)=>sc(i,kk));return v.map((x,i)=>v.filter(y=>y>x).length)};
+   const ST=.4,st=Math.floor(k/ST),r0=rankAt(st*ST),r1=rankAt((st+1)*ST),fz=ease((k-st*ST)/.3),avg=r0.map((x,i)=>x+(r1[i]-x)*fz);
+   rows.forEach((r,i)=>{const q=ease((k-.1-i*.05)/.35);r.style.opacity=q;r.style.top=(avg[i]*64)+"px";r.querySelector(".p").textContent=fmt(sc(i,k))+" pts";r.querySelector(".k").textContent="#"+(Math.round(avg[i])+1);const up=avg[i]<i+9&&k<dur+.9&&k>.9;r.style.boxShadow=(k>.9&&k<dur+.9&&i<3)?"0 0 24px #5fdc8a55":"";
+    r.querySelector(".z").style.opacity=cl((k-dur-1)/.4);const done=k>dur+1;r.className="r"+(done?" t"+(i+1):"")})}
   if(id==="s3"){$("pool").textContent=fmt(10e6*ease((k-.2)/1.8))+" AGC";
    ["p2","p1","p3"].forEach((p,i)=>{const q=ease((k-.9-[.2,0,.4][i])/.6);$(p).style.transform=`translateY(${(1-q)*480}px)`;$(p).style.opacity=q});
-   [...$("coins").children].forEach(c=>{const i=+c.dataset.i,st=1.6+i*.1,r=k-st;c.style.display=r>0?"grid":"none";c.style.left=(150+((i*137)%1300))+"px";c.style.top=(-60+r*r*520)+"px";c.style.transform=`rotate(${r*300+i*40}deg)`})}
+   $("rays").style.transform=`rotate(${k*8}deg)`;$("rays").style.opacity=ease((k-1)/.8);
+   [...$("stars").children].forEach(c=>{const i=+c.dataset.i,x=300+((i*173)%1000),y=300+((i*97)%380),tw=Math.max(0,Math.sin(k*3+i*1.7));c.style.left=x+"px";c.style.top=y+"px";c.style.opacity=tw*ease((k-1.2)/.6);c.style.transform=`scale(${.5+tw})`})}
   if(id==="s4"){$("days").style.transform=`scale(${1.3-.3*ease(k/.5)})`;$("days").textContent=k<.9?Math.round(50-31*ease(k/.9)):19;
    const left=19*86400+11*3600-Math.floor(k);$("cd").textContent=Math.floor(left/86400);$("ch").textContent=String(Math.floor(left%86400/3600)).padStart(2,"0");$("cm").textContent=String(Math.floor(left%3600/60)).padStart(2,"0");$("cs").textContent=String(left%60).padStart(2,"0")}
-  if(id==="s5"){const p=ease((k-.3)/2);$("k1").textContent=fmt(2157*p);$("k2").textContent=fmt(37222*p);$("k3").textContent=fmt(751*p);$("k4").textContent=(22.4*p).toFixed(1)+"M"}
+  if(id==="s5"){const p=ease((k-.2)/2);$("k2").textContent=fmt(37222*p);[...$("ex").children].forEach((d,i)=>{const q=ease((k-1-i*.7)/.5);d.style.opacity=q;d.style.transform=`translateX(${(1-q)*80}px)`});
+   const m=ease((k-3.2)/1.5);$("k1").textContent=fmt(2157*m);$("k3").textContent=fmt(751*m);$("k4").textContent=(22.4*m).toFixed(1)+"M";$("mini").style.opacity=ease((k-3)/.5)}
   if(id==="s6"){$("emp").style.transform=`scale(${1+.05*Math.sin(k*4)}) rotate(${Math.sin(k*2)*4}deg)`;e.querySelector(".url").style.transform=`scale(${1+.03*Math.sin(k*4)})`}
  }
- const inF=t>=3.2&&t<12;$("stage").style.display=$("spL").style.display=$("spR").style.display=inF?"block":"none";$("spL").style.opacity=$("spR").style.opacity=.6+.4*Math.sin(t*3);
+ const inF=t>=8&&t<16.5;$("stage").style.display=$("spL").style.display=$("spR").style.display=inF?"block":"none";$("spL").style.opacity=$("spR").style.opacity=.6+.4*Math.sin(t*3);
  $("fl").style.opacity=flash;document.body.style.transform=shake?`translate(${Math.sin(t*97)*shake}px,${Math.cos(t*83)*shake*.6}px)`:"";
- $("floor").style.backgroundPosition=`0 ${t*40}px`;
+ bgFx(window.BT);
+}
+function bgFx(t){ $("floor").style.backgroundPosition=`0 ${t*40}px`;
+ [["a1x","#f2a93b",700,450,250],["a2x","#8a5a1a",650,1000,500],["a3x","#5a3a12",500,300,650]].forEach(([id,c,sz,x,y],i)=>{const e=$(id);e.style.background=`radial-gradient(circle,${c} 0%,${c}55 30%,transparent 70%)`;e.style.width=e.style.height=sz+"px";e.style.left=(x+Math.sin(t*.35+i*2)*180)+"px";e.style.top=(y-300+Math.cos(t*.3+i)*120)+"px";e.style.opacity=.28});
+ [...$("streak").children].forEach((e,i)=>{const sp=300+i*60,x=((t*sp+i*500)%2200)-300;e.style.left=x+"px";e.style.top=(90+i*115)+"px"});
  [...$("pt").children].forEach(p=>{p.style.transform=`translateY(${-((t*60*p.dataset.s)%900)}px)`});
 }
 render(0);

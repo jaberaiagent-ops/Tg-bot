@@ -5,7 +5,11 @@ bt=60/BPM
 def T(s):return int(round(s*BPM/60*TPB))
 def prog(ch,p):ev.append((0,mido.Message('program_change',channel=ch,program=p)))
 def cc(ch,c,v,st=0):ev.append((st,mido.Message('control_change',channel=ch,control=c,value=v)))
-def note(ch,n,st,d,v=100):ev.append((st,mido.Message('note_on',channel=ch,note=n,velocity=max(1,min(127,int(v))))));ev.append((st+d,mido.Message('note_off',channel=ch,note=n,velocity=0)))
+SHIFT=[True]
+def note(ch,n,st,d,v=100):
+    if SHIFT[0] and st>=7.99:st+=4.0
+    _note(ch,n,st,d,v)
+def _note(ch,n,st,d,v=100):ev.append((st,mido.Message('note_on',channel=ch,note=n,velocity=max(1,min(127,int(v))))));ev.append((st+d,mido.Message('note_off',channel=ch,note=n,velocity=0)))
 # 0 tremolo str,1 strings,2 brass,3 choir,4 timpani,5 orch hit,6 horn,7 trumpet,8 synth bass,10 lead synth,11 pizz
 for ch,p in[(0,44),(1,48),(2,61),(3,52),(4,47),(5,55),(6,60),(7,56),(8,38),(10,81),(11,45)]:prog(ch,p);cc(ch,91,80);cc(ch,7,110)
 cc(8,7,95);cc(10,7,70);cc(10,91,60)
@@ -39,33 +43,48 @@ def roll(a,b,n=45,v0=30,v1=120):
     s=a
     while s<b-1e-3:
         p=(s-a)/(b-a);note(4,n,s,.1,v0+(v1-v0)*p);s+=.25 if p<.4 else .125 if p<.75 else .0625
-# INTRO 0-3.2: tremolo + timpani roll + choir
-for n in(45,52,57):note(0,n,0,3.2,80)
-note(3,69,0.3,2.9,70);note(3,72,0.3,2.9,65)
-roll(0,3.2)
-# FIGHT 3.2-12
-hit(3.2,Am);hit(3.9,[45,57,60,64,69])
-chords(3.2+4*bt,12,95)
-for s in(5.6,6.6,7.6,8.6):note(5,57,s,.4,110);note(4,45,s,.3,120)
-hit(9.0,[45,57,61,64,69],127)  # A major KO
-for n in(69,73,76):note(7,n,9.0,1.5,120)
-# BOARD 12-20.4: pizz + arp + strings, melody on horns
-hit(12,F,110);chords(12,20.4,85,brass=False);arp(12,20.4,65);melody(12.0+4*bt,20.4,95,6,-12)
-roll(18.8,20.4,45,40,125)
-# PRIZE 20.4-27: big triumphant brass melody
-hit(20.4,[41,53,57,60,65]);chords(20.4,27,105);melody(20.4,27,118,7);
-for n in(77,81,84):note(3,n,20.4,6,90)
-# COUNTDOWN 27-31.6: tense tremolo + pizz ticks
-for n in(40,47,52,56):note(0,n,27,4.6,75)
-s=27
-while s<31.6:note(11,76 if int((s-27)*2)%2==0 else 71,s,.2,90);s+=.5
-roll(29.6,31.6,40,40,125)
-# STATS 31.6-37.4
-hit(31.6,Am);chords(31.6,37.4,95);arp(31.6,37.4,70)
-# CTA 37.4-46
-hit(37.4,[45,57,61,64,69]);chords(37.4,44.4,108);melody(37.4,44.4,120,7);arp(37.4,44.4,70)
-hit(44.4,[45,57,61,64,69],120)
-for n in(57,61,64,69,73):note(1,n,44.4,1.6,100);note(3,n+12,44.4,1.6,90)
+# INTRO 0-3
+for n in(45,52,57):note(0,n,0,3,80)
+note(3,69,0.3,2.7,70);note(3,72,0.3,2.7,65);roll(0,3)
+# ECO 3-8: rising strings, fanfare when Agent Clash hits 100
+hit(3,Am,115);chords(3,8,92,brass=False)
+for i,n in enumerate([57,60,64,69,72,76]):note(7,n,3.4+i*.28,.3,100)
+hit(5.2,[45,57,61,64,69],127)
+for n,st,d in[(69,5.2,.4),(73,5.6,.4),(76,6.0,.4),(81,6.4,1.4)]:note(7,n,st,d,122);note(6,n-12,st,d,110)
+for n in(69,73,76,81):note(3,n,5.2,2.8,95)
+roll(6.5,7.5,45,40,125)
+# BINANCE 7.5-12 (unshifted)
+SHIFT[0]=False
+hit(7.5,[43,55,59,62,67],120);chords_b=[[43,55,59,62],[48,60,64,67]]
+for i,c in enumerate(chords_b):
+    for n in c:note(1,n,7.5+i*2.2,2.2,95);note(3,n+12,7.5+i*2.2,2.2,80)
+for n,st,d in[(67,8.3,.35),(71,8.65,.35),(74,9.0,.35),(79,9.35,1.6)]:note(7,n,st,d,122);note(6,n-12,st,d,110)
+hit(8.3,[43,55,59,62,67],127);roll(11,12,43,40,125)
+SHIFT[0]=True
+# FIGHT 8-16.5
+hit(8,Am);hit(8.7,[45,57,60,64,69])
+chords(8+4*bt,16.5,95)
+for st in(10.4,11.4,12.4,13.4):note(5,57,st,.4,110);note(4,45,st,.3,120)
+hit(13.8,[45,57,61,64,69],127)
+for n in(69,73,76):note(7,n,13.8,1.5,120)
+# BOARD 16.5-24.5
+hit(16.5,F,110);chords(16.5,24.5,85,brass=False);arp(16.5,24.5,65);melody(16.5+4*bt,24.5,95,6,-12)
+roll(22.9,24.5,45,40,125)
+# PRIZE 24.5-30.5
+hit(24.5,[41,53,57,60,65]);chords(24.5,30.5,105);melody(24.5,30.5,118,7)
+for n in(77,81,84):note(3,n,24.5,6,90)
+# COUNTDOWN 30.5-35
+for n in(40,47,52,56):note(0,n,30.5,4.5,75)
+s_=30.5
+while s_<35:note(11,76 if int((s_-30.5)*2)%2==0 else 71,s_,.2,90);s_+=.5
+roll(33,35,40,40,125)
+# STATS 35-41.5
+hit(35,Am);chords(35,41.5,90,brass=False);arp(35,41.5,60)
+for st in(36.2,36.9,37.6):note(5,57,st,.3,100)
+# CTA 40-48
+hit(41.5,[45,57,61,64,69]);chords(41.5,47.9,108);melody(41.5,47.9,120,7);arp(41.5,47.9,70)
+hit(47.9,[45,57,61,64,69],120)
+for n in(57,61,64,69,73):note(1,n,47.9,1.6,100);note(3,n+12,47.9,1.6,90)
 ev.sort(key=lambda e:(T(e[0]),0 if e[1].type!='note_on' else 1))
 tr=mido.MidiTrack();mid.tracks.append(tr);tr.append(mido.MetaMessage('set_tempo',tempo=mido.bpm2tempo(BPM)));last=0
 for s,m in ev:tk=T(s);tr.append(m.copy(time=tk-last));last=tk

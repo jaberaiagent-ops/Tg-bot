@@ -1,12 +1,16 @@
 # Agent Clash Dec 23 update: 46s soundtrack + fight SFX (numpy synth)
 import numpy as np,wave
 from scipy.signal import lfilter
-SR=44100;D=46;N=int(SR*D);L=np.zeros(N);R=np.zeros(N);rng=np.random.default_rng(23)
+SR=44100;D=53.5;N=int(SR*D);L=np.zeros(N);R=np.zeros(N);rng=np.random.default_rng(23)
 bpm=128;bt=60/bpm;nf=lambda m:440*2**((m-69)/12)
 tt=lambda d:np.arange(int(d*SR))/SR
 lp=lambda x,a:lfilter([a],[1,a-1],x)
 hp=lambda x,a:x-lp(x,a)
+SH=[True]
 def add(st,x,g,pan=0):
+    if SH[0] and st>=7.99:st+=4.0
+    _add(st,x,g,pan)
+def _add(st,x,g,pan=0):
     i=int(st*SR)
     if i>=N or i<0:return
     x=x[:N-i];L[i:i+len(x)]+=x*g*(1-pan);R[i:i+len(x)]+=x*g*(1+pan)
@@ -67,22 +71,30 @@ def crowd(st,d,g):
     t=tt(d);x=np.zeros(len(t))
     for v in range(16):f0=250+rng.random()*700;x+=np.sin(2*np.pi*np.cumsum(f0*(1+.07*np.sin(2*np.pi*(3+rng.random()*4)*t)))/SR)*rng.random()
     x=lp(x+.8*lp(rng.standard_normal(len(t)),.2),.3);x/=np.abs(x).max();add(st,x*np.minimum(1,t/.15)*np.minimum(1,(d-t)/1.2),g)
-riser(0,3.2,.18);boom(0,.45)
+riser(0,3,.18);boom(0,.45)
 for i in range(6):add(.05*i,env(sq(nf(70+i*3),.04),.001,40),.12)
-boom(3.2,.9);boom(3.9,.8)
-drums(3.2+4*bt,12)
-for i,(h,c) in enumerate([(5.6,0),(6.6,1),(7.6,0),(8.6,1)]):whoosh(h,.3,.3);punch(h,1.1,crit=c==1)
-boom(9.0,1.2);crowd(9.05,3.0,.14)
-boom(12,.6);drums(12,20.4,half=False)
-for i in range(10):tick(12.3+i*.13,.1)
-riser(18.6,1.8,.18)
-boom(20.4,1.0);drums(20.4+bt*2,27)
-for i in range(30):coin(20.4+1.6+i*.1+.35,.1)
-for st in np.arange(27,31.6,.5):tick(st,.22 if int(st*2)%2==0 else .14)
-for st in np.arange(27.2,31.6,bt*2):add(st,K,.45);add(st+.18,K,.3)
-riser(29.8,1.8,.2)
-boom(31.6,.8);drums(31.6,37.4)
-boom(37.4,1.1);drums(37.4,44.4);boom(44.4,.8);crowd(44.5,1.5,.08)
+boom(3,.9);riser(3.4,1.8,.15);boom(5.2,1.1);crowd(5.25,2.6,.1)
+for i in range(8):coin(5.2+i*.06,.06)
+drums(5.2,7.5,half=True);riser(6.5,1,.15)
+SH[0]=False
+boom(7.5,1.0);boom(8.3,1.1);crowd(8.35,2.8,.12)
+for i in range(10):coin(8.3+i*.05,.05)
+drums(8.3,11.5,half=True);riser(10.6,1.4,.18)
+SH[0]=True
+boom(8,.9);boom(8.7,.8)
+drums(8+4*bt,16.5)
+for i,(h,c) in enumerate([(10.4,0),(11.4,1),(12.4,0),(13.4,1)]):whoosh(h,.3,.3);punch(h,1.1,crit=c==1)
+boom(13.8,1.2);crowd(13.85,3.0,.14)
+boom(16.5,.6);drums(16.5,24.5)
+for i in range(14):whoosh(17+i*.33,.2,.08)
+riser(22.9,1.6,.18)
+boom(24.5,1.0);drums(24.5+bt*2,30.5)
+for st in np.arange(30.5,35,.5):tick(st,.22 if int(st*2)%2==0 else .14)
+for st in np.arange(30.7,35,bt*2):add(st,K,.45);add(st+.18,K,.3)
+riser(33.2,1.8,.2)
+boom(35,.8);drums(35,41.5,half=True)
+for st in(36.2,36.9,37.6):tick(st,.2);coin(st,.06)
+boom(41.5,1.1);drums(41.5,47.9);boom(47.9,.8);crowd(48,1.4,.08)
 # mix with orchestra
 w=wave.open('orch.wav');o=np.frombuffer(w.readframes(w.getnframes()),np.int16).reshape(-1,2)/32768.;O=np.zeros((N,2));O[:min(N,len(o))]=o[:N]
 op=np.abs(O).max();O=O/op
