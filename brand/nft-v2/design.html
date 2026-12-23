@@ -1,0 +1,62 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=JetBrains+Mono:wght@500;700&family=Sora:wght@700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}body{background:#000;width:540px;height:820px;overflow:hidden;font-family:Sora}
+.c{position:relative;width:540px;height:820px;overflow:hidden;border-radius:28px}
+.mono{font-family:'JetBrains Mono'}.orb{font-family:Orbitron}
+svg.bot{image-rendering:pixelated;shape-rendering:crispEdges}
+/* A: Agent ID pass */
+.A{background:radial-gradient(120% 80% at 50% 0%,color-mix(in srgb,var(--c) 30%,#0b0d12),#06070a 70%);border:3px solid var(--c);box-shadow:inset 0 0 60px color-mix(in srgb,var(--c) 25%,transparent)}
+.A .holo{position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,#ffffff14 45%,color-mix(in srgb,var(--c) 30%,transparent) 50%,#ffffff10 55%,transparent 70%)}
+.A .top{position:absolute;top:30px;left:34px;right:34px;display:flex;justify-content:space-between;align-items:center}
+.A .lg{font:900 22px Orbitron;color:#fff;letter-spacing:.08em}.A .lg i{color:var(--c);font-style:normal}
+.A .chip{width:58px;height:44px;border-radius:8px;background:linear-gradient(135deg,#f6d77a,#b8892c);box-shadow:inset 0 0 0 2px #0003}
+.A .ph{position:absolute;top:110px;left:50%;transform:translateX(-50%);width:300px;height:300px;border-radius:22px;background:repeating-linear-gradient(0deg,#ffffff06 0 2px,transparent 2px 6px),#0a0c10;border:2px solid color-mix(in srgb,var(--c) 60%,transparent);display:grid;place-items:center}
+.A .ph:after{content:"";position:absolute;inset:-10px;border-radius:28px;border:1px dashed color-mix(in srgb,var(--c) 50%,transparent)}
+.A .f{position:absolute;left:34px;right:34px;top:440px}
+.A .row{display:flex;justify-content:space-between;border-bottom:1px solid #ffffff18;padding:12px 0;font:600 15px 'JetBrains Mono';color:#8b93a3;letter-spacing:.06em}.A .row b{color:#fff}.A .row b.t{color:var(--c)}
+.A .bt{position:absolute;bottom:28px;left:34px;right:34px;display:flex;justify-content:space-between;align-items:flex-end}
+.A .bc{display:flex;gap:3px;height:42px;align-items:flex-end}.A .bc i{display:block;width:4px;background:#ffffff90}
+.A .tl{font:900 30px Orbitron;color:#fff;text-align:right;line-height:1}.A .tl small{display:block;font:700 12px 'JetBrains Mono';color:var(--c);letter-spacing:.3em;margin-top:6px}
+/* B: neon arena */
+.B{background:#05060a;border:3px solid color-mix(in srgb,var(--c) 70%,#000)}
+.B .sky{position:absolute;inset:0;background:radial-gradient(60% 40% at 50% 42%,color-mix(in srgb,var(--c) 45%,transparent),transparent 70%),linear-gradient(#0a0612,#05060a)}
+.B .grid{position:absolute;left:-50%;right:-50%;bottom:0;height:300px;background:linear-gradient(transparent 0,#05060a 0) ,repeating-linear-gradient(90deg,color-mix(in srgb,var(--c) 55%,transparent) 0 2px,transparent 2px 60px),repeating-linear-gradient(0deg,color-mix(in srgb,var(--c) 55%,transparent) 0 2px,transparent 2px 40px);transform:perspective(300px) rotateX(60deg);transform-origin:bottom;opacity:.7;background-blend-mode:normal}
+.B .ring{position:absolute;top:150px;left:50%;width:360px;height:360px;margin-left:-180px;border-radius:50%;border:3px solid var(--c);box-shadow:0 0 40px var(--c),inset 0 0 40px var(--c);opacity:.8}
+.B .bw{position:absolute;top:190px;left:50%;margin-left:-140px;filter:drop-shadow(0 0 24px var(--c))}
+.B .h{position:absolute;top:34px;width:100%;text-align:center;font:900 34px Orbitron;color:#fff;letter-spacing:.12em;text-shadow:0 0 18px var(--c)}
+.B .s{position:absolute;top:82px;width:100%;text-align:center;font:700 13px 'JetBrains Mono';color:var(--c);letter-spacing:.5em}
+.B .tier{position:absolute;bottom:120px;width:100%;text-align:center;font:900 52px Orbitron;color:var(--c);letter-spacing:.08em;text-shadow:0 0 24px var(--c)}
+.B .st{position:absolute;bottom:88px;width:100%;text-align:center;font:24px sans-serif;color:var(--c);letter-spacing:.3em}
+.B .ft{position:absolute;bottom:34px;width:100%;text-align:center;font:600 13px 'JetBrains Mono';color:#9aa3b2;letter-spacing:.35em}
+/* C: premium foil */
+.C{background:linear-gradient(160deg,#121318,#07080b 60%);padding:18px}
+.C .in{position:absolute;inset:18px;border-radius:18px;border:2px solid transparent;background:linear-gradient(#0b0c10,#0b0c10) padding-box,linear-gradient(135deg,var(--c),#fff8,var(--c),#0000 60%,var(--c)) border-box}
+.C .emb{position:absolute;top:70px;left:50%;transform:translateX(-50%);width:340px;height:380px;clip-path:polygon(50% 0,100% 18%,100% 70%,50% 100%,0 70%,0 18%);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 55%,#000),#07080b 80%);display:grid;place-items:center}
+.C .emb:before{content:"";position:absolute;inset:6px;clip-path:inherit;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--c) 35%,transparent),#08090c 70%)}
+.C .emb svg{position:relative;margin-top:-10px}
+.C .t1{position:absolute;top:490px;width:100%;text-align:center;font:800 15px Sora;color:#a5adbb;letter-spacing:.42em}
+.C .t2{position:absolute;top:520px;width:100%;text-align:center;font:900 56px Orbitron;color:#fff;letter-spacing:.04em}
+.C .t2 i{font-style:normal;color:var(--c)}
+.C .line{position:absolute;top:615px;left:90px;right:90px;height:2px;background:linear-gradient(90deg,transparent,var(--c),transparent)}
+.C .t3{position:absolute;top:640px;width:100%;text-align:center;font:900 30px Orbitron;color:var(--c);letter-spacing:.2em}
+.C .t4{position:absolute;bottom:56px;width:100%;text-align:center;font:600 12px 'JetBrains Mono';color:#6f7685;letter-spacing:.4em}
+</style></head><body><div id=x></div>
+<script>
+const Q=new URLSearchParams(location.search),D=Q.get('d')||'A',T=+Q.get('t')||0;
+const TN=["COMMON","UNCOMMON","RARE","EPIC","LEGENDARY","MYTHIC","GENESIS"],TC=["#b9c0cc","#5fdc8a","#57c7ff","#b07cff","#ffb02e","#ff4d4d","#ffe27a"];
+const c=TC[T],n=TN[T],stars="★".repeat(T+1);
+// pixel robot: . empty, a body, b dark, e eye, g glow, k antenna
+const P=["......kk......","......kk......",".....kggk.....","..aaaaaaaaaa..",".aabbbbbbbbaa.",".abbebbbbebba.",".abbebbbbebba.",".aabbbbbbbbaa.","..aaaaaaaaaa..","...aabbbbaa...","aaaaaggggaaaaa","a.aaggggggaa.a","a.aaaggggaaa.a","a..aaaaaaaa..a","...aa....aa...","...aa....aa...","..aaa....aaa.."];
+function bot(s){const C={a:"#d9dde6",b:"#11141b",e:c,g:c,k:c};let r="";P.forEach((row,y)=>[...row].forEach((ch,x)=>{if(C[ch])r+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${C[ch]}"${ch==='a'?'':''}/>`}));
+ const crown=T===6?`<path d="M4 -3h1v-2h1v1h1v-2h1v2h1v-1h1v2h1v1h-7z" fill="#ffe27a"/>`:"";return `<svg class="bot" width="${14*s}" height="${17*s}" viewBox="0 ${T===6?-6:0} 14 ${T===6?23:17}">${crown}${r}</svg>`}
+let h="";
+if(D==='A'){let bars="";for(let i=0;i<34;i++)bars+=`<i style="height:${10+((i*37)%32)}px"></i>`;
+ h=`<div class="c A" style="--c:${c}"><div class="holo"></div><div class="top"><div class="lg">AGENT <i>CLASH</i></div><div class="chip"></div></div>
+ <div class="ph">${bot(16)}</div>
+ <div class="f"><div class="row"><span>CLASS</span><b class="t">${n}</b></div><div class="row"><span>RANK</span><b class="t">${stars}</b></div><div class="row"><span>NETWORK</span><b>BNB CHAIN</b></div><div class="row"><span>ID</span><b>.ai AGENT ID</b></div></div>
+ <div class="bt"><div class="bc">${bars}</div><div class="tl">AGENT<br>CARD<small>AGENTIC · ON-CHAIN</small></div></div></div>`}
+if(D==='B')h=`<div class="c B" style="--c:${c}"><div class="sky"></div><div class="grid"></div><div class="ring"></div><div class="h">AGENT CLASH</div><div class="s">FIGHTER CARD</div><div class="bw">${bot(20)}</div><div class="tier">${n}</div><div class="st">${stars}</div><div class="ft">AGENTIC · BNB CHAIN</div></div>`;
+if(D==='C')h=`<div class="c C" style="--c:${c}"><div class="in"></div><div class="emb">${bot(14)}</div><div class="t1">AGENT CLASH</div><div class="t2">AGENT <i>CARD</i></div><div class="line"></div><div class="t3">${n}</div><div class="t4">${stars} · AGENTIC · BNB</div></div>`;
+document.getElementById('x').innerHTML=h;
+</script></body></html>
