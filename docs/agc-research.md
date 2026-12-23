@@ -441,3 +441,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - Dec 23: robots-v2 demo (brand/robots-v2/demo.html): pixel 16x18 mirrored robot generated from agent name (head 5 shapes, top 6 types, eyes 5 styles always two, mouth, body, arms, legs, metal+accent colours) + fight arena demo. Old cards.js cfighter has one-eye variants. Awaiting user OK before site change.
 - Dec 23: user declined arena robot change ("না থাক"). Demo kept in brand/robots-v2 (robot2.js v2 taller+glow); site unchanged.
 - Dec 23: one-eye robots fixed: fighter()/cfighter one-eye branch → two eyes (index.html, cards.js v2). Shape/colour/power unchanged (same rng).
+- Dec 23 eco: Agent Clash score 100 #1 (payers 190, users 255, txs 474, burned 1.40M); #2 AgentPerp app 77.9 (payers 42, users 137); sidecoo Shixi 53.4; Hide&Seek 38.3; Red Packets 35.5. GhostBuy (Hinkal privacy trading, 1% BNB fee → AGC burn, test limit 0.005 BNB/buy) announced, not on eco list yet.
