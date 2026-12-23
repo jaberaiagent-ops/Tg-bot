@@ -97,6 +97,7 @@ h2{font-size:17px;font-weight:700;margin:22px 0 10px}
 .done-box b{font-size:36px;font-weight:800;display:block;line-height:1.1}
 .board .item .rk{width:28px;font-weight:800;text-align:center;flex:none}
 .board .me{background:var(--card);border-radius:12px;padding-inline:10px;border:0}
+.endt{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;background:var(--card);color:var(--mute);font-size:11px;font-weight:700;vertical-align:middle}
 .lbseg{display:flex;gap:6px;background:var(--card);padding:4px;border-radius:12px;margin:0 0 14px}
 .lbseg button{flex:1;border:0;background:none;padding:8px 4px;border-radius:9px;font:inherit;font-size:13px;font-weight:700;color:var(--mute);cursor:pointer}
 .lbseg button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink)}
@@ -315,10 +316,10 @@ const VIS=()=>OFFERS.filter(o=>!o.hidden);
 let PAYW={aid:"vondopay.ai",addr:"0x7a1…c93e",usdt:842.50,bnb:0.0841};
 let WDQ=[{id:901,user:"Sakib",tg:"@sakib_bd",amt:15,to:"0x3f2a…9b1c",min:4,st:"pending"},{id:902,user:"Niaz",tg:"@niaz99",amt:8.4,to:"niaz.ai",min:11,st:"pending"},{id:903,user:"Fahim",tg:"@fahim_x",amt:22,to:"0x91cd…07ae",min:37,st:"pending"},{id:880,user:"Rahim",tg:"@rahim",amt:10,to:"0x8f3A…2c1a",min:95,st:"done",me:true},{id:870,user:"Safi",tg:"@safi7",amt:5,to:"safi.ai",min:180,st:"cancel"}];
 let NOTI=[{k:"nwdok",v:10,min:95,read:true}];let wdSeq=1000;
-let S={lang:"bn",tab:"home",bal:12.40,wallet:true,today:3,total:184.60,
+let S={lang:"en",tab:"home",bal:12.40,wallet:true,today:3,total:184.60,
  hist:[["task","NOVA",3.80,6],["task","NOVA",3.80,21],["wd","",10.00,95],["task","NOVA",3.80,140]]};
-{const nv=OFFERS.find(o=>o.id==="nova");[6,21,140].forEach((m,k)=>RECS.push(mkRec(nv,k%5,m+" min",k)));OFFERS.filter(o=>o.st==="end").forEach(o=>{for(let k=0;k<o.mine;k++)RECS.push(mkRec(o,k%5,o.date,k+o.mine))})}
-function recRow(i){const r=RECS[i],n=rnet(r);return `<button class="item" data-rc="${i}"><div class="wa" style="background:${r.wc};width:34px;height:34px;font-size:12px">${r.wi}</div><div class="t">${r.o}<small>${r.wn} · ${/min/.test(r.when)?parseInt(r.when)+" "+t("ago"):r.when}</small></div><span style="text-align:right;font-weight:700">+${usd(r.rw)}<small class="${n.net>=0?"pos":"neg"}" style="display:block;font-size:12px">${n.net>=0?"+":"−"}${usd(Math.abs(n.net))}</small></span></button>`}
+{const nv=OFFERS.find(o=>o.id==="nova");[6,21,140].forEach((m,k)=>RECS.push(mkRec(nv,k%5,m+" min",k)));OFFERS.filter(o=>o.st==="end").forEach(o=>{for(let k=0;k<o.mine;k++)RECS.push(mkRec(o,k%5,o.date,k+o.mine))});{const gone={id:"aipro",name:"AI PRO",bnb:"0.0480",earn:4.10};for(let k=0;k<3;k++)RECS.push(mkRec(gone,k%5,"10 Dec",k+20))}}
+function recRow(i){const r=RECS[i],n=rnet(r);return `<button class="item" data-rc="${i}"><div class="wa" style="background:${r.wc};width:34px;height:34px;font-size:12px">${r.wi}</div><div class="t">${r.o}${(OFFERS.find(x=>x.id===r.id)||{st:"end"}).st==="end"?`<span class="endt">${t("ended")}</span>`:""}<small>${r.wn} · ${/min/.test(r.when)?parseInt(r.when)+" "+t("ago"):r.when}</small></div><span style="text-align:right;font-weight:700">+${usd(r.rw)}<small class="${n.net>=0?"pos":"neg"}" style="display:block;font-size:12px">${n.net>=0?"+":"−"}${usd(Math.abs(n.net))}</small></span></button>`}
 function rcpt(r){const n=rnet(r),up=n.net>=0,d=r.pay==="USDT"?2:5,f=v=>v.toFixed(d)+" "+r.pay;return `<div class="res up" style="padding:12px 14px"><span>${t("rwd")}</span><b style="font-size:26px">+${usd(r.rw)}</b><span>${t("addedb")}</span></div>
  <div class="rc"><div class="r"><span>${t("offers")}</span><b>${r.o}</b></div><div class="r"><span>${t("with")}</span><b>${r.wn}</b></div><div class="r"><span>${t("paidw")}</span><b>${r.pay}</b></div></div>
  <div class="rc"><div class="r"><span>${t("bbefore")}</span><b>${f(r.bb)}</b></div>
@@ -344,7 +345,7 @@ function drawLB(){const R=LBD[lbP],rw=0.38,m=LBME[lbP];
  <div class="lbme"><span class="rk">#${m[0]}</span><div class="t">${t("lbme")} · ${t("you")}<small>${m[1]} ${t("tasks")} · ${usd(m[1]*rw)} ${t("earned")}</small></div></div>
  <p class="note">${t("lbby")} · ${t("lbup")}</p>`}
 function openAcc(){cur=null;cw=-2;$("stitle").textContent=t("accnt");$("sheet").hidden=false;drawAcc()}
-function drawAcc(){$("sbody").innerHTML=accStats()+`<p class="note" style="margin:0 0 8px">${t("tap")}</p><div class="list">${RECS.map((_,i)=>recRow(i)).join("")}</div>`}
+function drawAcc(){$("sbody").innerHTML=accStats()+`<p class="note" style="margin:0 0 8px">${t("tap")} · ${t("keeph")}</p><div class="list">${RECS.map((_,i)=>recRow(i)).join("")}</div>`}
 let rcI=0;function openRc(i){cur=null;cw=-3;rcI=i;$("stitle").textContent=t("rcp");$("sheet").hidden=false;$("sbody").innerHTML=rcpt(RECS[i])}
 S.owner=true;S.mode="admin";S.aseg="ov";S.hist=S.hist.map(h=>h[0]==="wd"?[...h,"done",880]:h);
 S.total=RECS.reduce((a,r)=>a+r.rw,0);S.today=RECS.filter(r=>/min/.test(r.when)).length;
@@ -353,6 +354,7 @@ const $=id=>document.getElementById(id);
 const LBT={bn:{lb:"লিডারবোর্ড",lbsub:"কে কত কাজ করেছে — টপ ২০",lbd:"আজ",lbw:"এই সপ্তাহ",lba:"সব সময়",lbme:"আমার র‍্যাঙ্ক",lbup:"প্রতি ৫ মিনিটে আপডেট হয়",lbby:"সবচেয়ে বেশি কাজের ভিত্তিতে",earned:"আয়"},
 zh:{lb:"排行榜",lbsub:"谁完成的任务最多 — 前 20",lbd:"今天",lbw:"本周",lba:"全部",lbme:"我的排名",lbup:"每 5 分钟更新",lbby:"按完成任务数排名",earned:"收益"},
 en:{lb:"Leaderboard",lbsub:"Who did the most tasks — top 20",lbd:"Today",lbw:"This week",lba:"All time",lbme:"My rank",lbup:"Updates every 5 minutes",lbby:"Ranked by tasks done",earned:"earned"}};
+LBT.bn.keeph="অফার শেষ বা সরানো হলেও আপনার সব কাজের হিসাব থেকে যায়";LBT.zh.keeph="任务结束或移除后，您的所有记录仍会保留";LBT.en.keeph="Your history stays even after an offer ends or is removed";
 for(const l in LBT)Object.assign(T[l],LBT[l]);
 const t=k=>T[S.lang][k];
 const usd=n=>"$"+n.toFixed(2);
