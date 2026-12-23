@@ -186,7 +186,7 @@ const P={
 1. 检查：eth_call ${CARDC} data 0x6352211e${pad(x.id)} → 必须是我的钱包，否则停止。
 2. 授权：发送到 ${CARDC}，data 0x095ea7b3${A(MARKET)}${pad(x.id)}
 3. 挂单：发送到 ${MARKET}，data 0x50fd7367${pad(x.id)}${pad(W(pr))}
-金额 0 BNB。卡牌售出前一直留在我的钱包里。先模拟，给我一次预览，我确认后再发送。`:PE.list(x,pr),
+金额 0 BNB。卡牌售出前一直留在我的钱包里；如果以后要把卡转到别的钱包，请先取消挂单。先模拟，给我一次预览，我确认后再发送。`:PE.list(x,pr),
  cancel:x=>ZH?`用我的 Binance Agentic Wallet 在 BNB Chain（chainId 56）取消出售我的 AGC 卡牌 #${x.id}。
 取消：发送到 ${MARKET}，data 0x40e58ee5${pad(x.id)}
 金额 0 BNB。先模拟，给我预览，我确认后再发送。`:PE.cancel(x),
@@ -201,7 +201,7 @@ Value 0 BNB. Simulate, show me one preview, send after I confirm.`,
 1. Check: eth_call ${CARDC} data 0x6352211e${pad(x.id)} → must be my wallet, else stop.
 2. Approve: to ${CARDC}, data 0x095ea7b3${A(MARKET)}${pad(x.id)}
 3. List: to ${MARKET}, data 0x50fd7367${pad(x.id)}${pad(W(pr))}
-Value 0 BNB. The card stays in my wallet until sold. Simulate, show me one preview, send after I confirm.`,
+Value 0 BNB. The card stays in my wallet until sold; if I ever move it to another wallet, cancel the listing first. Simulate, show me one preview, send after I confirm.`,
  cancel:x=>`Stop selling my AGC card #${x.id} with my Binance Agentic Wallet on BNB Chain (chainId 56).
 Cancel: to ${MARKET}, data 0x40e58ee5${pad(x.id)}
 Value 0 BNB. Simulate, show me a preview, send after I confirm.`,
