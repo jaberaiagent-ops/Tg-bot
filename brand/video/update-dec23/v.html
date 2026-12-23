@@ -72,8 +72,8 @@
 .medal{position:absolute;left:50%;top:170px;width:380px;height:380px;margin-left:-190px}
 .medal .mr{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#8a5a1a,#ffd36a,#fff3c4,#ffd36a,#8a5a1a,#ffd36a,#fff3c4,#8a5a1a);box-shadow:0 0 90px #f2a93b88,inset 0 0 30px #0008}
 .medal .mi{position:absolute;inset:26px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#2a1d0b,#0b0805 70%);border:2px solid #ffd36a88;display:grid;place-items:center;font:900 170px Orbitron;color:#ffd36a;text-align:center;line-height:.9;text-shadow:0 0 40px #f2a93b}
-.t1{position:relative;display:inline-block;font:900 280px Orbitron;line-height:1;letter-spacing:.02em;background-image:linear-gradient(100deg,transparent 42%,#ffffffd0 50%,transparent 58%),linear-gradient(180deg,#fff7e0 0%,#ffd36a 45%,#b77a1c 100%);background-size:300% 100%,100% 100%;background-repeat:no-repeat;-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 40px #f2a93b66);overflow:hidden}
-.t1 .shine{display:none}
+.big1{position:relative;display:inline-block;font:900 280px Orbitron;line-height:1;letter-spacing:.02em;background-image:linear-gradient(100deg,transparent 42%,#ffffffd0 50%,transparent 58%),linear-gradient(180deg,#fff7e0 0%,#ffd36a 45%,#b77a1c 100%);background-size:300% 100%,100% 100%;background-repeat:no-repeat;-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 40px #f2a93b66);overflow:hidden}
+.big1 .shine{display:none}
 .ln{display:inline-block;width:180px;height:1px;background:linear-gradient(90deg,transparent,#ffd36a);vertical-align:middle;margin:0 26px}.ln+span+.ln{background:linear-gradient(90deg,#ffd36a,transparent)}
 .pj{font:800 40px Sora,sans-serif;letter-spacing:.12em;color:#fbf3e4;vertical-align:middle}.pj b{color:#ffd36a}
 .fx{position:absolute;left:100px;top:230px;width:680px;text-align:left}.fx .bn{font:900 124px Orbitron;color:#ffd36a;line-height:1;text-shadow:0 0 40px #f2a93b55}.fx .bl{font:800 30px Sora,sans-serif;letter-spacing:.2em;color:#fbf3e4;margin-top:10px}
@@ -86,12 +86,12 @@
  <div class="h" id="t0">AGENT CLASH</div><div class="ey" style="margin-top:24px">SEASON 1 · THE FINAL STRETCH</div></div></div>
 <div class="sc" id="s7">
  <div class="c ey" id="e7e" style="top:200px">AGC ECOSYSTEM · PROJECT RANKING</div>
- <div class="c" style="top:250px"><div class="t1" id="t1">TOP 1<i class="shine" id="shine"></i></div></div>
+ <div class="c" style="top:250px"><div class="big1" id="t1">TOP 1<i class="shine" id="shine"></i></div></div>
  <div class="c" id="e7l" style="top:560px"><span class="ln"></span><span class="pj">PROJECT IN THE <b>$AGC</b> ECOSYSTEM</span><span class="ln"></span></div>
  <div class="c sub" id="e7s" style="top:650px">Agent Clash · on-chain agent battles · BNB Chain</div></div>
 <div class="sc" id="sB"><div class="c ey" id="bE" style="top:170px;color:#F0B90B">BINANCE WALLET · AGENT ID ECOSYSTEM</div>
  <div class="c" id="bA" style="top:225px;font:800 46px Sora,sans-serif;letter-spacing:.1em;color:#fbf3e4">PIONEER AWARD</div>
- <div class="c" style="top:300px"><div class="t1 bn5" id="b5">TOP 5<i class="shine" id="shB"></i></div></div>
+ <div class="c" style="top:300px"><div class="big1 bn5" id="b5">TOP 5<i class="shine" id="shB"></i></div></div>
  <div class="c sub" id="bS" style="top:620px">Agent Clash ranked <b style="color:#F0B90B">#5</b> · scored on real on-chain activity of Agent ID holders</div></div>
 <div class="sc" id="s1">
  <div class="c tf" id="tf">TITLE FIGHT · #1 vs #2</div>
@@ -150,7 +150,7 @@ function R0(t){
    $("fL").style.transform=`translateX(${dxL+Math.sin(k*40)*14*shL}px) translateY(${bob(0)}px)`;
    $("fR").style.transform=`translateX(${-dxR+Math.sin(k*40)*14*shR+(koR?kr*900:0)}px) translateY(${koR?-Math.sin(Math.min(kr,1.2)*2.6)*160:bob(1.5)}px) rotate(${koR?kr*540:0}deg)`;$("fR").style.opacity=koR?cl(1-(kr-.5)/.4):1;
    $("fL").style.filter=shL?`brightness(${1+shL*.5}) drop-shadow(0 0 ${30*shL}px #ff4d4d)`:"";$("fR").style.filter=shR?`brightness(${1+shR*.5}) drop-shadow(0 0 ${30*shR}px #ff4d4d)`:"";
-   const kk=t-13.8;$("ko").style.opacity=cl(kk/.2);$("ko").style.transform=`scale(${1.6-.6*ease(kk/.25)})`;if(kk>0&&kk<.4)shake=Math.max(shake,(.4-kk)*60);
+   const kk=t-13.8;if(kk>0)$("pw").style.opacity=Math.max(0,1-kk/.08)*+$("pw").style.opacity;$("ko").style.opacity=cl(kk/.2);$("ko").style.transform=`scale(${1.6-.6*ease(kk/.25)})`;if(kk>0&&kk<.4)shake=Math.max(shake,(.4-kk)*60);
    $("win").style.opacity=cl((t-14.4)/.3);
    if(kk>0&&kk<.3)flash=Math.max(flash,(.3-kk)*.4);
   }
