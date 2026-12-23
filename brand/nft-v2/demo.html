@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Clash card demo</title>
+<meta name="claude:search" content="Demo of the Agent Clash fighter card design B with animation options. Pick a rarity and a motion style (float, spin or fight) and tap the card to flip it and see the back with on-chain stats. Dark neon arena look with a pixel robot.">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=JetBrains+Mono:wght@500;700&family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#05060a;--ink:#e9ecf1;--mut:#8a93a3}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 60% at 50% 0,#141026,#05060a 60%);color:var(--ink);font:16px/1.55 Sora,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 48px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+h1{font:900 30px/1.1 Orbitron;margin:0 0 8px;letter-spacing:.02em}
+p{color:var(--mut);margin:0 0 18px}
+.lbl{font-size:14px;color:var(--mut);margin:18px 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 14px Sora;color:var(--ink);background:#141722;border:1px solid #2a2f3d;border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}
+button.on{border-color:var(--c,#ffb02e);background:color-mix(in srgb,var(--c,#ffb02e) 18%,#141722)}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.note{font-size:14px;color:var(--mut);margin-top:18px;border-left:3px solid #2a2f3d;padding-left:12px}
+/* stage */
+.stage{perspective:1400px;display:grid;place-items:center}
+.flip{position:relative;width:min(360px,88vw);aspect-ratio:540/820;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.3,.7,.2,1);cursor:pointer}
+.flip.back{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:20px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.bk{transform:rotateY(180deg)}
+.hint{text-align:center;font-size:13px;color:var(--mut);margin-top:12px}
+/* front B */
+.F{background:#05060a;border:2px solid color-mix(in srgb,var(--c) 70%,#000)}
+.F .sky{position:absolute;inset:0;background:radial-gradient(60% 40% at 50% 42%,color-mix(in srgb,var(--c) 45%,transparent),transparent 70%),linear-gradient(#0a0612,#05060a)}
+.F .grid{position:absolute;left:-50%;right:-50%;bottom:0;height:37%;background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--c) 55%,transparent) 0 2px,transparent 2px 44px),repeating-linear-gradient(0deg,color-mix(in srgb,var(--c) 55%,transparent) 0 2px,transparent 2px 30px);transform:perspective(220px) rotateX(60deg);transform-origin:bottom;opacity:.65;animation:run 1.2s linear infinite}
+@keyframes run{to{background-position:0 30px,0 30px}}
+.F .ring{position:absolute;top:18%;left:50%;width:67%;aspect-ratio:1;margin-left:-33.5%;border-radius:50%;border:2px solid var(--c);box-shadow:0 0 30px var(--c),inset 0 0 30px var(--c);opacity:.75}
+.F .ring2{position:absolute;top:15.5%;left:50%;width:75%;aspect-ratio:1;margin-left:-37.5%;border-radius:50%;border:3px dashed color-mix(in srgb,var(--c) 70%,transparent);animation:spin 9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.F .h{position:absolute;top:4%;width:100%;text-align:center;font:900 clamp(18px,6.2vw,23px) Orbitron;color:#fff;letter-spacing:.12em;text-shadow:0 0 14px var(--c)}
+.F .s{position:absolute;top:10%;width:100%;text-align:center;font:700 9px 'JetBrains Mono';color:var(--c);letter-spacing:.5em}
+.F .bw{position:absolute;top:24%;left:0;right:0;display:grid;place-items:center;filter:drop-shadow(0 0 18px var(--c))}
+.F .bw svg{width:52%;height:auto;image-rendering:pixelated;shape-rendering:crispEdges}
+.F .tier{position:absolute;bottom:15.5%;width:100%;text-align:center;font:900 clamp(26px,9vw,34px) Orbitron;color:var(--c);letter-spacing:.06em;text-shadow:0 0 18px var(--c)}
+.F .st{position:absolute;bottom:11%;width:100%;text-align:center;font-size:15px;color:var(--c);letter-spacing:.3em}
+.F .ft{position:absolute;bottom:4.5%;width:100%;text-align:center;font:600 9px 'JetBrains Mono';color:#9aa3b2;letter-spacing:.32em}
+.sp{position:absolute;inset:0;pointer-events:none}
+.sp i{position:absolute;bottom:30%;width:3px;height:3px;border-radius:50%;background:var(--c);box-shadow:0 0 6px var(--c);opacity:0;animation:rise 3s linear infinite}
+@keyframes rise{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(-260px);opacity:0}}
+/* motions */
+.m-float .bot{animation:flt 2.6s ease-in-out infinite}
+@keyframes flt{50%{transform:translateY(-8%)}}
+.m-float .eye{animation:blink 2.6s steps(1) infinite}
+@keyframes blink{0%,92%{opacity:1}93%,97%{opacity:.15}}
+.m-spin .bot{animation:turn 3s linear infinite}
+@keyframes turn{0%{transform:scaleX(1)}25%{transform:scaleX(.08)}26%{transform:scaleX(-.08)}50%{transform:scaleX(-1)}75%{transform:scaleX(-.08)}76%{transform:scaleX(.08)}100%{transform:scaleX(1)}}
+.crown{animation:tw 1.6s ease-in-out infinite}
+@keyframes tw{50%{filter:brightness(1.8)}}
+/* fight */
+.fight{position:absolute;top:22%;left:0;right:0;height:42%;display:none}
+.m-fight .fight{display:block}.m-fight .bw,.m-fight .ring,.m-fight .ring2{display:none}
+.fight svg{position:absolute;bottom:0;width:36%;height:auto;image-rendering:pixelated;shape-rendering:crispEdges;filter:drop-shadow(0 0 12px var(--c))}
+.fa{left:6%;animation:atk 2.4s ease-in-out infinite}
+.fb{right:6%;transform:scaleX(-1);animation:hit 2.4s ease-in-out infinite}
+@keyframes atk{0%,30%{transform:translateX(0)}42%{transform:translateX(38%)}50%,100%{transform:translateX(0)}}
+@keyframes hit{0%,40%{transform:scaleX(-1) translateX(0) rotate(0)}46%{transform:scaleX(-1) translateX(-16%) rotate(-12deg)}60%,100%{transform:scaleX(-1) translateX(0) rotate(0)}}
+.boom{position:absolute;left:50%;top:40%;width:30%;aspect-ratio:1;margin-left:-15%;border-radius:50%;background:radial-gradient(#fff,var(--c) 40%,transparent 70%);opacity:0;animation:boom 2.4s ease-out infinite}
+@keyframes boom{0%,40%{opacity:0;transform:scale(.2)}44%{opacity:1;transform:scale(1.1)}60%,100%{opacity:0;transform:scale(1.6)}}
+.ko{position:absolute;top:2%;width:100%;text-align:center;font:900 22px Orbitron;color:#fff;text-shadow:0 0 12px var(--c);opacity:0;animation:ko 2.4s infinite}
+@keyframes ko{0%,44%{opacity:0;transform:scale(.6)}50%,80%{opacity:1;transform:scale(1)}100%{opacity:0}}
+/* back */
+.B{background:linear-gradient(160deg,#0d0f16,#05060a);border:2px solid color-mix(in srgb,var(--c) 70%,#000);padding:7% 7%;display:flex;flex-direction:column;gap:3%}
+.B .hd{display:flex;justify-content:space-between;align-items:center;font:900 13px Orbitron;letter-spacing:.1em}
+.B .hd i{font-style:normal;color:var(--c)}
+.B .nm{font:900 clamp(22px,7vw,28px) Orbitron;color:#fff;word-break:break-all;line-height:1.1}
+.B .nm small{display:block;font:700 12px 'JetBrains Mono';color:var(--c);letter-spacing:.2em;margin-top:6px}
+.B .g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.B .g div{background:#ffffff08;border:1px solid #ffffff14;border-radius:10px;padding:7px 8px}
+.B .g b{display:block;font:700 18px 'JetBrains Mono';color:#fff}
+.B .g span{font-size:10px;color:var(--mut);letter-spacing:.12em}
+.B .pz{border-radius:12px;padding:10px 12px;background:color-mix(in srgb,var(--c) 14%,transparent);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mut)}
+.B .pz b{font:900 22px Orbitron;color:var(--c)}
+.B .kv{font:500 11px 'JetBrains Mono';color:var(--mut);display:grid;gap:3px}
+.B .kv b{color:#cfd5df;font-weight:500}
+.B .fo{margin-top:auto;text-align:center;font:600 9px 'JetBrains Mono';color:#9aa3b2;letter-spacing:.3em}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<main>
+<section class="stage"><div><div class="flip" id="card"><div class="face" id="front"></div><div class="face bk" id="back"></div></div><div class="hint">কার্ডে ট্যাপ করলে উল্টে পেছনের দিক দেখাবে</div></div></section>
+<section>
+<h1>Agent Clash · ডিজাইন B</h1>
+<p>সামনের দিক NFT-র ছবি, BscScan, OpenSea আর ওয়ালেটে এটাই দেখাবে। পেছনের দিক শুধু আমাদের সাইটে দেখাবে।</p>
+<div class="lbl">নড়াচড়ার ধরন</div>
+<div class="row" id="mv"></div>
+<div class="lbl">Rarity</div>
+<div class="row" id="tr"></div>
+<div class="note">পেছনের দিকে উদাহরণ হিসেবে কার্ড #330 (0xcn.ai)-র আসল on-chain তথ্য দেখানো হয়েছে। সাইটে প্রতিটা কার্ডের নিজের তথ্য দেখাবে।</div>
+</section>
+</main>
+<script>
+{
+const TN=["COMMON","UNCOMMON","RARE","EPIC","LEGENDARY","MYTHIC","GENESIS"],TC=["#b9c0cc","#5fdc8a","#57c7ff","#b07cff","#ffb02e","#ff4d4d","#ffe27a"];
+const MV=[["float","১. ভাসা + ঘোরা বৃত্ত"],["spin","২. রোবট ঘুরবে"],["fight","৩. লড়াই"]];
+const P=["......kk......","......kk......",".....kggk.....","..aaaaaaaaaa..",".aabbbbbbbbaa.",".abbebbbbebba.",".abbebbbbebba.",".aabbbbbbbbaa.","..aaaaaaaaaa..","...aabbbbaa...","aaaaaggggaaaaa","a.aaggggggaa.a","a.aaaggggaaa.a","a..aaaaaaaa..a","...aa....aa...","...aa....aa...","..aaa....aaa.."];
+const D={n:"0xcn",id:330,w:77,l:70,pt:54093,lv:0,pw:82,r:75,pz:1000,m:1796889416,h:"0xFba5b976805c854BddaDfd3EA6f82955EC7fAE7d"};
+let T=2,M="float";
+const bot=(c,t,cls)=>{const C={a:"#d9dde6",b:"#11141b",e:c,g:c,k:c};let r="";P.forEach((row,y)=>[...row].forEach((ch,x)=>{if(C[ch])r+=`<rect${ch==="e"?' class="eye"':""} x="${x}" y="${y}" width="1" height="1" fill="${C[ch]}"/>`}));
+ const cr=t===6?`<path class="crown" d="M4 -3h1v-2h1v1h1v-2h1v2h1v-1h1v2h1v1h-7z" fill="#ffe27a"/>`:"";return `<svg class="${cls||"bot"}" viewBox="0 ${t===6?-6:0} 14 ${t===6?23:17}">${cr}${r}</svg>`};
+const fmt=n=>n.toLocaleString("en-US");
+function draw(){const c=TC[T],n=TN[T],s="★".repeat(T+1);let sp="";for(let i=0;i<14;i++)sp+=`<i style="left:${8+((i*53)%84)}%;animation-delay:${(i*.37%3).toFixed(2)}s"></i>`;
+ const card=document.getElementById("card");card.style.setProperty("--c",c);
+ document.getElementById("front").innerHTML=`<div class="F m-${M}" style="position:absolute;inset:0;--c:${c}"><div class="sky"></div><div class="grid"></div><div class="ring"></div><div class="ring2"></div><div class="sp">${sp}</div><div class="h">AGENT CLASH</div><div class="s">FIGHTER CARD</div><div class="bw">${bot(c,T)}</div><div class="fight"><div class="ko">WIN!</div>${bot(c,T,"fa")}${bot("#ff4d4d",0,"fb")}<div class="boom"></div></div><div class="tier">${n}</div><div class="st">${s}</div><div class="ft">AGC ECOSYSTEM · BNB CHAIN</div></div>`;
+ document.getElementById("back").innerHTML=`<div class="B" style="position:absolute;inset:0;--c:${c}"><div class="hd"><span>AGENT <i>CLASH</i></span><span style="color:${c}">${s}</span></div><div class="nm">${D.n}.ai<small>#${String(D.id).padStart(4,"0")} · ${n}</small></div><div class="g">${[["WINS",D.w],["LOSSES",D.l],["POINTS",fmt(D.pt)],["LEVEL",D.lv],["POWER",D.pw],["REFS",D.r]].map(([a,b])=>`<div><b>${b}</b><span>${a}</span></div>`).join("")}</div><div class="pz">Card prize<b>${fmt(D.pz)} AGC</b></div><div class="kv"><div>MINTED <b>${new Date(D.m*1000).toUTCString().slice(5,16)}</b></div><div>HOLDER <b>${D.h.slice(0,8)}…${D.h.slice(-6)}</b></div><div>CONTRACT <b>0x04a1…aa9f</b></div></div><div class="fo">AGC ECOSYSTEM · PLAYAGENTCLASH.IO</div></div>`;
+ document.getElementById("mv").innerHTML=MV.map(([k,t])=>`<button class="${k===M?"on":""}" style="--c:${c}" data-m="${k}">${t}</button>`).join("");
+ document.getElementById("tr").innerHTML=TN.map((t,i)=>`<button class="${i===T?"on":""}" style="--c:${TC[i]}" data-t="${i}">${t[0]+t.slice(1).toLowerCase()}</button>`).join("")}
+document.getElementById("mv").addEventListener("click",e=>{const b=e.target.closest("button");if(b){M=b.dataset.m;draw()}});
+document.getElementById("tr").addEventListener("click",e=>{const b=e.target.closest("button");if(b){T=+b.dataset.t;draw()}});
+document.getElementById("card").addEventListener("click",function(){this.classList.toggle("back")});
+draw();
+}
+</script>
+</body></html>
