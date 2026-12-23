@@ -189,6 +189,27 @@ os.makedirs(os.path.dirname(OUT), exist_ok=True)
 # podium: 1 higher than 2 and 3, bigger earnings
 rep('<small>${usd(E(R[i]))}</small></div>`).join("");', '<em class="pamt">${usd(E(R[i]))}</em></div>`).join("");')
 rep('.pod b{display:block;font-size:14px}', '.pod b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pod>div{display:flex;flex-direction:column;justify-content:flex-start}.pod .p1{min-height:205px;order:2;box-shadow:0 6px 18px rgba(215,154,18,.35)}.pod .p2{min-height:178px;order:1}.pod .p3{min-height:160px;order:3}.pod .p1 .av2{width:52px;height:52px}.pod .pamt{display:block;font-style:normal;font-weight:800;font-size:19px;margin-top:auto;padding-top:6px;letter-spacing:-.3px}.pod .p1 .pamt{font-size:22px}.pod .av2{overflow:hidden}.pod .av2 img{width:100%;height:100%;object-fit:cover}')
+# history: show bonus/prize/adjust credits, and real withdraw status (pending / refunded)
+rep('const H=[...d.tasks.map(x=>["task",esc(x.name),x.reward,minAgo(x.at),"",0,x.at]),',
+    'const H=[...(d.ledger||[]).map(l=>["cr",String(l.kind||""),l.delta,minAgo(l.created),"",0,l.created]),...d.tasks.map(x=>["task",esc(x.name),x.reward,minAgo(x.at),"",0,x.at]),')
+rep('function histList(f,n){return S.hist.filter(h=>!f||h[0]===f).slice(0,n||9999).map(h=>`<div class="item"><div class="ic">${ico(h[0]==="task"?"ok":"up")}</div><div class="t">${h[0]==="task"?t("task")+" · "+h[1]:t("wdone")}<small>${h[6]&&h[3]>=1440?dstr(h[6]):agoS(h[3])}</small></div><span class="${h[0]==="task"?"plus":"minus"}">${h[0]==="task"?"+":"−"}${usd(h[2])}</span></div>`).join("")}',
+    'function histList(f,n){return S.hist.filter(h=>!f||h[0]===f).slice(0,n||9999).map(h=>{const up=h[0]==="task"||(h[0]==="cr"&&h[2]>=0),wf=h[0]==="wd"&&h[4]==="cancel",wp=h[0]==="wd"&&h[4]==="pending";'
+    'const lb=h[0]==="task"?t("task")+" · "+h[1]:h[0]==="cr"?crName(h[1]):wf?t("wdfl2"):wp?t("wdpd2"):t("wdone");'
+    'return `<div class="item"><div class="ic">${ico(up?"ok":"up")}</div><div class="t">${lb}<small>${h[6]&&h[3]>=1440?dstr(h[6]):agoS(h[3])}</small></div><span class="${up?"plus":"minus"}"${wf?\' style="text-decoration:line-through;opacity:.6"\':""}>${up?"+":"−"}${usd(Math.abs(h[2]))}</span></div>`}).join("")}\n'
+    'const CRN={en:{bonus:"Bonus",reward:"Reward",prize:"Prize",agc:"Bonus",bianren:"Bonus",comp:"Compensation",recover:"Recovered",adjust:"Adjustment",claim:"Claim",_:"Credit",wdfl2:"Withdrawal failed · refunded",wdpd2:"Withdrawal pending"},'
+    'bn:{bonus:"বোনাস",reward:"রিওয়ার্ড",prize:"প্রাইজ",agc:"বোনাস",bianren:"বোনাস",comp:"ক্ষতিপূরণ",recover:"ফেরত",adjust:"সমন্বয়",claim:"ক্লেইম",_:"ক্রেডিট",wdfl2:"উইথড্র ব্যর্থ · টাকা ফেরত",wdpd2:"উইথড্র অপেক্ষায়"},'
+    'zh:{bonus:"奖励",reward:"奖励",prize:"奖品",agc:"奖励",bianren:"奖励",comp:"补偿",recover:"找回",adjust:"调整",claim:"领取",_:"入账",wdfl2:"提现失败 · 已退回",wdpd2:"提现处理中"}};\n'
+    'for(const l in CRN){T[l].wdfl2=CRN[l].wdfl2;T[l].wdpd2=CRN[l].wdpd2}\n'
+    'function crName(k){const m=CRN[S.lang]||CRN.en;return m[k]||m._}')
+# live balance history: newest first by real time, with bonus/adjust rows and "sending" status
+rep('w.status==="done"?"done":w.status==="failed"?"cancel":"pending",w.id,w.at])];',
+    'w.status==="done"?"done":w.status==="failed"?"cancel":w.status==="sending"?"sending":"pending",w.id,w.at])];\n'
+    ' balHist=function(){const ev=[],wh=ts=>{const m=minAgo(ts);return m>=1440?dstr(ts):agoS(m)};'
+    'RECS.forEach((r,i)=>ev.push([r.at||0,`<button class="item" data-rc="${i}"><div class="ic">${ico("ok")}</div><div class="t">${t("rwin")} · ${r.o}<small>${r.wn} · ${wh(r.at)}</small></div><span class="plus">+${usd(r.rw)}</span></button>`]));'
+    'S.hist.forEach(h=>{if(h[0]==="wd"){const st=h[4]||"done",lb={pending:t("pend"),done:t("sdone"),cancel:t("scancel"),sending:t("ssend")}[st];'
+    'ev.push([h[6],`<div class="item"><div class="ic">${ico("up")}</div><div class="t">${t("wdout")}<small><span class="stt ${st}" style="margin:0 4px 0 0">${lb}</span>${wh(h[6])}</small></div><span class="minus ${st==="cancel"?"strike":""}">−${usd(h[2])}</span></div>`])}'
+    'else if(h[0]==="cr"){const up=h[2]>=0;ev.push([h[6],`<div class="item"><div class="ic">${ico(up?"ok":"up")}</div><div class="t">${crName(h[1])}<small>${wh(h[6])}</small></div><span class="${up?"plus":"minus"}">${up?"+":"−"}${usd(Math.abs(h[2]))}</span></div>`])}});'
+    'return ev.sort((a,b)=>b[0]-a[0]).map(e=>e[1]).join("")};')
 open(OUT, "w", encoding="utf-8").write(s)
 print("wrote", OUT, len(s))
 

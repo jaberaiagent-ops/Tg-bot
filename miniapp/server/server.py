@@ -189,12 +189,18 @@ def _period_board(c, since):
     Mint+Sell, so 10 wallets x 2 tasks each = 20 tasks. Reward = that user's
     task rewards in the same period, so tasks and money always match."""
     names = {r[0]: (r[1] or r[2] or "User") for r in c.execute("SELECT tg_id, name, username FROM users")}
+    # what the user really earned = money credited to their bot balance in the
+    # period (task rewards, bonuses, prizes ...), the same ledger the balance uses.
+    # orders.usdt_out is the token sale amount, not the user's reward.
+    earn = {r[0]: float(r[1] or 0) for r in c.execute(
+        "SELECT tg_id, SUM(delta) FROM ledger WHERE delta>0 AND status!='void' AND created>=?"
+        " GROUP BY tg_id", (since,))}
     rows = c.execute(
-        "SELECT tg_id, COUNT(*) n, COUNT(DISTINCT lower(address)) w, COALESCE(SUM(usdt_out),0) e"
-        " FROM orders WHERE status='done' AND created>=? GROUP BY tg_id"
-        " ORDER BY n DESC, e DESC", (since,)).fetchall()
+        "SELECT tg_id, COUNT(*) n, COUNT(DISTINCT lower(address)) w"
+        " FROM orders WHERE status='done' AND created>=? GROUP BY tg_id", (since,)).fetchall()
+    rows = sorted(rows, key=lambda r: (-r["n"], -earn.get(r["tg_id"], 0.0)))
     return [{"rank": i + 1, "name": str(names.get(r["tg_id"], "User"))[:18], "tg_id": r["tg_id"],
-             "done": r["n"], "wallets": r["w"], "earned": round(float(r["e"] or 0), 2)}
+             "done": r["n"], "wallets": r["w"], "earned": round(earn.get(r["tg_id"], 0.0), 2)}
             for i, r in enumerate(rows)]
 
 
@@ -276,13 +282,19 @@ def me(user):
                              " AND status='done'", (tid,)).fetchone()[0]
         tasks = [dict(r) for r in c.execute(
             "SELECT id, offer, address, usdt_out, created, mint_hash, sell_hash, handle FROM orders"
-            " WHERE tg_id=? AND status='done' ORDER BY id DESC LIMIT 300", (tid,))]
+            " WHERE tg_id=? AND status='done' ORDER BY id DESC LIMIT 2000", (tid,))]
+        # the reward the user really got for each task = the ledger credit for its mint
+        paid = {}
+        for r in c.execute("SELECT ref, SUM(delta) FROM ledger WHERE tg_id=? AND kind='mint'"
+                           " AND status!='void' AND delta>0 GROUP BY ref", (tid,)):
+            if r[0]:
+                paid[str(r[0]).lower()] = float(r[1] or 0)
         wds = [dict(r) for r in c.execute(
             "SELECT id, amount, status, created, tx_hash, address FROM withdrawals WHERE tg_id=?"
-            " ORDER BY id DESC LIMIT 60", (tid,))]
+            " ORDER BY id DESC LIMIT 1000", (tid,))]
         ledger = [dict(r) for r in c.execute(
             "SELECT kind, delta, status, created FROM ledger WHERE tg_id=? AND status!='void'"
-            " ORDER BY id DESC LIMIT 120", (tid,))]
+            " AND kind NOT IN ('mint','withdraw') ORDER BY id DESC LIMIT 1000", (tid,))]
         wals = [dict(r) for r in c.execute(
             "SELECT address, label, handle, active, created FROM wallets WHERE tg_id=?"
             " ORDER BY id", (tid,))]
@@ -335,7 +347,7 @@ def me(user):
         "withdrawn": round(float(wd_done or 0), 4),
         "wd": {"addr": short((u and u["wd_addr"]) or ""), "min": WD_MIN, "open": nopen, "max_open": MAX_OPEN_WD},
         "tasks": [{"id": t["id"], "offer": t["offer"], "name": oname(t["offer"]),
-                   "reward": float(t["usdt_out"] or 0), "at": t["created"],
+                   "reward": round(paid.get(str(t["mint_hash"] or "").lower(), 0.0), 4), "at": t["created"],
                    "wallet": t["handle"] or hmap.get((t["address"] or "").lower()) or short(t["address"]),
                    "mint": t["mint_hash"], "sell": t["sell_hash"]} for t in tasks],
         "withdrawals": [{"id": w["id"], "amount": float(w["amount"] or 0), "status": w["status"],
