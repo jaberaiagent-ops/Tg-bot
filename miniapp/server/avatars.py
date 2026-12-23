@@ -14,6 +14,7 @@ import re
 import sqlite3
 import time
 import urllib.parse
+import urllib.error
 import urllib.request
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -22,6 +23,13 @@ AV_DIR = os.path.join(OUT, "avatars")
 DB = os.path.join(os.environ.get("BOT_DIR", "/bot"), "bot.db")
 ENV_FILE = os.environ.get("ENV_FILE", "/env/.env")
 EVERY = int(os.environ.get("AV_EVERY", str(6 * 3600)))
+SPOOL = os.path.join(OUT, "spool")
+UA = {"User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Mobile Safari/537.36"}
+
+
+def get(url, timeout=20, limit=2_000_000):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
+        return r.read(limit)
 
 
 def token():
@@ -44,14 +52,29 @@ def key(sec, tid):
 
 def api(tok, method, **params):
     url = "https://api.telegram.org/bot%s/%s?%s" % (tok, method, urllib.parse.urlencode(params))
-    with urllib.request.urlopen(url, timeout=20) as r:
-        return json.load(r)
+    for _ in range(4):
+        try:
+            with urllib.request.urlopen(url, timeout=20) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:  # rate limit: wait as told, then retry
+            if e.code != 429:
+                raise
+            try:
+                wait = int(json.load(e).get("parameters", {}).get("retry_after", 5))
+            except Exception:  # noqa: BLE001
+                wait = 5
+            time.sleep(min(wait, 60) + 1)
+    raise RuntimeError("rate limited")
 
 
 def user_ids():
     c = sqlite3.connect("file:%s?mode=ro" % DB, uri=True, timeout=10)
     try:
-        return [r[0] for r in c.execute("SELECT tg_id FROM users WHERE tg_id IS NOT NULL")]
+        # busiest users first, so the leaderboard gets its photos soonest
+        return [r[0] for r in c.execute(
+            "SELECT u.tg_id FROM users u LEFT JOIN (SELECT tg_id, COUNT(*) n FROM orders"
+            " WHERE status='done' GROUP BY tg_id) o ON o.tg_id=u.tg_id"
+            " WHERE u.tg_id IS NOT NULL ORDER BY COALESCE(o.n,0) DESC")]
     finally:
         c.close()
 
@@ -70,8 +93,7 @@ def one(tok, sec, tid):
     path = (f.get("result") or {}).get("file_path")
     if not path:
         return "nofile"
-    with urllib.request.urlopen("https://api.telegram.org/file/bot%s/%s" % (tok, path), timeout=30) as r:
-        b = r.read(2_000_000)
+    b = get("https://api.telegram.org/file/bot%s/%s" % (tok, path), timeout=30)
     tmp = dst + ".tmp"
     with open(tmp, "wb") as fh:
         fh.write(b)
@@ -114,27 +136,29 @@ def logos():
         urls = []
         if api:
             try:
-                with urllib.request.urlopen(api.rstrip("/") + "/api/config", timeout=15) as r:
-                    lu = (json.load(r) or {}).get("logo_url") or ""
+                lu = (json.loads(get(api.rstrip("/") + "/api/config", 15)) or {}).get("logo_url") or ""
                 if lu:
                     urls.append(urllib.parse.urljoin(api, lu))
             except Exception:  # noqa: BLE001
                 pass
         if host:
             urls.append("%s/brand/project-%s.png" % (host, oid))
+        last = ""
         for u in urls:
             try:
-                with urllib.request.urlopen(u, timeout=20) as r:
-                    b = r.read(1_000_000)
+                b = get(u, 20, 1_000_000)
                 if b[:8] == b"\x89PNG\r\n\x1a\n" or b[:3] == b"\xff\xd8\xff":
                     tmp = os.path.join(d, oid + ".png.tmp")
                     open(tmp, "wb").write(b)
                     os.replace(tmp, os.path.join(d, oid + ".png"))
                     n["ok"] += 1
                     break
-            except Exception:  # noqa: BLE001
+            except Exception as e:  # noqa: BLE001
+                last = type(e).__name__ + ":" + str(getattr(e, "code", ""))
                 continue
         else:
+            if last:
+                print("logo miss", oid, last, flush=True)
             n["miss"] += 1
     print(time.strftime("%Y-%m-%d %H:%M"), "logos", n, flush=True)
 
@@ -152,6 +176,25 @@ def sweep():
     print(time.strftime("%Y-%m-%d %H:%M"), "avatars", n, flush=True)
 
 
+def wanted():
+    """Users who just opened the app: refresh their photo right away."""
+    try:
+        names = [f for f in os.listdir(SPOOL) if f.startswith("av_") and f.endswith(".want")]
+    except Exception:  # noqa: BLE001
+        return
+    if not names:
+        return
+    tok, sec = token(), secret()
+    os.makedirs(AV_DIR, exist_ok=True)
+    for f in names[:50]:
+        try:
+            os.remove(os.path.join(SPOOL, f))
+            one(tok, sec, int(f[3:-5]))
+        except Exception:  # noqa: BLE001
+            pass
+        time.sleep(0.2)
+
+
 if __name__ == "__main__":
     while True:
         try:
@@ -162,4 +205,7 @@ if __name__ == "__main__":
             sweep()
         except Exception as e:  # noqa: BLE001
             print("sweep failed:", type(e).__name__, flush=True)
-        time.sleep(EVERY)
+        end = time.time() + EVERY
+        while time.time() < end:
+            wanted()
+            time.sleep(10)

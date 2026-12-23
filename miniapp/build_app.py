@@ -186,5 +186,9 @@ assert _n >= 4, _n
 print("ago patched", _n)
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
+# podium: 1 higher than 2 and 3, bigger earnings
+rep('<small>${usd(E(R[i]))}</small></div>`).join("");', '<em class="pamt">${usd(E(R[i]))}</em></div>`).join("");')
+rep('.pod b{display:block;font-size:14px}', '.pod b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pod>div{display:flex;flex-direction:column;justify-content:flex-start}.pod .p1{min-height:205px;order:2;box-shadow:0 6px 18px rgba(215,154,18,.35)}.pod .p2{min-height:178px;order:1}.pod .p3{min-height:160px;order:3}.pod .p1 .av2{width:52px;height:52px}.pod .pamt{display:block;font-style:normal;font-weight:800;font-size:19px;margin-top:auto;padding-top:6px;letter-spacing:-.3px}.pod .p1 .pamt{font-size:22px}.pod .av2{overflow:hidden}.pod .av2 img{width:100%;height:100%;object-fit:cover}')
 open(OUT, "w", encoding="utf-8").write(s)
 print("wrote", OUT, len(s))
+

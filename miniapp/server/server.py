@@ -249,8 +249,22 @@ def withdraw(user, amount):
     return {"ok": True, "to": short(addr), "amount": amt}
 
 
+def want_avatar(tid):
+    """Ask the avatars service to refresh this user's photo (at most daily)."""
+    try:
+        f = os.path.join(AV_DIR, av_key(tid) + ".jpg")
+        if os.path.exists(f) and time.time() - os.path.getmtime(f) < 86400:
+            return
+        w = os.path.join(SPOOL, "av_%d.want" % tid)
+        if not os.path.exists(w):
+            open(w, "w").close()
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def me(user):
     tid = int(user["id"])
+    want_avatar(tid)
     om = offers_meta()
     with db() as c:
         u = c.execute("SELECT * FROM users WHERE tg_id=?", (tid,)).fetchone()
