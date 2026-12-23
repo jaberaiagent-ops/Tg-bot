@@ -285,10 +285,12 @@ def me(user):
             " WHERE tg_id=? AND status='done' ORDER BY id DESC LIMIT 2000", (tid,))]
         # the reward the user really got for each task = the ledger credit for its mint
         paid = {}
-        for r in c.execute("SELECT ref, SUM(delta) FROM ledger WHERE tg_id=? AND kind='mint'"
+        paid_at = {}
+        for r in c.execute("SELECT ref, SUM(delta), MAX(created) FROM ledger WHERE tg_id=? AND kind='mint'"
                            " AND status!='void' AND delta>0 GROUP BY ref", (tid,)):
             if r[0]:
                 paid[str(r[0]).lower()] = float(r[1] or 0)
+                paid_at[str(r[0]).lower()] = r[2] or 0
         wds = [dict(r) for r in c.execute(
             "SELECT id, amount, status, created, tx_hash, address FROM withdrawals WHERE tg_id=?"
             " ORDER BY id DESC LIMIT 1000", (tid,))]
@@ -313,6 +315,7 @@ def me(user):
         full = dict(zip("dwa", boards(c)))
         top = {k: decorate(c, [dict(x) for x in v[:20]]) for k, v in full.items()}
 
+    done_hashes = {str(t["mint_hash"] or "").lower() for t in tasks}
     seen, uniq = set(), []
     for w in wals:
         a = (w["address"] or "").lower()
@@ -352,7 +355,9 @@ def me(user):
                    "mint": t["mint_hash"], "sell": t["sell_hash"]} for t in tasks],
         "withdrawals": [{"id": w["id"], "amount": float(w["amount"] or 0), "status": w["status"],
                          "at": w["created"], "tx": w["tx_hash"], "to": short(w["address"])} for w in wds],
-        "ledger": ledger,
+        # task credits whose order is not in the done list (e.g. recovered) still show as rewards
+        "ledger": ledger + [{"kind": "reward", "delta": v, "status": "done", "created": paid_at.get(k, 0)}
+                            for k, v in paid.items() if k not in done_hashes],
         "wallets": wallets,
         "offers": [dict(o, **{"logo": logo_url(k), "done_all": (stats.get(k) or {}).get("n", 0),
                               "workers": (stats.get(k) or {}).get("w", 0),
