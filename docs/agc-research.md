@@ -446,3 +446,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - Dec 23 সিদ্ধান্ত: হ্যাকাথনের কাজ এখন নয়। AGC campaign শেষে (জানুয়ারিতে) শুরু; প্রজেক্ট Agent Clash-ই থাকবে, শুধু নতুন privacy ফিচার (আলাদা contract)। ব্যবহারকারী না বলা পর্যন্ত হাত দেওয়া যাবে না।
 
 - 2026-12-23 on-chain snapshot: players 2,159; fights 37,257; totalBurned 6.46M AGC; cards 753; top10 unchanged. Short on-chain update video: brand/video/agent-clash-onchain-dec23.mp4 (1080x1080, green terminal style).
+- 2026-12-23 দাম (PancakeSwap reserves): AGC/WBNB pool 145.17 BNB / 23.05B AGC; BNB ≈ \$452.6; AGC ≈ \$0.00000285 → 1M AGC ≈ 0.0063 BNB ≈ \$2.85; 10M ≈ \$28.5। AGC token = 0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6 (token0)।
