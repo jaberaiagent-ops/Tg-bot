@@ -39,6 +39,42 @@ def _auto_of(oid):
     return None
 
 
+def _agent_name(addr):
+    """The wallet's .ai name, looked up the same way the bot's wallet list does."""
+    import importlib
+    import autooffer
+    mods = [o.get("ui") for o in autooffer.autos() if o.get("ui")] + ["aoyibinui"]
+    for m in dict.fromkeys(mods):
+        try:
+            f = getattr(importlib.import_module(m), "_agent_of", None)
+            if f:
+                h = f(addr) or ""
+                if h:
+                    return h
+        except Exception:  # noqa: BLE001
+            continue
+    return ""
+
+
+def _fill_names(bot, tid=None, limit=20):
+    """Save the .ai name of wallets that have none yet (new connects, older rows)."""
+    try:
+        with bot.db.conn() as c:
+            q = "SELECT tg_id, address FROM wallets WHERE active=1 AND (handle IS NULL OR handle='')"
+            args = ()
+            if tid is not None:
+                q += " AND tg_id=?"
+                args = (tid,)
+            rows = [tuple(r) for r in c.execute(q + " ORDER BY id DESC LIMIT %d" % int(limit), args)]
+        for t, a in rows:
+            h = _agent_name(a)
+            if h:
+                with bot.db.conn() as c:
+                    c.execute("UPDATE wallets SET handle=? WHERE tg_id=? AND address=?", (h, t, a))
+    except Exception:  # noqa: BLE001
+        traceback.print_exc()
+
+
 def _elig(bot, j):
     """The bot's own 'already did this offer' check (same as its wallet list) for each wallet."""
     import importlib
@@ -393,6 +429,7 @@ def _connect_app(bot, j):
             pass
         print("appbridge: wallet connected in app", tid, addr[:8], flush=True)
         _cstat(rid, tid, stage="done", addr=addr, dev=(dev is not False))
+        threading.Thread(target=_fill_names, args=(bot, tid, 5), daemon=True).start()
     except Exception:  # noqa: BLE001
         traceback.print_exc()
         _cstat(rid, tid, stage="fail", err="x")
@@ -476,6 +513,7 @@ def _loop(bot):
             continue
         if time.time() - _CLEAN[0] > 600:
             _CLEAN[0] = time.time()
+            threading.Thread(target=_fill_names, args=(bot,), daemon=True).start()
             for f in allf:  # old results, QR images, codes and cancels
                 if f.startswith(("res_", "qr_", "code_", "cancel_")):
                     try:

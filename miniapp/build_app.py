@@ -415,6 +415,23 @@ _f = 'function liveBlock(b){'
 s = s.replace(_f, r"""let RUN=[];const RNT={en:{t:"Running now",holding:"Minted · sells when the pool opens",queued:"In line",pending:"In line",running:"Minting",minting:"Minting",selling:"Selling"},bn:{t:"এখন চলছে",holding:"মিন্ট হয়েছে · পুল খুললেই সেল হবে",queued:"লাইনে আছে",pending:"লাইনে আছে",running:"মিন্ট হচ্ছে",minting:"মিন্ট হচ্ছে",selling:"সেল হচ্ছে"},zh:{t:"进行中",holding:"已铸造 · 池子开放后自动卖出",queued:"排队中",pending:"排队中",running:"铸造中",minting:"铸造中",selling:"卖出中"}};
 function runCard(){if(!LIVE||!RUN.length)return"";const L=RNT[S.lang]||RNT.en;return `<h2>${L.t}</h2><div class="list">${RUN.map(r=>`<div class="item"><div class="ic">⏳</div><div class="t">${esc(r.name)} · ${esc(r.wallet)}<small>${L[r.status]||esc(r.status)}</small></div></div>`).join("")}</div>`}
 """ + _f, 1)
+# QR / code screen: 5-minute countdown from the bot's expiry time
+_a = '<p class="note">⏳ ${t("cnwait")}</p>`;'
+assert s.count(_a) == 1
+s = s.replace(_a, '<p class="note">⏳ ${t("cnwait")}</p>${cnExpH()}`;', 1)
+_b = '<button class="btn y" data-act="cnsub">${t("cnsub")}</button>`;'
+assert s.count(_b) == 1
+s = s.replace(_b, '<button class="btn y" data-act="cnsub">${t("cnsub")}</button>${cnExpH()}`;', 1)
+_c = 'Object.assign(CN,d);'
+assert s.count(_c) == 1
+s = s.replace(_c, 'if((d.stage==="qr"||d.stage==="code")&&d.exp&&d.at&&CN.endFor!==d.stage+d.exp){CN.endFor=d.stage+d.exp;CN.end=Date.now()+Math.max(0,d.exp-d.at)*1000}Object.assign(CN,d);', 1)
+_d = 'function cnClose(){'
+s = s.replace(_d, r"""const CXT={en:"QR expires in",bn:"QR-এর মেয়াদ বাকি",zh:"二维码剩余时间"},CXE={en:"Time is up — make a new QR",bn:"সময় শেষ — নতুন QR নিন",zh:"已过期 — 请重新生成二维码"};
+function cnLeft(){return CN.end?Math.max(0,Math.ceil((CN.end-Date.now())/1000)):-1}
+function cnExpTxt(){const l=cnLeft();if(l<0)return"";if(l===0)return CXE[S.lang]||CXE.en;return (CXT[S.lang]||CXT.en)+" "+Math.floor(l/60)+":"+String(l%60).padStart(2,"0")}
+function cnExpH(){return `<p id="cnexp" style="text-align:center;font-weight:800;font-size:17px;margin:12px 0 0;color:${cnLeft()>=0&&cnLeft()<60?"var(--warn)":"var(--ink)"}">${cnExpTxt()}</p>`}
+setInterval(()=>{const e=document.getElementById("cnexp");if(!e||!cnOpen())return;e.textContent=cnExpTxt();e.style.color=cnLeft()<60?"var(--warn)":"var(--ink)"},1000);
+""" + _d, 1)
 open(OUT, "w", encoding="utf-8").write(s)
 print("wrote", OUT, len(s))
 
