@@ -99,13 +99,17 @@ def _elig(bot, j):
                         used.append(fm[fu])
                 except Exception:  # noqa: BLE001
                     pass
-        extra = None
-        try:  # the same buffer the bot asks for before a mint: about $5 of BNB + gas reserve
-            br = getattr(uim, "bianren", None)
+        extra = cost = None
+        br = getattr(uim, "bianren", None)
+        try:  # the same buffer the bot asks for before a mint (extra BNB + gas reserve)
             extra = float(getattr(br, "_extra5", lambda: 0.01)()) + float(getattr(br, "MINT_GAS_RESERVE_BNB", 0.00025))
         except Exception:  # noqa: BLE001
             extra = None
-        _result(rid, tid, {"ok": True, "used": used, "extra": extra})
+        try:  # the live mint price, the same one the bot checks
+            cost = float(br.cost_of(br.SHARES) or 0) or None
+        except Exception:  # noqa: BLE001
+            cost = None
+        _result(rid, tid, {"ok": True, "used": used, "extra": extra, "cost": cost})
     except Exception as e:  # noqa: BLE001
         traceback.print_exc()
         _result(rid, tid, {"ok": False, "err": "x", "m": str(e)[:100]})

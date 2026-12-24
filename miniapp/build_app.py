@@ -441,6 +441,16 @@ _a = '<span class="wst ${st}">${t("ws_"+st)}</span></button>`'
 assert s.count(_a) == 1
 s = s.replace(_a, '${st==="low"?`<span class="wsts"><span class="wst ok">${t("ws_ok")}</span><span class="wst low">${t("ws_low")}</span></span>`:`<span class="wst ${st}">${t("ws_"+st)}</span>`}</button>`', 1)
 s = s.replace("</style>", ".wsts{display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex:none}</style>", 1)
+# wallet pick: use the live mint price from the bot (offer list price can be a little old)
+_a = 'const fin=(u,x)=>{e.done=true;e.used=u||[];e.extra=x;'
+assert s.count(_a) == 1
+s = s.replace(_a, 'const fin=(u,x,c)=>{e.done=true;e.used=u||[];e.extra=x;if(c>0){e.cost=c;if(cur&&cur.id===id)cur.bnb=c.toFixed(4)}', 1)
+_a = 'fin(r.res&&r.res.ok?r.res.used:[],r.res&&r.res.extra);return}'
+assert s.count(_a) == 1
+s = s.replace(_a, 'fin(r.res&&r.res.ok?r.res.used:[],r.res&&r.res.extra,r.res&&r.res.cost);return}', 1)
+_a = 'need=U?o.cost:parseFloat(o.bnb)+((eligOf(o.id).extra>0)?eligOf(o.id).extra:0.001),'
+assert s.count(_a) == 1
+s = s.replace(_a, 'need=U?o.cost:((eligOf(o.id).cost>0)?eligOf(o.id).cost:parseFloat(o.bnb))+((eligOf(o.id).extra>0)?eligOf(o.id).extra:0.001),', 1)
 open(OUT, "w", encoding="utf-8").write(s)
 print("wrote", OUT, len(s))
 
