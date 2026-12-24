@@ -144,7 +144,35 @@ def offers_meta():
             "slots_total": o.get("slots_total"),
             "minted": st.get("minted") if isinstance(st, dict) else None,
         }
+        out[o["id"]]["_on"] = bool(o.get("live")) and not o.get("hidden")
+        out[o["id"]]["_ended"] = bool(o.get("ended"))
     return out
+
+
+def admin_data():
+    """Owner-only overview: open withdrawals, recent payouts, offers on/off, users."""
+    om = offers_meta()
+    with db() as c:
+        def nm(tg):
+            u = c.execute("SELECT name, username FROM users WHERE tg_id=?", (tg,)).fetchone()
+            return ((u and u["name"]) or str(tg)), ((u and u["username"]) or "")
+        def row(w):
+            n, un = nm(w["tg_id"])
+            return {"id": w["id"], "user": n, "un": un, "tg": w["tg_id"], "amt": float(w["amount"] or 0),
+                    "to": short(w["address"]), "at": w["created"], "st": w["status"], "tx": w["tx_hash"]}
+        openw = [row(w) for w in c.execute("SELECT * FROM withdrawals WHERE status NOT IN ('done','failed')"
+                                           " ORDER BY id LIMIT 50")]
+        recent = [row(w) for w in c.execute("SELECT * FROM withdrawals WHERE status IN ('done','failed')"
+                                            " ORDER BY id DESC LIMIT 15")]
+        users = c.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+        today = int(time.time()) // 86400 * 86400
+        dt = c.execute("SELECT COUNT(*), COUNT(DISTINCT tg_id) FROM orders WHERE status='done' AND created>=?",
+                       (today,)).fetchone()
+        paused = c.execute("SELECT v FROM meta WHERE k='paused'").fetchone()
+    offers = [{"id": k, "name": o["name"], "reward": o["reward"], "on": o["_on"]}
+              for k, o in om.items() if not o["_ended"]]
+    return {"open": openw, "recent": recent, "users": users, "tasks_today": dt[0], "workers_today": dt[1],
+            "offers": offers, "paused": bool(paused and paused[0] == "1")}
 
 
 def _rpc(method, params):
@@ -300,7 +328,7 @@ def act(user, body):
             return {"ok": True, "done": False}
         if int(r.get("tg_id") or 0) != tid:
             return {"ok": False, "err": "bad"}
-        return {"ok": True, "done": True, "res": {k: r.get(k) for k in ("ok", "hash", "err", "used")}}
+        return {"ok": True, "done": True, "res": {k: r.get(k) for k in ("ok", "hash", "err", "used", "extra")}}
     now = time.time()
     if kind in ("cstat", "ccode"):
         rid = str(body.get("rid") or "")
@@ -334,6 +362,24 @@ def act(user, body):
             except Exception:  # noqa: BLE001
                 pass
         return out
+    if kind in ("awd", "aof", "apause"):
+        if tid != OWNER_ID:
+            return {"ok": False, "err": "bad"}
+        if kind == "awd":
+            try:
+                wid = int(body.get("id"))
+            except Exception:  # noqa: BLE001
+                return {"ok": False, "err": "bad"}
+            p = {"kind": "press", "data": ("wdap:%d" if body.get("do") == "ok" else "wdno:%d") % wid}
+        elif kind == "aof":
+            oid = str(body.get("offer") or "")
+            if oid not in offers_meta():
+                return {"ok": False, "err": "bad"}
+            p = {"kind": "press", "data": ("adm_pjon:" if body.get("on") else "adm_pjoff:") + oid}
+        else:
+            p = {"kind": "press", "data": "adm_pause" if body.get("on") else "adm_resume"}
+        _spool(tid, p)
+        return {"ok": True}
     if kind == "elig":
         oid = str(body.get("offer") or "")
         if not re.match(r"^[a-z0-9_]{1,40}$", oid):
@@ -613,6 +659,7 @@ def me(user):
         "board": {"a": lb_a, "d": lb_d, "w": lb_w,
                   "me": {k: mine(full[k]) for k in "dwa"}},
         "oboards": oboards,
+        "admin": admin_data() if tid == OWNER_ID else None,
         "running": [{"offer": r["offer"], "name": oname(r["offer"]), "status": r["status"],
                      "wallet": hmap.get((r["address"] or "").lower()) or short(r["address"]),
                      "at": r["created"]} for r in running],

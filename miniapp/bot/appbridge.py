@@ -63,7 +63,13 @@ def _elig(bot, j):
                         used.append(fm[fu])
                 except Exception:  # noqa: BLE001
                     pass
-        _result(rid, tid, {"ok": True, "used": used})
+        extra = None
+        try:  # the same buffer the bot asks for before a mint: about $5 of BNB + gas reserve
+            br = getattr(uim, "bianren", None)
+            extra = float(getattr(br, "_extra5", lambda: 0.01)()) + float(getattr(br, "MINT_GAS_RESERVE_BNB", 0.00025))
+        except Exception:  # noqa: BLE001
+            extra = None
+        _result(rid, tid, {"ok": True, "used": used, "extra": extra})
     except Exception as e:  # noqa: BLE001
         traceback.print_exc()
         _result(rid, tid, {"ok": False, "err": "x", "m": str(e)[:100]})
@@ -367,6 +373,13 @@ def _handle(bot, j):
         return threading.Thread(target=_connect_app, args=(bot, j), daemon=True).start()
     if kind == "payaddr":
         return _payaddr(bot, j)
+    if kind == "press":
+        # owner-only admin buttons, pressed as the owner in the bot itself
+        d = str(j.get("data") or "")
+        if int(j["tg_id"]) == int(bot.OWNER) and re.match(r"^(wdap:\d+|wdno:\d+|adm_pjon:[a-z0-9_]+|adm_pjoff:[a-z0-9_]+|adm_pause|adm_resume)$", d):
+            print("appbridge: admin press", d, flush=True)
+            return _press(bot, int(j["tg_id"]), d)
+        return
     if kind == "elig":
         return threading.Thread(target=_elig, args=(bot, j), daemon=True).start()
     if kind == "transfer":

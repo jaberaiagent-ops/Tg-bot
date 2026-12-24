@@ -349,13 +349,58 @@ assert s.count(_k) == 1
 s = s.replace(_k, ' if(b.dataset.nopick){toast(t("wsn_"+b.dataset.nopick));return true}\n' + _k)
 s = s.replace("function openOffer(id,keep){", '''const ELIG={};function eligOf(id){let e=ELIG[id];if(e&&(e.done?Date.now()-e.at<60000:Date.now()-e.at<45000))return e;
  e=ELIG[id]={done:false,at:Date.now(),used:[]};
- const fin=(u)=>{e.done=true;e.used=u||[];if(!$("sheet").hidden&&cur&&cur.id===id&&pick==="ask")drawSheet()};
- actPost({kind:"elig",offer:id}).then(d=>{if(!(d&&d.ok)){fin([]);return}let n=0;const poll=()=>{n++;actPost({kind:"result",rid:d.rid}).then(r=>{if(r&&r.done){fin(r.res&&r.res.ok?r.res.used:[]);return}if(n<15)setTimeout(poll,1500);else fin([])}).catch(()=>{if(n<15)setTimeout(poll,1500);else fin([])})};setTimeout(poll,1200)}).catch(()=>fin([]));return e}
+ const fin=(u,x)=>{e.done=true;e.used=u||[];e.extra=x;if(!$("sheet").hidden&&cur&&cur.id===id&&pick==="ask")drawSheet()};
+ actPost({kind:"elig",offer:id}).then(d=>{if(!(d&&d.ok)){fin([]);return}let n=0;const poll=()=>{n++;actPost({kind:"result",rid:d.rid}).then(r=>{if(r&&r.done){fin(r.res&&r.res.ok?r.res.used:[],r.res&&r.res.extra);return}if(n<15)setTimeout(poll,1500);else fin([])}).catch(()=>{if(n<15)setTimeout(poll,1500);else fin([])})};setTimeout(poll,1200)}).catch(()=>fin([]));return e}
 function openOffer(id,keep){''', 1)
 s = s.replace(".wst.ok{", ".wst.chk{color:#9ca3af;background:rgba(156,163,175,.13)}.wst.ok{", 1)
 for _l, _w in (("en", 'ws_chk:"Checking…",wsn_chk:"Checking this wallet — one moment",'), ("bn", 'ws_chk:"চেক হচ্ছে…",wsn_chk:"ওয়ালেট চেক হচ্ছে — একটু অপেক্ষা করুন",'), ("zh", 'ws_chk:"检查中…",wsn_chk:"正在检查该钱包 — 请稍候",')):
     _k = '%s:{' % _l + [x for x in ('ws_ok:"Eligible"', 'ws_ok:"এলিজিবল"', 'ws_ok:"符合条件"') if x][("en","bn","zh").index(_l)]
     assert s.count(_k) == 1, _k; s = s.replace(_k, '%s:{%s' % (_l, _w) + _k[len(_l)+2:])
+# ---- live admin panel (owner only, data and actions verified by the server) ----
+for _a, _b in (
+    ('S.owner=false;S.mode="user";if(!keep)S.tab="home";',
+     'ADM=d.admin||null;S.owner=!!ADM;if(!S.owner)S.mode="user";else if(!keep){S.mode="user";S.aseg="ov"}if(!keep)S.tab="home";'),
+    ('const pc=WDQ.filter(w=>w.st==="pending").length;', 'const pc=LIVE?((ADM&&ADM.open)||[]).length:WDQ.filter(w=>w.st==="pending").length;'),
+    ('admin:()=>{const sg=S.aseg||"wd",', 'admin:()=>{if(LIVE)return liveAdmin();const sg=S.aseg||"wd",'),
+    (' if(b.dataset.wpay||b.dataset.wcnl||["go","demodev","cdemodev","mode","bell"].includes(a)){',
+     ' if(S.owner&&ADM){if(a==="mode"){S.mode=S.mode==="admin"?"user":"admin";$("sheet").hidden=true;render();return true}\n'
+     '  if(b.dataset.wpay||b.dataset.wcnl){admWd(b.dataset.wpay||b.dataset.wcnl,!!b.dataset.wpay);return true}\n'
+     '  if(b.dataset.tog){admOf(b.dataset.tog);return true}if(b.dataset.aof){return true}if(a==="apause"){admPause();return true}}\n'
+     ' if(b.dataset.wpay||b.dataset.wcnl||["go","demodev","cdemodev","mode","bell"].includes(a)){'),
+):
+    assert s.count(_a) == 1, _a[:50]
+    s = s.replace(_a, _b)
+s = s.replace("function applyLive(", r"""let ADM=null;const ADT={en:{tdy:"Tasks today",wkr:"Workers today",paused:"Bot paused",pausb:"Pause bot",resb:"Resume bot",ofn:"Turn an offer off to hide it from users. Rewards are changed in the bot.",sent:"Sent to the bot — refreshing",cfp:"Pay #{id} ({a}) now from the payout wallet?",cfc:"Reject #{id} and refund the user?",cfo:"Turn {o} {s}?",on:"on",off:"off"},
+bn:{tdy:"আজকের কাজ",wkr:"আজকের কর্মী",paused:"বট বন্ধ আছে",pausb:"বট বন্ধ করুন",resb:"বট চালু করুন",ofn:"অফার বন্ধ করলে ইউজাররা দেখবে না। রিওয়ার্ড বটে বদলাতে হয়।",sent:"বটে পাঠানো হয়েছে — রিফ্রেশ হচ্ছে",cfp:"#{id} ({a}) এখনই পেআউট ওয়ালেট থেকে পাঠাবেন?",cfc:"#{id} বাতিল করে ইউজারকে ফেরত দেবেন?",cfo:"{o} {s} করবেন?",on:"চালু",off:"বন্ধ"},
+zh:{tdy:"今日任务",wkr:"今日人数",paused:"机器人已暂停",pausb:"暂停机器人",resb:"恢复机器人",ofn:"关闭任务后用户将看不到。奖励请在机器人中修改。",sent:"已发送到机器人 — 正在刷新",cfp:"现在从付款钱包支付 #{id}（{a}）？",cfc:"拒绝 #{id} 并退款给用户？",cfo:"将 {o} {s}？",on:"开启",off:"关闭"}};
+function at(k){return (ADT[S.lang]||ADT.en)[k]||ADT.en[k]||k}
+function admAsk(q,go){try{TG.showConfirm(q,ok=>{if(ok)go()})}catch(e){if(confirm(q))go()}}
+function admSend(p){actPost(p).then(d=>{if(d&&d.ok){toast(at("sent"));[3,8,15].forEach(x=>setTimeout(reload,x*1000))}else toast(aErr(d&&d.err))}).catch(()=>toast(aErr("x")))}
+function admWd(id,pay){const w=(ADM.open||[]).find(x=>String(x.id)===String(id));if(!w)return;
+ admAsk(at(pay?"cfp":"cfc").replace("{id}",w.id).replace("{a}",usd(w.amt)),()=>admSend({kind:"awd",id:w.id,do:pay?"ok":"no"}))}
+function admOf(id){const o=(ADM.offers||[]).find(x=>x.id===id);if(!o)return;
+ admAsk(at("cfo").replace("{o}",o.name).replace("{s}",at(o.on?"off":"on")),()=>admSend({kind:"aof",offer:o.id,on:!o.on}))}
+function admPause(){admAsk(at(ADM.paused?"resb":"pausb")+"?",()=>admSend({kind:"apause",on:!ADM.paused}))}
+function liveAdmin(){const A=ADM||{},sg=S.aseg||"ov",P=A.open||[],D=A.recent||[];
+ const stl=st=>({queued:t("pend"),pending:t("pend"),sending:t("ssend"),done:t("sdone"),failed:t("scancel")}[st]||st);
+ const ago=ts=>{const m=Math.max(0,Math.round((Date.now()/1000-ts)/60));return m<60?m+" "+t("ago"):m<2880?Math.round(m/60)+" "+t("hr"):new Date(ts*1000).toLocaleDateString()};
+ const who=w=>esc(w.user)+(w.un?` <span style="color:var(--mute);font-weight:500;font-size:13px">@${esc(w.un)}</span>`:"");
+ let h=`<div class="adm"><h1>${sg==="ov"?t("adm"):sg==="wd"?t("awd"):t("aof")}<span>${t("owner")}</span><button class="mchip u" data-act="mode" style="margin:0 0 0 auto;font-size:12.5px">${t("uview")} ›</button></h1>`;
+ if(sg==="ov"){const on=(A.offers||[]).filter(o=>o.on).length;
+  h+=`${A.paused?`<p class="note" style="color:var(--warn);text-align:left">⏸ ${at("paused")}</p>`:""}<div class="tiles"><button data-aseg="wd"><b style="color:#f59e0b">${P.length} · ${usd(P.reduce((a,w)=>a+w.amt,0))}</b><span>${t("pendsum")} ›</span></button><div><b>${(A.users||0).toLocaleString()}</b><span>${t("users")}</span></div>
+  <div><b>${A.tasks_today||0}</b><span>${at("tdy")}</span></div><div><b>${A.workers_today||0}</b><span>${at("wkr")}</span></div>
+  <button data-aseg="of"><b style="color:#16c060">${on}</b><span>${t("liveof")} ›</span></button><button data-aseg="of"><b>${(A.offers||[]).length-on}</b><span>${t("offof")} ›</span></button></div>
+  <button class="btn ${A.paused?"y":""} sm" data-act="apause" style="margin:6px 0 14px">${at(A.paused?"resb":"pausb")}</button>
+  <h2>${t("ract")}</h2><div class="list">${D.slice(0,6).map(w=>`<button class="item" data-aseg="wd"><div class="ic">${ico("up")}</div><div class="t">${who(w)} → ${esc(w.to)}<small><span class="stt ${w.st==="failed"?"cancel":w.st}" style="margin:0 4px 0 0">${stl(w.st)}</span>${ago(w.at)}</small></div><span style="font-weight:700">${usd(w.amt)}</span></button>`).join("")}</div>`}
+ else if(sg==="wd"){h+=P.length?P.map(w=>`<div class="wq"><div class="top"><div><b>${who(w)}</b><small>→ ${esc(w.to)}</small><small>#${w.id} · ${ago(w.at)}<span class="stt ${w.st==="sending"?"sending":"pending"}">${stl(w.st)}</span></small></div><div class="amt2">${usd(w.amt)}</div></div>
+  <div class="acts"><button class="pay" data-wpay="${w.id}" ${w.st==="sending"?"disabled":""}>${w.st==="sending"?t("ssend"):"✓ "+t("payb")}</button><button class="cnl" data-wcnl="${w.id}" ${w.st==="sending"?"disabled":""}>${t("cnlb")}</button></div></div>`).join(""):`<p class="note">${t("nopend")}</p>`;
+  h+=`<h2>${t("proc")}</h2><div class="list">${D.map(w=>`<div class="item"><div class="t">${who(w)} → ${esc(w.to)}<small><span class="stt ${w.st==="failed"?"cancel":w.st}" style="margin:0 4px 0 0">${stl(w.st)}</span>${ago(w.at)}${w.tx?` · <a href="https://bscscan.com/tx/${esc(w.tx)}" target="_blank" rel="noopener">BscScan ↗</a>`:""}</small></div><span class="${w.st==="failed"?"strike":""}" style="font-weight:700">${usd(w.amt)}</span></div>`).join("")}</div>`}
+ else{h+=`<p class="note" style="text-align:left;margin:0 0 12px">${at("ofn")}</p>`+(A.offers||[]).map((o,i)=>`<div class="aor"><div class="tok" style="background:${COLS[i%COLS.length]}">${esc(o.name.slice(0,2))}</div><div class="mid"><b>${esc(o.name)}</b><small><em>${usd(o.reward)}</em> · ${o.on?t("live"):t("offof")}</small></div><button class="tg" data-tog="${esc(o.id)}" aria-pressed="${o.on}" aria-label="on/off"></button></div>`).join("")}
+ return h+`</div>`}
+function applyLive(""", 1)
+_a = 'need=U?o.cost:parseFloat(o.bnb)+0.001,'
+assert s.count(_a) == 1, s.count(_a)
+s = s.replace(_a, 'need=U?o.cost:parseFloat(o.bnb)+((eligOf(o.id).extra>0)?eligOf(o.id).extra:0.001),')
 open(OUT, "w", encoding="utf-8").write(s)
 print("wrote", OUT, len(s))
 
