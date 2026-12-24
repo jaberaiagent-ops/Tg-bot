@@ -26,3 +26,9 @@ Telegram channel commands: /ref /unref /target /untarget /list /post <topic> /he
 
 ## Code
 xbot/server.py (deploy: xz+base64; the first 8000 chars go in env SRV, the rest is appended inside the compose command); xbot/ext (zip in xbot/dist).
+
+## Pending v1.4 (do NOT build until the user says ok)
+1. Video posts: AI can't see video, so read the post text, captions/alt text and other users' comments. If still unclear, skip or show "🎥 আগে ভিডিওটা দেখুন" with a short, safe comment.
+2. Before each comment: open the post page and read the full text plus the top 8–10 replies (avoid mistakes and avoid copying others).
+3. Replies on my own posts: all of them, unlimited (already the case). Also read that thread's other replies.
+4. If someone replies to my comment on THEIR (or another's) post, give no reply suggestion. Only suggest replies when the root post is mine.
