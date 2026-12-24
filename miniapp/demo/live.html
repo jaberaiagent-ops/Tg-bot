@@ -1,0 +1,116 @@
+<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vondo Pay live task designs</title>
+<meta name="claude:search" content="A gallery of animated progress designs for a mint and sell task in a Telegram mini app. Each card plays the task live from sent to done with a percentage, steps and the reward. Dark wallet-app style in yellow and black, like a crypto app's transaction tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0b0c;--card:#16161a;--ink:#f4f4f5;--mut:#9a9aa3;--y:#f0b90b;--y2:#ffd45c;--ok:#22c55e;--line:#2a2a30}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Sora,"Hind Siliguri",system-ui,sans-serif;overflow-x:clip}
+header{padding:28px 16px 8px;max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0;font-weight:800}h1 b{color:var(--y)}
+header p{margin:6px 0 0;color:var(--mut);font-family:"Hind Siliguri",sans-serif}
+.ctl{display:flex;gap:8px}button{font:600 14px Sora,sans-serif;border:0;border-radius:12px;padding:12px 16px;min-height:44px;cursor:pointer;background:#232329;color:var(--ink)}button.y{background:var(--y);color:#111}
+button:focus-visible{outline:2px solid var(--y);outline-offset:2px}
+main{max-width:1240px;margin:auto;padding:12px 16px 40px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:18px}
+.c{background:var(--card);border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:12px;border:1px solid #1f1f24}
+.c h2{margin:0;font-size:18px}.c h2 span{color:var(--y);margin-right:6px}
+.c .d{color:var(--mut);font-size:14px;margin:-8px 0 0;font-family:"Hind Siliguri",sans-serif}
+.stage{background:#0f0f12;border-radius:18px;height:340px;position:relative;overflow:hidden;display:grid;place-items:center}
+.top{position:absolute;left:14px;right:14px;top:12px;display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.top b{color:var(--ink)}
+.ph{font-weight:600;color:var(--y);font-size:14px}.ph.ok{color:var(--ok)}
+.pct{font-weight:800;font-variant-numeric:tabular-nums}
+.done{position:absolute;inset:auto 14px 14px;background:#11261a;border-radius:14px;padding:10px;text-align:center;transform:translateY(130%);transition:transform .5s cubic-bezier(.2,1.4,.4,1)}
+.done.on{transform:none}.done b{color:var(--ok);font-size:24px;display:block}.done small{color:#a7d7b5}
+.pick{align-self:flex-start;background:transparent;border:1px solid var(--line);font-size:13px;min-height:38px;padding:8px 14px}
+/* 1 orbit */
+.orb svg{width:230px;height:230px}
+.orb .mid{position:absolute;text-align:center}.orb .mid .pct{font-size:42px}
+/* 2 battery */
+.bat{width:120px;height:220px;border:5px solid #3a3a42;border-radius:22px;position:relative;overflow:hidden}
+.bat:before{content:"";position:absolute;top:-14px;left:35px;width:40px;height:10px;background:#3a3a42;border-radius:4px 4px 0 0}
+.liq{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(var(--y2),var(--y));transition:height .25s linear}
+.liq svg{position:absolute;top:-14px;left:0;width:200%;height:16px;animation:wv 1.6s linear infinite}
+@keyframes wv{to{transform:translateX(-50%)}}
+.batl{position:absolute;right:20px;top:60px;bottom:60px;display:flex;flex-direction:column-reverse;justify-content:space-between;font-size:13px;color:#55555e}
+.batl .a{color:var(--ok)}.batl .o{color:var(--y);font-weight:600}
+.batp{position:absolute;left:24px;bottom:56px;font-size:40px}
+/* 3 blocks */
+.chain{position:absolute;left:14px;right:14px;bottom:70px;display:flex;gap:8px;align-items:flex-end;justify-content:center}
+.blk{width:58px;height:58px;border-radius:12px;background:#222228;display:grid;place-items:center;font-size:11px;color:#666;transform:translateY(-200px);opacity:0;transition:transform .6s cubic-bezier(.3,1.5,.5,1),opacity .3s}
+.blk.in{transform:none;opacity:1;background:#2b2610;color:var(--y);outline:1px solid #6b5510}.blk.ok{background:#12301c;color:var(--ok);outline:1px solid #1f6b3a}
+.blk i{font-style:normal;font-size:18px;display:block;text-align:center}
+.log{position:absolute;left:14px;right:14px;top:44px;font:12px/1.6 ui-monospace,Menlo,monospace;color:#8fa3c7;height:120px;overflow:hidden}
+.log div:last-child{color:var(--y)}
+.bp{position:absolute;right:16px;top:150px;font-size:34px}
+/* 4 gauge */
+.gau svg{width:270px;height:170px;margin-top:-60px}.gau .pct{position:absolute;bottom:56px;font-size:38px;width:100%;text-align:center}
+/* 5 rings */
+.rng svg{width:200px;height:200px;margin-top:-30px}
+.rlg{position:absolute;bottom:70px;display:flex;gap:12px;font-size:12px;color:var(--mut)}.rlg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+.rng .mid{position:absolute;top:120px;text-align:center}.rng .mid .pct{font-size:30px}
+/* 6 receipt */
+.slot{position:absolute;top:40px;width:250px;height:14px;background:#2a2a30;border-radius:8px}
+.rc{position:absolute;top:47px;width:220px;background:#f6f2e7;color:#1a1a1a;border-radius:0 0 10px 10px;padding:12px 14px;font:13px/1.6 ui-monospace,Menlo,monospace;transform-origin:top;clip-path:inset(0 0 var(--cut) 0);transition:clip-path .3s linear}
+.rc .r{display:flex;justify-content:space-between}.rc hr{border:0;border-top:1px dashed #aaa;margin:6px 0}.rc .tt{font-weight:800;font-size:15px}
+/* 7 flow */
+.flow{position:absolute;left:18px;right:18px;top:110px;display:flex;justify-content:space-between;align-items:center}
+.nd{width:62px;height:62px;border-radius:18px;background:#222228;display:grid;place-items:center;transition:.3s;z-index:1}
+.nd svg{width:28px;height:28px;stroke:#777;fill:none;stroke-width:2}.nd.on{background:#2b2610;box-shadow:0 0 0 3px var(--y),0 0 30px #f0b90b55}.nd.on svg{stroke:var(--y)}.nd.ok{background:#12301c}.nd.ok svg{stroke:var(--ok)}
+.pipe{position:absolute;left:50px;right:50px;top:30px;height:3px;background:#2a2a30}.pipe i{position:absolute;left:0;top:0;height:3px;background:linear-gradient(90deg,var(--ok),var(--y))}
+.dot{position:absolute;top:-5px;width:13px;height:13px;border-radius:50%;background:var(--y);box-shadow:0 0 12px var(--y)}
+.fl{position:absolute;top:186px;left:14px;right:14px;display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+.fp{position:absolute;bottom:70px;font-size:46px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<header><div><h1>Mint + Sell, <b>live</b></h1><p>৭টি ডিজাইন — সবগুলো নিজে নিজে চলছে (Sent → In line → Minting → Selling → Done)। নমুনা ডাটা।</p></div>
+<div class="ctl"><button id="slow">ধীরে</button><button class="y" id="rep">আবার চালাও</button></div></header>
+<main id="g"></main>
+<script>
+{
+const PH=[["Sent","পাঠানো",0,8,1],["In line #1","লাইনে",8,25,2.5],["Minting","মিন্ট",25,65,4],["Selling","সেল",65,95,3],["Done","সম্পন্ন",100,100,1.5]];
+const TOT=PH.reduce((a,p)=>a+p[4],0)+2.5;let t0=performance.now(),sp=1;
+function st(ms){let s=(ms/1000*sp)%TOT,a=0;for(let i=0;i<PH.length;i++){const p=PH[i];if(s<a+p[4]||i===4){const f=Math.min(1,(s-a)/p[4]);return{i,f,p:i===4?100:p[2]+(p[3]-p[2])*(1-Math.pow(1-f,2)),el:s}}a+=p[4]}}
+const C=[
+ ["1","Orbit","গ্রহের চারপাশে স্যাটেলাইট ঘোরে, প্রতিটা ধাপে রিংয়ের একটা অংশ জ্বলে","orb"],
+ ["2","Battery","ব্যাটারির মতো ভরে, ঢেউ খেলানো তরল — মোবাইলে খুব পরিচিত লাগে","bat"],
+ ["3","Block stack","ব্লকচেইনের ব্লক একটা একটা করে পড়ে, উপরে লাইভ লগ","blk"],
+ ["4","Speedometer","গাড়ির মিটারের মতো কাঁটা ঘুরে ১০০ তে যায়","gau"],
+ ["5","Activity rings","চারটা আলাদা রিং — লাইন, মিন্ট, সেল, পেমেন্ট","rng"],
+ ["6","Printing receipt","মেশিন থেকে রসিদ প্রিন্ট হয়ে বের হয়, শেষে টাকার অঙ্ক","rc"],
+ ["7","Money flow","ওয়ালেট → কন্ট্রাক্ট → সেল → আপনার ব্যালেন্স, আলো চলে যায়","fl"]];
+const ic={w:'<path d="M3 7h16v12H3zM3 7l12-4v4M15 13h4"/>',m:'<path d="M14 4l6 6-9 9H5v-6z"/>',s:'<path d="M4 9h13l-3-3M20 15H7l3 3"/>',p:'<circle cx="12" cy="12" r="8"/><path d="M12 7v10M9 9.5h4.5a1.5 1.5 0 010 3h-3a1.5 1.5 0 000 3H15"/>'};
+const top=n=>`<div class="top"><span><b>YIBIN</b> · talhanz.ai</span><span class="tm">0:00</span></div>`;
+const done='<div class="done"><small>Task complete · কাজ সম্পন্ন</small><b>+$0.34</b><small>Balance $1.04</small></div>';
+const arc=(r,a0,a1)=>{const p=a=>[120+r*Math.cos((a-90)*Math.PI/180),120+r*Math.sin((a-90)*Math.PI/180)];const[x0,y0]=p(a0),[x1,y1]=p(a1);return `M${x0} ${y0}A${r} ${r} 0 ${a1-a0>180?1:0} 1 ${x1} ${y1}`};
+const body={
+ orb:()=>`<svg viewBox="0 0 240 240"><circle cx="120" cy="120" r="100" stroke="#24242a" stroke-width="10" fill="none"/>${[0,1,2,3].map(i=>`<path class="sg" data-i="${i}" d="${arc(100,i*90+3,i*90+87)}" stroke="#24242a" stroke-width="10" fill="none" stroke-linecap="round"/>`).join("")}<circle class="sat" r="9" fill="#ffd45c"/><circle cx="120" cy="120" r="70" fill="#141418"/></svg><div class="mid"><div class="pct">0%</div><div class="ph">Sent</div></div>`,
+ bat:()=>`<div class="bat"><div class="liq"><svg viewBox="0 0 240 16" preserveAspectRatio="none"><path d="M0 8Q30 0 60 8T120 8T180 8T240 8V16H0z" fill="#ffd45c"/></svg></div></div><div class="batp pct">0%</div><div class="batl">${PH.map(p=>`<span>${p[0]}</span>`).join("")}</div>`,
+ blk:()=>`<div class="log"></div><div class="bp pct">0%</div><div class="chain">${PH.map((p,i)=>`<div class="blk"><span><i>${["↗","⧗","⛏","⇄","✓"][i]}</i>${p[0].split(" ")[0]}</span></div>`).join("")}</div>`,
+ gau:()=>`<svg viewBox="0 0 270 170"><path d="M25 150A110 110 0 0 1 245 150" stroke="#24242a" stroke-width="18" fill="none" stroke-linecap="round"/><path class="gv" d="M25 150A110 110 0 0 1 245 150" stroke="url(#gg)" stroke-width="18" fill="none" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/>${Array.from({length:11},(_,i)=>{const a=Math.PI*(1-i/10);return `<line x1="${135+86*Math.cos(a)}" y1="${150-86*Math.sin(a)}" x2="${135+76*Math.cos(a)}" y2="${150-76*Math.sin(a)}" stroke="#55555e" stroke-width="2"/>`}).join("")}<line class="nd2" x1="135" y1="150" x2="135" y2="62" stroke="#f4f4f5" stroke-width="4" stroke-linecap="round"/><circle cx="135" cy="150" r="10" fill="#f0b90b"/><defs><linearGradient id="gg"><stop offset="0" stop-color="#22c55e"/><stop offset="1" stop-color="#f0b90b"/></linearGradient></defs></svg><div class="pct">0%</div><div class="ph" style="position:absolute;bottom:34px">Sent</div>`,
+ rng:()=>`<svg viewBox="0 0 240 240">${[100,82,64,46].map((r,i)=>`<circle cx="120" cy="120" r="${r}" stroke="${["#2a2410","#2a2410","#2a2410","#10281a"][i]}" stroke-width="14" fill="none"/><circle class="rg" cx="120" cy="120" r="${r}" stroke="${["#ffd45c","#f0b90b","#f59e0b","#22c55e"][i]}" stroke-width="14" fill="none" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 120 120)"/>`).join("")}</svg><div class="rlg"><span><i style="background:#ffd45c"></i>Line</span><span><i style="background:#f0b90b"></i>Mint</span><span><i style="background:#f59e0b"></i>Sell</span><span><i style="background:#22c55e"></i>Paid</span></div>`,
+ rc:()=>`<div class="slot"></div><div class="rc"><div class="tt">VONDO PAY</div><div>YIBIN · talhanz.ai</div><hr>${PH.slice(0,4).map((p,i)=>`<div class="r"><span>${p[0]}</span><span class="rs" data-i="${i}">…</span></div>`).join("")}<hr><div class="r tt"><span>Reward</span><span>+$0.34</span></div><div class="r"><span>Balance</span><span>$1.04</span></div><div style="text-align:center;letter-spacing:2px">▮▯▮▮▯▮▯▮▮</div></div><div class="pct" style="position:absolute;bottom:20px;right:18px;font-size:30px">0%</div>`,
+ fl:()=>`<div class="flow"><div class="pipe"><i></i><span class="dot"></span></div>${["w","m","s","p"].map(k=>`<div class="nd"><svg viewBox="0 0 24 24">${ic[k]}</svg></div>`).join("")}</div><div class="fl"><span>Wallet</span><span>Mint</span><span>Sell</span><span>Paid</span></div><div class="fp pct">0%</div><div class="ph" style="position:absolute;bottom:44px">Sent</div>`};
+document.getElementById("g").innerHTML=C.map(c=>`<section class="c" data-k="${c[3]}"><h2><span>${c[0]}</span>${c[1]}</h2><p class="d">${c[2]}</p><div class="stage ${c[3]==="orb"?"orb":c[3]==="gau"?"gau":c[3]==="rng"?"rng":""}">${top()}${body[c[3]]()}${c[3]==="rc"?"":done}</div><button class="pick" data-n="${c[0]}">এটা পছন্দ — #${c[0]}</button></section>`).join("");
+const cards=[...document.querySelectorAll(".c")];
+const LOG=["› order #2197 created","› waiting in line… #1","› approve ok","› mint tx 0xc900…4159","› block 45,118,220 ✓","› sell tx 0x8055…ad1c","› +$0.34 credited"];
+function frame(now){const s=st(now-t0),P=Math.round(s.p),tm="0:"+String(Math.floor(s.el)).padStart(2,"0");
+ for(const c of cards){const k=c.dataset.k,q=x=>c.querySelector(x),qa=x=>c.querySelectorAll(x);
+  qa(".pct").forEach(e=>e.textContent=P+"%");q(".tm").textContent=tm;
+  qa(".ph").forEach(e=>{e.textContent=PH[s.i][0];e.classList.toggle("ok",s.i===4)});
+  const d=q(".done");if(d)d.classList.toggle("on",s.i===4);
+  if(k==="orb"){qa(".sg").forEach((e,i)=>e.setAttribute("stroke",s.i>i+1||s.i===4?"#22c55e":s.i===i+1?"#f0b90b":"#24242a"));const a=(s.p/100*360-90)*Math.PI/180;const sat=q(".sat");sat.setAttribute("cx",120+100*Math.cos(a));sat.setAttribute("cy",120+100*Math.sin(a))}
+  if(k==="bat"){q(".liq").style.height=s.p+"%";qa(".batl span").forEach((e,i)=>e.className=i<s.i||s.i===4?"a":i===s.i?"o":"")}
+  if(k==="blk"){qa(".blk").forEach((e,i)=>{e.classList.toggle("in",i<=s.i);e.classList.toggle("ok",i<s.i||s.i===4)});const n=Math.min(LOG.length,Math.floor(s.p/100*LOG.length)+1);q(".log").innerHTML=LOG.slice(0,n).map(l=>`<div>${l}</div>`).join("")}
+  if(k==="gau"){q(".gv").setAttribute("stroke-dasharray",s.p+" 100");q(".nd2").setAttribute("transform",`rotate(${-90+s.p*1.8} 135 150)`)}
+  if(k==="rng"){const v=[[1,2],[2,3],[3,4],[4,5]];qa(".rg").forEach((e,i)=>{const f=s.i>i+1||s.i===4?100:s.i===i+1?s.f*100:0;e.setAttribute("stroke-dasharray",f+" 100")})}
+  if(k==="rc"){q(".rc").style.setProperty("--cut",(100-Math.max(18,s.p))+"%");qa(".rs").forEach((e,i)=>e.textContent=i<s.i||s.i===4?"✓ "+[0,4,12,8][i]+"s":i===s.i?"●":"…")}
+  if(k==="fl"){const w=Math.min(100,s.p);q(".pipe i").style.width=w+"%";q(".dot").style.left=`calc(${w}% - 6px)`;qa(".nd").forEach((e,i)=>{const at=[0,1,3,4][i]>=0?[1,2,3,4][i]:0;e.className="nd "+(s.i>at||s.i===4?"ok":s.i===at||(i===0&&s.i<=1)?"on":"")})}
+ }
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+document.getElementById("rep").onclick=()=>{t0=performance.now()};
+document.getElementById("slow").onclick=e=>{sp=sp===1?0.5:1;e.target.textContent=sp===1?"ধীরে":"স্বাভাবিক";t0=performance.now()};
+document.getElementById("g").addEventListener("click",e=>{const b=e.target.closest(".pick");if(!b)return;document.querySelectorAll(".pick").forEach(x=>{x.style.background="";x.style.color="";x.textContent="এটা পছন্দ — #"+x.dataset.n});b.style.background="#f0b90b";b.style.color="#111";b.textContent="✓ পছন্দ করা হয়েছে — Claude-কে বলুন: #"+b.dataset.n});
+}
+</script></body></html>
