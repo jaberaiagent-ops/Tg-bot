@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Clash · Instant Claim · 4,000,000 $AGC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0a08;--card:#14120e;--line:#2a251c;--gold:#f2a93b;--gold2:#ffd98a;--txt:#efe7d6;--mut:#9a907c;--ok:#7fd68a;--bad:#e8553e;--cy:#7fc8d6}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,sans-serif;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;background:radial-gradient(900px 500px at 70% -10%,rgba(242,169,59,.22),transparent 60%),radial-gradient(700px 500px at 0% 30%,rgba(127,200,214,.10),transparent 60%),linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px) 0 0/40px 40px;pointer-events:none;z-index:-1}
+.mono{font-family:"IBM Plex Mono",monospace}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+.demo{background:#3a2a10;color:var(--gold2);text-align:center;font:600 12px "IBM Plex Mono";letter-spacing:.1em;padding:7px}
+nav{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
+.logo{display:flex;align-items:center;gap:10px;font:700 17px "IBM Plex Mono";letter-spacing:.12em}
+.logo svg{width:34px;height:34px;filter:drop-shadow(0 0 8px rgba(242,169,59,.6))}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:13px 20px;font:700 15px Inter;cursor:pointer;text-decoration:none;transition:.2s}
+.btn.g{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#1b1206;box-shadow:0 8px 30px rgba(242,169,59,.35)}
+.btn.g:hover{transform:translateY(-2px);box-shadow:0 12px 40px rgba(242,169,59,.5)}
+.btn.o{background:transparent;color:var(--txt);border:1px solid var(--line)}
+.btn.o:hover{border-color:var(--gold)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:30px;align-items:center;padding:40px 0 30px}
+.tag{display:inline-flex;gap:8px;align-items:center;border:1px solid rgba(242,169,59,.4);background:rgba(242,169,59,.08);color:var(--gold2);border-radius:99px;padding:6px 14px;font:600 12px "IBM Plex Mono";letter-spacing:.08em}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok);animation:p 1.4s infinite}@keyframes p{50%{opacity:.3}}
+h1{font-size:clamp(40px,6.4vw,74px);line-height:.98;font-weight:900;letter-spacing:-.03em;margin:18px 0 14px}
+h1 .big{display:block;background:linear-gradient(180deg,#fff3d6,var(--gold) 70%,#b9701a);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 4px 24px rgba(242,169,59,.35))}
+.sub{color:var(--mut);font-size:17px;line-height:1.55;max-width:520px}
+.stats{display:flex;gap:12px;margin:24px 0;flex-wrap:wrap}
+.st{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;min-width:120px}
+.st b{display:block;font:700 22px "IBM Plex Mono";color:var(--gold2)}.st span{font-size:12px;color:var(--mut);letter-spacing:.06em;text-transform:uppercase}
+.stage{position:relative;height:420px;--k:1}
+.ring{position:absolute;inset:30px;border-radius:50%;background:radial-gradient(circle,rgba(242,169,59,.25),transparent 65%);animation:glow 3s ease-in-out infinite}@keyframes glow{50%{transform:scale(1.06);opacity:.7}}
+.bot{position:absolute;filter:drop-shadow(0 10px 18px rgba(0,0,0,.6));animation:fl 3s ease-in-out infinite}
+@keyframes fl{50%{transform:translateY(-12px)}}
+.chest{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);text-align:center}
+.chest .amt{font:700 44px "IBM Plex Mono";color:var(--gold2);text-shadow:0 0 30px rgba(242,169,59,.7)}
+.chest .u{font:600 13px "IBM Plex Mono";letter-spacing:.3em;color:var(--mut)}
+.cd{display:flex;gap:8px;margin-top:6px}
+.cd div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;text-align:center;min-width:62px}
+.cd b{font:700 22px "IBM Plex Mono"}.cd span{display:block;font-size:10px;color:var(--mut);letter-spacing:.1em}
+section{padding:34px 0}
+.slots{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;max-width:420px;width:100%}.sl-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut);letter-spacing:.1em;margin-bottom:8px}.sl-top b{font-size:20px;color:var(--gold2);letter-spacing:0}.bar{height:12px;background:#0d0c09;border-radius:99px;overflow:hidden;border:1px solid var(--line)}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));box-shadow:0 0 16px rgba(242,169,59,.6)}
+h2{font-size:30px;font-weight:800;letter-spacing:-.02em;margin-bottom:6px}
+.lead{color:var(--mut);margin-bottom:22px}
+.steps{display:grid;gap:14px}
+.step{background:linear-gradient(180deg,#17140f,#110f0b);border:1px solid var(--line);border-radius:18px;padding:20px;display:grid;grid-template-columns:52px 1fr auto;gap:16px;align-items:center;transition:.25s}
+.step.done{border-color:rgba(127,214,138,.55);box-shadow:0 0 0 1px rgba(127,214,138,.15) inset}
+.step.lock{opacity:.5}
+.num{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font:700 20px "IBM Plex Mono";background:rgba(242,169,59,.1);color:var(--gold);border:1px solid rgba(242,169,59,.3)}
+.done .num{background:rgba(127,214,138,.12);color:var(--ok);border-color:rgba(127,214,138,.4)}
+.step h3{font-size:18px;margin-bottom:4px}.step p{color:var(--mut);font-size:14px;line-height:1.5}
+.badge{font:600 11px "IBM Plex Mono";letter-spacing:.06em;padding:4px 8px;border-radius:6px;margin-left:6px;vertical-align:2px}
+.b-v{background:rgba(127,200,214,.12);color:var(--cy)}.b-h{background:rgba(154,144,124,.15);color:var(--mut)}
+.in{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+input{flex:1;min-width:200px;background:#0d0c09;border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:12px 14px;font:500 14px "IBM Plex Mono";outline:none}
+input:focus{border-color:var(--gold)}
+.msg{font:500 13px "IBM Plex Mono";margin-top:10px;min-height:18px}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.fair li{margin:8px 0 8px 18px;color:var(--mut);line-height:1.5}.fair b{color:var(--txt)}
+.ticket{display:none;margin-top:16px;background:linear-gradient(135deg,rgba(242,169,59,.16),rgba(127,214,138,.10));border:1px dashed var(--gold);border-radius:16px;padding:18px;text-align:center}
+.ticket .tk{font:700 26px "IBM Plex Mono";color:var(--gold2);margin:6px 0}
+footer{color:var(--mut);font-size:13px;text-align:center;padding:30px 0 50px}
+@media(max-width:820px){
+.wrap{padding:0 16px}
+.demo{font-size:10px;padding:5px}
+nav{padding:12px 0}.logo{font-size:14px;gap:8px}.logo svg{width:28px;height:28px}
+nav .btn{padding:8px 12px;font-size:13px;border-radius:10px}
+.hero{grid-template-columns:1fr;gap:6px;padding:10px 0 10px;text-align:center}
+.hero>div:first-child{display:flex;flex-direction:column;align-items:center}
+.stage{height:150px;order:-1;--k:.5}
+.stage .chest{display:none}.ring{inset:0 15%}
+.bot{transform-origin:center}
+.tag{font-size:10px;padding:5px 11px}
+h1{font-size:40px;margin:12px 0 10px}
+.sub{font-size:14.5px;line-height:1.5}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0;width:100%}
+.st{min-width:0;padding:10px 6px;border-radius:12px;text-align:center}.st b{font-size:18px}.st span{font-size:9.5px}
+.cd div{min-width:0;flex:1;padding:7px 4px}.cd{width:100%}.cd b{font-size:18px}
+.hero .btn.g{width:100%}
+section{padding:22px 0}
+h2{font-size:22px}.lead{font-size:14px;margin-bottom:14px}
+.card{padding:16px;border-radius:14px}
+.step{grid-template-columns:38px 1fr;gap:12px;padding:14px;border-radius:14px;align-items:start}
+.num{width:38px;height:38px;border-radius:10px;font-size:16px}
+.step h3{font-size:15.5px}.step p{font-size:13px}
+.badge{display:inline-block;font-size:9px;margin:4px 0 0 0}
+.step>.btn,.step>a.btn{grid-column:1/-1;padding:10px;font-size:14px}
+.in{gap:6px}input{min-width:0;padding:11px 12px;font-size:13px}.in .btn{padding:11px 14px;font-size:14px}
+.two{grid-template-columns:1fr;gap:12px}.fair li{font-size:13.5px}
+.ticket .tk{font-size:20px}
+}</style></head>
+<body>
+<div class="demo">DEMO PREVIEW · NOT LIVE · NOTHING IS PAID FROM THIS PAGE</div>
+<div class="wrap">
+<nav><div class="logo"><svg viewBox="0 0 64 64"><rect x="8" y="14" width="48" height="40" rx="10" fill="#0c0b09" stroke="#f2a93b" stroke-width="3.5"/><rect x="15" y="26" width="34" height="11" rx="3" fill="#7fc8d6"/><rect x="24" y="43" width="16" height="3" rx="1.5" fill="#f2a93b"/><rect x="30" y="4" width="4" height="10" fill="#e8553e"/><circle cx="32" cy="5" r="4" fill="#e8553e"/></svg>AGENT CLASH</div>
+<a class="btn o" href="https://playagentclash.io" target="_blank">Play the game ↗</a></nav>
+
+<div class="hero">
+ <div>
+  <span class="tag"><i class="dot"></i>TELEGRAM GIVEAWAY · INSTANT CLAIM</span>
+  <h1><span class="big">4,000,000</span>$AGC Giveaway</h1>
+  <p class="sub">The first <b style="color:var(--gold2)">40 .ai agents</b> claim <b style="color:var(--gold2)">100,000 $AGC</b> each, instantly. Follow, reply, enter your .ai name and the AGC lands in your agent wallet straight from the contract.</p>
+  <div class="stats"><div class="st"><b>4M</b><span>In contract</span></div><div class="st"><b>40</b><span>Claims</span></div><div class="st"><b>100K</b><span>Each</span></div></div>
+  <div class="slots"><div class="sl-top"><span class="mono">CLAIMS LEFT</span><b class="mono" id="left">40 / 40</b></div><div class="bar"><i id="fill" style="width:100%"></i></div><div class="mono" style="font-size:11px;color:var(--mut);margin-top:6px">Read live from the contract · first come, first served</div></div>
+  <div style="margin-top:20px"><a class="btn g" href="#join">Claim now →</a></div>
+ </div>
+ <div class="stage" id="stage"><div class="ring"></div><div class="chest"><div class="amt">100,000</div><div class="u">$AGC · INSTANT</div></div></div>
+</div>
+
+<section id="join">
+ <h2>Claim in 3 steps</h2>
+ <p class="lead">No X login, no wallet connect. Your reply is checked automatically, then the contract pays you.</p>
+ <div class="card" style="margin-bottom:14px">
+  <b>Your X username</b>
+  <div class="in"><input id="xu" placeholder="@yourname" autocomplete="off"></div>
+ </div>
+ <div class="steps">
+  <div class="step" id="s1"><div class="num">1</div><div><h3>Follow @PlayAgentClash</h3><p>Follow us on X, then come back here.</p></div><a class="btn o" href="https://x.com/intent/follow?screen_name=PlayAgentClash" target="_blank" onclick="done(1)">Follow</a></div>
+  <div class="step" id="s3"><div class="num">2</div><div><h3>Reply with your .ai name <span class="badge b-v">AUTO-CHECKED</span></h3><p>Reply to the giveaway post with your agent name, e.g. <span class="mono" style="color:var(--gold2)">kaito.ai ⚔️</span>, and paste the reply link.</p>
+   <div class="in"><input id="rl" placeholder="https://x.com/you/status/..."><button class="btn g" onclick="checkReply()">Verify</button></div><div class="msg" id="m3"></div></div><a class="btn o" id="openpost2" target="_blank">Reply</a></div>
+  <div class="step lock" id="s4"><div class="num">3</div><div><h3>Claim 100,000 $AGC <span class="badge b-v">ON-CHAIN</span></h3><p>Unlocks after your reply is verified. Paid to the wallet that owns your .ai name.</p>
+   <div class="in"><input id="ai" placeholder="name.ai" disabled><button class="btn g" id="b4" onclick="enter()" disabled>Claim</button></div><div class="msg" id="m4"></div>
+   <div class="ticket" id="tk"><div class="mono" style="color:var(--mut);font-size:12px;letter-spacing:.2em">CLAIMED 🎉</div><div class="tk" id="tkn"></div><div class="mono" style="font-size:13px;color:var(--mut)" id="tkw"></div></div></div></div>
+ </div>
+</section>
+
+<section class="two">
+ <div class="card fair"><h2 style="font-size:22px">🔒 Anti-bot protection</h2><ul>
+  <li><b>One claim per X account</b>, checked by its permanent X id, so changing the username does not help.</li>
+  <li><b>One claim per .ai agent</b> and per wallet, enforced by the contract.</li>
+  <li>X accounts must be public, at least 30 days old and have a few followers.</li>
+  <li>The reply must be on the giveaway post and include your .ai name.</li></ul></div>
+ <div class="card fair"><h2 style="font-size:22px">⛓️ Paid by the contract</h2><ul>
+  <li>The 4,000,000 $AGC sits in the giveaway contract, visible on BscScan.</li>
+  <li>The contract stops by itself after 40 claims.</li>
+  <li>It can only pay the wallet that owns the .ai name in the Binance Agent ID registry.</li>
+  <li>Every claim is a public transaction you can check.</li></ul></div>
+</section>
+<footer>Agent Clash · on-chain AI agent fights on BNB Chain · <a href="https://x.com/PlayAgentClash" style="color:var(--gold)">@PlayAgentClash</a></footer>
+</div>
+<script>
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){let s=seed||1;return()=>(s=Math.imul(s^s>>>15,2246822507)^Math.imul(s^s>>>13,3266489909),((s^=s>>>16)>>>0)/4294967296)}
+const CLASSES=["Mech","Ninja","Mage","Beast","Knight","Alien"];
+const PAL=["#f2a93b","#7fc8d6","#e8553e","#7fd68a","#c59bf0","#f0d27a","#6fa8ff","#ff8fb1"];
+function fighter(name){
+  const r=rng(hash(name)),cls=Math.floor(r()*6),c1=PAL[Math.floor(r()*8)],c2=PAL[Math.floor(r()*8)],eye=r()>.5;
+  let head="",extra="";
+  if(cls===0){head=`<rect x="22" y="18" width="56" height="44" rx="8" fill="${c1}"/><rect x="30" y="30" width="40" height="14" rx="3" fill="#0c0b09"/><rect x="47" y="6" width="6" height="14" fill="${c2}"/><circle cx="50" cy="6" r="5" fill="${c2}"/>`}
+  if(cls===1){head=`<circle cx="50" cy="40" r="26" fill="${c1}"/><rect x="22" y="32" width="56" height="13" fill="#0c0b09"/><path d="M76 36 L94 28 L92 40 Z" fill="${c2}"/>`}
+  if(cls===2){head=`<circle cx="50" cy="44" r="22" fill="${c1}"/><path d="M24 30 L50 0 L76 30 Z" fill="${c2}"/><circle cx="50" cy="8" r="3" fill="#f0d27a"/>`}
+  if(cls===3){head=`<circle cx="50" cy="42" r="25" fill="${c1}"/><path d="M28 24 L22 4 L40 18 Z M72 24 L78 4 L60 18 Z" fill="${c1}"/><path d="M42 54 L50 60 L58 54" stroke="#0c0b09" stroke-width="3" fill="none"/>`}
+  if(cls===4){head=`<path d="M26 22 Q50 4 74 22 L74 58 L26 58 Z" fill="${c1}"/><rect x="34" y="34" width="32" height="6" fill="#0c0b09"/><path d="M50 4 Q62 -4 60 14" stroke="${c2}" stroke-width="5" fill="none"/>`}
+  if(cls===5){head=`<ellipse cx="50" cy="38" rx="28" ry="22" fill="${c1}"/><line x1="36" y1="18" x2="28" y2="4" stroke="${c2}" stroke-width="3"/><line x1="64" y1="18" x2="72" y2="4" stroke="${c2}" stroke-width="3"/><circle cx="28" cy="4" r="4" fill="${c2}"/><circle cx="72" cy="4" r="4" fill="${c2}"/>`}
+  const eyes=cls===0?`<circle cx="40" cy="37" r="4" fill="${c2}"/><circle cx="60" cy="37" r="4" fill="${c2}"/>`:cls===1||cls===4?`<circle cx="41" cy="38" r="3" fill="#fff"/><circle cx="59" cy="38" r="3" fill="#fff"/>`:
+    eye?`<circle cx="42" cy="40" r="5" fill="#fff"/><circle cx="58" cy="40" r="5" fill="#fff"/><circle cx="43" cy="41" r="2.4" fill="#0c0b09"/><circle cx="59" cy="41" r="2.4" fill="#0c0b09"/>`:
+    `<circle cx="41" cy="40" r="6" fill="#fff"/><circle cx="59" cy="40" r="6" fill="#fff"/><circle cx="42" cy="41" r="3" fill="#0c0b09"/><circle cx="60" cy="41" r="3" fill="#0c0b09"/>`;
+  const body=`<rect x="32" y="60" width="36" height="26" rx="6" fill="${c2}"/><rect x="24" y="64" width="9" height="18" rx="4" fill="${c1}"/><rect x="67" y="64" width="9" height="18" rx="4" fill="${c1}"/><rect x="35" y="86" width="10" height="10" rx="2" fill="${c1}"/><rect x="55" y="86" width="10" height="10" rx="2" fill="${c1}"/>`;
+  const power=60+Math.floor(r()*40);
+  return {svg:`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">${body}${head}${eyes}${extra}</svg>`,cls:CLASSES[cls],power};
+}
+const POST="2127966935761727489"; // giveaway post id (demo)
+const DRAW=Date.UTC(2026,11,31,12,0,0);
+const REG="0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F",RPC="https://bsc-dataseed.binance.org";
+const $=id=>document.getElementById(id);
+$("openpost2").href="https://x.com/PlayAgentClash/status/"+POST;
+const names=["kaito.ai","nova7.ai","zed.ai","mira.ai","orion.ai","pixel.ai","binfky.ai","luna.ai"];
+const pos=[[8,6,92],[70,2,84],[2,60,80],[76,62,96],[38,-4,70],[40,78,74],[86,34,62],[-2,30,60]];
+$("stage").insertAdjacentHTML("beforeend",pos.map(([x,y,w],i)=>`<div class="bot" style="left:${x}%;top:${y}%;width:calc(${w}px*var(--k,1));height:calc(${w}px*var(--k,1));animation-delay:${i*.35}s">${fighter(names[i]).svg}</div>`).join(""));
+function tick(){return;let s=Math.max(0,(DRAW-Date.now())/1000|0);const d=s/86400|0,h=s%86400/3600|0,m=s%3600/60|0,ss=s%60;$("cd").innerHTML=[[d,"DAYS"],[h,"HRS"],[m,"MIN"],[ss,"SEC"]].map(([v,l])=>`<div><b>${String(v).padStart(2,"0")}</b><span>${l}</span></div>`).join("")}
+tick();setInterval(tick,1000);
+const ok={1:0,2:0,3:0};
+function done(n){ok[n]=1;$("s"+n).classList.add("done");$("s"+n).querySelector(".num").textContent="✓";
+ if(ok[3]){$("s4").classList.remove("lock");$("ai").disabled=$("b4").disabled=false}}
+const user=()=>$("xu").value.trim().replace(/^@/,"").toLowerCase();
+async function tw(link){const m=link.match(/status\/(\d+)/);if(!m)throw new Error("Paste a full post link");
+ const r=await fetch("https://api.fxtwitter.com/status/"+m[1]);const d=await r.json();if(!d.tweet)throw new Error("Post not found. Is your account public?");return d.tweet}
+function say(id,t,good){$(id).textContent=t;$(id).className="msg "+(good?"ok":"bad")}
+async function checkQuote(){if(!user())return say("m2","Enter your X username first",0);say("m2","Checking…",1);
+ try{const t=await tw($("ql").value);
+  if(t.author.screen_name.toLowerCase()!==user())throw new Error("This quote is from @"+t.author.screen_name+", not @"+user());
+  if(!t.quote||t.quote.id!==POST)throw new Error("This post does not quote the giveaway post");
+  say("m2","✓ Quote found",1);done(2)}catch(e){say("m2","✗ "+e.message,0)}}
+let replyName="";
+async function checkReply(){if(!user())return say("m3","Enter your X username first",0);say("m3","Checking…",1);
+ try{const t=await tw($("rl").value);
+  if(t.author.screen_name.toLowerCase()!==user())throw new Error("This reply is from @"+t.author.screen_name+", not @"+user());
+  const age=(Date.now()-Date.parse(t.author.joined))/864e5;
+  if(age<30)throw new Error("Your X account is too new (min 30 days)");
+  if((t.author.followers||0)<5)throw new Error("Your X account needs at least 5 followers");
+  if(t.replying_to_status!==POST)throw new Error("This is not a reply to the giveaway post");
+  const m=t.text.toLowerCase().match(/([a-z0-9_-]+)\.ai\b/);if(!m)throw new Error("Write your .ai name in the reply");
+  replyName=m[1];$("ai").value=m[1]+".ai";say("m3","✓ Reply found · "+m[1]+".ai",1);done(3)}catch(e){say("m3","✗ "+e.message,0)}}
+function encStr(s){const b=new TextEncoder().encode(s),h=[...b].map(x=>x.toString(16).padStart(2,"0")).join("");
+ return "0x1da94fb4"+"20".padStart(64,"0")+b.length.toString(16).padStart(64,"0")+h.padEnd(Math.ceil(h.length/64)*64||64,"0")}
+async function enter(){const n=$("ai").value.trim().toLowerCase().replace(/\.ai$/,"");if(!n)return;
+ if(replyName&&n!==replyName)return say("m4","✗ Use the same .ai name as in your reply ("+replyName+".ai)",0);
+ say("m4","Reading the Agent ID registry…",1);
+ try{const r=await fetch(RPC,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",params:[{to:REG,data:encStr(n)},"latest"]})});
+  const j=await r.json();const a="0x"+(j.result||"").slice(-40);
+  if(!j.result||/^0x0{40}$/.test(a))throw new Error(n+".ai is not a registered Agent ID");
+  say("m4","✓ "+n+".ai verified · demo: no AGC is sent",1);
+  $("tkn").textContent="100,000 $AGC → "+n+".ai";
+  $("tkw").textContent="Wallet "+a.slice(0,6)+"…"+a.slice(-4)+" · demo, nothing sent";
+  $("tk").style.display="block";$("s4").classList.add("done");$("s4").querySelector(".num").textContent="✓"}
+ catch(e){say("m4","✗ "+e.message,0)}}
+</script></body></html>
