@@ -482,6 +482,7 @@ _r1('h+=offerInfo(o)+(pick==="ask"?', 'h+=pick==="trk"?trkView():offerInfo(o)+(p
 _r1('if(d&&d.ok){toast(t("mintok"));pick=null;$("sheet").hidden=true;[20,45,90,150,240].forEach(s=>setTimeout(reload,s*1000))}',
     'if(d&&d.ok){TRK={offer:o.id,addr:(w.full||"").toLowerCase(),aid:w.aid,at:Date.now()/1000-30,t0:Date.now()};pick="trk";drawSheet();trkPoll()}')
 _r1(' if(a==="cpy"){', ' if(a==="trkclose"){TRK=null;pick="ask";drawSheet();return true}\n if(a==="rcsave"||a==="rcshare"){rcShare(a==="rcshare");return true}\n if(a==="cpy"){')
+s = s.replace("function tfErr(k){", "const ASESS={en:\"This wallet's Binance login has ended. Disconnect it and connect it again.\",bn:\"এই ওয়ালেটের Binance লগইন শেষ হয়ে গেছে। ডিসকানেক্ট করে আবার কানেক্ট করুন।\",zh:\"此钱包的币安登录已失效，请断开后重新连接。\"};\nfunction tfErr(k){if(k===\"session\"){const e=$(\"terr\");if(e){e.textContent=ASESS[S.lang]||ASESS.en;e.style.color=\"var(--warn)\"}return}", 1)
 # .ai names: resolved by the server from real data (never a made-up address)
 _r1('function aiNote(inp,out){', r"""const AIR={},AIN={};let aiT=0;
 const AIL={en:{look:"Looking up…",nf:"This .ai name is not known yet — paste its 0x address",amb:"Two wallets use this name — paste the 0x address",nm:"Name"},bn:{look:"খোঁজা হচ্ছে…",nf:"এই .ai নামটা এখনো পাওয়া যায়নি — 0x অ্যাড্রেসটা দিন",amb:"এই নামে দুইটা ওয়ালেট আছে — 0x অ্যাড্রেসটা দিন",nm:"নাম"},zh:{look:"查询中…",nf:"暂未找到此 .ai 名称 — 请粘贴 0x 地址",amb:"有两个钱包使用此名称 — 请粘贴 0x 地址",nm:"名称"}};

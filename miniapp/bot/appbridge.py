@@ -409,7 +409,9 @@ def _transfer(bot, j):
             traceback.print_exc()
     else:
         err = str(r.get("__error") or "failed")
-        _result(rid, tid, {"ok": False, "err": "lowbal" if "nsufficient" in err else "fail"})
+        low = err.lower()
+        _result(rid, tid, {"ok": False, "err": "lowbal" if "nsufficient" in err else
+                           "session" if ("log in" in low or "login" in low or "session" in low) else "fail"})
 
 
 def _cstat(rid, tid, **kw):

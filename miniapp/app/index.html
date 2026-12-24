@@ -791,7 +791,8 @@ function liveMint(i){const w=WAL[i],o=cur;if(!w||!o)return;
  const q=t("mintcf").replace("{w}",w.aid);try{TG.showConfirm(q,ok=>{if(ok)go2()})}catch(e){if(confirm(q))go2()}}
 function liveDisc(){const w=WAL[cw];if(!w)return;
  actPost({kind:"disconnect",addr:w.full}).then(d=>{if(d&&d.ok){toast(t("discd")+" · "+w.aid);$("sheet").hidden=true;setTimeout(reload,4000);setTimeout(reload,10000)}else toast(aErr(d&&d.err))}).catch(()=>toast(aErr("x")))}
-function tfErr(k){const e=$("terr");if(e){e.textContent=aErr(k);e.style.color="var(--warn)"}}
+const ASESS={en:"This wallet's Binance login has ended. Disconnect it and connect it again.",bn:"এই ওয়ালেটের Binance লগইন শেষ হয়ে গেছে। ডিসকানেক্ট করে আবার কানেক্ট করুন।",zh:"此钱包的币安登录已失效，请断开后重新连接。"};
+function tfErr(k){if(k==="session"){const e=$("terr");if(e){e.textContent=ASESS[S.lang]||ASESS.en;e.style.color="var(--warn)"}return}const e=$("terr");if(e){e.textContent=aErr(k);e.style.color="var(--warn)"}}
 function liveTf(f){S.tfall=coin==="BNB"&&Math.abs((parseFloat(($("tamt")||{}).value)||0)-maxOf(WAL[cw]))<1e-9;const w=WAL[cw],v=parseFloat(($("tamt")||{}).value),raw=($("tto")||{}).value||"",to=liveAddr(raw);
  if(!to){tfErr("x");const e=$("terr");if(e)e.textContent=t("aibad");return}
  if(to===(w.full||"").toLowerCase()){const e=$("terr");if(e){e.textContent=t("aibad");e.style.color="var(--warn)"}return}
