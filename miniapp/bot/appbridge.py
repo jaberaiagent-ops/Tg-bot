@@ -39,6 +39,36 @@ def _auto_of(oid):
     return None
 
 
+def _elig(bot, j):
+    """The bot's own 'already did this offer' check (same as its wallet list) for each wallet."""
+    import importlib
+    import concurrent.futures as cf
+    import wallets as _w
+    tid = int(j["tg_id"])
+    rid = j.get("rid")
+    oid = str(j.get("offer") or "")
+    ao = _auto_of(oid)
+    if not ao:
+        return _result(rid, tid, {"ok": False, "err": "ended"})
+    try:
+        uim = importlib.import_module(ao["ui"])
+        rows = _w.all_for(tid)[:20]
+        used = []
+        with cf.ThreadPoolExecutor(max_workers=min(8, max(1, len(rows)))) as ex:
+            fm = {ex.submit(bot._real_used, uim, tid, r.get("address") or "", oid, r.get("handle") or ""):
+                  (r.get("address") or "").lower() for r in rows}
+            for fu in fm:
+                try:
+                    if fu.result(timeout=15):
+                        used.append(fm[fu])
+                except Exception:  # noqa: BLE001
+                    pass
+        _result(rid, tid, {"ok": True, "used": used})
+    except Exception as e:  # noqa: BLE001
+        traceback.print_exc()
+        _result(rid, tid, {"ok": False, "err": "x", "m": str(e)[:100]})
+
+
 def _mint(bot, tid, oid, addr):
     import importlib
     import wallets as _w
@@ -337,6 +367,8 @@ def _handle(bot, j):
         return threading.Thread(target=_connect_app, args=(bot, j), daemon=True).start()
     if kind == "payaddr":
         return _payaddr(bot, j)
+    if kind == "elig":
+        return threading.Thread(target=_elig, args=(bot, j), daemon=True).start()
     if kind == "transfer":
         return threading.Thread(target=_transfer, args=(bot, j), daemon=True).start()
     if kind == "connect":

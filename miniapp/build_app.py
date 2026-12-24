@@ -333,7 +333,7 @@ for _a, _b in (("const GAS=0.0005;", "const GAS=0.00002;"),
     assert s.count(_a) == 1, _a
     s = s.replace(_a, _b)
 _a = 'return `<button class="w" ${okw?`data-pick="${i}"`:`data-fund="${i}"`}>'
-_b = 'const usedw=(w.used||[]).includes(o.id);const st=!w.on?"off":usedw?"used":okw?"ok":"low";return `<button class="w" ${st==="ok"?`data-pick="${i}"`:`data-nopick="${st}"`}>'
+_b = 'const EL=eligOf(o.id),usedw=(w.used||[]).includes(o.id)||(EL.used||[]).includes((w.full||"").toLowerCase());const st=!w.on?"off":usedw?"used":!EL.done?"chk":okw?"ok":"low";return `<button class="w" ${st==="ok"?`data-pick="${i}"`:`data-nopick="${st}"`}>'
 assert s.count(_a) == 1; s = s.replace(_a, _b)
 _a = '${okw?"":`<small class="exp">${w.on?(U?"USDT":"BNB")+" · "+t("need")+" "+(U?need.toFixed(2):need.toFixed(4)):t("exp")}</small>`}</div>${okw?`<div class="r">›</div>`:w.on?`<span class="fund">${t("fundbtn")}</span>`:""}</button>`'
 _b = '${st==="low"?`<small class="exp">${t("need")} ${U?need.toFixed(2)+" USDT":need.toFixed(4)+" BNB"}</small>`:""}</div><span class="wst ${st}">${t("ws_"+st)}</span></button>`'
@@ -347,6 +347,15 @@ for _l, _w in (("en", 'ws_ok:"Eligible",ws_low:"Low BNB",ws_used:"Not eligible",
 _k = ' if(b.dataset.wpay||b.dataset.wcnl||'
 assert s.count(_k) == 1
 s = s.replace(_k, ' if(b.dataset.nopick){toast(t("wsn_"+b.dataset.nopick));return true}\n' + _k)
+s = s.replace("function openOffer(id,keep){", '''const ELIG={};function eligOf(id){let e=ELIG[id];if(e&&(e.done?Date.now()-e.at<60000:Date.now()-e.at<45000))return e;
+ e=ELIG[id]={done:false,at:Date.now(),used:[]};
+ const fin=(u)=>{e.done=true;e.used=u||[];if(!$("sheet").hidden&&cur&&cur.id===id&&pick==="ask")drawSheet()};
+ actPost({kind:"elig",offer:id}).then(d=>{if(!(d&&d.ok)){fin([]);return}let n=0;const poll=()=>{n++;actPost({kind:"result",rid:d.rid}).then(r=>{if(r&&r.done){fin(r.res&&r.res.ok?r.res.used:[]);return}if(n<15)setTimeout(poll,1500);else fin([])}).catch(()=>{if(n<15)setTimeout(poll,1500);else fin([])})};setTimeout(poll,1200)}).catch(()=>fin([]));return e}
+function openOffer(id,keep){''', 1)
+s = s.replace(".wst.ok{", ".wst.chk{color:#9ca3af;background:rgba(156,163,175,.13)}.wst.ok{", 1)
+for _l, _w in (("en", 'ws_chk:"Checking…",wsn_chk:"Checking this wallet — one moment",'), ("bn", 'ws_chk:"চেক হচ্ছে…",wsn_chk:"ওয়ালেট চেক হচ্ছে — একটু অপেক্ষা করুন",'), ("zh", 'ws_chk:"检查中…",wsn_chk:"正在检查该钱包 — 请稍候",')):
+    _k = '%s:{' % _l + [x for x in ('ws_ok:"Eligible"', 'ws_ok:"এলিজিবল"', 'ws_ok:"符合条件"') if x][("en","bn","zh").index(_l)]
+    assert s.count(_k) == 1, _k; s = s.replace(_k, '%s:{%s' % (_l, _w) + _k[len(_l)+2:])
 open(OUT, "w", encoding="utf-8").write(s)
 print("wrote", OUT, len(s))
 

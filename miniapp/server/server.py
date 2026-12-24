@@ -279,6 +279,7 @@ def _spool(tid, payload):
 
 
 _LAST_ACT = {}
+_ELIG = {}  # (tg_id, offer) -> (rid, at)
 _CONN = {}  # tg_id -> (rid, started) of the in-app QR
 ACTIVE = ("running", "queued", "pending", "minting", "selling", "holding")
 
@@ -299,7 +300,7 @@ def act(user, body):
             return {"ok": True, "done": False}
         if int(r.get("tg_id") or 0) != tid:
             return {"ok": False, "err": "bad"}
-        return {"ok": True, "done": True, "res": {k: r.get(k) for k in ("ok", "hash", "err")}}
+        return {"ok": True, "done": True, "res": {k: r.get(k) for k in ("ok", "hash", "err", "used")}}
     now = time.time()
     if kind in ("cstat", "ccode"):
         rid = str(body.get("rid") or "")
@@ -333,6 +334,17 @@ def act(user, body):
             except Exception:  # noqa: BLE001
                 pass
         return out
+    if kind == "elig":
+        oid = str(body.get("offer") or "")
+        if not re.match(r"^[a-z0-9_]{1,40}$", oid):
+            return {"ok": False, "err": "bad"}
+        prev = _ELIG.get((tid, oid))
+        if prev and now - prev[1] < 20:  # same answer for repeated opens
+            return {"ok": True, "rid": prev[0]}
+        rid = os.urandom(8).hex()
+        _ELIG[(tid, oid)] = (rid, now)
+        _spool(tid, {"kind": "elig", "offer": oid, "rid": rid})
+        return {"ok": True, "rid": rid}
     if kind == "connect_app":
         # reopen the QR that is still open for this user instead of refusing
         prev = _CONN.get(tid)
