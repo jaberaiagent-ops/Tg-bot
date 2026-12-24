@@ -44,10 +44,15 @@ const fmt=w=>(Number(w/10n**14n)/1e4).toFixed(2);
 async function rpc(m,p){const r=await fetch(RPC,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:m,params:p})});const j=await r.json();if(j.error)throw j.error.message;return j.result}
 const call=(to,data)=>rpc("eth_call",[{to,data},"latest"]);
 async function chain(){const c=await E.request({method:"eth_chainId"});if(c!=="0x38"){await E.request({method:"wallet_switchEthereumChain",params:[{chainId:"0x38"}]})}}
-async function tx(to,data){await chain();const h=await E.request({method:"eth_sendTransaction",params:[{from:me,to,data}]});say("পাঠানো হয়েছে, কনফার্মের অপেক্ষা…\n"+h);
+async function send(o){await chain();const t={from:me,value:"0x0",data:o.data};if(o.to)t.to=o.to;
+ let g;try{g=BigInt(await rpc("eth_estimateGas",[t]))}catch(e){throw"এই কাজটা চেইনে হবে না: "+e}
+ t.gas="0x"+(g*13n/10n).toString(16);const gp=BigInt(await rpc("eth_gasPrice",[]));t.gasPrice="0x"+(gp<100000000n?100000000n:gp).toString(16);
+ const need=BigInt(t.gas)*BigInt(t.gasPrice),have=BigInt(await rpc("eth_getBalance",[me,"latest"]));if(have<need)throw"গ্যাসের জন্য BNB কম আছে। দরকার ~"+(Number(need/10n**12n)/1e6).toFixed(5)+" BNB";
+ return await E.request({method:"eth_sendTransaction",params:[t]})}
+async function tx(to,data){const h=await send({to,data});say("পাঠানো হয়েছে, কনফার্মের অপেক্ষা…\n"+h);
  for(let i=0;i<90;i++){const r=await rpc("eth_getTransactionReceipt",[h]);if(r){if(r.status!=="0x1")throw"ট্রানজেকশন ব্যর্থ হয়েছে";return r}await new Promise(s=>setTimeout(s,2000))}throw"অনেক সময় লাগছে, পরে রিফ্রেশ করুন"}
 async function connect(){if(!E){say("এই পেজটা Bitget Wallet অ্যাপের ব্রাউজারে খুলুন।","err");return}
- const a=await E.request({method:"eth_requestAccounts"});me=a[0];$("me").textContent=me;await chain();if(vault)show()}
+ const a=await E.request({method:"eth_requestAccounts"});me=a[0];$("me").textContent=me;$("bConn").textContent="✅ কানেক্টেড";await chain();if(vault)show()}
 async function show(){if(!/^0x[0-9a-fA-F]{40}$/.test(vault))return;$("cInfo").style.display="";$("vAddr").textContent=vault;
  try{const bal=BigInt(await call(vault,"0xb69ef8a8")),mx=BigInt(await call(vault,"0x1c1e31fb")),pz=BigInt(await call(vault,"0x5c975abb"));
  const ow="0x"+(await call(vault,"0x8da5cb5b")).slice(-40),op="0x"+(await call(vault,"0x570ca735")).slice(-40);
@@ -60,7 +65,7 @@ async function run(f){try{if(!me)await connect();await f()}catch(e){say("❌ "+(
 $("bConn").onclick=()=>run(async()=>{});
 $("bDeploy").onclick=()=>run(async()=>{if(vault&&!confirm("আগের একটা কন্ট্রাক্ট সেভ আছে। নতুন খুলবেন?"))return;
  await chain();const data=BIN+pad(USDT)+pad(OPERATOR)+num(MAX20);
- const h=await E.request({method:"eth_sendTransaction",params:[{from:me,data}]});say("কন্ট্রাক্ট তৈরি হচ্ছে…\n"+h);
+ const h=await send({data});say("কন্ট্রাক্ট তৈরি হচ্ছে…\n"+h);
  for(let i=0;i<90;i++){const r=await rpc("eth_getTransactionReceipt",[h]);if(r&&r.contractAddress){if(r.status!=="0x1")throw"তৈরি ব্যর্থ";vault=r.contractAddress;localStorage.setItem("vondo_vault",vault);say("✅ কন্ট্রাক্ট তৈরি হয়েছে!\n"+vault+"\n\nএই অ্যাড্রেসটা কপি করে সেভ রাখুন আর বটের ডেভেলপারকে দিন।","ok");return show()}await new Promise(s=>setTimeout(s,2000))}});
 $("bLoad").onclick=()=>run(async()=>{const v=$("iVault").value.trim();if(!/^0x[0-9a-fA-F]{40}$/.test(v))throw"অ্যাড্রেস ঠিক নয়";vault=v;localStorage.setItem("vondo_vault",v);await show()});
 $("bRef").onclick=()=>run(show);
@@ -69,5 +74,5 @@ $("bWd").onclick=()=>run(async()=>{const w=toWei($("iWd").value);if(w<=0n)throw"
 $("bWdAll").onclick=()=>run(async()=>{const b=BigInt(await call(vault,"0xb69ef8a8"));if(b<=0n)throw"কন্ট্রাক্টে টাকা নেই";if(!confirm("সব $"+fmt(b)+" তুলবেন?"))return;await tx(vault,"0x2bcaa0e2"+pad(USDT)+pad(me)+num(b));await show();say("✅ সব তুলে নেওয়া হয়েছে","ok")});
 $("bPause").onclick=()=>run(async()=>{await tx(vault,"0x16c38b3c"+num(1));await show();say("⏸ বন্ধ করা হয়েছে","ok")});
 $("bResume").onclick=()=>run(async()=>{await tx(vault,"0x16c38b3c"+num(0));await show();say("▶ চালু করা হয়েছে","ok")});
-if(E&&E.request)E.request({method:"eth_accounts"}).then(a=>{if(a[0]){me=a[0];$("me").textContent=me}show()});else show();
+if(E&&E.request)E.request({method:"eth_accounts"}).then(a=>{if(a[0]){me=a[0];$("me").textContent=me;$("bConn").textContent="✅ কানেক্টেড"}show()});else show();
 </script></body></html>
