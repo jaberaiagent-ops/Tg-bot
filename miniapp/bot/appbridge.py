@@ -384,8 +384,6 @@ def _handle(bot, j):
         return threading.Thread(target=_elig, args=(bot, j), daemon=True).start()
     if kind == "transfer":
         return threading.Thread(target=_transfer, args=(bot, j), daemon=True).start()
-    if kind == "connect":
-        return _press(bot, int(j["tg_id"]), "connect")
     if kind == "mint":
         return _mint(bot, int(j["tg_id"]), str(j["offer"]), str(j["addr"]).lower())
     if kind == "disconnect":

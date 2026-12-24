@@ -423,19 +423,6 @@ def act(user, body):
             _CONN[tid] = (payload["rid"], now)
         _spool(tid, payload)
         return {"ok": True, "rid": payload["rid"]}
-    if kind == "connect":
-        if now - _LAST_ACT.get(tid, 0) < 8:
-            return {"ok": False, "err": "busy"}
-        with db() as c:
-            u = c.execute("SELECT banned FROM users WHERE tg_id=?", (tid,)).fetchone()
-            if not u or u["banned"]:
-                return {"ok": False, "err": "blocked"}
-            n = c.execute("SELECT COUNT(*) FROM wallets WHERE tg_id=? AND active=1", (tid,)).fetchone()[0]
-        if n >= 20:
-            return {"ok": False, "err": "max"}
-        _LAST_ACT[tid] = now
-        _spool(tid, {"kind": "connect"})
-        return {"ok": True}
     addr = str(body.get("addr") or "").strip().lower()
     if kind not in ("mint", "disconnect", "transfer") or not re.match(r"^0x[0-9a-f]{40}$", addr):
         return {"ok": False, "err": "bad"}

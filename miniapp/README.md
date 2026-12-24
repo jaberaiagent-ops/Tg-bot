@@ -1,11 +1,9 @@
 # Vondo Pay mini app
 
-## Version 1 (final design, approved by the owner on 2026-12-15)
+## Live app (design approved by the owner on 2026-12-15)
 
-- File: `v1/vondopay-miniapp-v1.html` (single-file demo, sample data only)
-- Live demo: https://claude.ai/artifact/VdX1krSW3iJeyJzWRN2D3i
-- Version 0 (https://claude.ai/artifact/BB7QT6TysqX6em5t9tDpRH) is dropped. Build from v1 only.
-- Both panels in v1 are final: the admin panel (owner account) and the user panel.
+- Source: `v2/vondopay-miniapp-v2.html` + `build_app.py` (adds the live code) -> `app/index.html`.
+- Server: `server/server.py`; bot side: `bot/appbridge.py` (runs inside the bot).
   Later changes only when the owner asks.
 
 ### User panel
