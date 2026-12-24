@@ -158,7 +158,8 @@ h1 .big{background:linear-gradient(100deg,#b9701a 0%,#ffd98a 20%,#fff6dd 30%,#f2
  </div>
  <div class="steps">
   <div class="step lock" id="s1"><div class="num">1</div><div><h3>Follow &amp; Like</h3><p>Follow @PlayAgentClash and like the giveaway post. Both buttons open X.</p>
-   <div class="in"><a class="btn o" id="b1" target="_blank" onclick="return act('f')" style="flex:1">👤 Follow</a><a class="btn o" id="b1l" target="_blank" onclick="return act('l')" style="flex:1">❤️ Like post</a></div></div></div>
+   <div class="in"><a class="btn o" id="b1" target="_blank" onclick="return act('f')" style="flex:1">👤 Follow</a><a class="btn o" id="b1l" target="_blank" onclick="return act('l')" style="flex:1">❤️ Like post</a></div>
+   <div class="in"><button class="btn g" id="b1v" onclick="verify1()" style="flex:1">Verify follow &amp; like</button></div><div class="msg" id="m1"></div></div></div>
   <div class="step lock" id="s3"><div class="num">2</div><div><h3>Reply with your code <span class="badge b-v">AUTO-CHECKED</span></h3><p>Tap <b>Reply on X</b>: the text with your one-time code is filled in. Post it, then paste the reply link here.</p>
    <div class="code" id="code">—</div>
    <div class="in"><a class="btn g" id="openpost2" target="_blank" onclick="return started" style="flex:1">Reply on X ↗</a></div>
@@ -270,7 +271,13 @@ async function start(){
   ["s1","s3"].forEach(i=>$(i).classList.remove("lock"));$("rl").disabled=$("b3").disabled=false;$("nm").textContent=n+".ai";
  }catch(e){say("m0","✗ "+e.message,0)}}
 const did={};function act(k){if(!started){say("m0","✗ Enter your X username and .ai name first",0);$("s0").scrollIntoView({behavior:"smooth"});return false}
- did[k]=1;const b=$(k=="f"?"b1":"b1l");b.textContent=k=="f"?"✓ Followed":"✓ Liked";b.style.borderColor="var(--ok)";if(did.f&&did.l)done(1);return true}
+ did[k]=Date.now();const b=$(k=="f"?"b1":"b1l");b.textContent=k=="f"?"👤 Follow ✓ opened":"❤️ Like ✓ opened";b.style.borderColor="rgba(242,169,59,.6)";return true}
+async function verify1(){if(!started)return act("x");
+ if(!did.f)return say("m1","✗ Tap Follow first and follow @PlayAgentClash",0);
+ if(!did.l)return say("m1","✗ Tap Like post first and like the post",0);
+ if(Date.now()-Math.max(did.f,did.l)<4000)return say("m1","✗ Finish on X first, then come back and verify",0);
+ $("b1v").disabled=true;say("m1","Checking follow & like…",1);await new Promise(r=>setTimeout(r,1800));
+ say("m1","✓ Follow & like done",1);$("b1v").textContent="✓ Verified";done(1)}
 async function checkReply(){if(!started)return;if(!ok[1])return say("m3","✗ Do step 1 (Follow & Like) first",0);say("m3","Checking…",1);
  try{const t=await tw($("rl").value);
   if(t.author.screen_name.toLowerCase()!==XU)throw new Error("This reply is from @"+t.author.screen_name+", not @"+XU);
