@@ -184,24 +184,75 @@ _LB = {"at": 0, "d": None, "w": None, "a": None}
 _LB_LOCK = threading.Lock()
 
 
+OWNER_ID = int(os.environ.get("OWNER_ID", "6114991388"))
+
+
+def _excluded(c):
+    """Same people the bot leaves off its board: the owner and demo accounts."""
+    ex = {OWNER_ID}
+    try:
+        ex |= {r[0] for r in c.execute("SELECT tg_id FROM demo_ids WHERE tg_id IS NOT NULL")}
+    except Exception:  # noqa: BLE001
+        pass
+    return ex
+
+
 def _period_board(c, since):
-    """Every user's done tasks since `since`, ranked. One task = one wallet's
-    Mint+Sell, so 10 wallets x 2 tasks each = 20 tasks. Reward = that user's
-    task rewards in the same period, so tasks and money always match."""
-    names = {r[0]: (r[1] or r[2] or "User") for r in c.execute("SELECT tg_id, name, username FROM users")}
-    # what the user really earned = money credited to their bot balance in the
-    # period (task rewards, bonuses, prizes ...), the same ledger the balance uses.
-    # orders.usdt_out is the token sale amount, not the user's reward.
-    earn = {r[0]: float(r[1] or 0) for r in c.execute(
-        "SELECT tg_id, SUM(delta) FROM ledger WHERE delta>0 AND status!='void' AND created>=?"
-        " GROUP BY tg_id", (since,))}
-    rows = c.execute(
-        "SELECT tg_id, COUNT(*) n, COUNT(DISTINCT lower(address)) w"
-        " FROM orders WHERE status='done' AND created>=? GROUP BY tg_id", (since,)).fetchall()
-    rows = sorted(rows, key=lambda r: (-r["n"], -earn.get(r["tg_id"], 0.0)))
-    return [{"rank": i + 1, "name": str(names.get(r["tg_id"], "User"))[:18], "tg_id": r["tg_id"],
-             "done": r["n"], "wallets": r["w"], "earned": round(earn.get(r["tg_id"], 0.0), 2)}
-            for i, r in enumerate(rows)]
+    """The bot's own leaderboard rule (leaderboard.py), for any time window:
+    earned = every positive balance credit (task rewards, bonuses, prizes ...)
+    plus wallet earnings (airdrops paid straight to the user's wallet);
+    ranked by that money, then by who reached it first, then account age.
+    Owner and demo accounts are left out, like in the bot."""
+    ex = _excluded(c)
+    users = {r[0]: r for r in c.execute("SELECT tg_id, name, username, created FROM users")}
+    money, reached = {}, {}
+    for r in c.execute("SELECT tg_id, SUM(delta), MAX(created) FROM ledger WHERE delta>0 AND status!='void'"
+                       " AND created>=? GROUP BY tg_id", (since,)):
+        money[r[0]] = float(r[1] or 0)
+        reached[r[0]] = r[2] or 0
+    try:
+        for r in c.execute("SELECT tg_id, SUM(usdt) FROM earnings WHERE created>=? GROUP BY tg_id", (since,)):
+            money[r[0]] = money.get(r[0], 0.0) + float(r[1] or 0)
+    except Exception:  # noqa: BLE001
+        pass
+    work = {r[0]: (r[1], r[2]) for r in c.execute(
+        "SELECT tg_id, COUNT(*), COUNT(DISTINCT lower(address)) FROM orders WHERE status='done'"
+        " AND created>=? GROUP BY tg_id", (since,))}
+    ids = [t for t, m in money.items() if round(m, 2) > 0 and t not in ex and t in users]
+    ids.sort(key=lambda t: (-round(money[t], 2), reached.get(t) or 9e18, users[t]["created"] or 0))
+    out = []
+    for i, t in enumerate(ids):
+        u = users[t]
+        n, w = work.get(t, (0, 0))
+        out.append({"rank": i + 1, "name": str(u["name"] or u["username"] or "User")[:18], "tg_id": t,
+                    "done": n, "wallets": w, "earned": round(money[t], 2)})
+    return out
+
+
+def offer_boards(c):
+    """Leaderboard inside each offer: who did the most of THIS task, with what
+    they earned from it (the balance credit for each of those mints)."""
+    ex = _excluded(c)
+    names = {r[0]: str(r[1] or r[2] or "User")[:18] for r in c.execute("SELECT tg_id, name, username FROM users")}
+    paid = {}
+    for r in c.execute("SELECT lower(ref), SUM(delta) FROM ledger WHERE kind='mint' AND status!='void'"
+                       " AND delta>0 AND ref IS NOT NULL GROUP BY lower(ref)"):
+        paid[r[0]] = float(r[1] or 0)
+    agg = {}
+    for r in c.execute("SELECT offer, tg_id, lower(address) a, lower(mint_hash) h FROM orders"
+                       " WHERE status='done' AND offer IS NOT NULL"):
+        if r["tg_id"] in ex:
+            continue
+        d = agg.setdefault(r["offer"], {}).setdefault(r["tg_id"], [0, set(), 0.0])
+        d[0] += 1
+        d[1].add(r["a"])
+        d[2] += paid.get(r["h"] or "", 0.0)
+    out = {}
+    for oid, per in agg.items():
+        ids = sorted(per, key=lambda t: (-per[t][0], -per[t][2]))
+        out[oid] = [{"rank": i + 1, "name": names.get(t, "User"), "tg_id": t, "done": per[t][0],
+                     "wallets": len(per[t][1]), "earned": round(per[t][2], 2)} for i, t in enumerate(ids)]
+    return out
 
 
 def boards(c):
@@ -211,6 +262,7 @@ def boards(c):
             _LB["d"] = _period_board(c, now - (now % 86400))
             _LB["w"] = _period_board(c, now - 7 * 86400)
             _LB["a"] = _period_board(c, 0)
+            _LB["o"] = offer_boards(c)
             _LB["at"] = now
         return _LB["d"], _LB["w"], _LB["a"]
 
@@ -300,6 +352,8 @@ def me(user):
         wals = [dict(r) for r in c.execute(
             "SELECT address, label, handle, active, created FROM wallets WHERE tg_id=?"
             " ORDER BY id", (tid,))]
+        names_all = {(w["address"] or "").lower(): (w["handle"] or w["label"] or "") for w in wals}
+        wals = [w for w in wals if w["active"]]
         nopen = c.execute("SELECT COUNT(*) FROM withdrawals WHERE tg_id=? AND status IN ('queued','sending')",
                           (tid,)).fetchone()[0]
         stats = {}
@@ -314,6 +368,13 @@ def me(user):
                 stats[oid] = dict(s)
         full = dict(zip("dwa", boards(c)))
         top = {k: decorate(c, [dict(x) for x in v[:20]]) for k, v in full.items()}
+        allob = _LB.get("o") or {}
+        oboards = {}
+        for oid in set(stats) | {k for k, o in om.items() if o["live"]}:
+            rows = allob.get(oid) or []
+            me_row = next((r for r in rows if str(r["tg_id"]) == str(tid)), None)
+            oboards[oid] = {"rows": decorate(c, [dict(x) for x in rows[:10]]), "me": me_row,
+                            "workers": len(rows)}
 
     done_hashes = {str(t["mint_hash"] or "").lower() for t in tasks}
     seen, uniq = set(), []
@@ -328,7 +389,8 @@ def me(user):
     wallets = [{"addr": short(w["address"]), "full": w["address"],
                 "name": w["handle"] or w["label"] or short(w["address"]),
                 "active": bool(w["active"]), "bnb": b, "usdt": us} for w, b, us in zip(uniq, bals, usdts)]
-    hmap = {w["full"].lower(): w["name"] for w in wallets}
+    hmap = {a: n for a, n in names_all.items() if n}
+    hmap.update({w["full"].lower(): w["name"] for w in wallets})
 
     def oname(oid):
         return (om.get(oid) or {}).get("name") or str(oid or "").upper()
@@ -367,6 +429,7 @@ def me(user):
                   for k, s in stats.items() if not (om.get(k) or {}).get("live")],
         "board": {"a": lb_a, "d": lb_d, "w": lb_w,
                   "me": {k: mine(full[k]) for k in "dwa"}},
+        "oboards": oboards,
     }
 
 

@@ -210,6 +210,26 @@ rep('w.status==="done"?"done":w.status==="failed"?"cancel":"pending",w.id,w.at])
     'ev.push([h[6],`<div class="item"><div class="ic">${ico("up")}</div><div class="t">${t("wdout")}<small><span class="stt ${st}" style="margin:0 4px 0 0">${lb}</span>${wh(h[6])}</small></div><span class="minus ${st==="cancel"?"strike":""}">−${usd(h[2])}</span></div>`])}'
     'else if(h[0]==="cr"){const up=h[2]>=0;ev.push([h[6],`<div class="item"><div class="ic">${ico(up?"ok":"up")}</div><div class="t">${crName(h[1])}<small>${wh(h[6])}</small></div><span class="${up?"plus":"minus"}">${up?"+":"−"}${usd(Math.abs(h[2]))}</span></div>`])}});'
     'return ev.sort((a,b)=>b[0]-a[0]).map(e=>e[1]).join("")};')
+# per-offer leaderboard (live and ended offers) from real data
+rep('}else if(seg==="board"){\n  h+=`<div class="list board">',
+    '}else if(seg==="board"&&LIVE){h+=obBoard(o,E);\n }else if(seg==="board"){\n  h+=`<div class="list board">')
+rep('BOARD.splice(0,BOARD.length);NOTI.splice(0,NOTI.length);',
+    'BOARD.splice(0,BOARD.length);NOTI.splice(0,NOTI.length);OB=d.oboards||{};')
+rep('function liveMsg(k){',
+    'let OB={};\n'
+    'const OBT={en:{obnone:"No one has finished this task yet",obyou:"You have not done this task yet",obupd:"Updates every 5 minutes",obw:"people worked"},'
+    'bn:{obnone:"এই টাস্ক এখনো কেউ শেষ করেনি",obyou:"আপনি এই টাস্ক এখনো করেননি",obupd:"প্রতি ৫ মিনিটে আপডেট হয়",obw:"জন কাজ করেছে"},'
+    'zh:{obnone:"还没有人完成这个任务",obyou:"您还没有做过这个任务",obupd:"每 5 分钟更新",obw:"人参与"}};\n'
+    'for(const l in OBT)Object.assign(T[l],OBT[l]);\n'
+    'function obBoard(o,E){const b=OB[o.id]||{rows:[],me:null,workers:0};'
+    'if(!b.rows.length)return `<p class="note" style="padding:24px 0">${t("obnone")}</p>`;'
+    'const av=r=>r.av?`<span class="lbav"><img src="${esc(r.av)}" alt=""></span>`:`<span class="lbav">${esc(String(r.name||"?").replace(/^@/,"").charAt(0).toUpperCase())}</span>`;'
+    'const un=r=>/^[A-Za-z0-9_]{4,32}$/.test(r.un||"")?` data-tgu="${r.un}"`:"";'
+    'let h=`<div class="list board">`+b.rows.map(r=>`<div class="item"${un(r)}><span class="rk">${r.rank}</span>${av(r)}<div class="t">${esc(r.name)}<small>${r.done} ${t("tasks")} · ${r.wallets} ${t("wl")}</small></div><span class="plus">${usd(r.earned)}</span></div>`).join("");'
+    'const m=b.me;h+=m?`<div class="item me"><span class="rk">${m.rank}</span><div class="t">${t("you")}<small>${m.done} ${t("tasks")} · ${m.wallets} ${t("wl")}</small></div><span class="plus">${usd(m.earned)}</span></div>`:`<div class="item me"><div class="t">${t("obyou")}</div></div>`;'
+    'return h+`</div><p class="note">${b.workers} ${t("obw")} · ${E?t("endon")+" "+o.date:t("obupd")}</p>`}\n'
+    'function liveMsg(k){')
+rep('.pod b{display:block;font-size:14px;', '.lbav{width:34px;height:34px;border-radius:50%;overflow:hidden;flex:none;display:grid;place-items:center;background:var(--card);font-weight:800;margin-right:10px}.lbav img{width:100%;height:100%;object-fit:cover}.pod b{display:block;font-size:14px;')
 open(OUT, "w", encoding="utf-8").write(s)
 print("wrote", OUT, len(s))
 
