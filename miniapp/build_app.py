@@ -371,6 +371,11 @@ for _a, _b in (
 ):
     assert s.count(_a) == 1, _a[:50]
     s = s.replace(_a, _b)
+_FL = '<link href="https://fonts.googleapis.com/css2?'
+if _FL in s and 'media="print" onload' not in s:  # fonts must never hold the page back
+    i = s.index(_FL); j = s.index('>', i)
+    tag = s[i:j]
+    s = s[:i] + tag + ' media="print" onload="this.media=\'all\'"' + s[j:]
 s = s.replace("function applyLive(", r"""let ADM=null;const ADT={en:{tdy:"Tasks today",wkr:"Workers today",paused:"Bot paused",pausb:"Pause bot",resb:"Resume bot",ofn:"Turn an offer off to hide it from users. Rewards are changed in the bot.",sent:"Sent to the bot — refreshing",cfp:"Pay #{id} ({a}) now from the payout wallet?",cfc:"Reject #{id} and refund the user?",cfo:"Turn {o} {s}?",on:"on",off:"off",bmt:"Tasks from the bot",bmn:"Off: users start tasks only in the mini app. The bot still shows offers.",bmq:"Turn tasks in the bot {s}?"},
 bn:{tdy:"আজকের কাজ",wkr:"আজকের কর্মী",paused:"বট বন্ধ আছে",pausb:"বট বন্ধ করুন",resb:"বট চালু করুন",ofn:"অফার বন্ধ করলে ইউজাররা দেখবে না। রিওয়ার্ড বটে বদলাতে হয়।",sent:"বটে পাঠানো হয়েছে — রিফ্রেশ হচ্ছে",cfp:"#{id} ({a}) এখনই পেআউট ওয়ালেট থেকে পাঠাবেন?",cfc:"#{id} বাতিল করে ইউজারকে ফেরত দেবেন?",cfo:"{o} {s} করবেন?",on:"চালু",off:"বন্ধ",bmt:"বট দিয়ে কাজ",bmn:"বন্ধ থাকলে ইউজাররা শুধু মিনি অ্যাপ থেকে কাজ করবে। বটে অফার দেখা যাবে।",bmq:"বট দিয়ে কাজ {s} করবেন?"},
 zh:{tdy:"今日任务",wkr:"今日人数",paused:"机器人已暂停",pausb:"暂停机器人",resb:"恢复机器人",ofn:"关闭任务后用户将看不到。奖励请在机器人中修改。",sent:"已发送到机器人 — 正在刷新",cfp:"现在从付款钱包支付 #{id}（{a}）？",cfc:"拒绝 #{id} 并退款给用户？",cfo:"将 {o} {s}？",on:"开启",off:"关闭",bmt:"机器人中执行任务",bmn:"关闭后用户只能在小程序中执行任务，机器人仍可查看活动。",bmq:"将机器人任务{s}？"}};

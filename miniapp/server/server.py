@@ -11,6 +11,7 @@ Safety:
   read another user's data. The bot token itself is not given to this server.
 - During testing only the ids in ALLOW_IDS get data; others see "soon".
 """
+import gzip
 import hashlib
 import hmac
 import base64
@@ -735,8 +736,14 @@ class H(BaseHTTPRequestHandler):
 
     def _send(self, code, body, ctype="application/json"):
         b = body if isinstance(body, bytes) else body.encode()
+        gz = len(b) > 1400 and "gzip" in (self.headers.get("Accept-Encoding") or "")
+        if gz:  # 4-5x smaller on slow phone networks
+            b = gzip.compress(b, 6)
         self.send_response(code)
         self.send_header("Content-Type", ctype)
+        if gz:
+            self.send_header("Content-Encoding", "gzip")
+            self.send_header("Vary", "Accept-Encoding")
         self.send_header("Content-Length", str(len(b)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
