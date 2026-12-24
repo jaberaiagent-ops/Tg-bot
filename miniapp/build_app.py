@@ -432,6 +432,15 @@ function cnExpTxt(){const l=cnLeft();if(l<0)return"";if(l===0)return CXE[S.lang]
 function cnExpH(){return `<p id="cnexp" style="text-align:center;font-weight:800;font-size:17px;margin:12px 0 0;color:${cnLeft()>=0&&cnLeft()<60?"var(--warn)":"var(--ink)"}">${cnExpTxt()}</p>`}
 setInterval(()=>{const e=document.getElementById("cnexp");if(!e||!cnOpen())return;e.textContent=cnExpTxt();e.style.color=cnLeft()<60?"var(--warn)":"var(--ink)"},1000);
 """ + _d, 1)
+# Agent ID list: balances only, no "Low BNB" tag (that is only shown when picking a wallet for a task)
+_a = '${w.on?(w.bnb<0.0192?`<span class="lowt">${t("lowtag")}</span>`:""):`<small class="exp">${t("exp")}</small>`}'
+assert s.count(_a) == 1
+s = s.replace(_a, '${w.on?"":`<small class="exp">${t("exp")}</small>`}', 1)
+# task wallet pick: an eligible wallet with too little BNB shows "Eligible" and "Low BNB" side by side
+_a = '<span class="wst ${st}">${t("ws_"+st)}</span></button>`'
+assert s.count(_a) == 1
+s = s.replace(_a, '${st==="low"?`<span class="wsts"><span class="wst ok">${t("ws_ok")}</span><span class="wst low">${t("ws_low")}</span></span>`:`<span class="wst ${st}">${t("ws_"+st)}</span>`}</button>`', 1)
+s = s.replace("</style>", ".wsts{display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex:none}</style>", 1)
 open(OUT, "w", encoding="utf-8").write(s)
 print("wrote", OUT, len(s))
 
