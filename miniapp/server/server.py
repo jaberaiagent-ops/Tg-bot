@@ -402,6 +402,10 @@ def act(user, body):
         if not o or not o["live"]:
             return {"ok": False, "err": "ended"}
         payload["offer"] = oid
+        with db() as c:
+            if c.execute("SELECT 1 FROM orders WHERE status='done' AND offer=? AND lower(address)=? LIMIT 1",
+                         (oid, addr)).fetchone():
+                return {"ok": False, "err": "used"}
     if kind == "transfer":
         to = str(body.get("to") or "").strip().lower()
         coin = body.get("coin")
@@ -545,11 +549,17 @@ def me(user):
             seen.add(a)
             uniq.append(w)
     uniq = uniq[-20:]
+    used = {}
+    with db() as c:
+        for r in c.execute("SELECT DISTINCT lower(address) a, offer FROM orders WHERE status='done' AND lower(address) IN (%s)"
+                           % ",".join("?" * len(uniq)), [(w["address"] or "").lower() for w in uniq]) if uniq else []:
+            used.setdefault(r[0], []).append(r[1])
     bals = list(_POOL.map(lambda w: bnb_balance(w["address"]), uniq))
     usdts = list(_POOL.map(lambda w: usdt_balance(w["address"]), uniq))
     wallets = [{"addr": short(w["address"]), "full": w["address"],
                 "name": w["handle"] or w["label"] or short(w["address"]),
-                "active": bool(w["active"]), "bnb": b, "usdt": us} for w, b, us in zip(uniq, bals, usdts)]
+                "active": bool(w["active"]), "bnb": b, "usdt": us,
+                "used": used.get((w["address"] or "").lower(), [])} for w, b, us in zip(uniq, bals, usdts)]
     hmap = {a: n for a, n in names_all.items() if n}
     hmap.update({w["full"].lower(): w["name"] for w in wallets})
 

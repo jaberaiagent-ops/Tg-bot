@@ -231,7 +231,7 @@ rep('function liveMsg(k){',
     'function liveMsg(k){')
 rep('.pod b{display:block;font-size:14px;', '.lbav{width:34px;height:34px;border-radius:50%;overflow:hidden;flex:none;display:grid;place-items:center;background:var(--card);font-weight:800;margin-right:10px}.lbav img{width:100%;height:100%;object-fit:cover}.pod b{display:block;font-size:14px;')
 # ---- live actions: connect, Mint + Sell, transfer, disconnect (through the bot) ----
-rep('on:w.active})));', 'on:w.active,full:w.full||""})));')
+rep('on:w.active})));', 'on:w.active,full:w.full||"",used:w.used||[]})));')
 rep('if(LIVE){if(e.target.id==="wdf")liveWd(e.target);else toBot();return}',
     'if(LIVE){if(e.target.id==="wdf")liveWd(e.target);else if(e.target.id==="tf")liveTf(e.target);else toBot();return}')
 rep('''function liveBlock(b){const a=b.dataset.act;
@@ -243,9 +243,9 @@ rep('''function liveBlock(b){const a=b.dataset.act;
  if(a==="disc"){if(!dc){dc=true;drawW();return true}dc=false;liveDisc();return true}
  if(b.dataset.wpay||b.dataset.wcnl||["go","demodev","cdemodev","mode","bell"].includes(a)){if(a==="bell")return true;toBot();return true}
  return false}
-const ACT={en:{qrsent:"QR code sent to the bot chat — opening the bot",mintok:"Mint + Sell started — the result shows in History and the bot chat",mintcf:"Start Mint + Sell with {w}? It uses BNB from this wallet.",discok:"Disconnected",tsending:"Sending… this can take up to a minute",tok:"Sent ✓",aibad:"Type one of your wallet names (like name.ai) or a 0x address",a_busy:"Please wait a few seconds",a_walletbusy:"This wallet is busy with a task — try again after it finishes",a_nowallet:"This wallet is not connected",a_ended:"This offer has ended",a_max:"You can keep up to 20 wallets",a_lowbal:"Not enough balance (keep a little BNB for gas)",a_fail:"Could not send. Check the balance and try again",a_amount:"Enter an amount",a_blocked:"Your account is blocked",a_timeout:"Still processing — check the bot chat for the result",a_x:"Something went wrong. Try again"},
-bn:{qrsent:"QR কোড বটের চ্যাটে পাঠানো হয়েছে — বট খোলা হচ্ছে",mintok:"Mint + Sell শুরু হয়েছে — ফলাফল হিস্টোরি আর বটের চ্যাটে দেখবেন",mintcf:"{w} দিয়ে Mint + Sell শুরু করবেন? এই ওয়ালেটের BNB খরচ হবে।",discok:"ডিসকানেক্ট হয়েছে",tsending:"পাঠানো হচ্ছে… এক মিনিট পর্যন্ত লাগতে পারে",tok:"পাঠানো হয়েছে ✓",aibad:"আপনার কোনো ওয়ালেটের নাম (যেমন name.ai) বা 0x অ্যাড্রেস লিখুন",a_busy:"কয়েক সেকেন্ড অপেক্ষা করুন",a_walletbusy:"এই ওয়ালেটে এখন কাজ চলছে — শেষ হলে আবার চেষ্টা করুন",a_nowallet:"এই ওয়ালেটটি কানেক্টেড নেই",a_ended:"এই অফার শেষ হয়ে গেছে",a_max:"সর্বোচ্চ ২০টা ওয়ালেট রাখা যায়",a_lowbal:"ব্যালেন্স যথেষ্ট নয় (গ্যাসের জন্য একটু BNB রাখুন)",a_fail:"পাঠানো যায়নি। ব্যালেন্স দেখে আবার চেষ্টা করুন",a_amount:"পরিমাণ লিখুন",a_blocked:"আপনার অ্যাকাউন্ট ব্লক করা আছে",a_timeout:"এখনো প্রসেস হচ্ছে — ফলাফল বটের চ্যাটে দেখুন",a_x:"কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন"},
-zh:{qrsent:"二维码已发送到机器人聊天 — 正在打开机器人",mintok:"铸造+卖出已开始 — 结果见历史记录和机器人聊天",mintcf:"用 {w} 开始铸造+卖出？将使用该钱包的 BNB。",discok:"已断开",tsending:"发送中… 最多需要一分钟",tok:"已发送 ✓",aibad:"请输入您的钱包名称（如 name.ai）或 0x 地址",a_busy:"请稍等几秒",a_walletbusy:"该钱包正在执行任务 — 完成后再试",a_nowallet:"该钱包未连接",a_ended:"该任务已结束",a_max:"最多可保留 20 个钱包",a_lowbal:"余额不足（请保留少量 BNB 作为 Gas）",a_fail:"发送失败，请检查余额后重试",a_amount:"请输入金额",a_blocked:"您的账户已被封禁",a_timeout:"仍在处理中 — 请在机器人聊天中查看结果",a_x:"出错了，请重试"}};
+const ACT={en:{qrsent:"QR code sent to the bot chat — opening the bot",mintok:"Mint + Sell started — the result shows in History and the bot chat",mintcf:"Start Mint + Sell with {w}? It uses BNB from this wallet.",discok:"Disconnected",tsending:"Sending… this can take up to a minute",tok:"Sent ✓",aibad:"Type one of your wallet names (like name.ai) or a 0x address",a_busy:"Please wait a few seconds",a_walletbusy:"This wallet is busy with a task — try again after it finishes",a_nowallet:"This wallet is not connected",a_ended:"This offer has ended",a_used:"This wallet already did this offer — pick another wallet",a_max:"You can keep up to 20 wallets",a_lowbal:"Not enough balance (keep a little BNB for gas)",a_fail:"Could not send. Check the balance and try again",a_amount:"Enter an amount",a_blocked:"Your account is blocked",a_timeout:"Still processing — check the bot chat for the result",a_x:"Something went wrong. Try again"},
+bn:{qrsent:"QR কোড বটের চ্যাটে পাঠানো হয়েছে — বট খোলা হচ্ছে",mintok:"Mint + Sell শুরু হয়েছে — ফলাফল হিস্টোরি আর বটের চ্যাটে দেখবেন",mintcf:"{w} দিয়ে Mint + Sell শুরু করবেন? এই ওয়ালেটের BNB খরচ হবে।",discok:"ডিসকানেক্ট হয়েছে",tsending:"পাঠানো হচ্ছে… এক মিনিট পর্যন্ত লাগতে পারে",tok:"পাঠানো হয়েছে ✓",aibad:"আপনার কোনো ওয়ালেটের নাম (যেমন name.ai) বা 0x অ্যাড্রেস লিখুন",a_busy:"কয়েক সেকেন্ড অপেক্ষা করুন",a_walletbusy:"এই ওয়ালেটে এখন কাজ চলছে — শেষ হলে আবার চেষ্টা করুন",a_nowallet:"এই ওয়ালেটটি কানেক্টেড নেই",a_ended:"এই অফার শেষ হয়ে গেছে",a_used:"এই ওয়ালেট আগেই এই অফার করেছে — অন্য ওয়ালেট বেছে নিন",a_max:"সর্বোচ্চ ২০টা ওয়ালেট রাখা যায়",a_lowbal:"ব্যালেন্স যথেষ্ট নয় (গ্যাসের জন্য একটু BNB রাখুন)",a_fail:"পাঠানো যায়নি। ব্যালেন্স দেখে আবার চেষ্টা করুন",a_amount:"পরিমাণ লিখুন",a_blocked:"আপনার অ্যাকাউন্ট ব্লক করা আছে",a_timeout:"এখনো প্রসেস হচ্ছে — ফলাফল বটের চ্যাটে দেখুন",a_x:"কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন"},
+zh:{qrsent:"二维码已发送到机器人聊天 — 正在打开机器人",mintok:"铸造+卖出已开始 — 结果见历史记录和机器人聊天",mintcf:"用 {w} 开始铸造+卖出？将使用该钱包的 BNB。",discok:"已断开",tsending:"发送中… 最多需要一分钟",tok:"已发送 ✓",aibad:"请输入您的钱包名称（如 name.ai）或 0x 地址",a_busy:"请稍等几秒",a_walletbusy:"该钱包正在执行任务 — 完成后再试",a_nowallet:"该钱包未连接",a_ended:"该任务已结束",a_used:"该钱包已做过此任务 — 请选择其他钱包",a_max:"最多可保留 20 个钱包",a_lowbal:"余额不足（请保留少量 BNB 作为 Gas）",a_fail:"发送失败，请检查余额后重试",a_amount:"请输入金额",a_blocked:"您的账户已被封禁",a_timeout:"仍在处理中 — 请在机器人聊天中查看结果",a_x:"出错了，请重试"}};
 for(const l in ACT)Object.assign(T[l],ACT[l]);
 function aErr(k){return t("a_"+k)||t("a_x")}
 function actPost(o){return fetch("/vondopay/api/act",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({initData:TG.initData},o))}).then(r=>r.json())}
@@ -332,6 +332,21 @@ for _a, _b in (("const GAS=0.0005;", "const GAS=0.00002;"),
                 '$("tamt").value=coin==="BNB"?Math.floor(m*1e6)/1e6:Math.floor(m*100)/100')):
     assert s.count(_a) == 1, _a
     s = s.replace(_a, _b)
+_a = 'return `<button class="w" ${okw?`data-pick="${i}"`:`data-fund="${i}"`}>'
+_b = 'const usedw=(w.used||[]).includes(o.id);const st=!w.on?"off":usedw?"used":okw?"ok":"low";return `<button class="w" ${st==="ok"?`data-pick="${i}"`:`data-nopick="${st}"`}>'
+assert s.count(_a) == 1; s = s.replace(_a, _b)
+_a = '${okw?"":`<small class="exp">${w.on?(U?"USDT":"BNB")+" · "+t("need")+" "+(U?need.toFixed(2):need.toFixed(4)):t("exp")}</small>`}</div>${okw?`<div class="r">›</div>`:w.on?`<span class="fund">${t("fundbtn")}</span>`:""}</button>`'
+_b = '${st==="low"?`<small class="exp">${t("need")} ${U?need.toFixed(2)+" USDT":need.toFixed(4)+" BNB"}</small>`:""}</div><span class="wst ${st}">${t("ws_"+st)}</span></button>`'
+assert s.count(_a) == 1; s = s.replace(_a, _b)
+s = s.replace("</style>", ".wst{flex:none;font-size:12px;font-weight:800;padding:6px 10px;border-radius:10px;white-space:nowrap}.wst.ok{color:#22c55e;background:rgba(34,197,94,.13)}.wst.low{color:#f59e0b;background:rgba(245,158,11,.13)}.wst.used,.wst.off{color:#ef4444;background:rgba(239,68,68,.13)}</style>", 1)
+for _l, _w in (("en", 'ws_ok:"Eligible",ws_low:"Low BNB",ws_used:"Not eligible",ws_off:"Not connected",wsn_low:"Not enough BNB in this wallet — add BNB or pick another wallet",wsn_used:"This wallet already did this offer — pick another wallet",wsn_off:"This wallet is not connected",'),
+               ("bn", 'ws_ok:"এলিজিবল",ws_low:"BNB কম",ws_used:"এলিজিবল নয়",ws_off:"কানেক্টেড নয়",wsn_low:"এই ওয়ালেটে যথেষ্ট BNB নেই — BNB দিন বা অন্য ওয়ালেট বেছে নিন",wsn_used:"এই ওয়ালেট আগেই এই অফার করেছে — অন্য ওয়ালেট বেছে নিন",wsn_off:"এই ওয়ালেট কানেক্টেড নয়",'),
+               ("zh", 'ws_ok:"符合条件",ws_low:"BNB 不足",ws_used:"不符合条件",ws_off:"未连接",wsn_low:"该钱包 BNB 不足 — 请充值或选择其他钱包",wsn_used:"该钱包已做过此任务 — 请选择其他钱包",wsn_off:"该钱包未连接",')):
+    _k = '%s:{mytasks:"' % _l
+    assert s.count(_k) == 1, _k; s = s.replace(_k, '%s:{%smytasks:"' % (_l, _w))
+_k = ' if(b.dataset.wpay||b.dataset.wcnl||'
+assert s.count(_k) == 1
+s = s.replace(_k, ' if(b.dataset.nopick){toast(t("wsn_"+b.dataset.nopick));return true}\n' + _k)
 open(OUT, "w", encoding="utf-8").write(s)
 print("wrote", OUT, len(s))
 
