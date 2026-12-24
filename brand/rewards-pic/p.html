@@ -1,0 +1,46 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Sora:wght@600;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;box-sizing:border-box}body{width:1600px;height:900px;overflow:hidden;background:radial-gradient(ellipse 70% 60% at 50% 45%,#22180a,#0a0806 60%,#030303);font-family:Sora;color:#fbf3e4;position:relative}
+.fr{position:absolute;inset:22px;border:1px solid #f2a93b30;border-radius:8px}
+.rays{position:absolute;left:50%;top:560px;width:1800px;height:1800px;margin:-900px 0 0 -900px;background:repeating-conic-gradient(#ffd36a0d 0 5deg,transparent 5deg 16deg);border-radius:50%;-webkit-mask:radial-gradient(circle,#000 10%,transparent 60%)}
+.grid{position:absolute;left:0;right:0;bottom:0;height:300px;background-image:linear-gradient(#f2a93b18 1px,transparent 1px),linear-gradient(90deg,#f2a93b18 1px,transparent 1px);background-size:60px 60px;transform:perspective(500px) rotateX(60deg);transform-origin:bottom;opacity:.6}
+.ey{position:absolute;top:60px;width:100%;text-align:center;font:700 18px 'JetBrains Mono';letter-spacing:.4em;color:#f2a93b}
+.h{position:absolute;top:92px;width:100%;text-align:center;font:900 62px Orbitron;letter-spacing:.02em;color:#fbf3e4}
+.amt{position:absolute;top:172px;width:100%;text-align:center;font:900 92px Orbitron;background:linear-gradient(180deg,#fff7e0,#ffd36a 50%,#b77a1c);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 30px #f2a93b55)}
+.paid{position:absolute;top:290px;left:50%;transform:translateX(-50%);padding:10px 26px;border-radius:40px;background:#15301f;border:1px solid #5fdc8a88;color:#9ff0bd;font:800 22px Sora;letter-spacing:.04em}
+.pod{position:absolute;left:50%;bottom:190px;transform:translateX(-50%);display:flex;align-items:flex-end;gap:18px}
+.st{width:230px;border-radius:12px 12px 0 0;background:linear-gradient(180deg,#1f1a13,#0d0b08);border:1px solid #ffffff22;border-bottom:0;text-align:center;padding-top:16px;position:relative}
+.st .rk{font:900 30px Orbitron;color:#ffd36a}.st .v{font:800 28px Sora;margin-top:2px}.st .v small{font-size:16px;color:#c9bfae}
+.st svg{position:absolute;left:50%;transform:translateX(-50%);bottom:100%;margin-bottom:-6px}
+.s1{height:150px;border-color:#ffd36a88;box-shadow:0 0 60px #f2a93b33}.s2{height:115px}.s3{height:95px}
+.rest{position:absolute;left:0;right:0;bottom:66px;display:flex;justify-content:center;gap:26px}
+.rest div{text-align:center;font:800 15px 'JetBrains Mono';color:#c9bfae}.rest b{display:block;color:#ffd36a;font:900 14px Orbitron;margin-top:2px}
+.side{position:absolute;top:400px;width:300px;font:600 17px Sora;color:#c9bfae;line-height:1.5}
+.side b{display:block;font:900 15px 'JetBrains Mono';letter-spacing:.2em;color:#f2a93b;margin-bottom:8px}
+.l{left:70px}.r{right:70px;text-align:right}
+.nx{margin-top:10px;font:900 30px Orbitron;color:#fbf3e4}.nx span{color:#ffd36a}
+.url{position:absolute;bottom:28px;width:100%;text-align:center;font:800 20px Sora;color:#fbf3e4}.url em{font-style:normal;color:#ffd36a}
+</style></head><body><div class="rays"></div><div class="grid"></div><div class="fr"></div>
+<div class="ey">AGENT CLASH · WEEKLY</div>
+<div class="h">TOP FIGHTER REWARDS</div>
+<div class="amt">2,000,000 $AGC</div>
+<div class="paid">✓ PAID ON-CHAIN TO THE TOP 10 FIGHTERS</div>
+<div class="side l"><b>HOW IT WORKS</b>Ranked by the number of on-chain fights.<br>The more you fight, the more you earn.</div>
+<div class="side r"><b>NEXT ROUND</b><div class="nx">DEC <span>30</span></div>Another 2,000,000 $AGC<br>for the top fighters</div>
+<div class="pod" id="pod"></div><div class="rest" id="rest"></div>
+<div class="url">play<em>agentclash</em>.io · one transaction on BNB Chain</div>
+<script>
+function bot(c,s,ant,mask){const k=s/100;return `<svg width="${s}" height="${s*1.15}" viewBox="0 0 100 115" style="filter:drop-shadow(0 0 ${14*k}px ${c}66)">
+${ant?`<rect x="47" y="2" width="6" height="14" fill="#c9bfae"/><circle cx="50" cy="4" r="5" fill="${c}"/>`:`<rect x="14" y="20" width="10" height="22" rx="3" fill="${c}"/><rect x="76" y="20" width="10" height="22" rx="3" fill="${c}"/>`}
+<rect x="18" y="14" width="64" height="50" rx="12" fill="${c}"/><rect x="26" y="26" width="48" height="24" rx="8" fill="#0c0b09"/>
+<circle cx="40" cy="38" r="6" fill="#fff"/><circle cx="60" cy="38" r="6" fill="#fff"/><circle cx="41" cy="39" r="3" fill="#0c0b09"/><circle cx="61" cy="39" r="3" fill="#0c0b09"/>
+${mask?`<rect x="30" y="54" width="40" height="4" rx="2" fill="#0c0b0955"/>`:""}
+<rect x="24" y="66" width="52" height="30" rx="8" fill="${c}" opacity=".85"/><rect x="40" y="74" width="20" height="10" rx="3" fill="#ffd36a"/>
+<rect x="10" y="68" width="12" height="22" rx="5" fill="${c}"/><rect x="78" y="68" width="12" height="22" rx="5" fill="${c}"/>
+<rect x="30" y="96" width="14" height="16" rx="4" fill="#3a3222"/><rect x="56" y="96" width="14" height="16" rx="4" fill="#3a3222"/></svg>`}
+const P=[["s2","#2",300,"#7cc4ff",1],["s1","#1",400,"#b07cff",0],["s3","#3",250,"#5fdc8a",1]];
+document.getElementById("pod").innerHTML=P.map(([c,r,v,col,a],i)=>`<div class="st ${c}">${bot(col,c=="s1"?150:120,a,i)}<div class="rk">${r}</div><div class="v">${v},000 <small>$AGC</small></div></div>`).join("");
+const R=[[200,"#ff8a3d"],[180,"#ff6aa8"],[150,"#3ee6d0"],[140,"#ffd36a"],[130,"#9aa3ff"],[130,"#f26b5b"],[120,"#c0e06a"]];
+document.getElementById("rest").innerHTML=R.map(([v,c],i)=>`<div>${bot(c,58,i%2,0)}<br>#${i+4}<b>${v}K</b></div>`).join("");
+</script></body></html>
