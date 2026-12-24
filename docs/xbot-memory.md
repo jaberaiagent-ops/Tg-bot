@@ -33,3 +33,5 @@ xbot/server.py (deploy: xz+base64; the first 8000 chars go in env SRV, the rest 
 3. Replies on my own posts: all of them, unlimited (already the case). Also read that thread's other replies.
 4. If someone replies to my comment on THEIR (or another's) post, give no reply suggestion. Only suggest replies when the root post is mine.
 5. Comment style: read everyone's comments on the post to understand the post, but write like the references (Sejan71, 0x_Samir, zx_hey and anyone added with /ref): style.md plus their real comments as examples. Others' comments are only for understanding. If a reference has commented on the same post, mark it on the card ("⭐ রেফ এখানে কমেন্ট করেছে") and match their tone without copying.
+6. No repeats: never send the same URL twice (sentu, built from sent.jsonl). One reply per person per thread within 3 days (rr.json). Skip posts where I have already commented (ME found among replies on the post page).
+STATUS: v1.4 code is ready in the repo (server.py says "server up v4", ext 1.4, dist zip), stub tests pass. NOT deployed, zip NOT sent; waiting for the user's ok.

@@ -29,8 +29,16 @@ def lines(p):
 def setlines(p, xs): open(D + '/' + p, 'w').write('\n'.join(xs) + '\n')
 def refs(): return lines('refs.txt') or REFS
 def targets(): return [x.lower() for x in lines('targets.txt')]
+def refs_l(): return [x.lower() for x in refs()]
 
 seen, fans, st, recent = jload('seen.json', {}), jload('fans.json', {}), jload('state.json', {}), jload('recent.json', [])
+sentu, rr = set(), jload('rr.json', {})
+try: sentu = {json.loads(x).get('url') for x in open(D + '/sent.jsonl')}
+except Exception: pass
+def once(root, user):
+    k = '%s:%s' % (root, user.lower())
+    if time.time() - rr.get(k, 0) < 3 * 86400: return False
+    rr[k] = time.time(); [rr.pop(x) for x in [x for x, v in rr.items() if time.time() - v > 7 * 86400]]; jsave('rr.json', rr); return True
 for k, v in list(fans.items()):
     if not isinstance(v, dict): fans[k] = {'p': 3, 't': v, 'f': v}
 mem = jload('memory.json', {})
@@ -51,9 +59,16 @@ def badge(u, ver=False):
     if ver: b.append('⭐')
     return ' · '.join(b)
 
+def extra(t):
+    b = []
+    if t.get('refhit'): b.append('⭐ রেফ এখানে কমেন্ট করেছে: ' + ', '.join('@' + x for x in t['refhit'][:2]))
+    if t.get('vid'): b.append('🎥 আগে ভিডিওটা দেখুন')
+    return '\n'.join(b)
+
 def send(kind, who, url, sugg, bd=''):
     sugg = [x for x in sugg if x[0]][:3]
-    if not sugg: return
+    if not sugg or (url in sentu and kind != 'post'): return
+    sentu.add(url)
     head = {'reply': '💬 <b>REPLY</b>', 'post': '📝 <b>POST</b>'}.get(kind, '🎯 <b>COMMENT</b>')
     body = '%s  ·  @%s%s\n\n%s' % (head, html.escape(who), ('\n' + bd) if bd else '', '\n\n'.join('<b>%d.</b> <code>%s</code>\n      ↳ <i>%s</i>' % (i + 1, html.escape(e), html.escape(b)) for i, (e, b) in enumerate(sugg)))
     kb = [[{'text': '📋 %d' % (i + 1), 'copy_text': {'text': e}} for i, (e, b) in enumerate(sugg) if len(e) <= 256] + [{'text': '↗️ খুলুন', 'url': url}]]
@@ -115,9 +130,13 @@ def addfan(u, p):
     if k not in fans: fans[k] = {'p': 0, 't': 0, 'f': time.time()}; st['newf'] = st.get('newf', 0) + 1
     fans[k]['p'] += p; fans[k]['t'] = time.time()
 
-def reply_job(t, parent=''):
+def others(items, skip=()):
+    return ['@%s: %s' % (a['user'], a['text'][:200]) for a in items if a['user'].lower() != ME and a['id'] not in skip and a.get('text')][:10]
+
+def reply_job(t, parent='', oth=()):
     try:
         ctx = ('My post: """%s"""\n\n' % parent[:600]) if parent else ''
+        if oth: ctx += 'Other replies under my post (only to understand the context):\n%s\n\n' % '\n'.join(oth[:6])
         s = llm(ctx + '@%s replied to me: """%s"""\n\nWrite 3 short replies back as me, like crypto X people do (e.g. "yes boss", "still cooking 🔥", "appreciate it fam", or just "🫡🔥"). 1) 1-3 words or 1-2 emojis 2) 2-6 words 3) max 14 words, responds to what they actually said.' % (t['user'], t['text']))
         send('reply', t['user'], t['url'], s, badge(t['user'], t.get('ver'))); st['rep'] = st.get('rep', 0) + 1; log('reply sent', t['url'])
     except Exception as e: log('reply err', e)
@@ -127,8 +146,12 @@ def comment(t):
     rel = 'This author is a loyal supporter of mine (likes/replies to me often), be warm like a friend.' if f and f['p'] >= 6 else \
           'I want to connect with this author, be friendly and add value.' if u in targets() else \
           'Big/verified account or project, be sharp and relevant, never beg.' if t.get('ver') else ''
-    s = llm('Post by @%s:\n"""%s"""\n%s\n\nWrite 3 different replies I could post under it, SHORT like real X replies:\n1) 1-5 words\n2) 4-10 words\n3) 8-18 words, a small take or reaction\nReact like a human to what fits this post (gm -> casual, alpha/news -> sharp take, win -> hype, project update -> relevant take).' % (t['user'], t['text'][:1500], rel))
-    send('comment', t['user'], t['url'], s, badge(t['user'], t.get('ver'))); st['com'] = st.get('com', 0) + 1; log('comment sent', t['url'])
+    ctx = ''
+    if t.get('vid'): ctx += '\nThe post has a VIDEO you cannot see%s. Only mention what the text or the comments make clear, never invent what is in the video.' % ((' (description: %s)' % t['alt'][:300]) if t.get('alt') else '')
+    if t.get('others'): ctx += '\nWhat other people commented under it (ONLY to understand the post, do NOT copy them or sound like them):\n' + '\n'.join(t['others'])
+    if t.get('refc'): ctx += '\nPeople whose style I copy also commented here, match their tone but do not copy:\n' + '\n'.join(t['refc'])
+    s = llm('Post by @%s:\n"""%s"""\n%s%s\n\nWrite 3 different replies I could post under it, SHORT like real X replies:\n1) 1-5 words\n2) 4-10 words\n3) 8-18 words, a small take or reaction\nReact like a human to what fits this post (gm -> casual, alpha/news -> sharp take, win -> hype, project update -> relevant take). Write like the example replies of the people I copy.' % (t['user'], t['text'][:1500], rel, ctx))
+    send('comment', t['user'], t['url'], s, '\n'.join(x for x in (badge(t['user'], t.get('ver')), extra(t)) if x)); st['com'] = st.get('com', 0) + 1; log('comment sent', t['url'])
 
 def learn():
     smp = [x for v in mem['r'].values() for x in v]
@@ -200,9 +223,11 @@ def ingest(d):
             pu, data, _ = need.pop(url, (None, None, 0))
             if pu == 'reply':
                 ids = [a['id'] for a in items]; i = ids.index(data) if data in ids else -1
-                par = next((a['text'] for a in reversed(items[:i]) if a['user'].lower() == ME), '') if i > 0 else ''
                 t = pend.pop(data, (items[i] if i >= 0 else None, 0))[0]
-                if t: threading.Thread(target=reply_job, args=(t, par)).start()
+                if t and i > 0 and items[0]['user'].lower() == ME and once(items[0]['id'], t['user']):
+                    par = next((a['text'] for a in reversed(items[:i]) if a['user'].lower() == ME), '')
+                    threading.Thread(target=reply_job, args=(t, par, others(items[1:], {data}))).start()
+                elif t: log('skip reply (not my post or already done)', t['url'])
             elif pu == 'thread' and items and items[0]['user'].lower() == ME:
                 par, done, n = items[0]['text'], set(), 0
                 for a in items[1:]:
@@ -210,16 +235,22 @@ def ingest(d):
                 for a in items[1:]:
                     if a['user'].lower() == ME or a['id'] in seen or age(a) > 3 * 86400: continue
                     seen[a['id']] = int(now); addfan(a['user'], 3)
-                    if a['user'].lower() not in done and not spam(a) and n < 8:
-                        n += 1; threading.Thread(target=reply_job, args=(a, par)).start()
+                    if a['user'].lower() not in done and not spam(a) and n < 8 and once(items[0]['id'], a['user']):
+                        n += 1; threading.Thread(target=reply_job, args=(a, par, others(items[1:], {a['id']}))).start()
             elif pu == 'full' and data in pool:
+                c, rs = pool[data], refs_l()
                 for a in items:
-                    if a['id'] == data: pool[data]['text'], pool[data]['more'] = a['text'], False
+                    if a['id'] == data: c['text'], c['vid'], c['alt'] = a['text'], a.get('vid'), a.get('alt', '')
+                rest = [a for a in items if a['id'] != data and a['user'].lower() != c['user'].lower()]
+                c['others'] = others(rest); c['read'] = True
+                if any(a['user'].lower() == ME for a in rest): pool.pop(data); seen[data] = int(now); log('skip, already commented', c['url'])
+                c['refhit'] = list(dict.fromkeys(a['user'] for a in rest if a['user'].lower() in rs))
+                c['refc'] = ['@%s: %s' % (a['user'], a['text'][:200]) for a in rest if a['user'].lower() in rs][:3]
         elif k in ('home', 'post'):
             if k == 'post': vis[url.rstrip('/').split('/')[-1].lower()] = now
             for t in items:
                 if not t.get('id') or t['id'] in seen or t['id'] in pool or t['user'].lower() == ME or t.get('repost') or t.get('rep') or t.get('ad'): continue
-                if age(t) > 3 * 3600 or (len(t.get('text', '')) < 15 and not t.get('more')) or st.get('authors', {}).get(t['user'].lower(), 0) >= 2: continue
+                if age(t) > 3 * 3600 or (len(t.get('text', '')) < 15 and not t.get('more') and not t.get('vid')) or st.get('authors', {}).get(t['user'].lower(), 0) >= 2: continue
                 t['src'], t['found'] = k, now; pool[t['id']] = t
         elif k == 'sample':
             who = url.split('/')[3]; w = who.lower()
@@ -265,13 +296,17 @@ def loop():
                 for k in [k for k, v in pool.items() if now - v['found'] > 3 * 3600]: pool.pop(k)
                 for k in [k for k, v in need.items() if now - v[2] > 1800]: need.pop(k)
                 old = [i for i, (t, ts) in pend.items() if now - ts > 720]
-                for i in old: threading.Thread(target=reply_job, args=(pend.pop(i)[0],)).start()
+                for i in old:
+                    t0 = pend.pop(i)[0]
+                    if [h.lower() for h in re.findall(r'@(\w+)', t0.get('rep', ''))] == [ME]: threading.Thread(target=reply_job, args=(t0,)).start()
                 t = None
                 if now - ping[0] < 600 and now >= nextc:
                     for c in sorted(pool.values(), key=lambda x: (-prio(x), age(x))):
-                        if c.get('more'):
+                        if not c.get('read'):
                             if not c.get('asked'): c['asked'] = now; need[c['url']] = ('full', c['id'], now)
                             if now - c['asked'] < 600: continue
+                        if c.get('vid') and len(c.get('text', '')) < 15 and len(c.get('others') or []) < 2 and not c.get('alt'):
+                            pool.pop(c['id']); seen[c['id']] = int(now); continue
                         t = c; break
                     if t:
                         pool.pop(t['id']); seen[t['id']] = int(now); a = t['user'].lower(); st.setdefault('authors', {})[a] = st['authors'].get(a, 0) + 1
@@ -287,5 +322,5 @@ def loop():
 
 threading.Thread(target=loop, daemon=True).start()
 threading.Thread(target=tgpoll, daemon=True).start()
-log('server up v3')
+log('server up v4')
 ThreadingHTTPServer(('', 8080), H).serve_forever()

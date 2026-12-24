@@ -73,7 +73,7 @@ async function scrape(kind) {
     if (tab && tab.getAttribute('aria-selected') !== 'true') { tab.click(); await sl(3500); }
   }
   const out = {};
-  const rounds = kind === 'ctx' ? 3 : kind === 'home' ? 5 : 3;
+  const rounds = kind === 'ctx' ? 4 : kind === 'home' ? 5 : 3;
   for (let i = 0; i < rounds; i++) {
     if (kind === 'notif') {
       for (const c of document.querySelectorAll('[data-testid="cellInnerDiv"]')) {
@@ -94,7 +94,9 @@ async function scrape(kind) {
         out[m[2]] = {user: m[1], id: m[2], url: 'https://x.com/' + m[1] + '/status/' + m[2], time: t.getAttribute('datetime'),
           text: tx ? tx.innerText : '', repost: !!(sc && /repost/i.test(sc.innerText)), rep: rep ? rep.innerText : '',
           ad: /\bAd\b|Promoted/.test(a.innerText.slice(0, 400)), more: !!a.querySelector('[data-testid="tweet-text-show-more-link"]'),
-          ver: !!a.querySelector('[data-testid="icon-verified"]')};
+          ver: !!a.querySelector('[data-testid="icon-verified"]'),
+          vid: !!a.querySelector('[data-testid="videoPlayer"], [data-testid="videoComponent"], video'),
+          alt: [...a.querySelectorAll('[data-testid="tweetPhoto"] img[alt], [data-testid="videoPlayer"] [aria-label]')].map(e => e.getAttribute('alt') || e.getAttribute('aria-label')).filter(x => x && !/^(Image|Embedded video|Play)$/i.test(x)).join(' | ').slice(0, 400)};
       }
     }
     window.scrollBy(0, 900); await sl(1500);
