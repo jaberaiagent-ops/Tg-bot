@@ -52,12 +52,13 @@ async function load(){$("tb").innerHTML='<tr><td colspan="4">Reading all players
  $("tot").textContent=fmt(total);$("snap").textContent=fmt(all.length)+" players checked · "+new Date().toUTCString().slice(5,22)+" UTC";if(me)check()}
 const W6963=[];window.addEventListener("eip6963:announceProvider",e=>W6963.push(e.detail));window.dispatchEvent(new Event("eip6963:requestProvider"));
 function pickWallet(){return window.bitkeep?.ethereum||window.ethereum||window.okxwallet||window.trustwallet||window.BinanceChain||(W6963[0]&&W6963[0].provider)}
-async function connect(){const eth=pickWallet();if(!eth){$("sc").innerHTML='<span class="err">No wallet found in this browser.</span> Open this page inside a wallet app 👇';$("dl").style.display="block";return}
- try{await eth.request({method:"eth_requestAccounts"});
+function wname(e){return !e?"none":e.isBitKeep||window.bitkeep?"Bitget":e.isOkxWallet?"OKX":e.isTrust||e.isTrustWallet?"Trust":e.isMetaMask?"MetaMask":e.isBinance||window.BinanceChain?"Binance":"browser wallet"}
+async function connect(){const eth=pickWallet();$("sc").innerHTML="Wallet: "+wname(eth)+" · connecting…";if(!eth){$("sc").innerHTML='<span class="err">No wallet found in this browser.</span> Open this page inside a wallet app 👇';$("dl").style.display="block";return}
+ try{const to=setTimeout(()=>{$("sc").innerHTML+='<br><span class="err">No answer from wallet. Open the wallet app, approve the connection request, or reload this page inside the wallet\'s DApp browser.</span>'},15000);await eth.request({method:"eth_requestAccounts"});clearTimeout(to);
   try{await eth.request({method:"wallet_switchEthereumChain",params:[{chainId:"0x38"}]})}catch(e){if(e.code===4902||/unrecognized|not added/i.test(e.message||""))await eth.request({method:"wallet_addEthereumChain",params:[{chainId:"0x38",chainName:"BNB Smart Chain",nativeCurrency:{name:"BNB",symbol:"BNB",decimals:18},rpcUrls:["https://bsc-dataseed.binance.org"],blockExplorerUrls:["https://bscscan.com"]}]})}
   const bp=new E.BrowserProvider(eth);const net=await bp.getNetwork();if(net.chainId!==56n){$("sc").innerHTML='<span class="err">Please switch your wallet to BNB Chain, then tap Connect again.</span>';return}
   signer=await bp.getSigner();me=await signer.getAddress();$("dl").style.display="none";check();
-  eth.on&&eth.on("accountsChanged",()=>location.reload());eth.on&&eth.on("chainChanged",()=>location.reload())}catch(e){$("sc").innerHTML='<span class="err">'+(e.shortMessage||e.message)+'</span>'}}
+  eth.on&&eth.on("accountsChanged",()=>location.reload());eth.on&&eth.on("chainChanged",()=>location.reload())}catch(e){$("sc").innerHTML='<span class="err">Wallet: '+wname(eth)+' · '+(e.code?("code "+e.code+" · "):"")+(e.shortMessage||e.message||e)+'</span>'}}
 async function check(){const T=new E.Contract(AGC,ERC,ro);const [b,al,bnb]=await Promise.all([T.balanceOf(me),T.allowance(me,DISP),ro.getBalance(me)]);const need=total*10n**18n;
  $("sc").innerHTML=`<span class="ok">Connected ${short(me)}</span> · ${fmt(E.formatEther(b).split(".")[0])} AGC · ${Number(E.formatEther(bnb)).toFixed(4)} BNB`+(b<need?' <span class="err">· not enough AGC</span>':"");
  $("bc").textContent="Connected";$("ba").disabled=al>=need||b<need;$("bs").disabled=al<need||b<need;$("sa").innerHTML=al>=need?'<span class="ok">✓ Approved</span>':""}
