@@ -73,6 +73,10 @@ def _result(rid, tid, payload):
     tmp = os.path.join(SPOOL, ".res_%s.tmp" % rid)
     with open(tmp, "w") as fh:
         json.dump(payload, fh)
+    try:
+        os.chmod(tmp, 0o664)
+    except Exception:  # noqa: BLE001
+        pass
     os.replace(tmp, os.path.join(SPOOL, "res_%s.json" % rid))
 
 
@@ -160,8 +164,145 @@ def _transfer(bot, j):
         _result(rid, tid, {"ok": False, "err": "lowbal" if "nsufficient" in err else "fail"})
 
 
+def _cstat(rid, tid, **kw):
+    _result(rid, tid, kw)
+
+
+def _wait_code(rid, tid, deadline):
+    """A pairing code the user typed in the app (server drops code_<rid>.json)."""
+    p = os.path.join(SPOOL, "code_%s.json" % rid)
+    while time.time() < deadline:
+        if os.path.exists(p):
+            try:
+                with open(p) as fh:
+                    j = json.load(fh)
+                os.remove(p)
+            except Exception:  # noqa: BLE001
+                j = {}
+            if int(j.get("tg_id") or 0) == tid and j.get("code"):
+                return str(j["code"])
+        time.sleep(1.5)
+    return None
+
+
+def _connect_app(bot, j):
+    """The bot's own connect flow, but the QR, link and code box live in the app."""
+    import wallet
+    import wallets as _w
+    tid = int(j["tg_id"])
+    rid = j.get("rid")
+    db = bot.db
+    if _w.count(tid) >= 20:
+        return _cstat(rid, tid, stage="fail", err="max")
+    if db.bot_paused() and tid != bot.OWNER:
+        return _cstat(rid, tid, stage="fail", err="paused")
+    okq, wait, why = db.claim_qr_slot(tid)
+    if not okq:
+        return _cstat(rid, tid, stage="fail", err="wait", secs=wait)
+    slot = None
+    try:
+        slot = bot.new_slot_for(tid)
+        addr = None
+        if wallet.status(slot) == "CONNECTED":
+            addr = wallet.bsc_address(slot)
+        if not addr:
+            wallet.run(slot, "auth", "signout", timeout=60)
+            s = wallet.signin(slot)
+            if not s.get("qrCodeId"):
+                return _cstat(rid, tid, stage="fail", err="noqr")
+            qr = os.path.join(SPOOL, "qr_%s.png" % rid)
+            try:
+                bot.make_qr(s["urlForWeb"], qr)
+                os.chmod(qr, 0o664)
+            except Exception:  # noqa: BLE001
+                traceback.print_exc()
+            _cstat(rid, tid, stage="qr", url=s["urlForWeb"], pair=s.get("pairingCode", ""),
+                   exp=time.time() + 300)
+            gate = getattr(bot.limits, "qr_gate", None)
+            if gate is not None:
+                gate.acquire()
+            try:
+                st, d = wallet.verify_wait(slot, s["qrCodeId"], timeout=330)
+            finally:
+                if gate is not None:
+                    gate.release()
+            if st == "NEED_CODE":
+                try:
+                    deadline = int((d or {}).get("expireAt")) / 1000.0
+                except Exception:  # noqa: BLE001
+                    deadline = 0
+                if deadline < time.time() + 30 or deadline > time.time() + 900:
+                    deadline = time.time() + 300
+                wrong, note = 0, ""
+                st = "FAIL"
+                while time.time() < deadline and wrong < 3:
+                    _cstat(rid, tid, stage="code", err=note, exp=deadline)
+                    code = _wait_code(rid, tid, deadline)
+                    if not code:
+                        break
+                    _cstat(rid, tid, stage="checking")
+                    okc, msg = wallet.submit_code(slot, s["qrCodeId"], code)
+                    if okc:
+                        st = "PAIRED"
+                        break
+                    msg = str(msg or "")
+                    if "Incorrect code" in msg:
+                        wrong += 1
+                        note = "badcode"
+                        continue
+                    if "Not confirmed" in msg:
+                        note = "confirm"
+                        continue
+                    print("appbridge: pair code failed", tid, msg[:200], flush=True)
+                    break
+            if st != "PAIRED":
+                return _cstat(rid, tid, stage="fail", err="expired")
+            addr = wallet.bsc_address(slot)
+            if not addr:
+                return _cstat(rid, tid, stage="fail", err="noaddr")
+        # the same bookkeeping as the bot's show_connected, without chat cards
+        db.upsert_user(tid, address=addr, state="connected")
+        _w.init()
+        _w.add(tid, slot, addr)
+        dev = None
+        try:
+            dev = bot.dev_on(slot)
+        except Exception:  # noqa: BLE001
+            pass
+        print("appbridge: wallet connected in app", tid, addr[:8], flush=True)
+        _cstat(rid, tid, stage="done", addr=addr, dev=(dev is not False))
+    except Exception:  # noqa: BLE001
+        traceback.print_exc()
+        _cstat(rid, tid, stage="fail", err="x")
+    finally:
+        try:
+            db.clear_qr(tid)
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            os.remove(os.path.join(SPOOL, "qr_%s.png" % rid))
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def _payaddr(bot, j):
+    tid = int(j["tg_id"])
+    addr = str(j.get("addr") or "")
+    if not re.match(r"^0x[0-9a-fA-F]{40}$", addr):
+        return _result(j.get("rid"), tid, {"ok": False, "err": "bad"})
+    pend = [w for w in bot.db.user_withdrawals(tid, 5) if w.get("status") in ("queued", "sending")]
+    if pend:
+        return _result(j.get("rid"), tid, {"ok": False, "err": "locked"})
+    bot.db.upsert_user(tid, wd_addr=addr)
+    _result(j.get("rid"), tid, {"ok": True})
+
+
 def _handle(bot, j):
     kind = j.get("kind")
+    if kind == "connect_app":
+        return threading.Thread(target=_connect_app, args=(bot, j), daemon=True).start()
+    if kind == "payaddr":
+        return _payaddr(bot, j)
     if kind == "transfer":
         return threading.Thread(target=_transfer, args=(bot, j), daemon=True).start()
     if kind == "connect":
@@ -189,9 +330,18 @@ def _loop(bot):
     while True:
         time.sleep(2)
         try:
-            names = sorted(f for f in os.listdir(SPOOL) if f.endswith(".req"))
+            allf = os.listdir(SPOOL)
+            names = sorted(f for f in allf if f.endswith(".req"))
         except Exception:  # noqa: BLE001
             continue
+        if int(time.time()) % 600 < 2:
+            for f in allf:  # old results, QR images and codes
+                if f.startswith(("res_", "qr_", "code_")):
+                    try:
+                        if time.time() - os.path.getmtime(os.path.join(SPOOL, f)) > 3600:
+                            os.remove(os.path.join(SPOOL, f))
+                    except Exception:  # noqa: BLE001
+                        pass
         for f in names:
             p = os.path.join(SPOOL, f)
             try:

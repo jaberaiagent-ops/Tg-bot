@@ -275,6 +275,53 @@ function liveTf(f){const w=WAL[cw],v=parseFloat(($("tamt")||{}).value),raw=($("t
   .catch(()=>{if(btn)btn.disabled=false;tfErr("x")})}''')
 rep('function applyLive(d,keep){LIVE=true;', 'function applyLive(d,keep){LIVE=true;aiAddr=liveAddr;')
 
+# ---- in-app wallet connect (QR + link + code), payout wallet in Profile ----
+rep('if(["qr","wal","openbn","newqr","csub","crefresh"].includes(a)){liveConnect();return true}',
+    'if(a==="cpy"){const w=WAL[cw];try{navigator.clipboard.writeText(w.full||w.addr)}catch(x){}toast(t("copied"));return true}\n if(["qr","wal","newqr","csub","crefresh"].includes(a)){liveConnect();return true}\n if(a==="cnopen"){try{TG.openLink(CN.url)}catch(x){location.href=CN.url}return true}\n if(a==="cncopy"){try{navigator.clipboard.writeText(CN.url)}catch(x){}toast(t("copied"));return true}\n if(a==="cnsub"){cnCode();return true}\n if(a==="cnretry"){liveConnect();return true}')
+rep('''function liveConnect(){if(WAL.length>=20){toast(aErr("max"));return}
+ actPost({kind:"connect"}).then(d=>{if(d&&d.ok){toast(t("qrsent"));setTimeout(()=>{try{TG.openTelegramLink(BOT)}catch(e){location.href=BOT}},1200)}else toast(aErr(d&&d.err))}).catch(()=>toast(aErr("x")))}''',
+r'''let CN={rid:null,stage:"wait",n:0};
+const CNT={en:{cnt:"Connect a wallet",cnmk:"Creating your QR code…",cn1:"Open the Binance app and scan this QR",cn2:"Or open the link / copy it into Binance",cn3:"Check that Binance shows this code, then confirm:",cnopen:"Open in Binance",cncopy:"Copy link",cnwait:"Waiting for you to scan… it connects by itself",cncode:"Binance shows a code — type it here",cnsub:"Connect",cnchk:"Checking…",cndone:"Wallet connected",cndev:"Turn on Developer Mode in the Binance app so tasks can run",cnfail:"Could not connect",cnretry:"Try again",cn_expired:"The QR expired. Try again",cn_badcode:"Wrong code — check it and type again",cn_confirm:"Confirm in the Binance app first, then type the code",cn_wait:"Please wait a moment before making a new QR",cn_paused:"Connecting is paused right now",cn_max:"You can keep up to 20 wallets",cn_noqr:"Binance did not give a QR. Try again in a minute",cn_x:"Something went wrong. Try again"},
+bn:{cnt:"ওয়ালেট কানেক্ট করুন",cnmk:"QR কোড তৈরি হচ্ছে…",cn1:"Binance অ্যাপ খুলে এই QR স্ক্যান করুন",cn2:"অথবা লিংক খুলুন / কপি করে Binance-এ দিন",cn3:"Binance-এ এই কোডটা দেখাচ্ছে কিনা মিলিয়ে কনফার্ম করুন:",cnopen:"Binance-এ খুলুন",cncopy:"লিংক কপি করুন",cnwait:"স্ক্যানের অপেক্ষায়… স্ক্যান হলেই নিজে থেকে কানেক্ট হবে",cncode:"Binance যে কোড দেখাচ্ছে সেটা এখানে লিখুন / পেস্ট করুন",cnsub:"কানেক্ট করুন",cnchk:"চেক হচ্ছে…",cndone:"ওয়ালেট কানেক্ট হয়েছে",cndev:"কাজ চালাতে Binance অ্যাপে Developer Mode চালু করুন",cnfail:"কানেক্ট হয়নি",cnretry:"আবার চেষ্টা করুন",cn_expired:"QR-এর সময় শেষ। আবার চেষ্টা করুন",cn_badcode:"কোড ভুল — মিলিয়ে আবার লিখুন",cn_confirm:"আগে Binance অ্যাপে কনফার্ম করুন, তারপর কোড দিন",cn_wait:"নতুন QR-এর আগে একটু অপেক্ষা করুন",cn_paused:"এখন কানেক্ট সাময়িক বন্ধ আছে",cn_max:"সর্বোচ্চ ২০টা ওয়ালেট রাখা যায়",cn_noqr:"Binance QR দেয়নি। এক মিনিট পর আবার চেষ্টা করুন",cn_x:"কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন"},
+zh:{cnt:"连接钱包",cnmk:"正在生成二维码…",cn1:"打开币安 App 扫描此二维码",cn2:"或打开链接 / 复制到币安",cn3:"确认币安显示此代码后再确认：",cnopen:"在币安中打开",cncopy:"复制链接",cnwait:"等待扫码… 扫码后自动连接",cncode:"币安会显示一个代码 — 请在此输入",cnsub:"连接",cnchk:"检查中…",cndone:"钱包已连接",cndev:"请在币安 App 中开启开发者模式以执行任务",cnfail:"连接失败",cnretry:"重试",cn_expired:"二维码已过期，请重试",cn_badcode:"代码错误 — 请核对后重新输入",cn_confirm:"请先在币安 App 中确认，再输入代码",cn_wait:"请稍候再生成新的二维码",cn_paused:"连接暂时关闭",cn_max:"最多可保留 20 个钱包",cn_noqr:"币安未返回二维码，请一分钟后重试",cn_x:"出错了，请重试"}};
+for(const l in CNT)Object.assign(T[l],CNT[l]);
+function cnOpen(){return !$("sheet").hidden&&cw===-7}
+function drawCN(){if(!cnOpen())return;const c=CN;let h="";
+ if(c.stage==="wait")h=`<p class="note" style="padding:40px 0">${t("cnmk")}</p>`;
+ else if(c.stage==="qr")h=`<p style="font-weight:700;text-align:center;margin:0 0 10px">${t("cn1")}</p>${c.qr?`<div style="background:#fff;border-radius:16px;padding:12px;width:230px;margin:0 auto"><img src="${c.qr}" alt="QR" style="width:100%;display:block"></div>`:""}
+  ${c.pair?`<p class="note" style="margin:12px 0 4px">${t("cn3")}</p><p style="text-align:center;font-size:26px;font-weight:800;letter-spacing:4px;margin:0">${esc(c.pair)}</p>`:""}
+  <p class="note" style="margin-top:10px">${t("cn2")}</p><button class="btn y" data-act="cnopen">${t("cnopen")}</button><button class="btn" data-act="cncopy" style="margin-top:8px">${t("cncopy")}</button><p class="note">⏳ ${t("cnwait")}</p>`;
+ else if(c.stage==="code")h=`<label for="cncode">${t("cncode")}</label><input id="cncode" inputmode="text" autocomplete="one-time-code" autocapitalize="characters" placeholder="123456" style="font-size:22px;letter-spacing:3px;text-align:center"><p class="note" id="cnerr" style="color:var(--warn)">${c.err?t("cn_"+c.err)||"":""}</p><button class="btn y" data-act="cnsub">${t("cnsub")}</button>`;
+ else if(c.stage==="checking")h=`<p class="note" style="padding:40px 0">${t("cnchk")}</p>`;
+ else if(c.stage==="done")h=`<div style="text-align:center;padding:24px 0"><div style="font-size:44px">✅</div><p style="font-size:18px;font-weight:800;margin:8px 0">${t("cndone")}</p><p class="note">${esc(c.addr||"")}</p>${c.dev===false?`<p class="note" style="color:var(--warn)">${t("cndev")}</p>`:""}</div>`;
+ else h=`<div style="text-align:center;padding:24px 0"><div style="font-size:40px">⚠️</div><p style="font-weight:800">${t("cnfail")}</p><p class="note">${t("cn_"+(c.err||"x"))||t("cn_x")}</p><button class="btn y" data-act="cnretry">${t("cnretry")}</button></div>`;
+ $("sbody").innerHTML=h}
+function cnPoll(rid){if(CN.rid!==rid)return;
+ actPost({kind:"cstat",rid:rid}).then(d=>{if(CN.rid!==rid)return;if(d&&d.ok&&d.stage&&d.stage!=="wait"){const prev=CN.stage+"|"+(CN.err||"")+"|"+(CN.qr?1:0);Object.assign(CN,d);if(!d.qr&&d.stage==="qr")CN.qr=CN.qr||"";if(prev!==CN.stage+"|"+(CN.err||"")+"|"+(CN.qr?1:0)&&!(CN.stage==="code"&&$("cncode")&&$("cncode").value))drawCN();else if(CN.stage==="code"&&$("cnerr"))$("cnerr").textContent=CN.err?t("cn_"+CN.err):""}
+  if(CN.stage==="done"){setTimeout(reload,1500);return}if(CN.stage==="fail")return;
+  if(++CN.n<300)setTimeout(()=>cnPoll(rid),2500)}).catch(()=>{if(++CN.n<300)setTimeout(()=>cnPoll(rid),3000)})}
+function liveConnect(){if(WAL.length>=20){toast(aErr("max"));return}
+ CN={rid:null,stage:"wait",n:0};cur=null;cw=-7;$("stitle").textContent=t("cnt");$("sheet").hidden=false;drawCN();
+ actPost({kind:"connect_app"}).then(d=>{if(d&&d.ok){CN.rid=d.rid;setTimeout(()=>cnPoll(d.rid),1500)}else{CN.stage="fail";CN.err=(d&&d.err)==="max"?"max":(d&&d.err)==="busy"?"wait":"x";drawCN()}}).catch(()=>{CN.stage="fail";CN.err="x";drawCN()})}
+function cnCode(){const v=(($("cncode")||{}).value||"").replace(/\s/g,"");if(!/^[0-9A-Za-z]{4,12}$/.test(v)){$("cnerr").textContent=t("cn_badcode");return}
+ actPost({kind:"ccode",rid:CN.rid,code:v}).then(d=>{if(d&&d.ok){CN.stage="checking";CN.err="";drawCN()}else{$("cnerr").textContent=t("cn_badcode")}}).catch(()=>{$("cnerr").textContent=t("cn_x")})}
+const PAT={en:{payw:"Payout wallet",paywsub:"Withdrawals from the bot and the app are sent to this address (BNB Chain)",paysave:"Save",paysaved:"Payout wallet saved",pay_bad:"Enter a valid 0x address (42 characters)",pay_locked:"You have a withdrawal in progress — change it after it is sent",noaddr:"No payout wallet yet — add it in Profile",e_noaddr:"Add your payout wallet in Profile first"},
+bn:{payw:"পেআউট ওয়ালেট",paywsub:"বট আর অ্যাপ থেকে উইথড্র এই অ্যাড্রেসে যাবে (BNB Chain)",paysave:"সেভ করুন",paysaved:"পেআউট ওয়ালেট সেভ হয়েছে",pay_bad:"সঠিক 0x অ্যাড্রেস দিন (৪২ অক্ষর)",pay_locked:"একটা উইথড্র চলছে — পাঠানো হলে তারপর বদলান",noaddr:"এখনো পেআউট ওয়ালেট নেই — প্রোফাইলে যোগ করুন",e_noaddr:"আগে প্রোফাইলে পেআউট ওয়ালেট যোগ করুন"},
+zh:{payw:"收款钱包",paywsub:"机器人和应用的提现都会发送到此地址（BNB Chain）",paysave:"保存",paysaved:"收款钱包已保存",pay_bad:"请输入有效的 0x 地址（42 个字符）",pay_locked:"有提现正在处理 — 发送后再修改",noaddr:"还没有收款钱包 — 请在个人资料中添加",e_noaddr:"请先在个人资料中添加收款钱包"}};
+for(const l in PAT)Object.assign(T[l],PAT[l]);
+function payBox(){const a=(S.wd&&S.wd.full)||"";return `<h2>${t("payw")}</h2><form id="paf" novalidate><input id="paddr" value="${esc(a)}" placeholder="0x…" autocomplete="off" autocapitalize="off" spellcheck="false"><p class="note" id="perr" style="text-align:left">${t("paywsub")}</p><button class="btn y">${t("paysave")}</button></form>`}
+function livePay(f){const a=(($("paddr")||{}).value||"").trim(),e=$("perr");
+ if(!/^0x[0-9a-fA-F]{40}$/.test(a)){e.textContent=t("pay_bad");e.style.color="var(--warn)";return}
+ const btn=f.querySelector(".btn.y");btn.disabled=true;
+ actPost({kind:"payaddr",addr:a}).then(d=>{if(!(d&&d.ok)){btn.disabled=false;e.textContent=d&&d.err==="busy"?aErr("busy"):t("pay_bad");e.style.color="var(--warn)";return}
+  let n=0;const poll=()=>actPost({kind:"result",rid:d.rid}).then(r=>{if(r&&r.done){btn.disabled=false;if(r.res&&r.res.ok){toast(t("paysaved"));e.textContent=t("paysaved");e.style.color="";reload()}else{e.textContent=t(r.res&&r.res.err==="locked"?"pay_locked":"pay_bad");e.style.color="var(--warn)"}return}if(++n<20)setTimeout(poll,2000);else btn.disabled=false});setTimeout(poll,2500)})
+  .catch(()=>{btn.disabled=false})}''')
+rep('#${(LBME[lbP]||["–"])[0]} ›</span></button>\n <div class="list">', '#${(LBME[lbP]||["–"])[0]} ›</span></button>\n ${LIVE?payBox():""}<div class="list" style="margin-top:14px">')
+rep('if(LIVE){if(e.target.id==="wdf")liveWd(e.target);else if(e.target.id==="tf")liveTf(e.target);', 'if(LIVE){if(e.target.id==="paf"){livePay(e.target);return}if(e.target.id==="wdf")liveWd(e.target);else if(e.target.id==="tf")liveTf(e.target);')
+rep(' if(!(S.wd&&S.wd.addr)){wdErr("noaddr");setTimeout(toBot,1200);return}', ' if(!(S.wd&&S.wd.addr)){wdErr("noaddr");setTimeout(()=>{S.tab="me";render()},1400);return}')
+
+rep('else if(cw===-3)openRc(rcI);else if(cw<0){', 'else if(cw===-3)openRc(rcI);else if(cw===-7){$("stitle").textContent=t("cnt");drawCN()}else if(cw<0){')
+
 open(OUT, "w", encoding="utf-8").write(s)
 print("wrote", OUT, len(s))
 

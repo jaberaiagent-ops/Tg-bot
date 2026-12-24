@@ -13,6 +13,7 @@ Safety:
 """
 import hashlib
 import hmac
+import base64
 import json
 import os
 import re
@@ -299,6 +300,57 @@ def act(user, body):
             return {"ok": False, "err": "bad"}
         return {"ok": True, "done": True, "res": {k: r.get(k) for k in ("ok", "hash", "err")}}
     now = time.time()
+    if kind in ("cstat", "ccode"):
+        rid = str(body.get("rid") or "")
+        if not re.match(r"^[0-9a-f]{16}$", rid):
+            return {"ok": False, "err": "bad"}
+        try:
+            with open(os.path.join(SPOOL, "res_%s.json" % rid)) as fh:
+                r = json.load(fh)
+        except Exception:  # noqa: BLE001
+            return {"ok": True, "stage": "wait"}
+        if int(r.get("tg_id") or 0) != tid:
+            return {"ok": False, "err": "bad"}
+        if kind == "ccode":
+            code = re.sub(r"\s", "", str(body.get("code") or ""))
+            if r.get("stage") != "code" or not re.match(r"^[0-9A-Za-z]{4,12}$", code):
+                return {"ok": False, "err": "badcode"}
+            tmp = os.path.join(SPOOL, ".code_%s.tmp" % rid)
+            with open(tmp, "w") as fh:
+                json.dump({"tg_id": tid, "code": code}, fh)
+            os.chmod(tmp, 0o664)
+            os.replace(tmp, os.path.join(SPOOL, "code_%s.json" % rid))
+            return {"ok": True}
+        out = {"ok": True}
+        out.update({k: r.get(k) for k in ("stage", "url", "pair", "err", "exp", "secs", "dev") if k in r})
+        if r.get("addr"):
+            out["addr"] = short(r["addr"])
+        if r.get("stage") == "qr":
+            try:
+                with open(os.path.join(SPOOL, "qr_%s.png" % rid), "rb") as fh:
+                    out["qr"] = "data:image/png;base64," + base64.b64encode(fh.read()).decode()
+            except Exception:  # noqa: BLE001
+                pass
+        return out
+    if kind in ("connect_app", "payaddr"):
+        if now - _LAST_ACT.get(tid, 0) < 5:
+            return {"ok": False, "err": "busy"}
+        with db() as c:
+            u = c.execute("SELECT banned FROM users WHERE tg_id=?", (tid,)).fetchone()
+            if not u or u["banned"]:
+                return {"ok": False, "err": "blocked"}
+            n = c.execute("SELECT COUNT(*) FROM wallets WHERE tg_id=? AND active=1", (tid,)).fetchone()[0]
+        payload = {"kind": kind, "rid": os.urandom(8).hex()}
+        if kind == "connect_app" and n >= 20:
+            return {"ok": False, "err": "max"}
+        if kind == "payaddr":
+            a = str(body.get("addr") or "").strip()
+            if not re.match(r"^0x[0-9a-fA-F]{40}$", a):
+                return {"ok": False, "err": "badaddr"}
+            payload["addr"] = a
+        _LAST_ACT[tid] = now
+        _spool(tid, payload)
+        return {"ok": True, "rid": payload["rid"]}
     if kind == "connect":
         if now - _LAST_ACT.get(tid, 0) < 8:
             return {"ok": False, "err": "busy"}
@@ -503,7 +555,7 @@ def me(user):
         "balance": round(float(bal or 0), 4),
         "earned": round(float(earned or 0), 4),
         "withdrawn": round(float(wd_done or 0), 4),
-        "wd": {"addr": short((u and u["wd_addr"]) or ""), "min": WD_MIN, "open": nopen, "max_open": MAX_OPEN_WD},
+        "wd": {"addr": short((u and u["wd_addr"]) or ""), "full": (u and u["wd_addr"]) or "", "min": WD_MIN, "open": nopen, "max_open": MAX_OPEN_WD},
         "tasks": [{"id": t["id"], "offer": t["offer"], "name": oname(t["offer"]),
                    "reward": round(paid.get(str(t["mint_hash"] or "").lower(), 0.0), 4), "at": t["created"],
                    "wallet": t["handle"] or hmap.get((t["address"] or "").lower()) or short(t["address"]),
