@@ -267,6 +267,96 @@ def boards(c):
         return _LB["d"], _LB["w"], _LB["a"]
 
 
+def _spool(tid, payload):
+    now = time.time()
+    payload = dict(payload, tg_id=tid, at=now)
+    name = "%d_%d.req" % (int(now * 1000), tid)
+    tmp = os.path.join(SPOOL, "." + name + ".tmp")
+    with open(tmp, "w") as fh:
+        json.dump(payload, fh)
+    os.replace(tmp, os.path.join(SPOOL, name))
+
+
+_LAST_ACT = {}
+ACTIVE = ("running", "queued", "pending", "minting", "selling", "holding")
+
+
+def act(user, body):
+    """Mint + Sell or Disconnect, handed to the bot's own buttons (appbridge)."""
+    tid = int(user["id"])
+    kind = body.get("kind")
+    if kind == "result":
+        rid = str(body.get("rid") or "")
+        if not re.match(r"^[0-9a-f]{16}$", rid):
+            return {"ok": False, "err": "bad"}
+        p = os.path.join(SPOOL, "res_%s.json" % rid)
+        try:
+            with open(p) as fh:
+                r = json.load(fh)
+        except Exception:  # noqa: BLE001
+            return {"ok": True, "done": False}
+        if int(r.get("tg_id") or 0) != tid:
+            return {"ok": False, "err": "bad"}
+        return {"ok": True, "done": True, "res": {k: r.get(k) for k in ("ok", "hash", "err")}}
+    now = time.time()
+    if kind == "connect":
+        if now - _LAST_ACT.get(tid, 0) < 8:
+            return {"ok": False, "err": "busy"}
+        with db() as c:
+            u = c.execute("SELECT banned FROM users WHERE tg_id=?", (tid,)).fetchone()
+            if not u or u["banned"]:
+                return {"ok": False, "err": "blocked"}
+            n = c.execute("SELECT COUNT(*) FROM wallets WHERE tg_id=? AND active=1", (tid,)).fetchone()[0]
+        if n >= 20:
+            return {"ok": False, "err": "max"}
+        _LAST_ACT[tid] = now
+        _spool(tid, {"kind": "connect"})
+        return {"ok": True}
+    addr = str(body.get("addr") or "").strip().lower()
+    if kind not in ("mint", "disconnect", "transfer") or not re.match(r"^0x[0-9a-f]{40}$", addr):
+        return {"ok": False, "err": "bad"}
+    if now - _LAST_ACT.get(tid, 0) < 8:
+        return {"ok": False, "err": "busy"}
+    with db() as c:
+        u = c.execute("SELECT banned FROM users WHERE tg_id=?", (tid,)).fetchone()
+        if not u or u["banned"]:
+            return {"ok": False, "err": "blocked"}
+        w = c.execute("SELECT 1 FROM wallets WHERE tg_id=? AND lower(address)=? AND active=1",
+                      (tid, addr)).fetchone()
+        if not w:
+            return {"ok": False, "err": "nowallet"}
+        busy = c.execute("SELECT 1 FROM orders WHERE tg_id=? AND lower(address)=? AND status IN (%s)"
+                         % ",".join("?" * len(ACTIVE)), (tid, addr) + ACTIVE).fetchone()
+    if busy:
+        return {"ok": False, "err": "walletbusy"}
+    payload = {"kind": kind, "addr": addr}
+    if kind == "mint":
+        oid = str(body.get("offer") or "")
+        o = offers_meta().get(oid)
+        if not o or not o["live"]:
+            return {"ok": False, "err": "ended"}
+        payload["offer"] = oid
+    if kind == "transfer":
+        to = str(body.get("to") or "").strip().lower()
+        coin = body.get("coin")
+        try:
+            amt = float(body.get("amount"))
+        except Exception:  # noqa: BLE001
+            amt = 0
+        if not re.match(r"^0x[0-9a-f]{40}$", to) or to == addr or coin not in ("BNB", "USDT"):
+            return {"ok": False, "err": "bad"}
+        if not (0 < amt < 1e9):
+            return {"ok": False, "err": "amount"}
+        rid = os.urandom(8).hex()
+        payload.update(to=to, coin=coin, amount=("%.6f" % amt).rstrip("0").rstrip("."), rid=rid)
+        _LAST_ACT[tid] = now
+        _spool(tid, payload)
+        return {"ok": True, "rid": rid}
+    _LAST_ACT[tid] = now
+    _spool(tid, payload)
+    return {"ok": True}
+
+
 def withdraw(user, amount):
     """Check like the bot does, then hand the request to the bot (appbridge)."""
     tid = int(user["id"])
@@ -356,6 +446,9 @@ def me(user):
         wals = [w for w in wals if w["active"]]
         nopen = c.execute("SELECT COUNT(*) FROM withdrawals WHERE tg_id=? AND status IN ('queued','sending')",
                           (tid,)).fetchone()[0]
+        running = [dict(r) for r in c.execute(
+            "SELECT offer, status, address, created FROM orders WHERE tg_id=? AND status IN (%s)"
+            " ORDER BY id DESC LIMIT 20" % ",".join("?" * len(ACTIVE)), (tid,) + ACTIVE)]
         stats = {}
         for oid in {t["offer"] for t in tasks}:
             s = c.execute("SELECT COUNT(*) n, COUNT(DISTINCT tg_id) w, MAX(created) last FROM orders"
@@ -430,6 +523,9 @@ def me(user):
         "board": {"a": lb_a, "d": lb_d, "w": lb_w,
                   "me": {k: mine(full[k]) for k in "dwa"}},
         "oboards": oboards,
+        "running": [{"offer": r["offer"], "name": oname(r["offer"]), "status": r["status"],
+                     "wallet": hmap.get((r["address"] or "").lower()) or short(r["address"]),
+                     "at": r["created"]} for r in running],
     }
 
 
@@ -488,7 +584,7 @@ class H(BaseHTTPRequestHandler):
 
     def do_POST(self):
         p = urllib.parse.urlparse(self.path).path
-        if p not in (PREFIX + "/api/me", PREFIX + "/api/withdraw"):
+        if p not in (PREFIX + "/api/me", PREFIX + "/api/withdraw", PREFIX + "/api/act"):
             return self._send(404, '{"ok":false}')
         try:
             n = min(int(self.headers.get("Content-Length") or 0), 8192)
@@ -501,6 +597,8 @@ class H(BaseHTTPRequestHandler):
         if not OPEN_ALL and str(user["id"]) not in ALLOW:
             return self._send(200, '{"ok":false,"err":"soon"}')
         try:
+            if p == PREFIX + "/api/act":
+                return self._send(200, json.dumps(act(user, body)))
             if p == PREFIX + "/api/withdraw":
                 return self._send(200, json.dumps(withdraw(user, body.get("amount"))))
             return self._send(200, json.dumps(me(user)))

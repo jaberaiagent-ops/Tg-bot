@@ -230,6 +230,51 @@ rep('function liveMsg(k){',
     'return h+`</div><p class="note">${b.workers} ${t("obw")} · ${E?t("endon")+" "+o.date:t("obupd")}</p>`}\n'
     'function liveMsg(k){')
 rep('.pod b{display:block;font-size:14px;', '.lbav{width:34px;height:34px;border-radius:50%;overflow:hidden;flex:none;display:grid;place-items:center;background:var(--card);font-weight:800;margin-right:10px}.lbav img{width:100%;height:100%;object-fit:cover}.pod b{display:block;font-size:14px;')
+# ---- live actions: connect, Mint + Sell, transfer, disconnect (through the bot) ----
+rep('on:w.active})));', 'on:w.active,full:w.full||""})));')
+rep('if(LIVE){if(e.target.id==="wdf")liveWd(e.target);else toBot();return}',
+    'if(LIVE){if(e.target.id==="wdf")liveWd(e.target);else if(e.target.id==="tf")liveTf(e.target);else toBot();return}')
+rep('''function liveBlock(b){const a=b.dataset.act;
+ if(b.dataset.pick!=null||b.dataset.fund!=null||b.dataset.wpay||b.dataset.wcnl||["go","ask","qr","wal","openbn","newqr","csub","crefresh","disc","again","demodev","cdemodev","mode","bell"].includes(a)){if(a==="bell")return true;toBot();return true}
+ return false}''', r'''function liveBlock(b){const a=b.dataset.act;
+ if(b.dataset.pick!=null){liveMint(+b.dataset.pick);return true}
+ if(["qr","wal","openbn","newqr","csub","crefresh"].includes(a)){liveConnect();return true}
+ if(a==="again"){pick="ask";run=0;drawSheet();return true}
+ if(a==="disc"){if(!dc){dc=true;drawW();return true}dc=false;liveDisc();return true}
+ if(b.dataset.wpay||b.dataset.wcnl||["go","demodev","cdemodev","mode","bell"].includes(a)){if(a==="bell")return true;toBot();return true}
+ return false}
+const ACT={en:{qrsent:"QR code sent to the bot chat — opening the bot",mintok:"Mint + Sell started — the result shows in History and the bot chat",mintcf:"Start Mint + Sell with {w}? It uses BNB from this wallet.",discok:"Disconnected",tsending:"Sending… this can take up to a minute",tok:"Sent ✓",aibad:"Type one of your wallet names (like name.ai) or a 0x address",a_busy:"Please wait a few seconds",a_walletbusy:"This wallet is busy with a task — try again after it finishes",a_nowallet:"This wallet is not connected",a_ended:"This offer has ended",a_max:"You can keep up to 20 wallets",a_lowbal:"Not enough balance (keep a little BNB for gas)",a_fail:"Could not send. Check the balance and try again",a_amount:"Enter an amount",a_blocked:"Your account is blocked",a_timeout:"Still processing — check the bot chat for the result",a_x:"Something went wrong. Try again"},
+bn:{qrsent:"QR কোড বটের চ্যাটে পাঠানো হয়েছে — বট খোলা হচ্ছে",mintok:"Mint + Sell শুরু হয়েছে — ফলাফল হিস্টোরি আর বটের চ্যাটে দেখবেন",mintcf:"{w} দিয়ে Mint + Sell শুরু করবেন? এই ওয়ালেটের BNB খরচ হবে।",discok:"ডিসকানেক্ট হয়েছে",tsending:"পাঠানো হচ্ছে… এক মিনিট পর্যন্ত লাগতে পারে",tok:"পাঠানো হয়েছে ✓",aibad:"আপনার কোনো ওয়ালেটের নাম (যেমন name.ai) বা 0x অ্যাড্রেস লিখুন",a_busy:"কয়েক সেকেন্ড অপেক্ষা করুন",a_walletbusy:"এই ওয়ালেটে এখন কাজ চলছে — শেষ হলে আবার চেষ্টা করুন",a_nowallet:"এই ওয়ালেটটি কানেক্টেড নেই",a_ended:"এই অফার শেষ হয়ে গেছে",a_max:"সর্বোচ্চ ২০টা ওয়ালেট রাখা যায়",a_lowbal:"ব্যালেন্স যথেষ্ট নয় (গ্যাসের জন্য একটু BNB রাখুন)",a_fail:"পাঠানো যায়নি। ব্যালেন্স দেখে আবার চেষ্টা করুন",a_amount:"পরিমাণ লিখুন",a_blocked:"আপনার অ্যাকাউন্ট ব্লক করা আছে",a_timeout:"এখনো প্রসেস হচ্ছে — ফলাফল বটের চ্যাটে দেখুন",a_x:"কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন"},
+zh:{qrsent:"二维码已发送到机器人聊天 — 正在打开机器人",mintok:"铸造+卖出已开始 — 结果见历史记录和机器人聊天",mintcf:"用 {w} 开始铸造+卖出？将使用该钱包的 BNB。",discok:"已断开",tsending:"发送中… 最多需要一分钟",tok:"已发送 ✓",aibad:"请输入您的钱包名称（如 name.ai）或 0x 地址",a_busy:"请稍等几秒",a_walletbusy:"该钱包正在执行任务 — 完成后再试",a_nowallet:"该钱包未连接",a_ended:"该任务已结束",a_max:"最多可保留 20 个钱包",a_lowbal:"余额不足（请保留少量 BNB 作为 Gas）",a_fail:"发送失败，请检查余额后重试",a_amount:"请输入金额",a_blocked:"您的账户已被封禁",a_timeout:"仍在处理中 — 请在机器人聊天中查看结果",a_x:"出错了，请重试"}};
+for(const l in ACT)Object.assign(T[l],ACT[l]);
+function aErr(k){return t("a_"+k)||t("a_x")}
+function actPost(o){return fetch("/vondopay/api/act",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({initData:TG.initData},o))}).then(r=>r.json())}
+function liveAddr(v){v=String(v||"").trim().toLowerCase();if(/^0x[0-9a-f]{40}$/.test(v))return v;const w=WAL.find(x=>x.full&&(x.aid.toLowerCase()===v||x.aid.toLowerCase()===v+".ai"));return w?w.full.toLowerCase():null}
+function liveConnect(){if(WAL.length>=20){toast(aErr("max"));return}
+ actPost({kind:"connect"}).then(d=>{if(d&&d.ok){toast(t("qrsent"));setTimeout(()=>{try{TG.openTelegramLink(BOT)}catch(e){location.href=BOT}},1200)}else toast(aErr(d&&d.err))}).catch(()=>toast(aErr("x")))}
+function liveMint(i){const w=WAL[i],o=cur;if(!w||!o)return;
+ const go2=()=>actPost({kind:"mint",offer:o.id,addr:w.full}).then(d=>{if(d&&d.ok){toast(t("mintok"));pick=null;$("sheet").hidden=true;[20,45,90,150,240].forEach(s=>setTimeout(reload,s*1000))}else toast(aErr(d&&d.err))}).catch(()=>toast(aErr("x")));
+ const q=t("mintcf").replace("{w}",w.aid);try{TG.showConfirm(q,ok=>{if(ok)go2()})}catch(e){if(confirm(q))go2()}}
+function liveDisc(){const w=WAL[cw];if(!w)return;
+ actPost({kind:"disconnect",addr:w.full}).then(d=>{if(d&&d.ok){toast(t("discd")+" · "+w.aid);$("sheet").hidden=true;setTimeout(reload,4000);setTimeout(reload,10000)}else toast(aErr(d&&d.err))}).catch(()=>toast(aErr("x")))}
+function tfErr(k){const e=$("terr");if(e){e.textContent=aErr(k);e.style.color="var(--warn)"}}
+function liveTf(f){const w=WAL[cw],v=parseFloat(($("tamt")||{}).value),raw=($("tto")||{}).value||"",to=liveAddr(raw);
+ if(!to){tfErr("x");const e=$("terr");if(e)e.textContent=t("aibad");return}
+ if(to===(w.full||"").toLowerCase()){const e=$("terr");if(e){e.textContent=t("aibad");e.style.color="var(--warn)"}return}
+ if(!(v>0)){tfErr("amount");return}
+ if(v>maxOf(w)+1e-9){tfErr("lowbal");return}
+ const tw=WAL.find(x=>(x.full||"").toLowerCase()===to),lbl=(tw?tw.aid+" · ":"")+to.slice(0,8)+"…"+to.slice(-6);
+ if(S.cf!=="tf"){S.cf="tf";cfBox(f,lbl,v+" "+coin);return}S.cf=null;
+ const btn=f.querySelector(".btn.y");if(btn)btn.disabled=true;
+ actPost({kind:"transfer",addr:w.full,to:to,coin:coin,amount:v}).then(d=>{
+  if(!(d&&d.ok)){if(btn)btn.disabled=false;tfErr(d&&d.err);return}
+  toast(t("tsending"));const e=$("terr");if(e){e.textContent=t("tsending");e.style.color=""}
+  let n=0;const poll=()=>{n++;actPost({kind:"result",rid:d.rid}).then(r=>{
+   if(r&&r.done){if(btn)btn.disabled=false;if(r.res&&r.res.ok){toast(t("tok")+" · "+v+" "+coin);if(e)e.innerHTML=t("tok")+` · <a href="https://bscscan.com/tx/${esc(r.res.hash)}" target="_blank" rel="noopener">BscScan ↗</a>`;setTimeout(reload,3000);setTimeout(reload,12000)}else tfErr((r.res&&r.res.err)||"fail");return}
+   if(n<50)setTimeout(poll,3000);else{if(btn)btn.disabled=false;tfErr("timeout")}}).catch(()=>{if(n<50)setTimeout(poll,3000)})};setTimeout(poll,4000)})
+  .catch(()=>{if(btn)btn.disabled=false;tfErr("x")})}''')
+rep('function applyLive(d,keep){LIVE=true;', 'function applyLive(d,keep){LIVE=true;aiAddr=liveAddr;')
+
 open(OUT, "w", encoding="utf-8").write(s)
 print("wrote", OUT, len(s))
 
