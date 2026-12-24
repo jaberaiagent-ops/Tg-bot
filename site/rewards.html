@@ -21,6 +21,10 @@ a{color:#ffd36a}.row{display:flex;gap:8px}.row button{flex:1}
 <div class="row"><button class="g" id="ref">↻ Refresh list</button><button class="g" id="cp">Copy list</button></div>
 <div class="box" style="margin-top:14px">
  <div><b>1.</b> Connect wallet (BNB Chain)</div><button id="bc">Connect wallet</button><div class="st" id="sc"></div>
+ <div id="dl" style="display:none;margin-top:10px">
+  <div class="row"><button class="g" data-w="bitget">Bitget Wallet</button><button class="g" data-w="mm">MetaMask</button></div>
+  <div class="row"><button class="g" data-w="trust">Trust Wallet</button><button class="g" data-w="okx">OKX Wallet</button></div>
+  <button class="g" id="cl">Copy page link (paste in any wallet's DApp browser)</button></div>
 </div>
 <div class="box"><div><b>2.</b> Approve 2,000,000 $AGC for Disperse</div><button id="ba" disabled>Approve</button><div class="st" id="sa"></div></div>
 <div class="box"><div><b>3.</b> Send rewards to all 10 (one transaction)</div><button id="bs" disabled>Send rewards</button><div class="st" id="ss"></div></div>
@@ -46,10 +50,14 @@ async function load(){$("tb").innerHTML='<tr><td colspan="4">Reading all players
  total=list.reduce((s,x)=>s+BigInt(x.amt),0n);
  $("tb").innerHTML=list.map((x,i)=>`<tr><td>${i+1}</td><td>${x.h}.ai<br><span style="color:#9a907f;font-size:12px">${fmt(x.f)} fights</span></td><td class="a"><a href="https://bscscan.com/address/${x.a}" target="_blank">${short(x.a)}</a></td><td class="m">${fmt(x.amt)}</td></tr>`).join("");
  $("tot").textContent=fmt(total);$("snap").textContent=fmt(all.length)+" players checked · "+new Date().toUTCString().slice(5,22)+" UTC";if(me)check()}
-async function connect(){const eth=window.ethereum||window.BinanceChain;if(!eth){$("sc").innerHTML='<span class="err">No wallet found. Open this page inside Binance Wallet / MetaMask / Trust browser.</span>';return}
- try{await eth.request({method:"eth_requestAccounts"});try{await eth.request({method:"wallet_switchEthereumChain",params:[{chainId:"0x38"}]})}catch(e){}
-  const bp=new E.BrowserProvider(eth);const net=await bp.getNetwork();if(net.chainId!==56n){$("sc").innerHTML='<span class="err">Please switch to BNB Chain.</span>';return}
-  signer=await bp.getSigner();me=await signer.getAddress();check()}catch(e){$("sc").innerHTML='<span class="err">'+(e.shortMessage||e.message)+'</span>'}}
+const W6963=[];window.addEventListener("eip6963:announceProvider",e=>W6963.push(e.detail));window.dispatchEvent(new Event("eip6963:requestProvider"));
+function pickWallet(){return window.bitkeep?.ethereum||window.ethereum||window.okxwallet||window.trustwallet||window.BinanceChain||(W6963[0]&&W6963[0].provider)}
+async function connect(){const eth=pickWallet();if(!eth){$("sc").innerHTML='<span class="err">No wallet found in this browser.</span> Open this page inside a wallet app 👇';$("dl").style.display="block";return}
+ try{await eth.request({method:"eth_requestAccounts"});
+  try{await eth.request({method:"wallet_switchEthereumChain",params:[{chainId:"0x38"}]})}catch(e){if(e.code===4902||/unrecognized|not added/i.test(e.message||""))await eth.request({method:"wallet_addEthereumChain",params:[{chainId:"0x38",chainName:"BNB Smart Chain",nativeCurrency:{name:"BNB",symbol:"BNB",decimals:18},rpcUrls:["https://bsc-dataseed.binance.org"],blockExplorerUrls:["https://bscscan.com"]}]})}
+  const bp=new E.BrowserProvider(eth);const net=await bp.getNetwork();if(net.chainId!==56n){$("sc").innerHTML='<span class="err">Please switch your wallet to BNB Chain, then tap Connect again.</span>';return}
+  signer=await bp.getSigner();me=await signer.getAddress();$("dl").style.display="none";check();
+  eth.on&&eth.on("accountsChanged",()=>location.reload());eth.on&&eth.on("chainChanged",()=>location.reload())}catch(e){$("sc").innerHTML='<span class="err">'+(e.shortMessage||e.message)+'</span>'}}
 async function check(){const T=new E.Contract(AGC,ERC,ro);const [b,al,bnb]=await Promise.all([T.balanceOf(me),T.allowance(me,DISP),ro.getBalance(me)]);const need=total*10n**18n;
  $("sc").innerHTML=`<span class="ok">Connected ${short(me)}</span> · ${fmt(E.formatEther(b).split(".")[0])} AGC · ${Number(E.formatEther(bnb)).toFixed(4)} BNB`+(b<need?' <span class="err">· not enough AGC</span>':"");
  $("bc").textContent="Connected";$("ba").disabled=al>=need||b<need;$("bs").disabled=al<need||b<need;$("sa").innerHTML=al>=need?'<span class="ok">✓ Approved</span>':""}
@@ -60,6 +68,11 @@ async function send(){const r=list.filter(x=>!x.skip&&x.amt>0);if(!confirm("Send
   $("ss").textContent="Checking…";await D.disperseTokenSimple.staticCall(...args);$("ss").textContent="Confirm in wallet…";const tx=await D.disperseTokenSimple(...args);
   $("ss").innerHTML='Sending… <a target="_blank" href="https://bscscan.com/tx/'+tx.hash+'">view tx</a>';await tx.wait();
   $("ss").innerHTML='<span class="ok">✅ Done!</span> <a target="_blank" href="https://bscscan.com/tx/'+tx.hash+'">bscscan.com/tx/'+tx.hash.slice(0,10)+'…</a><br>Reply text: "✅ Rewards sent on-chain: https://bscscan.com/tx/'+tx.hash+'"'}catch(e){$("ss").innerHTML='<span class="err">'+(e.shortMessage||e.message)+'</span>';check()}}
+const U=location.href.split("#")[0],eu=encodeURIComponent(U),hp=U.replace(/^https?:\/\//,"");
+const DL={bitget:"https://bkcode.vip?action=dapp&url="+eu,mm:"https://metamask.app.link/dapp/"+hp,trust:"https://link.trustwallet.com/open_url?coin_id=20000714&url="+eu,okx:"okx://wallet/dapp/url?dappUrl="+eu};
+document.querySelectorAll("#dl [data-w]").forEach(b=>b.onclick=()=>location.href=DL[b.dataset.w]);
+$("cl").onclick=()=>{navigator.clipboard.writeText(U);$("cl").textContent="Link copied ✓"};
+if(!pickWallet()&&/Android|iPhone|iPad/i.test(navigator.userAgent))setTimeout(()=>{if(!pickWallet()){$("sc").innerHTML="On mobile? Open this page in your wallet app:";$("dl").style.display="block"}},800);
 $("ref").onclick=load;$("bc").onclick=connect;$("ba").onclick=approve;$("bs").onclick=send;
 $("cp").onclick=()=>{navigator.clipboard.writeText(list.map((x,i)=>`${i+1}. ${x.h}.ai ${x.a} ${x.amt}`).join("\n"));$("cp").textContent="Copied ✓";setTimeout(()=>$("cp").textContent="Copy list",1500)};
 load().catch(e=>$("tb").innerHTML='<tr><td colspan="4" class="err">'+e.message+'</td></tr>');
