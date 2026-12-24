@@ -451,6 +451,17 @@ s = s.replace(_a, 'fin(r.res&&r.res.ok?r.res.used:[],r.res&&r.res.extra,r.res&&r
 _a = 'need=U?o.cost:parseFloat(o.bnb)+((eligOf(o.id).extra>0)?eligOf(o.id).extra:0.001),'
 assert s.count(_a) == 1
 s = s.replace(_a, 'need=U?o.cost:((eligOf(o.id).cost>0)?eligOf(o.id).cost:parseFloat(o.bnb))+((eligOf(o.id).extra>0)?eligOf(o.id).extra:0.001),', 1)
+# offer card: under the cost, how much BNB the wallet needs (cost + the bot's buffer)
+_a = ' <div class="r"><span>${t("costl")}</span><b>${o.pay==="USDT"?o.cost+" USDT":o.bnb+" BNB"}</b></div>\n ${o.noSupply?'
+assert s.count(_a) == 1
+s = s.replace(_a, ' <div class="r"><span>${t("costl")}</span><b>${o.pay==="USDT"?o.cost+" USDT":o.bnb+" BNB"}</b></div>\n ${LIVE&&o.pay!=="USDT"?`<div class="r"><span>${(NDL[S.lang]||NDL.en)}</span><b>${needTxt(o)}</b></div>`:""}\n ${o.noSupply?', 1)
+_f = 'function liveBlock(b){'
+s = s.replace(_f, r"""const NDL={en:"BNB needed in wallet",bn:"ওয়ালেটে BNB লাগবে",zh:"钱包需要 BNB"};
+function needTxt(o){const e=eligOf(o.id);if(!e.done||!(e.extra>0))return "…";return (((e.cost>0)?e.cost:parseFloat(o.bnb))+e.extra).toFixed(4)+" BNB"}
+""" + _f, 1)
+_a = 'if(!$("sheet").hidden&&cur&&cur.id===id&&pick==="ask")drawSheet()};'
+assert s.count(_a) == 1
+s = s.replace(_a, 'if(!$("sheet").hidden&&cur&&cur.id===id&&(pick==="ask"||pick===null))drawSheet()};', 1)
 open(OUT, "w", encoding="utf-8").write(s)
 print("wrote", OUT, len(s))
 

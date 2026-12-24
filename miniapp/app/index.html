@@ -395,6 +395,7 @@ function offerCard(o,full){
 function offerInfo(o){const left=o.cap-(o.done||0),pc=Math.round(left/o.cap*100);return `<div class="rc">
  <div class="r"><span>${t("perTask")}</span><b class="pos">${usd(o.earn)}</b></div>
  <div class="r"><span>${t("costl")}</span><b>${o.pay==="USDT"?o.cost+" USDT":o.bnb+" BNB"}</b></div>
+ ${LIVE&&o.pay!=="USDT"?`<div class="r"><span>${(NDL[S.lang]||NDL.en)}</span><b>${needTxt(o)}</b></div>`:""}
  ${o.noSupply?"":`<div class="r"><span>${t("pleft")}</span><b>${pc}%<small>${left.toLocaleString()} / ${o.cap.toLocaleString()} ${t("shleft")}</small></b></div>`}
  ${o.pool?`<div class="r"><span>${t("pool")}</span><b>$${o.pool.toLocaleString()}<small>${t("poolleft")} $${Math.round(o.pool-(o.done||0)*o.earn).toLocaleString()}</small></b></div>`:""}
  </div>${o.noSupply?"":`<div class="bar" style="margin:-4px 0 16px"><div style="width:${100-pc}%"></div></div>`}`}
@@ -490,7 +491,7 @@ function render(){S.cf=null;const nb=$("nb");if(nb)nb.textContent=NOTI.filter(n=
 let cur=null,run=0,seg="task";
 const ELIG={};function eligOf(id){let e=ELIG[id];if(e&&(e.done?Date.now()-e.at<60000:Date.now()-e.at<45000))return e;
  e=ELIG[id]={done:false,at:Date.now(),used:[]};
- const fin=(u,x,c)=>{e.done=true;e.used=u||[];e.extra=x;if(c>0){e.cost=c;if(cur&&cur.id===id)cur.bnb=c.toFixed(4)}if(!$("sheet").hidden&&cur&&cur.id===id&&pick==="ask")drawSheet()};
+ const fin=(u,x,c)=>{e.done=true;e.used=u||[];e.extra=x;if(c>0){e.cost=c;if(cur&&cur.id===id)cur.bnb=c.toFixed(4)}if(!$("sheet").hidden&&cur&&cur.id===id&&(pick==="ask"||pick===null))drawSheet()};
  actPost({kind:"elig",offer:id}).then(d=>{if(!(d&&d.ok)){fin([]);return}let n=0;const poll=()=>{n++;actPost({kind:"result",rid:d.rid}).then(r=>{if(r&&r.done){fin(r.res&&r.res.ok?r.res.used:[],r.res&&r.res.extra,r.res&&r.res.cost);return}if(n<15)setTimeout(poll,1500);else fin([])}).catch(()=>{if(n<15)setTimeout(poll,1500);else fin([])})};setTimeout(poll,1200)}).catch(()=>fin([]));return e}
 function openOffer(id,keep){
  cur=OFFERS.find(o=>o.id===id);if(!keep){run=0;seg=cur.st==="end"?"board":"task"}
@@ -647,6 +648,8 @@ const minAgo=ts=>Math.max(0,Math.round((Date.now()/1000-ts)/60));
 function toBot(){toast(t("usebot"));setTimeout(()=>{try{TG.openTelegramLink(BOT)}catch(e){location.href=BOT}},700)}
 let RUN=[];const RNT={en:{t:"Running now",holding:"Minted · sells when the pool opens",queued:"In line",pending:"In line",running:"Minting",minting:"Minting",selling:"Selling"},bn:{t:"এখন চলছে",holding:"মিন্ট হয়েছে · পুল খুললেই সেল হবে",queued:"লাইনে আছে",pending:"লাইনে আছে",running:"মিন্ট হচ্ছে",minting:"মিন্ট হচ্ছে",selling:"সেল হচ্ছে"},zh:{t:"进行中",holding:"已铸造 · 池子开放后自动卖出",queued:"排队中",pending:"排队中",running:"铸造中",minting:"铸造中",selling:"卖出中"}};
 function runCard(){if(!LIVE||!RUN.length)return"";const L=RNT[S.lang]||RNT.en;return `<h2>${L.t}</h2><div class="list">${RUN.map(r=>`<div class="item"><div class="ic">⏳</div><div class="t">${esc(r.name)} · ${esc(r.wallet)}<small>${L[r.status]||esc(r.status)}</small></div></div>`).join("")}</div>`}
+const NDL={en:"BNB needed in wallet",bn:"ওয়ালেটে BNB লাগবে",zh:"钱包需要 BNB"};
+function needTxt(o){const e=eligOf(o.id);if(!e.done||!(e.extra>0))return "…";return (((e.cost>0)?e.cost:parseFloat(o.bnb))+e.extra).toFixed(4)+" BNB"}
 function liveBlock(b){const a=b.dataset.act;if(cw===-7&&(b.id==="back"||b.dataset.go||a==="mode"))cnClose();
  if(b.dataset.pick!=null){liveMint(+b.dataset.pick);return true}
  if(a==="cpy"){const w=WAL[cw];try{navigator.clipboard.writeText(w.full||w.addr)}catch(x){}toast(t("copied"));return true}
