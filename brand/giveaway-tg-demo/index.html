@@ -68,7 +68,7 @@ nav{padding:12px 0}.logo{font-size:14px;gap:8px}.logo svg{width:28px;height:28px
 nav .btn{padding:8px 12px;font-size:13px;border-radius:10px}
 .hero{grid-template-columns:1fr;gap:6px;padding:10px 0 10px;text-align:center}
 .hero>div:first-child{display:flex;flex-direction:column;align-items:center}
-.stage{height:150px;order:-1;--k:.5}
+.stage{height:250px;order:-1;--k:.5;margin-bottom:6px}
 .stage .chest{display:none}.ring{inset:0 15%}
 .bot{transform-origin:center}
 .tag{font-size:10px;padding:5px 11px}
@@ -107,6 +107,26 @@ h1 .big{background:linear-gradient(100deg,#b9701a 0%,#ffd98a 20%,#fff6dd 30%,#f2
 .ticket.show{display:block;animation:tin .6s cubic-bezier(.2,1.4,.4,1)}@keyframes tin{from{transform:scale(.7);opacity:0}}
 #cf{position:fixed;inset:0;pointer-events:none;z-index:50}
 .btn.g{position:relative;overflow:hidden}.btn.g:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.5),transparent 70%);transform:translateX(-120%);transition:.6s}.btn.g:hover:after{transform:translateX(120%)}
+
+.arena{position:absolute;width:38%;height:34%;}
+.arena:before{content:"";position:absolute;left:5%;right:5%;bottom:2%;height:12%;border-radius:50%;background:radial-gradient(ellipse,rgba(242,169,59,.28),transparent 70%)}
+.ft{position:absolute;bottom:8%;width:40%;aspect-ratio:1;transition:transform .22s cubic-bezier(.3,1.6,.5,1)}
+.ft:nth-child(1){left:4%}.ft:nth-child(2){right:4%}
+.ft .sp{width:100%;height:100%;animation:bob .9s ease-in-out infinite;filter:drop-shadow(0 8px 10px rgba(0,0,0,.6))}
+.ft:nth-child(2) .sp{animation-delay:-.45s}
+@keyframes bob{50%{translate:0 -6%}}
+.lungeR{transform:translateX(62%) rotate(8deg)}.lungeL{transform:translateX(-62%) rotate(-8deg)}
+.hurt .sp{filter:brightness(2.4) drop-shadow(0 0 10px #fff)}.hurt{transform:translateX(0) rotate(0)}
+.ft:nth-child(1).hurt{transform:translateX(-14%) rotate(-10deg)}.ft:nth-child(2).hurt{transform:translateX(14%) rotate(10deg)}
+.ko{transform:rotate(90deg) translateY(10%)!important;opacity:.55}
+.hp{position:absolute;top:-12%;left:12%;right:12%;height:5px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}
+.hp i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#7fd68a,#f0d27a);transition:width .3s}
+.fx{position:absolute;top:8%;font:800 14px "IBM Plex Mono";color:#fff;opacity:0;pointer-events:none;text-shadow:0 0 10px var(--bad),0 2px 0 #000}
+.fx.on{animation:fxp .65s ease-out}.fx.big{font-size:20px;color:var(--gold2);text-shadow:0 0 14px var(--gold),0 2px 0 #000}
+@keyframes fxp{0%{opacity:0;transform:scale(.4)}20%{opacity:1;transform:scale(1.3)}100%{opacity:0;transform:translateY(-120%) scale(1)}}
+.shake{animation:shk .25s}@keyframes shk{25%{translate:3px 0}50%{translate:-3px 1px}75%{translate:2px -1px}}
+@media(max-width:820px){.arena{width:46%;height:42%}.fx{font-size:11px}.fx.big{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.ft,.ft .sp,.fx.on,.shake{animation:none;transition:none}}
 </style></head>
 <body><canvas id="cf"></canvas>
 <div class="demo">DEMO PREVIEW · NOT LIVE · NOTHING IS PAID FROM THIS PAGE</div>
@@ -185,7 +205,39 @@ const $=id=>document.getElementById(id);
 $("openpost2").href="https://x.com/PlayAgentClash/status/"+POST;
 const names=["kaito.ai","nova7.ai","zed.ai","mira.ai","orion.ai","pixel.ai","binfky.ai","luna.ai"];
 const pos=[[8,6,92],[70,2,84],[2,60,80],[76,62,96],[38,-4,70],[40,78,74],[86,34,62],[-2,30,60]];
-$("stage").insertAdjacentHTML("beforeend",pos.map(([x,y,w],i)=>`<div class="bot" style="left:${x}%;top:${y}%;width:calc(${w}px*var(--k,1));height:calc(${w}px*var(--k,1));animation-delay:${i*.35}s">${fighter(names[i]).svg}</div>`).join(""));
+// ---------- robot fights: 4 pairs, one in each corner
+const PAIRS=[[8,10],[58,6],[6,62],[60,64]]; // left%,top% of each arena
+const fighters=[];
+PAIRS.forEach(([x,y],k)=>{
+ const a=document.createElement("div"),b=document.createElement("div"),fx=document.createElement("div");
+ a.className=b.className="ft";fx.className="fx";
+ a.innerHTML=`<div class="hp"><i></i></div><div class="sp">${fighter(names[k*2]).svg}</div>`;
+ b.innerHTML=`<div class="hp"><i></i></div><div class="sp" style="transform:scaleX(-1)">${fighter(names[k*2+1]).svg}</div>`;
+ const ar=document.createElement("div");ar.className="arena";ar.style.left=x+"%";ar.style.top=y+"%";
+ ar.append(a,b,fx);$("stage").appendChild(ar);
+ fighters.push({ar,a,b,fx,ha:100,hb:100,t:k*700});
+});
+function hitSnd(big){if(!SND)return;const c=ac(),n=c.createBufferSource(),buf=c.createBuffer(1,c.sampleRate*.12,c.sampleRate),d=buf.getChannelData(0);
+ for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);n.buffer=buf;
+ const f=c.createBiquadFilter();f.type="bandpass";f.frequency.value=big?700:1400;f.Q.value=.8;const g=c.createGain();g.gain.value=big?.32:.18;
+ n.connect(f).connect(g).connect(c.destination);n.start();tone(big?140:200,0,.14,"sine",big?.32:.2,big?45:70)}
+const WORDS=["POW!","BAM!","KO!","WHAM!","CRIT!","ZAP!"];
+function round(F){
+ const left=Math.random()<.5,atk=left?F.a:F.b,def=left?F.b:F.a,dir=left?1:-1,big=Math.random()<.22;
+ atk.classList.add(left?"lungeR":"lungeL");
+ setTimeout(()=>{
+  def.classList.add("hurt");F.ar.classList.add("shake");hitSnd(big);
+  const dmg=big?28+Math.random()*12|0:9+Math.random()*10|0;
+  if(left)F.hb-=dmg;else F.ha-=dmg;
+  F.fx.textContent=big?WORDS[Math.random()*6|0]:"-"+dmg;F.fx.className="fx on"+(big?" big":"");F.fx.style.left=(left?62:18)+"%";
+  setTimeout(()=>F.fx.className="fx",650);
+  F.a.querySelector(".hp i").style.width=Math.max(0,F.ha)+"%";F.b.querySelector(".hp i").style.width=Math.max(0,F.hb)+"%";
+  if(F.ha<=0||F.hb<=0){const loser=F.ha<=0?F.a:F.b;loser.classList.add("ko");if(SND)setTimeout(()=>sfx.ok(),200);
+   setTimeout(()=>{loser.classList.remove("ko");F.ha=F.hb=100;F.a.querySelector(".hp i").style.width=F.b.querySelector(".hp i").style.width="100%"},1600)}
+ },230);
+ setTimeout(()=>{atk.classList.remove("lungeR","lungeL");def.classList.remove("hurt");F.ar.classList.remove("shake")},520);
+}
+fighters.forEach(F=>{setTimeout(function loop(){round(F);setTimeout(loop,900+Math.random()*900)},F.t)});
 function tick(){return;let s=Math.max(0,(DRAW-Date.now())/1000|0);const d=s/86400|0,h=s%86400/3600|0,m=s%3600/60|0,ss=s%60;$("cd").innerHTML=[[d,"DAYS"],[h,"HRS"],[m,"MIN"],[ss,"SEC"]].map(([v,l])=>`<div><b>${String(v).padStart(2,"0")}</b><span>${l}</span></div>`).join("")}
 tick();setInterval(tick,1000);
 const ok={1:0,2:0,3:0};
