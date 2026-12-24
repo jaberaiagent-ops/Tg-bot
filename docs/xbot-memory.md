@@ -32,3 +32,4 @@ xbot/server.py (deploy: xz+base64; the first 8000 chars go in env SRV, the rest 
 2. Before each comment: open the post page and read the full text plus the top 8–10 replies (avoid mistakes and avoid copying others).
 3. Replies on my own posts: all of them, unlimited (already the case). Also read that thread's other replies.
 4. If someone replies to my comment on THEIR (or another's) post, give no reply suggestion. Only suggest replies when the root post is mine.
+5. Comment style: read everyone's comments on the post to understand the post, but write like the references (Sejan71, 0x_Samir, zx_hey and anyone added with /ref): style.md plus their real comments as examples. Others' comments are only for understanding. If a reference has commented on the same post, mark it on the card ("⭐ রেফ এখানে কমেন্ট করেছে") and match their tone without copying.
