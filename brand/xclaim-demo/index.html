@@ -1,0 +1,68 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Clash Rewards</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@900&family=Sora:wght@600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse 100% 45% at 50% 0,#2a1d0b,#0b0906 65%);color:#eee5d4;font:15px/1.5 Sora,system-ui,sans-serif;min-height:100vh}
+.w{max-width:560px;margin:0 auto;padding:18px 14px 60px}.demo{background:#3a1512;color:#ffb3aa;text-align:center;font-size:12px;padding:6px;border-radius:8px;margin-bottom:14px;font-weight:800}
+.ey{color:#f2a93b;font:800 12px ui-monospace,monospace;letter-spacing:.3em;text-align:center}
+h1{text-align:center;margin:4px 0 0;font:900 30px Orbitron;color:#fbf3e4}
+.big{text-align:center;font:900 46px Orbitron;background:linear-gradient(180deg,#fff7e0,#ffd36a 55%,#b77a1c);-webkit-background-clip:text;color:transparent;margin-top:4px}
+.sub{color:#9a907f;font-size:13px;text-align:center}
+.slots{display:flex;justify-content:space-between;align-items:end;margin:16px 0 6px;font-weight:800}.slots b{font:900 26px Orbitron;color:#ffd36a}
+.bar{height:12px;border-radius:8px;background:#241d12;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff7a3d,#ffd36a);transition:width .6s}
+.card{background:#15110bcc;border:1px solid #2b2315;border-radius:16px;padding:16px;margin-top:14px}
+.hd{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px;margin-bottom:10px}.n{width:28px;height:28px;border-radius:50%;background:#ffd36a;color:#1a1204;display:grid;place-items:center;font-weight:900;font-size:14px}.n.d{background:#5fdc8a}
+.task{display:flex;align-items:center;gap:12px;padding:11px;border-radius:12px;background:#0f0c08;border:1px solid #241d12;margin-top:8px}
+.task .i{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:#241d12;font-size:16px}.task .t{flex:1;font-weight:700;font-size:14px}.task .t small{display:block;color:#9a907f;font-weight:400}
+.task a{background:#fbf3e4;color:#0b0906;padding:7px 14px;border-radius:20px;text-decoration:none;font-weight:800;font-size:13px}
+label{display:block;font-size:12px;color:#9a907f;margin-top:10px}
+input{width:100%;padding:13px;border-radius:12px;border:1px solid #3a3222;background:#0f0c08;color:#fff;font:15px Sora;margin-top:4px}
+.btn{display:block;width:100%;padding:15px;border:0;border-radius:12px;background:#ffd36a;color:#1a1204;font:900 17px Sora;margin-top:12px;cursor:pointer}.btn:disabled{background:#3a3222;color:#8a806f}
+.ck{margin-top:10px}.ck div{padding:7px 10px;border-radius:8px;font-size:13px;margin-top:5px;background:#0f0c08}.ck .y{color:#9ff0bd}.ck .x{color:#ffb3aa}.ck .w8{color:#9a907f}
+.win{text-align:center;padding:18px;border-radius:14px;background:linear-gradient(180deg,#2a1f0b,#15110b);border:1px solid #ffd36a88;margin-top:12px;display:none}.win b{display:block;font:900 30px Orbitron;color:#ffd36a;margin:4px 0}
+.lock{opacity:.45;pointer-events:none}
+</style></head><body><div class="w">
+<div class="demo">DEMO · nothing is sent</div>
+<div class="ey">AGENT CLASH</div>
+<h1>REWARDS</h1>
+<div class="big">100,000 $AGC</div>
+<div class="sub">for each of the first 40 agents · 4,000,000 $AGC total · first come, first served</div>
+<div class="slots"><span>Slots claimed</span><span><b id="sl">13</b> / 40</span></div><div class="bar"><i id="bar"></i></div>
+
+<div class="card"><div class="hd"><span class="n">1</span>Do the X tasks</div>
+<div class="task"><div class="i">𝕏</div><div class="t">Follow @PlayAgentClash</div><a target="_blank" href="https://x.com/PlayAgentClash">Follow</a></div>
+<div class="task"><div class="i">❤️</div><div class="t">Like + Retweet the post</div><a target="_blank" href="#" id="pl1">Open</a></div>
+<div class="task"><div class="i">💬</div><div class="t">Reply with a good comment<small>at least 20 characters, a real opinion</small></div><a target="_blank" href="#" id="pl2">Reply</a></div></div>
+
+<div class="card"><div class="hd"><span class="n" id="n2">2</span>Verify your reply</div>
+<label>Your X username</label><input id="xu" placeholder="@yourname">
+<label>Link to your reply</label><input id="xl" placeholder="https://x.com/yourname/status/123…">
+<button class="btn" id="vb">Verify</button><div class="ck" id="ck"></div></div>
+
+<div class="card lock" id="c3"><div class="hd"><span class="n" id="n3">3</span>Claim to your agent wallet</div>
+<label>Your agent name</label><input id="wa" placeholder="yourname.ai"><div class="ck" id="ag"></div>
+<button class="btn" id="cb">Claim 100,000 $AGC</button>
+<div class="win" id="win">🎉 Sent!<b>100,000 AGC</b><span style="color:#9a907f;font-size:13px">to your agent wallet · tx on BscScan</span></div></div>
+<div class="sub" style="margin-top:16px">One claim per X account and per agent · every payment is public on BscScan</div>
+</div>
+<script src="ethers.umd.min.js"></script>
+<script>
+const POST="https://x.com/PlayAgentClash",HANDLE="playagentclash",$=i=>document.getElementById(i);
+$("pl1").href=POST;$("pl2").href=POST;$("bar").style.width=(13/40*100)+"%";
+function row(c,t){return `<div class="${c}">${c=="y"?"✅":c=="x"?"❌":"⏳"} ${t}</div>`}
+$("vb").onclick=async()=>{const u=$("xu").value.trim().replace(/^@/,"").toLowerCase(),l=$("xl").value.trim(),m=l.match(/status(?:es)?\/(\d+)/),ck=$("ck");
+ if(!u||!m){ck.innerHTML=row("x","Enter your username and the full reply link");return}
+ ck.innerHTML=row("w8","Checking your reply on X…");
+ try{const r=await fetch("https://api.fxtwitter.com/status/"+m[1]);const d=await r.json();const t=d.tweet;if(!t)throw new Error("Reply not found (is your account public?)");
+  const a=(t.author?.screen_name||"").toLowerCase(),rp=(t.replying_to||"").toLowerCase(),txt=(t.text||"").replace(/@\w+/g,"").trim();
+  const c1=a===u,c2=rp===HANDLE,c3=txt.length>=20;
+  ck.innerHTML=row(c1?"y":"x","Written by @"+(t.author?.screen_name||"?"))+row(c2?"y":"x","Reply to @PlayAgentClash")+row(c3?"y":"x","Real comment ("+txt.length+" chars)")+`<div class="w8" style="font-style:italic">“${(t.text||"").slice(0,120)}”</div>`;
+  if(c1&&c2&&c3){$("n2").className="n d";$("c3").classList.remove("lock")}}
+ catch(e){ck.innerHTML=row("x",e.message)}};
+const ro=new ethers.JsonRpcProvider("https://bsc-dataseed.binance.org",56,{staticNetwork:true}),REG=new ethers.Contract("0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F",["function ownerOfHandle(string) view returns(address)"],ro);
+$("cb").onclick=async()=>{const n=$("wa").value.trim().toLowerCase().replace(/\.ai$/,"");if(!n)return;$("ag").innerHTML=row("w8","Finding "+n+".ai on-chain…");
+ let a=ethers.ZeroAddress;for(const h of[n,n+".ai"]){try{a=await REG.ownerOfHandle(h);if(a!==ethers.ZeroAddress)break}catch(e){}}
+ if(a===ethers.ZeroAddress){$("ag").innerHTML=row("x","No agent named "+n+".ai found");return}
+ $("ag").innerHTML=row("y",n+".ai · wallet "+a.slice(0,6)+"…"+a.slice(-4));
+ $("win").style.display="block";$("cb").disabled=true;$("cb").textContent="Claimed (demo)";$("n3").className="n d";$("sl").textContent=14;$("bar").style.width=(14/40*100)+"%"};
+</script></body></html>
