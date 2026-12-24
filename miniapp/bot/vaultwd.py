@@ -150,3 +150,34 @@ def over_text(lang, cap):
     if lang == "bn":
         return "\u26A0\uFE0F একবারে সর্বোচ্চ $%.0f উইথড্র করা যায়। $%.0f বা কম দিন, বাকিটা আবার উইথড্র দিন।" % (cap, cap)
     return "\u26A0\uFE0F Max $%.0f per withdrawal. Enter $%.0f or less, then withdraw again for the rest." % (cap, cap)
+
+
+def why_bn(why):
+    """Owner-facing reason in Bengali."""
+    w = str(why or "")
+    if w.startswith("short:"):
+        try:
+            have, need = [float(x) for x in w.split(":", 1)[1].replace("USDT", "").split("/")]
+            return "কন্ট্রাক্টে টাকা কম — আছে $%.2f, দরকার $%.2f" % (have, need)
+        except Exception:  # noqa: BLE001
+            return "কন্ট্রাক্টে টাকা কম"
+    if w == "vault paused":
+        return "কন্ট্রাক্ট বন্ধ (⏸) আছে"
+    if w.startswith("gas wallet low"):
+        return "বটের গ্যাস (BNB) কম — " + w.split(":", 1)[-1].strip()
+    if w.startswith("over vault max"):
+        return "একবারে সর্বোচ্চ সীমার বেশি"
+    if w.startswith("vault operator"):
+        return "কন্ট্রাক্টের operator এই বট না"
+    return "কন্ট্রাক্ট পড়া যায়নি, একটু পরে আবার চেষ্টা হবে"
+
+
+def owner_alert(why, wid, amt, open_n=None, open_sum=None):
+    t = ("\u26A0\uFE0F *Vondo Pay: উইথড্র পেন্ডিং*\n"
+         "%s\n\n"
+         "\u2022 #%s  *$%.2f*\n" % (why_bn(why), wid, float(amt)))
+    if open_n:
+        t += "\u2022 মোট পেন্ডিং: %d টা · $%.2f\n" % (open_n, float(open_sum or 0))
+    t += ("\nকন্ট্রাক্টে USDT জমা দিন (vault পেজ), তারপর কার্ডে *APPROVE + PAY* চাপুন "
+          "বা মিনি অ্যাপ → অ্যাডমিন → উইথড্র → পাঠান।")
+    return t

@@ -155,6 +155,38 @@ def offers_meta():
     return out
 
 
+_VAULT = {"at": 0, "d": None}
+
+
+def vault_info():
+    """Owner-only: the payout contract's state, read straight from the chain (cached 20 s)."""
+    try:
+        with open(os.path.join(BOT_DIR, "vault.json")) as f:
+            addr = json.load(f).get("addr") or ""
+    except Exception:  # noqa: BLE001
+        return {"on": False}
+    if not re.fullmatch(r"0x[0-9a-fA-F]{40}", addr):
+        return {"on": False}
+    if _VAULT["d"] and _VAULT["d"].get("addr") == addr and time.time() - _VAULT["at"] < 20:
+        return _VAULT["d"]
+    def u(sel):
+        r = _rpc("eth_call", [{"to": addr, "data": sel}, "latest"])
+        return int(r, 16) if r and r != "0x" else None
+    d = {"on": True, "addr": addr}
+    try:
+        bal, mx, pz = u("0xb69ef8a8"), u("0x1c1e31fb"), u("0x5c975abb")
+        ow = _rpc("eth_call", [{"to": addr, "data": "0x8da5cb5b"}, "latest"])
+        op = _rpc("eth_call", [{"to": addr, "data": "0x570ca735"}, "latest"])
+        d.update({"bal": None if bal is None else bal / 1e18, "max": None if mx is None else mx / 1e18,
+                  "paused": bool(pz), "owner": "0x" + ow[-40:] if ow else "",
+                  "operator": "0x" + op[-40:] if op else ""})
+        d["gas"] = bnb_balance(d["operator"]) if d["operator"] else None
+    except Exception:  # noqa: BLE001
+        d["err"] = True
+    _VAULT.update(at=time.time(), d=d)
+    return d
+
+
 def admin_data():
     """Owner-only overview: open withdrawals, recent payouts, offers on/off, users."""
     om = offers_meta()
@@ -176,11 +208,18 @@ def admin_data():
                        (today,)).fetchone()
         paused = c.execute("SELECT v FROM meta WHERE k='paused'").fetchone()
         bmo = c.execute("SELECT v FROM meta WHERE k='botmint_off'").fetchone()
+        ub = []
+        for r in c.execute("SELECT l.tg_id, SUM(l.delta) AS b, u.name, u.username FROM ledger l"
+                           " LEFT JOIN users u ON u.tg_id=l.tg_id WHERE l.status!='void'"
+                           " GROUP BY l.tg_id HAVING b>0.0049 ORDER BY b DESC LIMIT 300"):
+            ub.append({"tg": r[0], "bal": round(float(r[1]), 4), "user": r[2] or str(r[0]), "un": r[3] or ""})
+        utot = float(c.execute("SELECT COALESCE(SUM(delta),0) FROM ledger WHERE status!='void'").fetchone()[0] or 0)
     offers = [{"id": k, "name": o["name"], "reward": o["reward"], "on": o["_on"]}
               for k, o in om.items() if not o["_ended"]]
     return {"open": openw, "recent": recent, "users": users, "tasks_today": dt[0], "workers_today": dt[1],
             "offers": offers, "paused": bool(paused and paused[0] == "1"),
-            "botmint_off": bool(bmo and bmo[0] == "1")}
+            "botmint_off": bool(bmo and bmo[0] == "1"),
+            "ubal": ub, "utot": round(utot, 4), "vault": vault_info(), "wdcap": WD_CAP}
 
 
 def _rpc(method, params):
