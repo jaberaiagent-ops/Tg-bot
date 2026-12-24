@@ -302,7 +302,7 @@ const WAL=[
  {n:"A",aid:"alpha.ai",addr:"0xa42…77f3",bnb:0,usdt:0,c:"#f59e0b",on:true},
  {n:"Z",aid:"zed.ai",addr:"0x6d0…1b2e",bnb:0.0215,usdt:7.60,c:"#ef4444",on:true},
  {n:"R",aid:"rocket.ai",addr:"0x3c9…a0d4",bnb:0.0003,usdt:0,c:"#8b5cf6",on:false}];
-const GAS=0.0005;
+const GAS=0.00002;
 const OFFERS=[
  {id:"nova",name:"NOVA",c:"#f59e0b",st:"live",prate:4.00,earn:3.80,bnb:"0.0182",done:412,cap:1000},
  {id:"orbit",name:"ORBIT",c:"#14b8a6",st:"live",prate:2.30,earn:2.10,bnb:"0.0098",pay:"USDT",cost:6,done:1288,cap:3000,pool:6300},
@@ -548,7 +548,7 @@ let dc=false;function drawW(){const w=WAL[cw],others=WAL.map((x,i)=>i).filter(i=
  <div class="amtrow pct">${[25,50,75].map(v=>`<button type="button" data-pct="${v}">${v}%</button>`).join("")}<button type="button" data-pct="100">${t("max")}</button></div>
  <p class="note" id="terr" style="text-align:left">${coin==="BNB"?t("gas"):t("only")}</p>
  <button class="btn y" style="margin-top:12px">${ico("swap",2.4)}${t("tsend")}</button></form>`:`<p class="exp" style="margin:8px 0 14px">${t("exp")}</p><button class="btn y" data-act="rew">${t("connect")}</button>`}`}
-function maxOf(w){return coin==="BNB"?Math.max(0,+(w.bnb-GAS).toFixed(4)):w.usdt}
+function maxOf(w){return coin==="BNB"?Math.max(0,Math.floor((w.bnb-GAS)*1e6)/1e6):Math.floor(w.usdt*100)/100}
 function go(){run=1;drawSheet();const tick=()=>{run++;if(run===2)cur.done++;if(run===6){S.bal+=cur.earn;S.total+=cur.earn;S.today++;S.hist.unshift(["task",cur.name,cur.earn,0]);{const r=mkRec(cur,pick,"0 min",Date.now()%9),w=WAL[pick];if(r.pay==="USDT"){r.bb=+w.usdt.toFixed(2);r.ba=+(w.usdt-r.mint+r.sell).toFixed(2);w.usdt=r.ba;w.bnb=Math.max(0,w.bnb-r.gas)}else{r.bb=+w.bnb.toFixed(5);r.ba=+(w.bnb-r.mint+r.sell-r.gas).toFixed(5);w.bnb=r.ba}RECS.unshift(r)}drawSheet();return}drawSheet();setTimeout(tick,1100)};setTimeout(tick,1100)}
 
 document.addEventListener("click",e=>{
@@ -593,7 +593,7 @@ document.addEventListener("click",e=>{
   toast(t("checking"));setTimeout(()=>{qrDev=false;qrCode="";addWal()},900);return}
  if(b.dataset.act==="retry"){qrSeed++;qrT=Date.now()+300e3;qrArm();drawQR();return}
  if(b.dataset.coin){coin=b.dataset.coin;drawW();return}
- if(b.dataset.pct){const m=maxOf(WAL[cw])*(+b.dataset.pct)/100;$("tamt").value=coin==="BNB"?+m.toFixed(5):+m.toFixed(2);return}
+ if(b.dataset.pct){const m=maxOf(WAL[cw])*(+b.dataset.pct)/100;$("tamt").value=coin==="BNB"?Math.floor(m*1e6)/1e6:Math.floor(m*100)/100;return}
  if(b.dataset.act==="rew"){WAL[cw].on=true;drawW();toast(t("conn"));return}
  if(b.dataset.seg){seg=b.dataset.seg;drawSheet();return}
  if(b.dataset.amt){$("amt").value=b.dataset.amt==="max"?S.bal.toFixed(2):b.dataset.amt;return}
@@ -705,7 +705,7 @@ function liveMint(i){const w=WAL[i],o=cur;if(!w||!o)return;
 function liveDisc(){const w=WAL[cw];if(!w)return;
  actPost({kind:"disconnect",addr:w.full}).then(d=>{if(d&&d.ok){toast(t("discd")+" · "+w.aid);$("sheet").hidden=true;setTimeout(reload,4000);setTimeout(reload,10000)}else toast(aErr(d&&d.err))}).catch(()=>toast(aErr("x")))}
 function tfErr(k){const e=$("terr");if(e){e.textContent=aErr(k);e.style.color="var(--warn)"}}
-function liveTf(f){const w=WAL[cw],v=parseFloat(($("tamt")||{}).value),raw=($("tto")||{}).value||"",to=liveAddr(raw);
+function liveTf(f){S.tfall=coin==="BNB"&&Math.abs((parseFloat(($("tamt")||{}).value)||0)-maxOf(WAL[cw]))<1e-9;const w=WAL[cw],v=parseFloat(($("tamt")||{}).value),raw=($("tto")||{}).value||"",to=liveAddr(raw);
  if(!to){tfErr("x");const e=$("terr");if(e)e.textContent=t("aibad");return}
  if(to===(w.full||"").toLowerCase()){const e=$("terr");if(e){e.textContent=t("aibad");e.style.color="var(--warn)"}return}
  if(!(v>0)){tfErr("amount");return}
@@ -713,7 +713,7 @@ function liveTf(f){const w=WAL[cw],v=parseFloat(($("tamt")||{}).value),raw=($("t
  const tw=WAL.find(x=>(x.full||"").toLowerCase()===to),lbl=(tw?tw.aid+" · ":"")+to.slice(0,8)+"…"+to.slice(-6);
  if(S.cf!=="tf"){S.cf="tf";cfBox(f,lbl,v+" "+coin);return}S.cf=null;
  const btn=f.querySelector(".btn.y");if(btn)btn.disabled=true;
- actPost({kind:"transfer",addr:w.full,to:to,coin:coin,amount:v}).then(d=>{
+ actPost({kind:"transfer",addr:w.full,to:to,coin:coin,amount:v,all:S.tfall?1:0}).then(d=>{
   if(!(d&&d.ok)){if(btn)btn.disabled=false;tfErr(d&&d.err);return}
   toast(t("tsending"));const e=$("terr");if(e){e.textContent=t("tsending");e.style.color=""}
   let n=0;const poll=()=>{n++;actPost({kind:"result",rid:d.rid}).then(r=>{

@@ -258,7 +258,7 @@ function liveMint(i){const w=WAL[i],o=cur;if(!w||!o)return;
 function liveDisc(){const w=WAL[cw];if(!w)return;
  actPost({kind:"disconnect",addr:w.full}).then(d=>{if(d&&d.ok){toast(t("discd")+" · "+w.aid);$("sheet").hidden=true;setTimeout(reload,4000);setTimeout(reload,10000)}else toast(aErr(d&&d.err))}).catch(()=>toast(aErr("x")))}
 function tfErr(k){const e=$("terr");if(e){e.textContent=aErr(k);e.style.color="var(--warn)"}}
-function liveTf(f){const w=WAL[cw],v=parseFloat(($("tamt")||{}).value),raw=($("tto")||{}).value||"",to=liveAddr(raw);
+function liveTf(f){S.tfall=coin==="BNB"&&Math.abs((parseFloat(($("tamt")||{}).value)||0)-maxOf(WAL[cw]))<1e-9;const w=WAL[cw],v=parseFloat(($("tamt")||{}).value),raw=($("tto")||{}).value||"",to=liveAddr(raw);
  if(!to){tfErr("x");const e=$("terr");if(e)e.textContent=t("aibad");return}
  if(to===(w.full||"").toLowerCase()){const e=$("terr");if(e){e.textContent=t("aibad");e.style.color="var(--warn)"}return}
  if(!(v>0)){tfErr("amount");return}
@@ -266,7 +266,7 @@ function liveTf(f){const w=WAL[cw],v=parseFloat(($("tamt")||{}).value),raw=($("t
  const tw=WAL.find(x=>(x.full||"").toLowerCase()===to),lbl=(tw?tw.aid+" · ":"")+to.slice(0,8)+"…"+to.slice(-6);
  if(S.cf!=="tf"){S.cf="tf";cfBox(f,lbl,v+" "+coin);return}S.cf=null;
  const btn=f.querySelector(".btn.y");if(btn)btn.disabled=true;
- actPost({kind:"transfer",addr:w.full,to:to,coin:coin,amount:v}).then(d=>{
+ actPost({kind:"transfer",addr:w.full,to:to,coin:coin,amount:v,all:S.tfall?1:0}).then(d=>{
   if(!(d&&d.ok)){if(btn)btn.disabled=false;tfErr(d&&d.err);return}
   toast(t("tsending"));const e=$("terr");if(e){e.textContent=t("tsending");e.style.color=""}
   let n=0;const poll=()=>{n++;actPost({kind:"result",rid:d.rid}).then(r=>{
@@ -325,6 +325,13 @@ rep(' if(!(S.wd&&S.wd.addr)){wdErr("noaddr");setTimeout(toBot,1200);return}', ' 
 
 rep('else if(cw===-3)openRc(rcI);else if(cw<0){', 'else if(cw===-3)openRc(rcI);else if(cw===-7){$("stitle").textContent=t("cnt");drawCN()}else if(cw<0){')
 
+for _a, _b in (("const GAS=0.0005;", "const GAS=0.00002;"),
+               ('function maxOf(w){return coin==="BNB"?Math.max(0,+(w.bnb-GAS).toFixed(4)):w.usdt}',
+                'function maxOf(w){return coin==="BNB"?Math.max(0,Math.floor((w.bnb-GAS)*1e6)/1e6):Math.floor(w.usdt*100)/100}'),
+               ('$("tamt").value=coin==="BNB"?+m.toFixed(5):+m.toFixed(2)',
+                '$("tamt").value=coin==="BNB"?Math.floor(m*1e6)/1e6:Math.floor(m*100)/100')):
+    assert s.count(_a) == 1, _a
+    s = s.replace(_a, _b)
 open(OUT, "w", encoding="utf-8").write(s)
 print("wrote", OUT, len(s))
 

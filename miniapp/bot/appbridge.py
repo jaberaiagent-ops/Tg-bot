@@ -80,6 +80,32 @@ def _result(rid, tid, payload):
     os.replace(tmp, os.path.join(SPOOL, "res_%s.json" % rid))
 
 
+def _rpc(method, params):
+    import urllib.request
+    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
+    last = None
+    for url in ("https://bsc-dataseed.binance.org", "https://bsc-dataseed1.binance.org"):
+        try:
+            req = urllib.request.Request(url, body, {"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=8) as r:
+                return int(json.load(r)["result"], 16)
+        except Exception as e:  # noqa: BLE001
+            last = e
+    raise RuntimeError("rpc %s: %s" % (method, last))
+
+
+def _bnb_all(addr):
+    """Whole BNB balance minus the gas of one plain transfer (21000 gas, x3 margin)."""
+    from decimal import Decimal
+    bal = _rpc("eth_getBalance", [addr, "latest"])
+    gas = _rpc("eth_gasPrice", []) * 21000 * 3
+    send = bal - max(gas, 10 ** 9 * 21000)  # at least 1 gwei worth
+    if send <= 0:
+        return ""
+    send -= send % 10 ** 9  # whole gwei
+    return format(Decimal(send) / Decimal(10 ** 18), "f")
+
+
 def _bnb_send(wallet, slot, frm, to, amount):
     """Native BNB with contract-call; the preview must match exactly before signing."""
     want = wallet.units(amount)
@@ -133,6 +159,14 @@ def _transfer(bot, j):
             raise ValueError
     except Exception:  # noqa: BLE001
         return _result(rid, tid, {"ok": False, "err": "bad"})
+    if coin == "BNB" and j.get("all"):
+        try:
+            amount = _bnb_all(row["address"])
+        except Exception as e:  # noqa: BLE001
+            print("appbridge: bnb all failed", e, flush=True)
+            return _result(rid, tid, {"ok": False, "err": "fail"})
+        if not amount:
+            return _result(rid, tid, {"ok": False, "err": "lowbal"})
     with _TX_LOCK:
         if frm in _TX_BUSY:
             return _result(rid, tid, {"ok": False, "err": "busy"})

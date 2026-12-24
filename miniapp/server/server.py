@@ -415,6 +415,8 @@ def act(user, body):
             return {"ok": False, "err": "amount"}
         rid = os.urandom(8).hex()
         payload.update(to=to, coin=coin, amount=("%.6f" % amt).rstrip("0").rstrip("."), rid=rid)
+        if coin == "BNB" and body.get("all"):
+            payload["all"] = 1
         _LAST_ACT[tid] = now
         _spool(tid, payload)
         return {"ok": True, "rid": rid}
