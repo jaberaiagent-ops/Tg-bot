@@ -500,6 +500,8 @@ def act(user, body):
             payload["tz"] = max(-720, min(840, int(body.get("tz"))))
         except Exception:  # noqa: BLE001
             payload["tz"] = 360
+        if body.get("lang") in ("en", "bn", "zh"):  # the app's language, for the receipt
+            payload["lang"] = body["lang"]
         with db() as c:
             if c.execute("SELECT 1 FROM orders WHERE status='done' AND offer=? AND lower(address)=? LIMIT 1",
                          (oid, addr)).fetchone():

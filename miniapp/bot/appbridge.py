@@ -214,7 +214,7 @@ def app_mint(tid, addr):
     return None
 
 
-def _mint(bot, tid, oid, addr, tz=None):
+def _mint(bot, tid, oid, addr, tz=None, lang=None):
     import importlib
     import wallets as _w
     import wpick
@@ -229,7 +229,8 @@ def _mint(bot, tid, oid, addr, tz=None):
     if not row:
         return
     # remembered so the finished task sends the receipt picture (in the user's own time zone)
-    _APPM[(int(tid), addr)] = {"t": time.time(), "tz": int(tz if tz is not None else 360)}
+    _APPM[(int(tid), addr)] = {"t": time.time(), "tz": int(tz if tz is not None else 360),
+                                "lang": lang if lang in ("en", "bn", "zh") else None}
     # same as picking this wallet in the bot's wallet list, then tapping Mint
     wpick.set(tid, row.get("slot"), row.get("address"))
     try:
@@ -590,7 +591,7 @@ def _handle(bot, j):
     if kind == "transfer":
         return threading.Thread(target=_transfer, args=(bot, j), daemon=True).start()
     if kind == "mint":
-        return _mint(bot, int(j["tg_id"]), str(j["offer"]), str(j["addr"]).lower(), j.get("tz"))
+        return _mint(bot, int(j["tg_id"]), str(j["offer"]), str(j["addr"]).lower(), j.get("tz"), j.get("lang"))
     if kind == "disconnect":
         return _press(bot, int(j["tg_id"]), "wdisy:" + str(j["addr"]).lower())
     if kind != "withdraw":

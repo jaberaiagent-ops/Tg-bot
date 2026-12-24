@@ -29,7 +29,12 @@ TX = {
            "reward": "\u09b0\u09bf\u0993\u09af\u09bc\u09be\u09b0\u09cd\u09a1", "bal": "\u09ac\u09cd\u09af\u09be\u09b2\u09c7\u09a8\u09cd\u09b8",
            "foot": "Vondo Pay \u09ac\u09cd\u09af\u09be\u09b2\u09c7\u09a8\u09cd\u09b8\u09c7 \u09af\u09cb\u0997 \u09b9\u09af\u09bc\u09c7\u099b\u09c7 \u00b7 @VondoPaybot",
            "cap": "\u2705 %s \u2014 \u09ae\u09bf\u09a8\u09cd\u099f + \u09b8\u09c7\u09b2 \u09b8\u09ae\u09cd\u09aa\u09a8\u09cd\u09a8 \u00b7 +$%.2f"},
+    "zh": {"title": "任务收据", "offer": "活动", "wallet": "钱包", "mint": "铸造",
+           "sell": "卖出", "time": "用时", "cost": "成本", "reward": "奖励", "bal": "余额",
+           "foot": "✓ 已计入 Vondo Pay 余额 · @VondoPaybot",
+           "cap": "✅ %s — 铸造 + 卖出完成 · +$%.2f"},
 }
+FONT = {"bn": "NotoSansBengali.ttf", "zh": "NotoSansSC-sub.ttf"}
 MON_BN = ["\u099c\u09be\u09a8\u09c1", "\u09ab\u09c7\u09ac\u09cd\u09b0\u09c1", "\u09ae\u09be\u09b0\u09cd\u099a", "\u098f\u09aa\u09cd\u09b0\u09bf",
           "\u09ae\u09c7", "\u099c\u09c1\u09a8", "\u099c\u09c1\u09b2\u09be\u0987", "\u0986\u0997", "\u09b8\u09c7\u09aa\u09cd\u099f\u09c7",
           "\u0985\u0995\u09cd\u099f\u09cb", "\u09a8\u09ad\u09c7", "\u09a1\u09bf\u09b8\u09c7"]
@@ -45,13 +50,23 @@ def _f(name, size):
     return ImageFont.load_default()
 
 
-def bn_ok():
-    """Bengali needs the font file and Pillow's text shaper (raqm); without them it would print broken letters."""
-    try:
-        from PIL import features
-        return bool(features.check("raqm")) and os.path.exists(os.path.join(HERE, "fonts", "NotoSansBengali.ttf"))
-    except Exception:  # noqa: BLE001
+def lang_ok(lang):
+    """Bengali needs its font and Pillow's text shaper (raqm), or the letters print broken; Chinese needs its font."""
+    if lang == "en":
+        return True
+    if not os.path.exists(os.path.join(HERE, "fonts", FONT.get(lang, "-"))):
         return False
+    if lang == "bn":
+        try:
+            from PIL import features
+            return bool(features.check("raqm"))
+        except Exception:  # noqa: BLE001
+            return False
+    return lang == "zh"
+
+
+def bn_ok():
+    return lang_ok("bn")
 
 
 def _short(h):
@@ -65,6 +80,8 @@ def when(ts, tz_min, lang):
     t = time.gmtime(ts + tz_min * 60)
     h, m = divmod(abs(tz_min), 60)
     zone = ("GMT%s%d%s" % ("+" if tz_min >= 0 else "-", h, (":%02d" % m) if m else "")) if tz_min else "GMT"
+    if lang == "zh":
+        return "%d年%d月%d日 %02d:%02d %s" % (t.tm_year, t.tm_mon, t.tm_mday, t.tm_hour, t.tm_min, zone)
     if lang == "bn":
         return "%d %s %d, %02d:%02d %s" % (t.tm_mday, MON_BN[t.tm_mon - 1], t.tm_year, t.tm_hour, t.tm_min, zone)
     return time.strftime("%d %b %Y %H:%M ", t) + zone
@@ -73,13 +90,13 @@ def when(ts, tz_min, lang):
 def render(path, d, lang="en"):
     """d: order, offer, wallet, at, mint, sell, secs, cost_bnb, cost_usd, reward, balance."""
     from PIL import Image, ImageDraw
-    if lang == "bn" and not bn_ok():
+    if lang not in TX or not lang_ok(lang):
         lang = "en"
-    T_ = TX.get(lang) or TX["en"]
-    bn = lang == "bn"
-    lab = (lambda s: _f("NotoSansBengali.ttf", s)) if bn else (lambda s: _f("DejaVuSansMono.ttf", s))
-    labB = (lambda s: _f("NotoSansBengali.ttf", s)) if bn else (lambda s: _f("DejaVuSansMono-Bold.ttf", s))
-    up = 0
+    T_ = TX[lang]
+    bn = lang in FONT  # labels in a non-Latin script use that script's font
+    lab = (lambda s: _f(FONT[lang], s)) if bn else (lambda s: _f("DejaVuSansMono.ttf", s))
+    labB = (lambda s: _f(FONT[lang], s)) if bn else (lambda s: _f("DejaVuSansMono-Bold.ttf", s))
+    up = 3 if lang == "zh" else 0
     W, H = 760, 1040
     S = 2  # draw at 2x for a crisp image
     im = Image.new("RGB", (W * S, H * S), (13, 13, 15))
@@ -252,7 +269,7 @@ def send_user(send_photo, chat_id, lang, order_id, sn, res, reward, bal, offer_n
     name = str(offer_name or "").upper()
     os.makedirs(OUT, exist_ok=True)
     path = os.path.join(OUT, "r%s.png" % order_id)
-    lg = lang if lang in TX else "en"
+    lg = lang if lang in TX and lang_ok(lang) else "en"
     at = time.time()
     render(path, {"order": order_id, "offer": name, "wallet": nm, "at": when(at, tz_min, lg),
                   "mint": res.get("mint_hash"), "sell": res.get("sell_hash"), "secs": res.get("secs"),
