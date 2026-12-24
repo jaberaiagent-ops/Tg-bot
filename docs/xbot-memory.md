@@ -1,0 +1,28 @@
+# xbot: memory and engagement system (v1.3 / server v3)
+
+Read this first when the user asks for an X post, a reply, or a giveaway-style post.
+
+## Where things live (VPS 2159311, /docker/x-comment-bot-data)
+- memory.json: {r: {handle: [real replies]}, p: {handle: [real posts]}, t: {handle: last read}, l: last learn}
+- style.md: how the references reply (rewritten daily by DeepSeek)
+- playbook.md: how the references write posts (giveaway, campaign, alpha, gm, thread…), rewritten daily
+- fans.json: {user: {p: points, t: last, f: first seen}}. Reply = 3, repost = 2, like = 1, follow = 1. p ≥ 6 gets 👥 supporter; seen within the last 3 days gets 🆕
+- refs.txt / targets.txt: editable from Telegram with /ref /unref /target /untarget
+- recent.json: the last 150 suggestions (to avoid repeats). sent.jsonl: every card sent. bot.log
+- Read with a one-shot alpine container (project claude-look, mount :ro, cat/tail).
+
+## Flow
+Extension (main account Chrome, read-only). Alarm every 1 min; tasks:
+- replies: search to:0x_vondo every ~5 min → server → opens each reply page (ctx) to read my parent post
+- mine: when Chrome comes back online (>30 min gap), then hourly → my last 6 posts → each post page → unanswered replies
+- home: Following tab every ~9 min (random)
+- notif: notifications every ~15 min → likes/reposts/follows → supporter points
+- prof: a random profile from the server's visit list every ~12 min (top supporters, targets, ref-engaged, refs with_replies daily)
+- "Show more" posts: the full post page is opened before commenting
+- Rate limit → 30 min pause
+
+Server: comments only while the extension is online (ping < 10 min). One comment every 90–160 s (~25–35/hr). Priority: target 60 + supporter points×3 + profile 5. Max 2 per author per day. Replies: all of them, no limit (spam filtered).
+Telegram channel commands: /ref /unref /target /untarget /list /post <topic> /help. Daily summary at 02:00.
+
+## Code
+xbot/server.py (deploy: xz+base64; the first 8000 chars go in env SRV, the rest is appended inside the compose command); xbot/ext (zip in xbot/dist).

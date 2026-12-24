@@ -387,3 +387,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - Entry: quote-tweet the original post + video + @3 friends + #K线圣诞树; follow @PANews @Bitget_zh @BAI_AGI @DeFi_JUST @TurboFlow_xyz @deepcoincn @flap_eco. One entry per person; multiple accounts invalid; plain RT, a separate post, or image/link only do not count.
 - Prizes: 200×1, 50×8, 20×20 USDT, merch×7 (36 winners in total).
 - PANews video note: on headless Chromium here the site falls back from WebCodecs (H.264/AAC) to MediaRecorder → ~4fps choppy. Fix: Playwright route patches card-video.js so the clock runs 8x slower and the 10MB limit is raised → record → ffmpeg setpts=PTS/8, fps30, x264 crf17, audio = first 6s. Result: smooth (promo/panews-eth-night-smooth.mp4). Script: scratchpad px/v.js (not saved in the repo).
+- 12-25 v1.3/server v3 deployed. Details: docs/xbot-memory.md

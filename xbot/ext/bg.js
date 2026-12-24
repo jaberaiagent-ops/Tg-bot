@@ -1,11 +1,15 @@
+const ME = '0x_vondo';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const start = () => chrome.alarms.create('tick', {periodInMinutes: 5});
+const rnd = (a, b) => a + Math.random() * (b - a);
+const EVERY = {reply: 5, home: 9, notif: 15, prof: 12, mine: 60}; // minutes
+const start = () => chrome.alarms.create('tick', {periodInMinutes: 1});
 chrome.runtime.onInstalled.addListener(start);
 chrome.runtime.onStartup.addListener(start);
 chrome.alarms.get('tick').then(a => a || start());
-chrome.alarms.onAlarm.addListener(tick);
+chrome.alarms.onAlarm.addListener(() => tick(false));
+chrome.runtime.onMessage.addListener(m => { if (m === 'run') tick(true); });
 let busy = false;
-chrome.runtime.onMessage.addListener(m => { if (m === 'run') tick(); });
+const setLast = s => chrome.storage.local.set({last: new Date().toLocaleTimeString() + ' ' + s});
 
 async function getTab() {
   const {tabId} = await chrome.storage.local.get('tabId');
@@ -15,62 +19,85 @@ async function getTab() {
   return t;
 }
 
-async function tick() {
-  const {server, on = true, visit = [], n = 0, mention} = await chrome.storage.local.get(['server', 'on', 'visit', 'n', 'mention']);
-  if (!server || !on) { await chrome.storage.local.set({last: new Date().toLocaleTimeString() + ' ✗ server link নেই/বন্ধ'}); return; }
+async function tick(force) {
   if (busy) return; busy = true;
   try {
-    await run(server, mention || 'https://x.com/search?f=live&q=to%3A0x_vondo', 'mention');
-    const others = visit.length ? visit : ['https://x.com/0x_vondo/following'];
-    for (let k = 0; k < 2; k++) {
-      const u = others[(n + k) % others.length];
-      await run(server, u, u.endsWith('/following') ? 'follows' : u.endsWith('/with_replies') ? 'sample' : 'post');
+    const S = await chrome.storage.local.get(['server', 'on', 'due', 'need', 'visit', 'pause', 'lastRun']);
+    if (!S.server || S.on === false) return await setLast('✗ server link নেই/বন্ধ');
+    const now = Date.now(), due = S.due || {}, need = S.need || [];
+    if (S.pause && now < S.pause && !force) return await setLast('⏸ X limit, বিরতি ' + new Date(S.pause).toLocaleTimeString() + ' পর্যন্ত');
+    if (!S.lastRun || now - S.lastRun > 30 * 60e3) due.mine = 0; // back online: check my last posts
+    const jobs = need.splice(0, 3).map(u => [u, 'ctx']);
+    for (const k of ['reply', 'mine', 'home', 'notif', 'prof']) {
+      if (!force && due[k] > now) continue;
+      due[k] = now + EVERY[k] * 60e3 * rnd(0.85, 1.2);
+      const v = S.visit || [];
+      const u = {reply: 'https://x.com/search?f=live&q=to%3A' + ME, mine: 'https://x.com/' + ME, home: 'https://x.com/home',
+        notif: 'https://x.com/notifications', prof: v.length ? v[Math.floor(Math.random() * v.length)] : null}[k];
+      if (u) jobs.push([u, k === 'prof' ? (u.endsWith('/with_replies') ? 'sample' : 'post') : k]);
+      if (jobs.length >= 4) break;
     }
-    await chrome.storage.local.set({n: n + 2});
-    await chrome.storage.local.set({last: new Date().toLocaleTimeString() + ' ✓'});
-  } catch (e) {
-    await chrome.storage.local.set({last: new Date().toLocaleTimeString() + ' ✗ ' + e});
-  }
-  busy = false;
+    await chrome.storage.local.set({due, need, lastRun: now});
+    if (!jobs.length) return;
+    let n = 0;
+    for (const [u, k] of jobs) {
+      const r = await run(S.server, u, k);
+      if (r === 'rl') { await chrome.storage.local.set({pause: Date.now() + 30 * 60e3}); return await setLast('⏸ X limit দেখাল, ৩০ মিনিট বিরতি'); }
+      n += r; await sleep(rnd(2000, 5000));
+    }
+    await setLast('✓ ' + jobs.length + ' পেজ · ' + n + ' আইটেম');
+  } catch (e) { await setLast('✗ ' + e); }
+  finally { busy = false; }
 }
 
 async function run(server, url, kind) {
   const t = await getTab();
   await chrome.tabs.update(t.id, {url});
-  await sleep(7000);
+  for (let i = 0; i < 15; i++) { await sleep(1000); if ((await chrome.tabs.get(t.id)).status === 'complete') break; }
+  await sleep(rnd(4500, 7000));
   const [{result}] = await chrome.scripting.executeScript({target: {tabId: t.id}, func: scrape, args: [kind]});
-  const r = await fetch(server, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({kind, url, items: result || []})});
+  if (result && result.rl) return 'rl';
+  const items = (result && result.items) || [];
+  const r = await fetch(server, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({kind, url, items})});
   const j = await r.json();
-  if (j.visit) await chrome.storage.local.set({visit: j.visit, mention: j.mention});
-  await chrome.storage.local.set({count: (result || []).length});
+  const {need = []} = await chrome.storage.local.get('need');
+  await chrome.storage.local.set({need: [...new Set([...need, ...(j.need || [])])].slice(0, 30), visit: j.visit || [], count: items.length});
+  return items.length;
 }
 
 async function scrape(kind) {
   const sl = ms => new Promise(r => setTimeout(r, ms));
-  const out = {};
-  if (kind === 'follows') {
-    for (let i = 0; i < 25; i++) {
-      for (const c of document.querySelectorAll('[data-testid="UserCell"]'))
-        for (const a of c.querySelectorAll('a[href]')) {
-          const m = (a.getAttribute('href') || '').match(/^\/(\w{1,15})$/);
-          if (m) { out[m[1]] = {user: m[1]}; break; }
-        }
-      window.scrollBy(0, 1500); await sl(1200);
-    }
-    return Object.values(out);
+  if (/Rate limit exceeded|Something went wrong\. Try reloading/.test(document.body.innerText.slice(0, 4000))) return {rl: true};
+  if (kind === 'home') {
+    const tab = [...document.querySelectorAll('[role="tab"]')].find(e => e.innerText.trim() === 'Following');
+    if (tab && tab.getAttribute('aria-selected') !== 'true') { tab.click(); await sl(3500); }
   }
-  for (let i = 0; i < 4; i++) {
-    for (const a of document.querySelectorAll('article[data-testid="tweet"]')) {
-      const t = a.querySelector('time'), l = t && t.closest('a');
-      const m = l && (l.getAttribute('href') || '').match(/^\/([^/]+)\/status\/(\d+)/);
-      if (!m) continue;
-      const tx = a.querySelector('[data-testid="tweetText"]'), sc = a.querySelector('[data-testid="socialContext"]');
-      const rep = [...a.querySelectorAll('div')].find(d => d.innerText && d.innerText.startsWith('Replying to') && d.innerText.length < 200);
-      out[m[2]] = {user: m[1], id: m[2], url: 'https://x.com/' + m[1] + '/status/' + m[2], time: t.getAttribute('datetime'),
-        text: tx ? tx.innerText : '', repost: !!(sc && /repost/i.test(sc.innerText)), rep: rep ? rep.innerText : '',
-        ad: /\bAd\b|Promoted/.test(a.innerText.slice(0, 400))};
+  const out = {};
+  const rounds = kind === 'ctx' ? 3 : kind === 'home' ? 5 : 3;
+  for (let i = 0; i < rounds; i++) {
+    if (kind === 'notif') {
+      for (const c of document.querySelectorAll('[data-testid="cellInnerDiv"]')) {
+        if (c.querySelector('article')) continue;
+        const tx = c.innerText;
+        const type = /\bliked\b/.test(tx) ? 'like' : /\breposted\b/.test(tx) ? 'repost' : /followed you/.test(tx) ? 'follow' : null;
+        if (!type) continue;
+        const users = [...new Set([...c.querySelectorAll('a[href]')].map(a => ((a.getAttribute('href') || '').match(/^\/(\w{1,15})$/) || [])[1]).filter(Boolean))];
+        out[tx.slice(0, 140)] = {type, users, key: tx.slice(0, 140)};
+      }
+    } else {
+      for (const a of document.querySelectorAll('article[data-testid="tweet"]')) {
+        const t = a.querySelector('time'), l = t && t.closest('a');
+        const m = l && (l.getAttribute('href') || '').match(/^\/([^/]+)\/status\/(\d+)/);
+        if (!m || out[m[2]]) continue;
+        const tx = a.querySelector('[data-testid="tweetText"]'), sc = a.querySelector('[data-testid="socialContext"]');
+        const rep = [...a.querySelectorAll('div')].find(d => d.innerText && d.innerText.startsWith('Replying to') && d.innerText.length < 200);
+        out[m[2]] = {user: m[1], id: m[2], url: 'https://x.com/' + m[1] + '/status/' + m[2], time: t.getAttribute('datetime'),
+          text: tx ? tx.innerText : '', repost: !!(sc && /repost/i.test(sc.innerText)), rep: rep ? rep.innerText : '',
+          ad: /\bAd\b|Promoted/.test(a.innerText.slice(0, 400)), more: !!a.querySelector('[data-testid="tweet-text-show-more-link"]'),
+          ver: !!a.querySelector('[data-testid="icon-verified"]')};
+      }
     }
     window.scrollBy(0, 900); await sl(1500);
   }
-  return Object.values(out);
+  return {items: Object.values(out)};
 }

@@ -1,4 +1,4 @@
-import os, re, json, time, random, html, threading, urllib.request, urllib.parse, datetime, traceback
+import os, re, json, time, random, html, threading, urllib.request, urllib.parse, urllib.error, datetime, traceback, hashlib
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 D = '/data'
 TOKEN = open(D + '/BOT_TOKEN').read().strip()
@@ -26,27 +26,44 @@ def log(*a):
 def lines(p):
     try: return [l.strip().strip('@') for l in open(D + '/' + p) if l.strip() and not l.startswith('#')]
     except Exception: return []
+def setlines(p, xs): open(D + '/' + p, 'w').write('\n'.join(xs) + '\n')
+def refs(): return lines('refs.txt') or REFS
+def targets(): return [x.lower() for x in lines('targets.txt')]
 
-seen, fans, st = jload('seen.json', {}), jload('fans.json', {}), jload('state.json', {})
-pool = {}
+seen, fans, st, recent = jload('seen.json', {}), jload('fans.json', {}), jload('state.json', {}), jload('recent.json', [])
+for k, v in list(fans.items()):
+    if not isinstance(v, dict): fans[k] = {'p': 3, 't': v, 'f': v}
+mem = jload('memory.json', {})
+if 'r' not in mem: mem = {'r': {k: v for k, v in mem.items() if isinstance(v, list)}, 'p': {}, 't': mem.get('_t', {}), 'l': mem.get('_l', 0)}
+pool, need, pend, vis, ping = {}, {}, {}, {}, [0]
 
-def tg(data):
+def tg(method, data):
     for i in range(3):
-        try: return json.loads(urllib.request.urlopen('https://api.telegram.org/bot%s/sendMessage' % TOKEN, urllib.parse.urlencode(data).encode(), timeout=25).read())
+        try: return json.loads(urllib.request.urlopen('https://api.telegram.org/bot%s/%s' % (TOKEN, method), urllib.parse.urlencode(data).encode(), timeout=25).read())
         except Exception as e: log('tg err', e); time.sleep(3)
+def say(text): tg('sendMessage', {'chat_id': CHAN, 'text': text, 'parse_mode': 'HTML', 'disable_web_page_preview': 'true'})
 
-def send(kind, who, url, sugg):
+def badge(u, ver=False):
+    u, f, b = u.lower(), fans.get(u.lower()), []
+    if u in targets(): b.append('🎯 টার্গেট')
+    if f and f['p'] >= 6: b.append('👥 সাপোর্টার · %d' % f['p'])
+    elif f and time.time() - f.get('f', 0) < 3 * 86400: b.append('🆕 নতুন')
+    if ver: b.append('⭐')
+    return ' · '.join(b)
+
+def send(kind, who, url, sugg, bd=''):
     sugg = [x for x in sugg if x[0]][:3]
     if not sugg: return
-    head = '💬 <b>REPLY</b>' if kind == 'reply' else '🎯 <b>COMMENT</b>'
-    body = '%s  ·  @%s\n\n%s' % (head, html.escape(who), '\n\n'.join('<b>%d.</b> <code>%s</code>\n      ↳ <i>%s</i>' % (i + 1, html.escape(e), html.escape(b)) for i, (e, b) in enumerate(sugg)))
-    kb = [[{'text': '📋 %d' % (i + 1), 'copy_text': {'text': e[:256]}} for i, (e, b) in enumerate(sugg)] + [{'text': '↗️ খুলুন', 'url': url}]]
-    r = tg({'chat_id': CHAN, 'text': body, 'parse_mode': 'HTML', 'reply_markup': json.dumps({'inline_keyboard': kb}), 'disable_web_page_preview': 'true'})
+    head = {'reply': '💬 <b>REPLY</b>', 'post': '📝 <b>POST</b>'}.get(kind, '🎯 <b>COMMENT</b>')
+    body = '%s  ·  @%s%s\n\n%s' % (head, html.escape(who), ('\n' + bd) if bd else '', '\n\n'.join('<b>%d.</b> <code>%s</code>\n      ↳ <i>%s</i>' % (i + 1, html.escape(e), html.escape(b)) for i, (e, b) in enumerate(sugg)))
+    kb = [[{'text': '📋 %d' % (i + 1), 'copy_text': {'text': e}} for i, (e, b) in enumerate(sugg) if len(e) <= 256] + [{'text': '↗️ খুলুন', 'url': url}]]
+    r = tg('sendMessage', {'chat_id': CHAN, 'text': body, 'parse_mode': 'HTML', 'reply_markup': json.dumps({'inline_keyboard': kb}), 'disable_web_page_preview': 'true'})
+    recent.extend(e for e, b in sugg); del recent[:-150]; jsave('recent.json', recent)
     with open(D + '/sent.jsonl', 'a') as f:
         f.write(json.dumps({'t': int(time.time()), 'kind': kind, 'who': who, 'url': url, 'sugg': sugg, 'ok': bool(r and r.get('ok'))}) + '\n')
 
-def style():
-    try: return open(D + '/style.md').read()[:3000]
+def rd(p):
+    try: return open(D + '/' + p).read()[:3000]
     except Exception: return ''
 
 def chat(msgs, t=0.9):
@@ -55,7 +72,8 @@ def chat(msgs, t=0.9):
     return json.loads(urllib.request.urlopen(req, timeout=120).read())['choices'][0]['message']['content']
 
 SYS = """You ghostwrite X (Twitter) replies for @%s, a crypto/web3 guy. They must be indistinguishable from a real human on crypto twitter.
-- copy the vibe of the REAL example replies below: same length, slang, casing, punctuation habits
+- read the post/comment carefully and react to what it actually says (answer questions, thank compliments, joke back, add a real take)
+- copy the vibe of the REAL example replies below: same length, slang, casing, punctuation habits, how they talk to projects vs normal users
 - mostly lowercase, casual, imperfect is fine, no full stop at the end
 - NEVER use: em dash, semicolon, hashtags, quotation marks, "game changer", "huge", "absolutely", "great insight", "exciting", "incredible", "kudos", "indeed", "thrilled", "delve", "landscape", "testament", "remarkable", "love this", "well said", "spot on"
 - never restate or summarize the post, never sound like marketing or a bot
@@ -68,122 +86,206 @@ Real example replies (I want to sound exactly like these, the @%s ones are mine)
 %s"""
 
 def examples():
-    me = mem.get(ME, [])
-    ot = [x for k, v in mem.items() if k not in (ME, '_t') and isinstance(v, list) for x in v]
-    return '\n'.join(random.sample(me, min(8, len(me))) + random.sample(ot, min(14, len(ot))))
+    r = mem['r']; me = r.get(ME, []); ot = [x for k, v in r.items() if k != ME for x in v]
+    return '\n'.join(random.sample(me, min(8, len(me))) + random.sample(ot, min(16, len(ot))))
 
-def llm(prompt):
-    out = chat([{'role': 'system', 'content': SYS % (ME, style(), ME, examples())},
-                {'role': 'user', 'content': prompt + '\nReturn ONLY a JSON array of 3 objects: [{"en": "the reply", "bn": "its short meaning in Bangla"}]'}])
-    m = re.search(r'\[.*\]', out, re.S)
-    r = []
+def parse(out):
+    m, r, used = re.search(r'\[.*\]', out, re.S), [], {x.lower() for x in recent}
     for x in (json.loads(m.group(0)) if m else []):
         if isinstance(x, dict) and str(x.get('en', '')).strip():
-            r.append((re.sub(r'\s*—\s*', ', ', re.sub(r'\s+', ' ', str(x['en']))).strip().strip('"').rstrip('.'), str(x.get('bn', '')).strip()))
+            e = re.sub(r'\s*—\s*', ', ', re.sub(r'[ \t]+', ' ', str(x['en']))).strip().strip('"').rstrip('.')
+            if e.lower() not in used: r.append((e, str(x.get('bn', '')).strip()))
     return r
+
+def llm(prompt):
+    return parse(chat([{'role': 'system', 'content': SYS % (ME, rd('style.md'), ME, examples())},
+                       {'role': 'user', 'content': prompt + '\nDo not reuse any of these recent lines: ' + ' | '.join(recent[-25:]) + '\nReturn ONLY a JSON array of 3 objects: [{"en": "the reply", "bn": "its short meaning in Bangla"}]'}]))
 
 def age(t):
     try: return time.time() - datetime.datetime.fromisoformat(t['time'].replace('Z', '+00:00')).timestamp()
     except Exception: return 1e9
 
-def reply_job(t):
+def spam(t):
+    x = t.get('text', '').lower()
+    return bool(re.search(r'dm me|check my (bio|pin)|promo|whatsapp|t\.me/|follow back|f4f|send me', x)) or ('http' in x and len(x.split()) < 6)
+
+def addfan(u, p):
+    k = u.lower()
+    if k == ME: return
+    if k not in fans: fans[k] = {'p': 0, 't': 0, 'f': time.time()}; st['newf'] = st.get('newf', 0) + 1
+    fans[k]['p'] += p; fans[k]['t'] = time.time()
+
+def reply_job(t, parent=''):
     try:
-        s = llm('Someone (@%s) replied to my post or comment: """%s"""\n\nWrite 3 very short replies back like crypto X people do (e.g. "yes boss", "still cooking 🔥", "appreciate it fam", or just "🫡🔥"). 1) only 1-2 emojis or 1-2 words 2) 2-5 words 3) max 10 words. Fit what they said.' % (t['user'], t['text']))
-        send('reply', t['user'], t['url'], s); log('reply sent', t['url'])
+        ctx = ('My post: """%s"""\n\n' % parent[:600]) if parent else ''
+        s = llm(ctx + '@%s replied to me: """%s"""\n\nWrite 3 short replies back as me, like crypto X people do (e.g. "yes boss", "still cooking 🔥", "appreciate it fam", or just "🫡🔥"). 1) 1-3 words or 1-2 emojis 2) 2-6 words 3) max 14 words, responds to what they actually said.' % (t['user'], t['text']))
+        send('reply', t['user'], t['url'], s, badge(t['user'], t.get('ver'))); st['rep'] = st.get('rep', 0) + 1; log('reply sent', t['url'])
     except Exception as e: log('reply err', e)
 
-mem = jload('memory.json', {})
+def comment(t):
+    f, u = fans.get(t['user'].lower()), t['user'].lower()
+    rel = 'This author is a loyal supporter of mine (likes/replies to me often), be warm like a friend.' if f and f['p'] >= 6 else \
+          'I want to connect with this author, be friendly and add value.' if u in targets() else \
+          'Big/verified account or project, be sharp and relevant, never beg.' if t.get('ver') else ''
+    s = llm('Post by @%s:\n"""%s"""\n%s\n\nWrite 3 different replies I could post under it, SHORT like real X replies:\n1) 1-5 words\n2) 4-10 words\n3) 8-18 words, a small take or reaction\nReact like a human to what fits this post (gm -> casual, alpha/news -> sharp take, win -> hype, project update -> relevant take).' % (t['user'], t['text'][:1500], rel))
+    send('comment', t['user'], t['url'], s, badge(t['user'], t.get('ver'))); st['com'] = st.get('com', 0) + 1; log('comment sent', t['url'])
 
 def learn():
-    smp = [x for k, v in mem.items() if isinstance(v, list) for x in v]
-    if len(smp) < 10: return
-    notes = chat([{'role': 'user', 'content': 'Current style notes:\n%s\n\nReal recent replies by accounts I copy and by me (@%s):\n%s\n\nRewrite the style notes (max 1200 chars, bullets) describing exactly HOW these people reply: typical length (count words), casing, slang and recurring phrases, emoji habits, how they react to gm/alpha/news/wins, what they never do. My own replies weigh most. Output only the notes.' % (style(), ME, '\n'.join(smp)[:9000])}], 0.4).strip()
-    if len(notes) > 100: open(D + '/style.md', 'w').write(notes[:3000]); log('style updated', len(notes))
+    smp = [x for v in mem['r'].values() for x in v]
+    if len(smp) >= 10:
+        n = chat([{'role': 'user', 'content': 'Current style notes:\n%s\n\nReal recent replies by accounts I copy and by me (@%s):\n%s\n\nRewrite the style notes (max 1200 chars, bullets) describing exactly HOW these people reply: typical length (count words), casing, slang and recurring phrases, emoji habits, how they talk to projects vs normal users, how they react to gm/alpha/news/wins, what they never do. My own replies weigh most. Output only the notes.' % (rd('style.md'), ME, '\n'.join(smp)[:9000])}], 0.4).strip()
+        if len(n) > 100: open(D + '/style.md', 'w').write(n[:3000]); log('style updated')
+    ps = [x for v in mem['p'].values() for x in v]
+    if len(ps) >= 8:
+        n = chat([{'role': 'user', 'content': 'Real recent posts by crypto X accounts I want to be like:\n%s\n\nWrite a playbook (max 2000 chars, bullets) of HOW they write posts: post types (giveaway, campaign join, alpha, gm, thread, meme, project shill), hooks/first lines, structure and line breaks, length, emojis, hashtags/tags, CTAs, posting tricks for engagement. Output only the playbook.' % '\n'.join(ps)[:9000]}], 0.4).strip()
+        if len(n) > 100: open(D + '/playbook.md', 'w').write(n[:4000]); log('playbook updated')
+
+def write_post(topic):
+    ps = [x for v in mem['p'].values() for x in v]
+    out = chat([{'role': 'system', 'content': 'You write X posts for @%s, a crypto/web3 creator. Write exactly like real crypto X people (no AI tone, no em dash, no "excited to announce"). Playbook:\n%s\nReal example posts:\n%s' % (ME, rd('playbook.md'), '\n'.join(random.sample(ps, min(12, len(ps)))))},
+                {'role': 'user', 'content': 'Write 3 different X posts about: %s\nKeep each under 270 characters, use line breaks like real posts. Return ONLY a JSON array of 3 objects: [{"en": "the post", "bn": "short meaning in Bangla"}]' % topic}])
+    send('post', ME, 'https://x.com/compose/post', parse(out))
+
+def cmd(text):
+    p = text.strip().split()
+    if not p: return
+    c, hs = p[0].split('@')[0].lower(), [x.strip('@') for x in p[1:] if re.match(r'@?\w{1,15}$', x)]
+    if c in ('/ref', '/unref', '/target', '/untarget'):
+        f = 'refs.txt' if 'ref' in c else 'targets.txt'
+        cur = lines(f) or (REFS if f == 'refs.txt' else [])
+        low = [h.lower() for h in hs]
+        cur = [x for x in cur if x.lower() not in low] if c.startswith('/un') else cur + [h for h in hs if h.lower() not in [x.lower() for x in cur]]
+        setlines(f, cur); say('✅ %s: %s' % ('রেফারেন্স' if 'ref' in c else 'টার্গেট', ', '.join('@' + x for x in cur) or 'খালি'))
+    elif c == '/list':
+        top = sorted(fans.items(), key=lambda x: -x[1]['p'])[:10]
+        say('📚 রেফারেন্স: %s\n🎯 টার্গেট: %s\n👥 সেরা সাপোর্টার: %s\n📊 আজ: রিপ্লাই %d · কমেন্ট %d' % (', '.join(refs()), ', '.join(targets()) or '-', ', '.join('%s(%d)' % (k, v['p']) for k, v in top), st.get('rep', 0), st.get('com', 0)))
+    elif c == '/post' and len(p) > 1: threading.Thread(target=write_post, args=(' '.join(p[1:]),)).start()
+    elif c == '/help': say('/ref @নাম · /unref @নাম\n/target @নাম · /untarget @নাম\n/list · /post বিষয়')
+
+def tgpoll():
+    while True:
+        try:
+            r = json.loads(urllib.request.urlopen('https://api.telegram.org/bot%s/getUpdates?timeout=50&offset=%d' % (TOKEN, st.get('off', 0)), timeout=70).read())
+            for u in r.get('result', []):
+                st['off'] = u['update_id'] + 1
+                m = u.get('channel_post') or u.get('message') or {}
+                if str(m.get('chat', {}).get('id')) == CHAN: cmd(m.get('text') or '')
+            jsave('state.json', st)
+        except urllib.error.HTTPError as e: log('poll', e.code); time.sleep(600 if e.code == 409 else 30)
+        except Exception as e: log('poll err', e); time.sleep(30)
 
 def visit():
-    v = [] if st.get('fl') == st.get('day') else ['https://x.com/%s/following' % ME]
-    fo = jload('follows.json', [])
-    for _ in range(3 if fo else 0):
-        q = '(' + ' OR '.join('from:' + h for h in random.sample(fo, min(15, len(fo)))) + ') -filter:replies'
-        v.append('https://x.com/search?f=live&q=' + urllib.parse.quote(q))
-    v += ['https://x.com/' + p for p in random.sample(lines('profiles.txt'), min(3, len(lines('profiles.txt'))))]
-    f = [u for u, ts in fans.items() if time.time() - ts < 7 * 86400]
-    v += ['https://x.com/' + u for u in random.sample(f, min(3, len(f)))]
-    e = jload('engaged.json', [])
-    v += ['https://x.com/' + u for u in random.sample(e, min(2, len(e)))]
-    v += ['https://x.com/%s/with_replies' % r for r in (lines('refs.txt') or REFS) + [ME] if time.time() - mem.get('_t', {}).get(r.lower(), 0) > 5 * 3600][:2]
+    now = time.time()
+    v = ['https://x.com/%s/with_replies' % r for r in refs() if now - mem['t'].get(r.lower(), 0) > 20 * 3600][:2]
+    top = [k for k, f in sorted(fans.items(), key=lambda x: -x[1]['p']) if now - f['t'] < 14 * 86400][:20]
+    for grp, n in ((top, 3), (targets(), 2), (jload('engaged.json', []), 1)):
+        c = [u for u in grp if now - vis.get(u, 0) > 2 * 3600]
+        v += ['https://x.com/' + u for u in random.sample(c, min(n, len(c)))]
     return v
 
 def ingest(d):
-    k, items, now = d.get('kind'), d.get('items') or [], int(time.time())
+    k, url, items, now = d.get('kind'), d.get('url', ''), d.get('items') or [], time.time()
     with L:
-        if k == 'mention':
+        ping[0] = now
+        if k == 'reply':
             for t in items:
-                if not t.get('id') or t['id'] in seen or t['user'].lower() == ME: continue
-                seen[t['id']] = now; fans[t['user'].lower()] = now
-                if age(t) < 6 * 3600 and t.get('text', '').strip(): threading.Thread(target=reply_job, args=(t,)).start()
-            jsave('seen.json', seen); jsave('fans.json', fans)
-        elif k == 'follows':
-            fo = jload('follows.json', [])
-            fo += [t['user'] for t in items if t.get('user') and t['user'] not in fo and t['user'].lower() != ME]
-            jsave('follows.json', fo); st['fl'] = st.get('day'); jsave('state.json', st)
-        elif k == 'post':
-            src = 'following' if '/search' in d.get('url', '') else 'profile'
+                if t.get('id') and t['id'] not in seen and t['user'].lower() != ME and age(t) < 3 * 86400:
+                    seen[t['id']] = int(now); addfan(t['user'], 3)
+                    if not spam(t): pend[t['id']] = (t, now); need[t['url']] = ('reply', t['id'], now)
+        elif k == 'mine':
+            mine = sorted([t for t in items if t['user'].lower() == ME and not t.get('rep') and not t.get('repost')], key=age)[:6]
+            for t in mine:
+                if now - vis.get(t['id'], 0) > 50 * 60: vis[t['id']] = now; need[t['url']] = ('thread', t['id'], now)
+        elif k == 'ctx':
+            pu, data, _ = need.pop(url, (None, None, 0))
+            if pu == 'reply':
+                ids = [a['id'] for a in items]; i = ids.index(data) if data in ids else -1
+                par = next((a['text'] for a in reversed(items[:i]) if a['user'].lower() == ME), '') if i > 0 else ''
+                t = pend.pop(data, (items[i] if i >= 0 else None, 0))[0]
+                if t: threading.Thread(target=reply_job, args=(t, par)).start()
+            elif pu == 'thread' and items and items[0]['user'].lower() == ME:
+                par, done, n = items[0]['text'], set(), 0
+                for a in items[1:]:
+                    if a['user'].lower() == ME: done |= {h.lower() for h in re.findall(r'@(\w+)', a.get('rep', ''))}
+                for a in items[1:]:
+                    if a['user'].lower() == ME or a['id'] in seen or age(a) > 3 * 86400: continue
+                    seen[a['id']] = int(now); addfan(a['user'], 3)
+                    if a['user'].lower() not in done and not spam(a) and n < 8:
+                        n += 1; threading.Thread(target=reply_job, args=(a, par)).start()
+            elif pu == 'full' and data in pool:
+                for a in items:
+                    if a['id'] == data: pool[data]['text'], pool[data]['more'] = a['text'], False
+        elif k in ('home', 'post'):
+            if k == 'post': vis[url.rstrip('/').split('/')[-1].lower()] = now
             for t in items:
                 if not t.get('id') or t['id'] in seen or t['id'] in pool or t['user'].lower() == ME or t.get('repost') or t.get('rep') or t.get('ad'): continue
-                if age(t) > 75 * 60 or len(t.get('text', '')) < 15 or st.get('authors', {}).get(t['user'].lower(), 0) >= 2: continue
-                t['src'], t['found'] = src, time.time(); pool[t['id']] = t
+                if age(t) > 3 * 3600 or (len(t.get('text', '')) < 15 and not t.get('more')) or st.get('authors', {}).get(t['user'].lower(), 0) >= 2: continue
+                t['src'], t['found'] = k, now; pool[t['id']] = t
         elif k == 'sample':
-            who = d.get('url', '').split('/')[3]
-            new = ['@%s: %s' % (who, t['text'][:200]) for t in items if t['user'].lower() == who.lower() and t.get('text')]
-            mem[who.lower()] = list(dict.fromkeys(new + mem.get(who.lower(), [])))[:40]
-            mem.setdefault('_t', {})[who.lower()] = time.time(); jsave('memory.json', mem)
-            if who.lower() != ME:
+            who = url.split('/')[3]; w = who.lower()
+            mine = [t for t in items if t['user'].lower() == w and t.get('text')]
+            mem['r'][w] = list(dict.fromkeys(['@%s: %s' % (who, t['text'][:200]) for t in mine if t.get('rep')] + mem['r'].get(w, [])))[:40]
+            mem['p'][w] = list(dict.fromkeys(['@%s: %s' % (who, t['text'][:400]) for t in mine if not t.get('rep') and not t.get('repost')] + mem['p'].get(w, [])))[:30]
+            mem['t'][w] = now; jsave('memory.json', mem)
+            if w != ME:
                 eng = jload('engaged.json', [])
                 for t in items:
                     for h in re.findall(r'@(\w+)', t.get('rep', '')):
-                        if h.lower() not in (ME, who.lower()) and h.lower() not in eng: eng.insert(0, h.lower())
-                jsave('engaged.json', eng[:40])
-        log('in', k, len(items), 'pool', len(pool))
-        return {'visit': visit(), 'mention': 'https://x.com/search?f=live&q=to%3A' + ME}
+                        if h.lower() not in (ME, w) and h.lower() not in eng: eng.insert(0, h.lower())
+                jsave('engaged.json', eng[:60])
+        elif k == 'notif':
+            for n in items:
+                key = 'n:' + hashlib.md5(n.get('key', '').encode()).hexdigest()[:12]
+                if key in seen: continue
+                seen[key] = int(now)
+                for u in n.get('users', []): addfan(u, {'like': 1, 'repost': 2, 'follow': 1}.get(n.get('type'), 0))
+        jsave('seen.json', seen); jsave('fans.json', fans)
+        log('in', k, len(items), 'pool', len(pool), 'need', len(need))
+        return {'visit': visit(), 'need': list(need)[:20]}
 
 class H(BaseHTTPRequestHandler):
     def do_POST(self):
-        try:
-            r = json.dumps(ingest(json.loads(self.rfile.read(int(self.headers['Content-Length']))))).encode(); c = 200
+        try: r = json.dumps(ingest(json.loads(self.rfile.read(int(self.headers['Content-Length']))))).encode(); c = 200
         except Exception: log('err', traceback.format_exc()[-400:]); r, c = b'{}', 500
         self.send_response(c); self.send_header('Content-Type', 'application/json'); self.end_headers(); self.wfile.write(r)
     def log_message(self, *a): pass
 
-def plan(now):
-    if not (now.hour >= 8 or now.hour < 2): return []
-    b = now.replace(minute=0, second=0, microsecond=0)
-    return sorted(b + datetime.timedelta(seconds=random.randint(60, 3540)) for _ in range(random.randint(10, 20)))
+def prio(t):
+    u, f = t['user'].lower(), fans.get(t['user'].lower())
+    return (min(f['p'], 30) * 3 if f else 0) + (60 if u in targets() else 0) + (5 if t['src'] == 'post' else 0)
 
 def loop():
     global st
-    slots, hk = [], None
+    nextc = 0
     while True:
         try:
-            now = datetime.datetime.now(BD); day = now.strftime('%Y-%m-%d')
+            now = time.time(); bd = datetime.datetime.now(BD); day = bd.strftime('%Y-%m-%d')
             with L:
-                if st.get('day') != day: st = {'day': day, 'authors': {}, 'sent': 0}; jsave('state.json', st)
-                for k in [k for k, v in pool.items() if time.time() - v['found'] > 3 * 3600]: pool.pop(k)
-            if hk != now.strftime('%H'): hk = now.strftime('%H'); slots = [s for s in plan(now) if s > now]; log('hour plan', len(slots))
-            if slots and now >= slots[0]:
-                slots.pop(0)
-                with L:
-                    c = sorted(pool.values(), key=lambda t: (t['src'] != 'profile', age(t)))
-                    t = c[0] if c else None
-                    if t: pool.pop(t['id']); seen[t['id']] = int(time.time()); a = t['user'].lower(); st['authors'][a] = st['authors'].get(a, 0) + 1; st['sent'] += 1; jsave('state.json', st); jsave('seen.json', seen)
-                if t:
-                    send('comment', t['user'], t['url'], llm('Post by @%s:\n"""%s"""\n\nWrite 3 different replies I could post under it, SHORT like real X replies:\n1) 1-5 words\n2) 4-10 words\n3) 8-18 words, a small take or reaction\nReact like a human to what fits this post (gm -> casual, alpha/news -> sharp take, win -> hype).' % (t['user'], t['text'])))
-                    log('comment sent', t['url'])
-            if time.time() - mem.get('_l', 0) > 5 * 3600 and sum(1 for v in mem.get('_t', {}).values() if v > mem.get('_l', 0)) >= 2:
-                mem['_l'] = time.time(); jsave('memory.json', mem); learn()
+                if st.get('day') != day: st = {'day': day, 'authors': {}, 'off': st.get('off', 0)}; jsave('state.json', st)
+                for k in [k for k, v in pool.items() if now - v['found'] > 3 * 3600]: pool.pop(k)
+                for k in [k for k, v in need.items() if now - v[2] > 1800]: need.pop(k)
+                old = [i for i, (t, ts) in pend.items() if now - ts > 720]
+                for i in old: threading.Thread(target=reply_job, args=(pend.pop(i)[0],)).start()
+                t = None
+                if now - ping[0] < 600 and now >= nextc:
+                    for c in sorted(pool.values(), key=lambda x: (-prio(x), age(x))):
+                        if c.get('more'):
+                            if not c.get('asked'): c['asked'] = now; need[c['url']] = ('full', c['id'], now)
+                            if now - c['asked'] < 600: continue
+                        t = c; break
+                    if t:
+                        pool.pop(t['id']); seen[t['id']] = int(now); a = t['user'].lower(); st.setdefault('authors', {})[a] = st['authors'].get(a, 0) + 1
+                        jsave('state.json', st); jsave('seen.json', seen); nextc = now + random.randint(90, 160)
+            if t: comment(t)
+            if now - mem.get('l', 0) > 20 * 3600 and sum(1 for v in mem['t'].values() if v > mem.get('l', 0)) >= 2:
+                mem['l'] = now; jsave('memory.json', mem); learn()
+            if bd.hour == 2 and st.get('sum') != day and (st.get('rep') or st.get('com')):
+                st['sum'] = day; jsave('state.json', st)
+                say('📊 <b>আজকের হিসাব</b>\n💬 রিপ্লাই সাজেশন: %d\n🎯 কমেন্ট সাজেশন: %d\n🆕 নতুন সাপোর্টার: %d\n👥 মোট সাপোর্টার: %d' % (st.get('rep', 0), st.get('com', 0), st.get('newf', 0), len(fans)))
         except Exception: log('loop err', traceback.format_exc()[-400:])
-        time.sleep(15)
+        time.sleep(10)
 
 threading.Thread(target=loop, daemon=True).start()
-log('server up')
+threading.Thread(target=tgpoll, daemon=True).start()
+log('server up v3')
 ThreadingHTTPServer(('', 8080), H).serve_forever()
