@@ -89,12 +89,30 @@ h2{font-size:22px}.lead{font-size:14px;margin-bottom:14px}
 .in{gap:6px}input{min-width:0;padding:11px 12px;font-size:13px}.in .btn{padding:11px 14px;font-size:14px}
 .two{grid-template-columns:1fr;gap:12px}.fair li{font-size:13.5px}
 .ticket .tk{font-size:20px}
-}</style></head>
-<body>
+}
+/* polish */
+h1 .big{background:linear-gradient(100deg,#b9701a 0%,#ffd98a 20%,#fff6dd 30%,#f2a93b 45%,#ffd98a 70%,#b9701a 100%);background-size:220% 100%;-webkit-background-clip:text;animation:shine 5s linear infinite}
+@keyframes shine{to{background-position:-220% 0}}
+.bar i{position:relative;overflow:hidden}.bar i:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-100%);animation:sweep 2.4s ease-in-out infinite}
+@keyframes sweep{to{transform:translateX(100%)}}
+.card,.step,.st,.slots{backdrop-filter:blur(6px);background:linear-gradient(180deg,rgba(28,24,17,.85),rgba(16,14,10,.85))}
+.step:not(.lock):hover{border-color:rgba(242,169,59,.45);transform:translateY(-2px);box-shadow:0 14px 40px rgba(0,0,0,.45)}
+.step.done{background:linear-gradient(180deg,rgba(24,40,26,.75),rgba(14,20,14,.85))}
+.step.done .num{animation:pop .5s}@keyframes pop{40%{transform:scale(1.25)}}
+.spark{position:absolute;width:4px;height:4px;border-radius:50%;background:var(--gold2);box-shadow:0 0 8px var(--gold);opacity:0;animation:rise linear infinite;pointer-events:none}
+@keyframes rise{0%{opacity:0;transform:translateY(0)}15%{opacity:1}100%{opacity:0;transform:translateY(-260px)}}
+.snd{display:inline-flex;align-items:center;gap:6px;background:rgba(242,169,59,.1);border:1px solid rgba(242,169,59,.35);color:var(--gold2);border-radius:10px;padding:8px 12px;font:600 13px "IBM Plex Mono";cursor:pointer}
+.snd.off{opacity:.55;background:transparent}
+.navr{display:flex;gap:8px;align-items:center}
+.ticket.show{display:block;animation:tin .6s cubic-bezier(.2,1.4,.4,1)}@keyframes tin{from{transform:scale(.7);opacity:0}}
+#cf{position:fixed;inset:0;pointer-events:none;z-index:50}
+.btn.g{position:relative;overflow:hidden}.btn.g:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.5),transparent 70%);transform:translateX(-120%);transition:.6s}.btn.g:hover:after{transform:translateX(120%)}
+</style></head>
+<body><canvas id="cf"></canvas>
 <div class="demo">DEMO PREVIEW · NOT LIVE · NOTHING IS PAID FROM THIS PAGE</div>
 <div class="wrap">
 <nav><div class="logo"><svg viewBox="0 0 64 64"><rect x="8" y="14" width="48" height="40" rx="10" fill="#0c0b09" stroke="#f2a93b" stroke-width="3.5"/><rect x="15" y="26" width="34" height="11" rx="3" fill="#7fc8d6"/><rect x="24" y="43" width="16" height="3" rx="1.5" fill="#f2a93b"/><rect x="30" y="4" width="4" height="10" fill="#e8553e"/><circle cx="32" cy="5" r="4" fill="#e8553e"/></svg>AGENT CLASH</div>
-<a class="btn o" href="https://playagentclash.io" target="_blank">Play the game ↗</a></nav>
+<div class="navr"><button class="snd off" id="snd" onclick="toggleSnd()">🔇 Sound</button><a class="btn o" href="https://playagentclash.io" target="_blank">Play ↗</a></div></nav>
 
 <div class="hero">
  <div>
@@ -171,12 +189,12 @@ $("stage").insertAdjacentHTML("beforeend",pos.map(([x,y,w],i)=>`<div class="bot"
 function tick(){return;let s=Math.max(0,(DRAW-Date.now())/1000|0);const d=s/86400|0,h=s%86400/3600|0,m=s%3600/60|0,ss=s%60;$("cd").innerHTML=[[d,"DAYS"],[h,"HRS"],[m,"MIN"],[ss,"SEC"]].map(([v,l])=>`<div><b>${String(v).padStart(2,"0")}</b><span>${l}</span></div>`).join("")}
 tick();setInterval(tick,1000);
 const ok={1:0,2:0,3:0};
-function done(n){ok[n]=1;$("s"+n).classList.add("done");$("s"+n).querySelector(".num").textContent="✓";
+function done(n){ok[n]=1;if(n>1)sfx.ok();$("s"+n).classList.add("done");$("s"+n).querySelector(".num").textContent="✓";
  if(ok[3]){$("s4").classList.remove("lock");$("ai").disabled=$("b4").disabled=false}}
 const user=()=>$("xu").value.trim().replace(/^@/,"").toLowerCase();
 async function tw(link){const m=link.match(/status\/(\d+)/);if(!m)throw new Error("Paste a full post link");
  const r=await fetch("https://api.fxtwitter.com/status/"+m[1]);const d=await r.json();if(!d.tweet)throw new Error("Post not found. Is your account public?");return d.tweet}
-function say(id,t,good){$(id).textContent=t;$(id).className="msg "+(good?"ok":"bad")}
+function say(id,t,good){if(t.startsWith("✗"))sfx.bad();else if(/…$/.test(t))sfx.check();$(id).textContent=t;$(id).className="msg "+(good?"ok":"bad")}
 async function checkQuote(){if(!user())return say("m2","Enter your X username first",0);say("m2","Checking…",1);
  try{const t=await tw($("ql").value);
   if(t.author.screen_name.toLowerCase()!==user())throw new Error("This quote is from @"+t.author.screen_name+", not @"+user());
@@ -203,6 +221,31 @@ async function enter(){const n=$("ai").value.trim().toLowerCase().replace(/\.ai$
   say("m4","✓ "+n+".ai verified · demo: no AGC is sent",1);
   $("tkn").textContent="100,000 $AGC → "+n+".ai";
   $("tkw").textContent="Wallet "+a.slice(0,6)+"…"+a.slice(-4)+" · demo, nothing sent";
-  $("tk").style.display="block";$("s4").classList.add("done");$("s4").querySelector(".num").textContent="✓"}
+  $("tk").classList.add("show");sfx.win();confetti();$("s4").classList.add("done");$("s4").querySelector(".num").textContent="✓"}
  catch(e){say("m4","✗ "+e.message,0)}}
+
+// ---------- sound (Web Audio, no files)
+let AC=null,SND=false,amb=null;
+function ac(){if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();return AC}
+function tone(f,t,d,type="sine",v=.18,slide=0){if(!SND)return;const c=ac(),o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,c.currentTime+t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,c.currentTime+t+d);g.gain.setValueAtTime(0,c.currentTime+t);g.gain.linearRampToValueAtTime(v,c.currentTime+t+.01);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+t+d);o.connect(g).connect(c.destination);o.start(c.currentTime+t);o.stop(c.currentTime+t+d+.05)}
+const sfx={
+ click:()=>tone(660,0,.08,"triangle",.12),
+ hover:()=>tone(1200,0,.04,"sine",.04),
+ check:()=>{tone(520,0,.12,"triangle",.1);tone(520,.15,.12,"triangle",.1)},
+ ok:()=>{[660,880,1320].forEach((f,i)=>tone(f,i*.09,.25,"triangle",.16))},
+ bad:()=>{tone(220,0,.25,"sawtooth",.08,140)},
+ win:()=>{[523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,i*.08,.5,"triangle",.15));[2093,2637,3136].forEach((f,i)=>tone(f,.55+i*.06,.6,"sine",.06));tone(80,0,.6,"sine",.25,40)}
+};
+function ambient(on){if(!on){if(amb){amb.forEach(o=>o.stop());amb=null}return}
+ const c=ac(),g=c.createGain();g.gain.value=.025;const lp=c.createBiquadFilter();lp.type="lowpass";lp.frequency.value=900;lp.connect(g).connect(c.destination);
+ amb=[110,164.8,220,277.2].map((f,i)=>{const o=c.createOscillator();o.type=i%2?"triangle":"sine";o.frequency.value=f;const l=c.createOscillator(),lg=c.createGain();l.frequency.value=.07+i*.03;lg.gain.value=2;l.connect(lg).connect(o.frequency);l.start();o.connect(lp);o.start();return o})}
+function toggleSnd(){SND=!SND;const b=$("snd");b.classList.toggle("off",!SND);b.textContent=SND?"🔊 Sound":"🔇 Sound";ambient(SND);if(SND)sfx.ok()}
+document.addEventListener("click",e=>{if(e.target.closest(".btn")&&!e.target.closest("#b4"))sfx.click()});
+document.querySelectorAll(".btn").forEach(b=>b.addEventListener("mouseenter",sfx.hover));
+// ---------- sparkles
+for(let i=0;i<26;i++){const p=document.createElement("i");p.className="spark";p.style.left=Math.random()*100+"%";p.style.top=(55+Math.random()*45)+"%";p.style.animationDuration=(3+Math.random()*4)+"s";p.style.animationDelay=(-Math.random()*6)+"s";$("stage").appendChild(p)}
+// ---------- confetti
+function confetti(){const c=$("cf"),x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;const C=["#f2a93b","#ffd98a","#7fd68a","#7fc8d6","#ff8fb1","#fff"];
+ const P=[...Array(160)].map(()=>({x:c.width/2,y:c.height*.55,vx:(Math.random()-.5)*16,vy:-Math.random()*16-6,r:Math.random()*6+3,c:C[Math.random()*6|0],a:Math.random()*6,s:(Math.random()-.5)*.3}));
+ let f=0;(function d(){x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.vy+=.45;p.x+=p.vx;p.y+=p.vy;p.vx*=.99;p.a+=p.s;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);x.restore()});if(++f<170)requestAnimationFrame(d);else x.clearRect(0,0,c.width,c.height)})()}
 </script></body></html>
