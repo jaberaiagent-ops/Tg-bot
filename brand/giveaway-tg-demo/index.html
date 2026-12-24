@@ -127,6 +127,8 @@ h1 .big{background:linear-gradient(100deg,#b9701a 0%,#ffd98a 20%,#fff6dd 30%,#f2
 .shake{animation:shk .25s}@keyframes shk{25%{translate:3px 0}50%{translate:-3px 1px}75%{translate:2px -1px}}
 @media(max-width:820px){.arena{width:46%;height:42%}.fx{font-size:11px}.fx.big{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.ft,.ft .sp,.fx.on,.shake{animation:none;transition:none}}
+.code{margin-top:10px;background:#0d0c09;border:1px dashed rgba(242,169,59,.5);border-radius:10px;padding:10px 12px;font:600 13px "IBM Plex Mono";color:var(--gold2);word-break:break-word}
+#s0 .in input{min-width:150px}
 </style></head>
 <body><canvas id="cf"></canvas>
 <div class="demo">DEMO PREVIEW · NOT LIVE · NOTHING IS PAID FROM THIS PAGE</div>
@@ -148,17 +150,20 @@ h1 .big{background:linear-gradient(100deg,#b9701a 0%,#ffd98a 20%,#fff6dd 30%,#f2
 
 <section id="join">
  <h2>Claim in 3 steps</h2>
- <p class="lead">No X login, no wallet connect. Your reply is checked automatically, then the contract pays you.</p>
- <div class="card" style="margin-bottom:14px">
-  <b>Your X username</b>
-  <div class="in"><input id="xu" placeholder="@yourname" autocomplete="off"></div>
+ <p class="lead">No X login, no wallet connect. Your reply carries a one-time code, so only you can use it.</p>
+ <div class="card" id="s0" style="margin-bottom:14px">
+  <b>Start: your X account and your .ai agent</b>
+  <div class="in"><input id="xu" placeholder="@yourname" autocomplete="off"><input id="ai" placeholder="name.ai" autocomplete="off"><button class="btn g" id="b0" onclick="start()">Start</button></div>
+  <div class="msg" id="m0"></div>
  </div>
  <div class="steps">
-  <div class="step" id="s1"><div class="num">1</div><div><h3>Follow @PlayAgentClash</h3><p>Follow us on X, then come back here.</p></div><a class="btn o" href="https://x.com/intent/follow?screen_name=PlayAgentClash" target="_blank" onclick="done(1)">Follow</a></div>
-  <div class="step" id="s3"><div class="num">2</div><div><h3>Reply with your .ai name <span class="badge b-v">AUTO-CHECKED</span></h3><p>Reply to the giveaway post with your agent name, e.g. <span class="mono" style="color:var(--gold2)">kaito.ai ⚔️</span>, and paste the reply link.</p>
-   <div class="in"><input id="rl" placeholder="https://x.com/you/status/..."><button class="btn g" onclick="checkReply()">Verify</button></div><div class="msg" id="m3"></div></div><a class="btn o" id="openpost2" target="_blank">Reply</a></div>
-  <div class="step lock" id="s4"><div class="num">3</div><div><h3>Claim 100,000 $AGC <span class="badge b-v">ON-CHAIN</span></h3><p>Unlocks after your reply is verified. Paid to the wallet that owns your .ai name.</p>
-   <div class="in"><input id="ai" placeholder="name.ai" disabled><button class="btn g" id="b4" onclick="enter()" disabled>Claim</button></div><div class="msg" id="m4"></div>
+  <div class="step lock" id="s1"><div class="num">1</div><div><h3>Follow @PlayAgentClash</h3><p>Opens your X account. Follow us, then come back.</p></div><a class="btn o" id="b1" target="_blank" onclick="return follow()">Follow</a></div>
+  <div class="step lock" id="s3"><div class="num">2</div><div><h3>Reply with your code <span class="badge b-v">AUTO-CHECKED</span></h3><p>Tap <b>Reply on X</b>: the text with your one-time code is filled in. Post it, then paste the reply link here.</p>
+   <div class="code" id="code">—</div>
+   <div class="in"><a class="btn g" id="openpost2" target="_blank" onclick="return started" style="flex:1">Reply on X ↗</a></div>
+   <div class="in"><input id="rl" placeholder="https://x.com/you/status/..." disabled><button class="btn g" id="b3" onclick="checkReply()" disabled>Verify</button></div><div class="msg" id="m3"></div></div></div>
+  <div class="step lock" id="s4"><div class="num">3</div><div><h3>Claim 100,000 $AGC <span class="badge b-v">ON-CHAIN</span></h3><p>Unlocks after your reply is verified. Paid to the wallet that owns <b id="nm">your .ai</b>.</p>
+   <div class="in"><button class="btn g" id="b4" onclick="enter()" disabled style="flex:1">Claim 100,000 $AGC</button></div><div class="msg" id="m4"></div>
    <div class="ticket" id="tk"><div class="mono" style="color:var(--mut);font-size:12px;letter-spacing:.2em">CLAIMED 🎉</div><div class="tk" id="tkn"></div><div class="mono" style="font-size:13px;color:var(--mut)" id="tkw"></div></div></div></div>
  </div>
 </section>
@@ -168,7 +173,7 @@ h1 .big{background:linear-gradient(100deg,#b9701a 0%,#ffd98a 20%,#fff6dd 30%,#f2
   <li><b>One claim per X account</b>, checked by its permanent X id, so changing the username does not help.</li>
   <li><b>One claim per .ai agent</b> and per wallet, enforced by the contract.</li>
   <li>X accounts must be public, at least 30 days old and have a few followers.</li>
-  <li>The reply must be on the giveaway post and include your .ai name.</li></ul></div>
+  <li>Every reply needs a <b>one-time code</b> made for your X account and .ai name, so nobody can use someone else’s reply.</li></ul></div>
  <div class="card fair"><h2 style="font-size:22px">⛓️ Paid by the contract</h2><ul>
   <li>The 4,000,000 $AGC sits in the giveaway contract, visible on BscScan.</li>
   <li>The contract stops by itself after 40 claims.</li>
@@ -240,41 +245,51 @@ function round(F){
 fighters.forEach(F=>{setTimeout(function loop(){round(F);setTimeout(loop,900+Math.random()*900)},F.t)});
 function tick(){return;let s=Math.max(0,(DRAW-Date.now())/1000|0);const d=s/86400|0,h=s%86400/3600|0,m=s%3600/60|0,ss=s%60;$("cd").innerHTML=[[d,"DAYS"],[h,"HRS"],[m,"MIN"],[ss,"SEC"]].map(([v,l])=>`<div><b>${String(v).padStart(2,"0")}</b><span>${l}</span></div>`).join("")}
 tick();setInterval(tick,1000);
-const ok={1:0,2:0,3:0};
+const ok={1:0,2:0,3:0};let started=false,CODE="",NAME="",XU="";
 function done(n){ok[n]=1;if(n>1)sfx.ok();$("s"+n).classList.add("done");$("s"+n).querySelector(".num").textContent="✓";
- if(ok[3]){$("s4").classList.remove("lock");$("ai").disabled=$("b4").disabled=false}}
-const user=()=>$("xu").value.trim().replace(/^@/,"").toLowerCase();
+ if(ok[3]){$("s4").classList.remove("lock");$("b4").disabled=false}}
+const user=()=>XU;
 async function tw(link){const m=link.match(/status\/(\d+)/);if(!m)throw new Error("Paste a full post link");
  const r=await fetch("https://api.fxtwitter.com/status/"+m[1]);const d=await r.json();if(!d.tweet)throw new Error("Post not found. Is your account public?");return d.tweet}
 function say(id,t,good){if(t.startsWith("✗"))sfx.bad();else if(/…$/.test(t))sfx.check();$(id).textContent=t;$(id).className="msg "+(good?"ok":"bad")}
-async function checkQuote(){if(!user())return say("m2","Enter your X username first",0);say("m2","Checking…",1);
- try{const t=await tw($("ql").value);
-  if(t.author.screen_name.toLowerCase()!==user())throw new Error("This quote is from @"+t.author.screen_name+", not @"+user());
-  if(!t.quote||t.quote.id!==POST)throw new Error("This post does not quote the giveaway post");
-  say("m2","✓ Quote found",1);done(2)}catch(e){say("m2","✗ "+e.message,0)}}
-let replyName="";
-async function checkReply(){if(!user())return say("m3","Enter your X username first",0);say("m3","Checking…",1);
+async function start(){
+ const u=$("xu").value.trim().replace(/^@/,"").toLowerCase(),n=$("ai").value.trim().toLowerCase().replace(/\.ai$/,"");
+ if(!/^[a-z0-9_]{1,15}$/.test(u))return say("m0","✗ Enter a valid X username",0);
+ if(!/^[a-z0-9_-]{1,32}$/.test(n))return say("m0","✗ Enter your .ai name",0);
+ say("m0","Checking your .ai name…",1);
+ try{const a=await owner(n);if(!a)throw new Error(n+".ai is not a registered Agent ID");
+  XU=u;NAME=n;started=true;
+  CODE="AC-"+[...crypto.getRandomValues(new Uint8Array(4))].map(x=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x%32]).join("");
+  $("xu").disabled=$("ai").disabled=$("b0").disabled=true;
+  say("m0","✓ @"+u+" · "+n+".ai · your code "+CODE,1);sfx.ok();
+  const txt=n+".ai is ready to clash ⚔️ "+CODE+" @PlayAgentClash";
+  $("code").textContent=txt;
+  $("openpost2").href="https://x.com/intent/tweet?in_reply_to="+POST+"&text="+encodeURIComponent(txt);
+  $("b1").href="https://x.com/intent/follow?screen_name=PlayAgentClash";
+  ["s1","s3"].forEach(i=>$(i).classList.remove("lock"));$("rl").disabled=$("b3").disabled=false;$("nm").textContent=n+".ai";
+ }catch(e){say("m0","✗ "+e.message,0)}}
+function follow(){if(!started){say("m0","✗ Enter your X username and .ai name first",0);return false}done(1);return true}
+async function checkReply(){if(!started)return;if(!ok[1])return say("m3","✗ Do step 1 (Follow) first",0);say("m3","Checking…",1);
  try{const t=await tw($("rl").value);
-  if(t.author.screen_name.toLowerCase()!==user())throw new Error("This reply is from @"+t.author.screen_name+", not @"+user());
+  if(t.author.screen_name.toLowerCase()!==XU)throw new Error("This reply is from @"+t.author.screen_name+", not @"+XU);
+  if(t.replying_to_status!==POST)throw new Error("This is not a reply to the giveaway post");
+  if(!t.text.includes(CODE))throw new Error("Your code "+CODE+" is missing in the reply");
+  if(!t.text.toLowerCase().includes(NAME+".ai"))throw new Error("Write "+NAME+".ai in the reply");
   const age=(Date.now()-Date.parse(t.author.joined))/864e5;
   if(age<30)throw new Error("Your X account is too new (min 30 days)");
   if((t.author.followers||0)<5)throw new Error("Your X account needs at least 5 followers");
-  if(t.replying_to_status!==POST)throw new Error("This is not a reply to the giveaway post");
-  const m=t.text.toLowerCase().match(/([a-z0-9_-]+)\.ai\b/);if(!m)throw new Error("Write your .ai name in the reply");
-  replyName=m[1];$("ai").value=m[1]+".ai";say("m3","✓ Reply found · "+m[1]+".ai",1);done(3)}catch(e){say("m3","✗ "+e.message,0)}}
+  $("rl").disabled=$("b3").disabled=true;say("m3","✓ Reply verified · X id "+t.author.id,1);done(3)}catch(e){say("m3","✗ "+e.message,0)}}
+async function owner(n){const r=await fetch(RPC,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",params:[{to:REG,data:encStr(n)},"latest"]})});
+ const j=await r.json();const a="0x"+(j.result||"").slice(-40);return !j.result||/^0x0{40}$/.test(a)?null:a}
 function encStr(s){const b=new TextEncoder().encode(s),h=[...b].map(x=>x.toString(16).padStart(2,"0")).join("");
  return "0x1da94fb4"+"20".padStart(64,"0")+b.length.toString(16).padStart(64,"0")+h.padEnd(Math.ceil(h.length/64)*64||64,"0")}
-async function enter(){const n=$("ai").value.trim().toLowerCase().replace(/\.ai$/,"");if(!n)return;
- if(replyName&&n!==replyName)return say("m4","✗ Use the same .ai name as in your reply ("+replyName+".ai)",0);
- say("m4","Reading the Agent ID registry…",1);
- try{const r=await fetch(RPC,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",params:[{to:REG,data:encStr(n)},"latest"]})});
-  const j=await r.json();const a="0x"+(j.result||"").slice(-40);
-  if(!j.result||/^0x0{40}$/.test(a))throw new Error(n+".ai is not a registered Agent ID");
-  say("m4","✓ "+n+".ai verified · demo: no AGC is sent",1);
-  $("tkn").textContent="100,000 $AGC → "+n+".ai";
-  $("tkw").textContent="Wallet "+a.slice(0,6)+"…"+a.slice(-4)+" · demo, nothing sent";
+async function enter(){if(!ok[3])return;$("b4").disabled=true;say("m4","Sending claim…",1);
+ try{const a=await owner(NAME);if(!a)throw new Error("Agent ID not found");
+  say("m4","✓ Claimed · demo: no AGC is sent",1);
+  $("tkn").textContent="100,000 $AGC → "+NAME+".ai";
+  $("tkw").textContent="Wallet "+a.slice(0,6)+"…"+a.slice(-4)+" · @"+XU+" can't claim again · demo";
   $("tk").classList.add("show");sfx.win();confetti();$("s4").classList.add("done");$("s4").querySelector(".num").textContent="✓"}
- catch(e){say("m4","✗ "+e.message,0)}}
+ catch(e){$("b4").disabled=false;say("m4","✗ "+e.message,0)}}
 
 // ---------- sound (Web Audio, no files)
 let AC=null,SND=false,amb=null;
