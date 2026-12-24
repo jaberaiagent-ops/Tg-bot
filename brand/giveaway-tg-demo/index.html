@@ -157,7 +157,8 @@ h1 .big{background:linear-gradient(100deg,#b9701a 0%,#ffd98a 20%,#fff6dd 30%,#f2
   <div class="msg" id="m0"></div>
  </div>
  <div class="steps">
-  <div class="step lock" id="s1"><div class="num">1</div><div><h3>Follow @PlayAgentClash</h3><p>Opens your X account. Follow us, then come back.</p></div><a class="btn o" id="b1" target="_blank" onclick="return follow()">Follow</a></div>
+  <div class="step lock" id="s1"><div class="num">1</div><div><h3>Follow &amp; Like</h3><p>Follow @PlayAgentClash and like the giveaway post. Both buttons open X.</p>
+   <div class="in"><a class="btn o" id="b1" target="_blank" onclick="return act('f')" style="flex:1">👤 Follow</a><a class="btn o" id="b1l" target="_blank" onclick="return act('l')" style="flex:1">❤️ Like post</a></div></div></div>
   <div class="step lock" id="s3"><div class="num">2</div><div><h3>Reply with your code <span class="badge b-v">AUTO-CHECKED</span></h3><p>Tap <b>Reply on X</b>: the text with your one-time code is filled in. Post it, then paste the reply link here.</p>
    <div class="code" id="code">—</div>
    <div class="in"><a class="btn g" id="openpost2" target="_blank" onclick="return started" style="flex:1">Reply on X ↗</a></div>
@@ -203,7 +204,7 @@ function fighter(name){
   const power=60+Math.floor(r()*40);
   return {svg:`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">${body}${head}${eyes}${extra}</svg>`,cls:CLASSES[cls],power};
 }
-const POST="2127966935761727489"; // giveaway post id (demo)
+const POST="2136075651191087579"; // giveaway post id (demo)
 const DRAW=Date.UTC(2026,11,31,12,0,0);
 const REG="0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F",RPC="https://bsc-dataseed.binance.org";
 const $=id=>document.getElementById(id);
@@ -265,11 +266,12 @@ async function start(){
   const txt=n+".ai is ready to clash ⚔️ "+CODE+" @PlayAgentClash";
   $("code").textContent=txt;
   $("openpost2").href="https://x.com/intent/tweet?in_reply_to="+POST+"&text="+encodeURIComponent(txt);
-  $("b1").href="https://x.com/intent/follow?screen_name=PlayAgentClash";
+  $("b1").href="https://x.com/intent/follow?screen_name=PlayAgentClash";$("b1l").href="https://x.com/intent/like?tweet_id="+POST;
   ["s1","s3"].forEach(i=>$(i).classList.remove("lock"));$("rl").disabled=$("b3").disabled=false;$("nm").textContent=n+".ai";
  }catch(e){say("m0","✗ "+e.message,0)}}
-function follow(){if(!started){say("m0","✗ Enter your X username and .ai name first",0);return false}done(1);return true}
-async function checkReply(){if(!started)return;if(!ok[1])return say("m3","✗ Do step 1 (Follow) first",0);say("m3","Checking…",1);
+const did={};function act(k){if(!started){say("m0","✗ Enter your X username and .ai name first",0);$("s0").scrollIntoView({behavior:"smooth"});return false}
+ did[k]=1;const b=$(k=="f"?"b1":"b1l");b.textContent=k=="f"?"✓ Followed":"✓ Liked";b.style.borderColor="var(--ok)";if(did.f&&did.l)done(1);return true}
+async function checkReply(){if(!started)return;if(!ok[1])return say("m3","✗ Do step 1 (Follow & Like) first",0);say("m3","Checking…",1);
  try{const t=await tw($("rl").value);
   if(t.author.screen_name.toLowerCase()!==XU)throw new Error("This reply is from @"+t.author.screen_name+", not @"+XU);
   if(t.replying_to_status!==POST)throw new Error("This is not a reply to the giveaway post");
