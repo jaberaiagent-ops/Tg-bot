@@ -2,7 +2,7 @@
 
 Off until vault.json exists ({"addr": "0x..."}). While off, the bot uses its
 old payout path unchanged. The contract itself enforces: only our operator may
-pay, max per payout, daily limit, and each withdrawal id is paid at most once
+pay, max per payout, and each withdrawal id is paid at most once
 (so a retry can never pay a user twice).
 """
 import json
@@ -33,7 +33,7 @@ def auto_max():
 
 def fee_for(amount):
     c = cfg() or {}
-    return float(c.get("fee_small", 0.02)) if float(amount) < float(c.get("fee_below", 1.0)) else 0.0
+    return float(c.get("fee_small", 0.01)) if float(amount) < float(c.get("fee_below", 1.0)) else 0.0
 
 
 def state(fresh=False):
@@ -76,7 +76,6 @@ def pay(wid, to, amount, out):
         amount = guard.money(amount, "withdrawal")
         if amount > guard.MAX_WITHDRAW:
             raise guard.Denied("single withdrawal limit is %.2f USDT" % guard.MAX_WITHDRAW)
-        _pay._check_daily(amount)
     except guard.Denied as e:
         out["err"] = "security: %s" % e
         return out
@@ -127,8 +126,8 @@ def admin_lines(lang):
         s = state(fresh=True)
         out.append(("\U0001F3E6 কন্ট্রাক্ট ব্যালেন্স: *$%.2f*" if bn else "\U0001F3E6 Vault balance: *$%.2f*") % s["balance"])
         out.append(("\u26FD গ্যাস: `%.4f BNB`" if bn else "\u26FD Gas: `%.4f BNB`") % s["gas_bnb"])
-        out.append(("\u2699 সর্বোচ্চ/বার $%.0f · দিনে $%.0f%s" if bn else "\u2699 Max $%.0f/payout · $%.0f/day%s")
-                   % (s["max"], s["daily"], (" · \u23F8 বন্ধ" if bn else " · \u23F8 PAUSED") if s["paused"] else ""))
+        out.append(("\u2699 একবারে সর্বোচ্চ $%.0f%s" if bn else "\u2699 Max $%.0f per withdraw%s")
+                   % (s["max"], (" · \u23F8 বন্ধ" if bn else " · \u23F8 PAUSED") if s["paused"] else ""))
         if tot is not None and s["balance"] + 1e-9 < tot:
             out.append(("\u26A0 কন্ট্রাক্টে ইউজারদের মোটের চেয়ে $%.2f কম" if bn else "\u26A0 Vault is $%.2f below users' total") % (tot - s["balance"]))
     except Exception as e:  # noqa: BLE001
@@ -138,7 +137,16 @@ def admin_lines(lang):
 
 WARN = ("\n\n\u26A0\uFE0F ঠিকানা আবার মিলিয়ে নিন। একবার পাঠালে আর ফেরত আনা যায় না।",
         "\n\n\u26A0\uFE0F Check the address again. Once sent, it cannot be reversed.")
+FEE_NOTE = ("\n\u2139\uFE0F $1-এর নিচে উইথড্রতে $0.01 নেটওয়ার্ক ফি কাটা হয়।",
+            "\n\u2139\uFE0F Withdrawals under $1 pay a $0.01 network fee.")
 
 
 def warn(lang):
-    return WARN[0 if lang == "bn" else 1]
+    i = 0 if lang == "bn" else 1
+    return WARN[i] + (FEE_NOTE[i] if on() else "")
+
+
+def over_text(lang, cap):
+    if lang == "bn":
+        return "\u26A0\uFE0F একবারে সর্বোচ্চ $%.0f উইথড্র করা যায়। $%.0f বা কম দিন, বাকিটা আবার উইথড্র দিন।" % (cap, cap)
+    return "\u26A0\uFE0F Max $%.0f per withdrawal. Enter $%.0f or less, then withdraw again for the rest." % (cap, cap)

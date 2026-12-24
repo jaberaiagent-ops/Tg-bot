@@ -471,7 +471,7 @@ wallet:()=>{const sub=S.bsub||"hist";return `<h1>${t("wdh")}</h1>
  ${sub==="wd"?`<form id="wdf" novalidate>${LIVE?`<label>${t("wdto")}</label><div class="wdto">${S.wd&&S.wd.addr?esc(S.wd.addr):`<span style="color:var(--warn)">${t("noaddr")}</span>`}</div>`:`<label for="addr">${t("to")}</label><input id="addr" placeholder="${t("aiph")}" autocomplete="off" autocapitalize="off"><p class="note" id="ares" style="text-align:left;margin:6px 0 0"></p>`}
  <label for="amt">${t("amount")}</label><input id="amt" inputmode="decimal" placeholder="0.00">
  <div class="amtrow">${[5,10].map(v=>`<button type="button" data-amt="${v}">$${v}</button>`).join("")}<button type="button" data-amt="max">${t("max")}</button></div>
- <p class="note" id="werr" style="text-align:left">${LIVE?t("wdmin")+" $"+((S.wd&&S.wd.min)||0.2).toFixed(2)+" · "+t("wdappr"):t("min")}</p>
+ <p class="note" id="werr" style="text-align:left">${LIVE?t("wdmin")+" $"+((S.wd&&S.wd.min)||0.2).toFixed(2)+" · "+(S.wd&&S.wd.auto?t("wdcap")+" · "+t("wdfee"):t("wdappr")):t("min")}</p>
  <button class="btn y" style="margin-top:12px">${t("send")}</button></form>`:`<div class="list">${balHist()}</div>`}`},
 admin:()=>{if(LIVE)return liveAdmin();const sg=S.aseg||"wd",P=WDQ.filter(w=>w.st==="pending"||w.st==="sending"),D=WDQ.filter(w=>w.st==="done"||w.st==="cancel");
  const stl=st=>({pending:t("pend"),done:t("sdone"),cancel:t("scancel"),sending:t("ssend")}[st]);
@@ -872,9 +872,9 @@ function obBoard(o,E){const b=OB[o.id]||{rows:[],me:null,workers:0};if(!b.rows.l
 function liveMsg(k){const m=$("main");$("nav").innerHTML="";$("mch").innerHTML="";
  m.innerHTML=`<div style="padding:48px 20px;text-align:center"><p style="font-size:17px;font-weight:700;line-height:1.5">${t(k)}</p>
  ${k==="neterr"?`<button class="btn y" onclick="location.reload()">${t("tryagain")}</button>`:`<button class="btn y" onclick="(function(){try{Telegram.WebApp.openTelegramLink('${BOT}')}catch(e){location.href='${BOT}'}})()">${t("openbot")}</button>`}</div>`}
-const WDT={en:{wdto:"Payout address (saved in the bot)",noaddr:"No payout address yet — set it once in the bot",wdmin:"Minimum",wdappr:"approved by Vondo Pay, then sent",wdsent:"Withdrawal requested — check the bot chat",e_min:"Below the minimum",e_lowbal:"Not enough balance",e_noaddr:"Set your payout address in the bot first",e_max:"You already have 3 open withdrawals",e_busy:"Please wait a few seconds",e_amount:"Enter an amount",e_blocked:"Account blocked",e_x:"Could not send — try again"},
-bn:{wdto:"পেমেন্ট অ্যাড্রেস (বটে সেভ করা)",noaddr:"এখনো পেমেন্ট অ্যাড্রেস নেই — বটে একবার সেট করুন",wdmin:"সর্বনিম্ন",wdappr:"অনুমোদনের পর পাঠানো হয়",wdsent:"উইথড্র রিকোয়েস্ট হয়েছে — বটের চ্যাট দেখুন",e_min:"সর্বনিম্নের চেয়ে কম",e_lowbal:"ব্যালান্স যথেষ্ট নয়",e_noaddr:"আগে বটে পেমেন্ট অ্যাড্রেস সেট করুন",e_max:"আপনার ৩টি উইথড্র অপেক্ষায় আছে",e_busy:"কয়েক সেকেন্ড পরে আবার চেষ্টা করুন",e_amount:"পরিমাণ লিখুন",e_blocked:"অ্যাকাউন্ট বন্ধ",e_x:"পাঠানো যায়নি — আবার চেষ্টা করুন"},
-zh:{wdto:"收款地址（在机器人中保存）",noaddr:"还没有收款地址 — 请先在机器人中设置",wdmin:"最低",wdappr:"审核后发送",wdsent:"已提交提现 — 请查看机器人消息",e_min:"低于最低金额",e_lowbal:"余额不足",e_noaddr:"请先在机器人中设置收款地址",e_max:"您已有 3 笔提现在处理中",e_busy:"请稍等几秒",e_amount:"请输入金额",e_blocked:"账户已被封禁",e_x:"发送失败，请重试"}};
+const WDT={en:{wdto:"Payout address (saved in the bot)",noaddr:"No payout address yet — set it once in the bot",wdmin:"Minimum",wdappr:"approved by Vondo Pay, then sent",wdsent:"Withdrawal requested — check the bot chat",e_min:"Below the minimum",e_lowbal:"Not enough balance",e_noaddr:"Set your payout address in the bot first",e_max:"You already have 3 open withdrawals",e_busy:"Please wait a few seconds",e_amount:"Enter an amount",e_blocked:"Account blocked",e_x:"Could not send — try again",wdcap:"max $20 per withdrawal",wdfee:"under $1: $0.01 fee · sent instantly",e_over:"Max $20 per withdrawal — withdraw again for the rest"},
+bn:{wdto:"পেমেন্ট অ্যাড্রেস (বটে সেভ করা)",noaddr:"এখনো পেমেন্ট অ্যাড্রেস নেই — বটে একবার সেট করুন",wdmin:"সর্বনিম্ন",wdappr:"অনুমোদনের পর পাঠানো হয়",wdsent:"উইথড্র রিকোয়েস্ট হয়েছে — বটের চ্যাট দেখুন",e_min:"সর্বনিম্নের চেয়ে কম",e_lowbal:"ব্যালান্স যথেষ্ট নয়",e_noaddr:"আগে বটে পেমেন্ট অ্যাড্রেস সেট করুন",e_max:"আপনার ৩টি উইথড্র অপেক্ষায় আছে",e_busy:"কয়েক সেকেন্ড পরে আবার চেষ্টা করুন",e_amount:"পরিমাণ লিখুন",e_blocked:"অ্যাকাউন্ট বন্ধ",e_x:"পাঠানো যায়নি — আবার চেষ্টা করুন",wdcap:"একবারে সর্বোচ্চ $20",wdfee:"$1-এর নিচে $0.01 ফি · সাথে সাথে পাঠানো হয়",e_over:"একবারে সর্বোচ্চ $20 — বাকিটা আবার উইথড্র দিন"},
+zh:{wdto:"收款地址（在机器人中保存）",noaddr:"还没有收款地址 — 请先在机器人中设置",wdmin:"最低",wdappr:"审核后发送",wdsent:"已提交提现 — 请查看机器人消息",e_min:"低于最低金额",e_lowbal:"余额不足",e_noaddr:"请先在机器人中设置收款地址",e_max:"您已有 3 笔提现在处理中",e_busy:"请稍等几秒",e_amount:"请输入金额",e_blocked:"账户已被封禁",e_x:"发送失败，请重试",wdcap:"每笔最多 $20",wdfee:"低于 $1 收取 $0.01 手续费 · 即时到账",e_over:"每笔最多 $20 — 剩余部分请再次提现"}};
 for(const l in WDT)Object.assign(T[l],WDT[l]);
 function wdErr(k){const e=$("werr");if(e){e.textContent=t("e_"+k)||t("e_x");e.style.color="var(--warn)"}}
 function reload(){return fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:TG.initData})}).then(r=>r.json()).then(d=>{if(d&&d.ok){applyLive(d,true);render()}})}
@@ -883,6 +883,7 @@ function liveWd(f){const v=Math.round(parseFloat(($("amt")||{}).value)*100)/100;
  if(!(v>0)){wdErr("amount");return}
  if(v<(S.wd.min||0.2)-1e-9){wdErr("min");return}
  if(v>S.bal+1e-9){wdErr("lowbal");return}
+ if(S.wd.auto&&v>(S.wd.cap||20)+1e-9){wdErr("over");return}
  if(S.cf!=="wdf"){S.cf="wdf";cfBox(f,S.wd.addr,usd(v)+" USDT");return}S.cf=null;
  const btn=f.querySelector("button:not([type=button])");if(btn)btn.disabled=true;
  fetch("/vondopay/api/withdraw",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:TG.initData,amount:v})})

@@ -3,7 +3,7 @@
 No third-party packages: keccak-256, secp256k1 signing (RFC 6979) and legacy
 EIP-155 transactions are implemented here, so it runs on the bot's bare Python.
 The operator key lives in a 0600 file on the server and is never printed.
-The vault itself enforces the per-payout max, the daily limit and "each
+The vault itself enforces the per-payout max and "each
 withdrawal id is paid once", so even this key cannot over-pay.
 """
 import hashlib
@@ -200,7 +200,7 @@ def _call(to, sig, args=b""):
 def vault_state(vault):
     u = lambda s: int(_call(vault, s), 16)  # noqa: E731
     return {"balance": u(b"balance()") / 1e18, "max": u(b"maxPerPayout()") / 1e18,
-            "daily": u(b"dailyLimit()") / 1e18, "paused": bool(u(b"paused()")),
+            "paused": bool(u(b"paused()")), "owner": "0x" + _call(vault, b"owner()")[-40:],
             "operator": "0x" + _call(vault, b"operator()")[-40:],
             "gas_bnb": int(rpc("eth_getBalance", [operator_address(), "latest"]), 16) / 1e18}
 

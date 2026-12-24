@@ -36,6 +36,11 @@ AV_DIR = os.path.join(APP_DIR, "avatars")
 LOGO_DIR = os.path.join(APP_DIR, "logos")
 SPOOL = os.environ.get("SPOOL", "/spool")
 WD_MIN = float(os.environ.get("WD_MIN", "0.20"))  # same as the bot's MIN_WD
+WD_CAP = 20.0  # max per withdrawal once auto-withdraw (vault) is on
+
+
+def vault_on():
+    return os.path.exists(os.path.join(BOT_DIR, "vault.json"))
 MAX_OPEN_WD = 3                                    # same as the bot's db.MAX_OPEN_WD
 _LAST_REQ = {}
 USDT = "0x55d398326f99059fF775485246999027B3197955"  # BSC USDT (BEP-20)
@@ -597,6 +602,8 @@ def withdraw(user, amount):
         return {"ok": False, "err": "noaddr"}
     if amt < WD_MIN - 1e-9:
         return {"ok": False, "err": "min", "min": WD_MIN}
+    if vault_on() and amt > WD_CAP + 1e-9:
+        return {"ok": False, "err": "over"}
     if amt > float(bal or 0) + 1e-9:
         return {"ok": False, "err": "lowbal"}
     if nopen >= MAX_OPEN_WD:
@@ -725,7 +732,7 @@ def me(user):
         "balance": round(float(bal or 0), 4),
         "earned": round(float(earned or 0), 4),
         "withdrawn": round(float(wd_done or 0), 4),
-        "wd": {"addr": short((u and u["wd_addr"]) or ""), "full": (u and u["wd_addr"]) or "", "min": WD_MIN, "open": nopen, "max_open": MAX_OPEN_WD},
+        "wd": {"addr": short((u and u["wd_addr"]) or ""), "full": (u and u["wd_addr"]) or "", "min": WD_MIN, "open": nopen, "max_open": MAX_OPEN_WD, "auto": vault_on(), "cap": WD_CAP},
         "tasks": [{"id": t["id"], "offer": t["offer"], "name": oname(t["offer"]),
                    "reward": round(paid.get(str(t["mint_hash"] or "").lower(), 0.0), 4), "at": t["created"],
                    "wallet": t["handle"] or hmap.get((t["address"] or "").lower()) or short(t["address"]),
@@ -788,6 +795,9 @@ class H(BaseHTTPRequestHandler):
 
     def do_GET(self):
         p = urllib.parse.urlparse(self.path).path
+        if p == PREFIX + "/vault":
+            with open(os.path.join(APP_DIR, "vault.html"), "rb") as f:
+                return self._send(200, f.read(), "text/html; charset=utf-8")
         if p in (PREFIX, PREFIX + "/", PREFIX + "/index.html"):
             with open(os.path.join(APP_DIR, "index.html"), "rb") as f:
                 return self._send(200, f.read(), "text/html; charset=utf-8")
