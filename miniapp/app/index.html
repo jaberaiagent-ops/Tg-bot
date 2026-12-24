@@ -401,7 +401,27 @@ function offerInfo(o){const left=o.cap-(o.done||0),pc=Math.round(left/o.cap*100)
  </div>${o.noSupply?"":`<div class="bar" style="margin:-4px 0 16px"><div style="width:${100-pc}%"></div></div>`}`}
 const AIOV={bn:{to:"ওয়ালেট অ্যাড্রেস বা .ai নাম",toW:"যেখানে পাঠাবেন (যেকোনো ওয়ালেট)"},zh:{to:"钱包地址或 .ai 名称",toW:"转到（任意钱包）"},en:{to:"Wallet address or .ai name",toW:"Send to (any wallet)"}};for(const l in AIOV)Object.assign(T[l],AIOV[l]);
 function aiAddr(v){v=(v||"").trim();if(/^0x[0-9a-fA-F]{40}$/.test(v))return v;if(!/^[a-z0-9_-]{2,}\.ai$/i.test(v))return null;let h=2166136261,o="0x";for(let k=0;k<40;k++){h=Math.imul(h^v.charCodeAt(k%v.length)^k,16777619)>>>0;o+="0123456789abcdef"[h%16]}return o}
-function aiNote(inp,out){const v=inp.value.trim(),a=aiAddr(v);out.style.color="";if(!v){out.textContent="";return}if(!a){out.textContent=t("aibad");out.style.color="var(--warn)";return}out.textContent=/\.ai$/i.test(v)?"✓ "+t("aires")+" · "+a.slice(0,8)+"…"+a.slice(-6):""}
+const AIR={},AIN={};let aiT=0;
+const AIL={en:{look:"Looking up…",nf:"This .ai name is not known yet — paste its 0x address",amb:"Two wallets use this name — paste the 0x address",nm:"Name"},bn:{look:"খোঁজা হচ্ছে…",nf:"এই .ai নামটা এখনো পাওয়া যায়নি — 0x অ্যাড্রেসটা দিন",amb:"এই নামে দুইটা ওয়ালেট আছে — 0x অ্যাড্রেসটা দিন",nm:"নাম"},zh:{look:"查询中…",nf:"暂未找到此 .ai 名称 — 请粘贴 0x 地址",amb:"有两个钱包使用此名称 — 请粘贴 0x 地址",nm:"名称"}};
+const al=k=>(AIL[S.lang]||AIL.en)[k],sh6=a=>a.slice(0,8)+"…"+a.slice(-6);
+function aiOwn(v){const w=WAL.find(x=>x.full&&x.aid&&(x.aid.toLowerCase()===v||x.aid.toLowerCase()===v+".ai"));return w?w.full.toLowerCase():null}
+function aiShow(inp,out,v){const ok=c=>{out.style.color="";out.textContent=c},bad=c=>{out.style.color="var(--warn)";out.textContent=c};
+ if(inp.value.trim().toLowerCase()!==v)return;
+ if(/^0x[0-9a-f]{40}$/.test(v)){const n=AIN[v];ok(n?"✓ "+n+" · "+sh6(v):"✓ "+sh6(v));return}
+ const k=/\.ai$/.test(v)?v:v+".ai",a=aiOwn(v)||AIR[k];
+ if(a){ok("✓ "+t("aires")+" · "+sh6(a));return}
+ if(AIR[k]===null){bad(al("nf"));return}if(AIR[k]===0){bad(al("amb"));return}ok(al("look"))}
+function aiNote(inp,out){const v=inp.value.trim().toLowerCase();out.style.color="";const te=$("terr");if(te&&inp.id==="tto"){te.style.color="";te.textContent=""}
+ if(!v){out.textContent="";return}
+ if(!/^0x[0-9a-f]{40}$/.test(v)&&!/^[a-z0-9_-]{1,40}(\.ai)?$/.test(v)){out.textContent=t("aibad");out.style.color="var(--warn)";return}
+ const k=/^0x/.test(v)?v:(/\.ai$/.test(v)?v:v+".ai");
+ if((/^0x/.test(v)&&AIN[v]!==undefined)||(!/^0x/.test(v)&&(aiOwn(v)||AIR[k]!==undefined))){aiShow(inp,out,v);return}
+ aiShow(inp,out,v);if(!LIVE)return;clearTimeout(aiT);
+ aiT=setTimeout(()=>{let n=0;const ask=()=>actPost({kind:"ainame",q:v}).then(d=>{
+  if(/^0x/.test(v)){if(d&&d.name)AIN[v]=d.name;else if(d&&d.pending&&++n<3){setTimeout(ask,2500);return}else AIN[v]=AIN[v]||"";}
+  else{if(d&&d.ok&&d.addr){AIR[k]=d.addr;AIN[d.addr]=k}else AIR[k]=d&&d.err==="ambig"?0:null}
+  aiShow(inp,out,v)}).catch(()=>{});ask()},350)}
+function aiNoteOld(inp,out){const v=inp.value.trim(),a=aiAddr(v);out.style.color="";if(!v){out.textContent="";return}if(!a){out.textContent=t("aibad");out.style.color="var(--warn)";return}out.textContent=/\.ai$/i.test(v)?"✓ "+t("aires")+" · "+a.slice(0,8)+"…"+a.slice(-6):""}
 function cfBox(f,to,amt){let c=f.querySelector(".cfm");if(!c){c=document.createElement("div");c.className="cfm";const bt=f.querySelector(".btn.y");f.insertBefore(c,bt)}
  c.innerHTML=`<p>${t("cft")}</p><div class="r"><span>${t("cfto")}</span><b>${to}</b></div><div class="r"><span>${t("cfamt")}</span><b>${amt}</b></div><p style="color:var(--mute);font-weight:500">${t("cfnote")}</p>`;
  const bt=f.querySelector(".btn.y");bt.textContent=t("cfgo");c.scrollIntoView({block:"center",behavior:"smooth"})}
@@ -720,7 +740,7 @@ zh:{qrsent:"二维码已发送到机器人聊天 — 正在打开机器人",mint
 for(const l in ACT)Object.assign(T[l],ACT[l]);
 function aErr(k){return t("a_"+k)||t("a_x")}
 function actPost(o){return fetch("/vondopay/api/act",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({initData:TG.initData},o))}).then(r=>r.json())}
-function liveAddr(v){v=String(v||"").trim().toLowerCase();if(/^0x[0-9a-f]{40}$/.test(v))return v;const w=WAL.find(x=>x.full&&(x.aid.toLowerCase()===v||x.aid.toLowerCase()===v+".ai"));return w?w.full.toLowerCase():null}
+function liveAddr(v){v=String(v||"").trim().toLowerCase();if(/^0x[0-9a-f]{40}$/.test(v))return v;const w=WAL.find(x=>x.full&&(x.aid.toLowerCase()===v||x.aid.toLowerCase()===v+".ai"));if(w)return w.full.toLowerCase();const r=AIR[/\.ai$/.test(v)?v:v+".ai"];return r||null}
 let CN={rid:null,stage:"wait",n:0};
 const CNT={en:{cnt:"Connect a wallet",cnmk:"Creating your QR code…",cn1:"Open the Binance app and scan this QR",cn2:"Or open the link / copy it into Binance",cn3:"Check that Binance shows this code, then confirm:",cnopen:"Open in Binance",cncopy:"Copy link",cnwait:"Waiting for you to scan… it connects by itself",cncode:"Binance shows a code — type it here",cnsub:"Connect",cnchk:"Checking…",cndone:"Wallet connected",cndev:"Turn on Developer Mode in the Binance app so tasks can run",cnfail:"Could not connect",cnretry:"Try again",cn_expired:"The QR expired. Try again",cn_badcode:"Wrong code — check it and type again",cn_confirm:"Confirm in the Binance app first, then type the code",cn_wait:"Please wait a moment before making a new QR",cnbusy:"A QR code is already open (maybe in the bot)",cnauto:"A new QR will show here in {s}s — or scan the open one",cn_paused:"Connecting is paused right now",cn_max:"You can keep up to 20 wallets",cn_noqr:"Binance did not give a QR. Try again in a minute",cn_x:"Something went wrong. Try again"},
 bn:{cnt:"ওয়ালেট কানেক্ট করুন",cnmk:"QR কোড তৈরি হচ্ছে…",cn1:"Binance অ্যাপ খুলে এই QR স্ক্যান করুন",cn2:"অথবা লিংক খুলুন / কপি করে Binance-এ দিন",cn3:"Binance-এ এই কোডটা দেখাচ্ছে কিনা মিলিয়ে কনফার্ম করুন:",cnopen:"Binance-এ খুলুন",cncopy:"লিংক কপি করুন",cnwait:"স্ক্যানের অপেক্ষায়… স্ক্যান হলেই নিজে থেকে কানেক্ট হবে",cncode:"Binance যে কোড দেখাচ্ছে সেটা এখানে লিখুন / পেস্ট করুন",cnsub:"কানেক্ট করুন",cnchk:"চেক হচ্ছে…",cndone:"ওয়ালেট কানেক্ট হয়েছে",cndev:"কাজ চালাতে Binance অ্যাপে Developer Mode চালু করুন",cnfail:"কানেক্ট হয়নি",cnretry:"আবার চেষ্টা করুন",cn_expired:"QR-এর সময় শেষ। আবার চেষ্টা করুন",cn_badcode:"কোড ভুল — মিলিয়ে আবার লিখুন",cn_confirm:"আগে Binance অ্যাপে কনফার্ম করুন, তারপর কোড দিন",cn_wait:"নতুন QR-এর আগে একটু অপেক্ষা করুন",cnbusy:"একটা QR আগে থেকেই খোলা আছে (হয়তো বটে)",cnauto:"{s} সেকেন্ড পর এখানে নতুন QR আসবে — অথবা খোলা QR-টা স্ক্যান করুন",cn_paused:"এখন কানেক্ট সাময়িক বন্ধ আছে",cn_max:"সর্বোচ্চ ২০টা ওয়ালেট রাখা যায়",cn_noqr:"Binance QR দেয়নি। এক মিনিট পর আবার চেষ্টা করুন",cn_x:"কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন"},
@@ -777,7 +797,7 @@ function liveTf(f){S.tfall=coin==="BNB"&&Math.abs((parseFloat(($("tamt")||{}).va
  if(to===(w.full||"").toLowerCase()){const e=$("terr");if(e){e.textContent=t("aibad");e.style.color="var(--warn)"}return}
  if(!(v>0)){tfErr("amount");return}
  if(v>maxOf(w)+1e-9){tfErr("lowbal");return}
- const tw=WAL.find(x=>(x.full||"").toLowerCase()===to),lbl=(tw?tw.aid+" · ":"")+to.slice(0,8)+"…"+to.slice(-6);
+ const tw=WAL.find(x=>(x.full||"").toLowerCase()===to),lbl=(tw?tw.aid+" · ":AIN[to]?AIN[to]+" · ":"")+to.slice(0,8)+"…"+to.slice(-6);
  if(S.cf!=="tf"){S.cf="tf";cfBox(f,lbl,v+" "+coin);return}S.cf=null;
  const btn=f.querySelector(".btn.y");if(btn)btn.disabled=true;
  actPost({kind:"transfer",addr:w.full,to:to,coin:coin,amount:v,all:S.tfall?1:0}).then(d=>{

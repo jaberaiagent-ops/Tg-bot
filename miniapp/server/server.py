@@ -307,6 +307,40 @@ def _cancel_qr(tid, rid):
     os.replace(tmp, os.path.join(SPOOL, "cancel_%s.json" % rid))
 
 
+KNOWN_AI = {"vondo.ai": "0x49fd56a94ed63e2e46182b8d64a0d688ced3461a"}
+_AIQ = {}  # address -> last time the bot was asked for its .ai name
+
+
+def ai_lookup(q):
+    """A .ai name <-> wallet address, from the wallets connected to Vondo Pay
+    (and names the bot already looked up). Unknown names are never guessed."""
+    q = str(q or "").strip().lower()
+    names = _jread("ainames.json") or {}
+    if re.match(r"^0x[0-9a-f]{40}$", q):
+        with db() as c:
+            r = c.execute("SELECT handle FROM wallets WHERE lower(address)=? AND handle LIKE '%.ai'"
+                          " ORDER BY id DESC LIMIT 1", (q,)).fetchone()
+        nm = (r["handle"].lower() if r else "") or next((k for k, v in KNOWN_AI.items() if v == q), "") \
+            or next((k for k, v in names.items() if v == q), "")
+        if not nm and time.time() - _AIQ.get(q, 0) > 120:
+            _AIQ[q] = time.time()
+            _spool(0, {"kind": "ainame", "addr": q})
+        return {"ok": True, "addr": q, "name": nm or None, "pending": not nm}
+    if not re.match(r"^[a-z0-9_-]{1,40}(\.ai)?$", q):
+        return {"ok": False, "err": "bad"}
+    if not q.endswith(".ai"):
+        q += ".ai"
+    with db() as c:
+        rows = {r[0] for r in c.execute("SELECT DISTINCT lower(address) FROM wallets WHERE lower(handle)=?", (q,))}
+    if q in KNOWN_AI:
+        rows.add(KNOWN_AI[q])
+    if not rows and names.get(q):
+        rows.add(names[q])
+    if len(rows) != 1:  # unknown, or two wallets claim it: never send on a guess
+        return {"ok": False, "err": "unknown" if not rows else "ambig", "name": q}
+    return {"ok": True, "addr": rows.pop(), "name": q}
+
+
 def _spool(tid, payload):
     now = time.time()
     payload = dict(payload, tg_id=tid, at=now)
@@ -436,6 +470,8 @@ def act(user, body):
             p = {"kind": "press", "data": "adm_pause" if body.get("on") else "adm_resume"}
         _spool(tid, p)
         return {"ok": True}
+    if kind == "ainame":
+        return ai_lookup(body.get("q"))
     if kind == "elig":
         oid = str(body.get("offer") or "")
         if not re.match(r"^[a-z0-9_]{1,40}$", oid):

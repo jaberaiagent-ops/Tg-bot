@@ -22,12 +22,25 @@ SPOOL = os.environ.get("APP_SPOOL", "/opt/data/vondoapp/spool")
 MAX_AGE = 120  # seconds; older requests are dropped, never replayed
 
 
-def _press(bot, tid, data):
-    """Run one of the bot's own buttons for this user, exactly as if they had
-    tapped it in the bot chat (same checks, same flow, cards appear in the chat)."""
+QUIET = 9 * 10 ** 14  # chat ids from here up are "silent": the app's own work, never shown in the bot chat
+RAW_PHOTO = None      # the bot's real photo sender (the receipt picture goes through this)
+
+
+def real_chat(chat_id):
+    try:
+        c = int(chat_id)
+    except Exception:  # noqa: BLE001
+        return chat_id
+    return c - QUIET if c >= QUIET else c
+
+
+def _press(bot, tid, data, quiet=False):
+    """Run one of the bot's own buttons for this user (same checks, same flow).
+    quiet=True: the work started in the mini app, so its cards are not posted in
+    the bot chat (owner 2026-12-24); the app shows the progress itself."""
     bot.handle_update({"callback_query": {
         "id": "app%d" % int(time.time() * 1000), "from": {"id": tid},
-        "message": {"chat": {"id": tid}, "message_id": None}, "data": data}})
+        "message": {"chat": {"id": (QUIET + int(tid)) if quiet else tid}, "message_id": None}, "data": data}})
 
 
 def _auto_of(oid):
@@ -214,6 +227,29 @@ def app_mint(tid, addr):
     return None
 
 
+def _ainame(addr):
+    """The .ai name of any address (asked by the app's transfer box), saved for the app to read."""
+    if not re.match(r"^0x[0-9a-f]{40}$", addr):
+        return
+    nm = (_agent_name(addr) or "").lower()
+    if not nm.endswith(".ai"):
+        return
+    p = os.path.join(SPOOL, "ainames.json")
+    with _EC_LOCK:
+        try:
+            with open(p) as fh:
+                d = json.load(fh)
+        except Exception:  # noqa: BLE001
+            d = {}
+        d[nm] = addr
+        tmp = p + ".tmp"
+        with open(tmp, "w") as fh:
+            json.dump(d, fh)
+        os.chmod(tmp, 0o664)
+        os.replace(tmp, p)
+    print("appbridge: ai name", addr[:8], nm, flush=True)
+
+
 def _mint(bot, tid, oid, addr, tz=None, lang=None):
     import importlib
     import wallets as _w
@@ -237,7 +273,7 @@ def _mint(bot, tid, oid, addr, tz=None, lang=None):
         importlib.import_module(ao.get("ui")).forget(tid)
     except Exception:  # noqa: BLE001
         pass
-    _press(bot, tid, cbp + "_mint")
+    _press(bot, tid, cbp + "_mint", quiet=True)
 
 
 _TX_LOCK = threading.Lock()
@@ -584,6 +620,8 @@ def _handle(bot, j):
             print("appbridge: admin press", d, flush=True)
             return _press(bot, int(j["tg_id"]), d)
         return
+    if kind == "ainame":
+        return threading.Thread(target=_ainame, args=(str(j.get("addr") or "").lower(),), daemon=True).start()
     if kind == "botmint":
         if int(j["tg_id"]) == int(bot.OWNER):
             _set_bot_tasks(bot, bool(j.get("off")))
@@ -597,7 +635,7 @@ def _handle(bot, j):
     if kind == "mint":
         return _mint(bot, int(j["tg_id"]), str(j["offer"]), str(j["addr"]).lower(), j.get("tz"), j.get("lang"))
     if kind == "disconnect":
-        return _press(bot, int(j["tg_id"]), "wdisy:" + str(j["addr"]).lower())
+        return _press(bot, int(j["tg_id"]), "wdisy:" + str(j["addr"]).lower(), quiet=True)
     if kind != "withdraw":
         return
     tid = int(j["tg_id"])
@@ -609,7 +647,7 @@ def _handle(bot, j):
         return
     lang = u.get("lang") or "en"
     bot.db.meta_set("wdamt_%d" % tid, "%.2f" % amt)
-    bot.run_withdraw_confirm(tid, tid, lang)
+    bot.run_withdraw_confirm(QUIET + tid, tid, lang)
 
 
 _CLEAN = [0.0]
@@ -698,9 +736,43 @@ def _guard(bot):
     """Wrap the bot's update handler: while bot tasks are off, a task button tapped in
     the bot chat opens the mini app instead. Presses made by the app itself (ids
     starting with "app") always go through, so the app keeps working."""
+    global RAW_PHOTO
     orig = bot.handle_update
     if getattr(orig, "_vp_guard", False):
         return
+    # silent chats: nothing is sent, edited or deleted there
+    o_muted, o_api, o_photo = bot._muted, bot.api, bot.send_photo
+    RAW_PHOTO = o_photo
+
+    def _muted(chat_id):
+        try:
+            if int(chat_id) >= QUIET:
+                return True
+        except Exception:  # noqa: BLE001
+            pass
+        return o_muted(chat_id)
+
+    def api(method, *a, **kw):
+        try:
+            if int(kw.get("chat_id") or 0) >= QUIET:
+                return {"ok": True, "muted": True, "result": {}}
+        except Exception:  # noqa: BLE001
+            pass
+        return o_api(method, *a, **kw)
+
+    def send_photo(chat_id, *a, **kw):
+        try:
+            if int(chat_id) >= QUIET:
+                return {"ok": True, "muted": True, "result": {}}
+        except Exception:  # noqa: BLE001
+            pass
+        return o_photo(chat_id, *a, **kw)
+
+    bot._muted, bot.api, bot.send_photo = _muted, api, send_photo
+    import sys as _sys
+    for _m in {id(x): x for x in (_sys.modules.get("bot"), _sys.modules.get("__main__")) if x is not None}.values():
+        if _m is not bot and getattr(_m, "_muted", None) is o_muted:  # the same module under its other name
+            _m._muted, _m.api, _m.send_photo = _muted, api, send_photo
 
     def handle_update(u):
         try:

@@ -482,6 +482,31 @@ _r1('h+=offerInfo(o)+(pick==="ask"?', 'h+=pick==="trk"?trkView():offerInfo(o)+(p
 _r1('if(d&&d.ok){toast(t("mintok"));pick=null;$("sheet").hidden=true;[20,45,90,150,240].forEach(s=>setTimeout(reload,s*1000))}',
     'if(d&&d.ok){TRK={offer:o.id,addr:(w.full||"").toLowerCase(),aid:w.aid,at:Date.now()/1000-30,t0:Date.now()};pick="trk";drawSheet();trkPoll()}')
 _r1(' if(a==="cpy"){', ' if(a==="trkclose"){TRK=null;pick="ask";drawSheet();return true}\n if(a==="rcsave"||a==="rcshare"){rcShare(a==="rcshare");return true}\n if(a==="cpy"){')
+# .ai names: resolved by the server from real data (never a made-up address)
+_r1('function aiNote(inp,out){', r"""const AIR={},AIN={};let aiT=0;
+const AIL={en:{look:"Looking up…",nf:"This .ai name is not known yet — paste its 0x address",amb:"Two wallets use this name — paste the 0x address",nm:"Name"},bn:{look:"খোঁজা হচ্ছে…",nf:"এই .ai নামটা এখনো পাওয়া যায়নি — 0x অ্যাড্রেসটা দিন",amb:"এই নামে দুইটা ওয়ালেট আছে — 0x অ্যাড্রেসটা দিন",nm:"নাম"},zh:{look:"查询中…",nf:"暂未找到此 .ai 名称 — 请粘贴 0x 地址",amb:"有两个钱包使用此名称 — 请粘贴 0x 地址",nm:"名称"}};
+const al=k=>(AIL[S.lang]||AIL.en)[k],sh6=a=>a.slice(0,8)+"…"+a.slice(-6);
+function aiOwn(v){const w=WAL.find(x=>x.full&&x.aid&&(x.aid.toLowerCase()===v||x.aid.toLowerCase()===v+".ai"));return w?w.full.toLowerCase():null}
+function aiShow(inp,out,v){const ok=c=>{out.style.color="";out.textContent=c},bad=c=>{out.style.color="var(--warn)";out.textContent=c};
+ if(inp.value.trim().toLowerCase()!==v)return;
+ if(/^0x[0-9a-f]{40}$/.test(v)){const n=AIN[v];ok(n?"✓ "+n+" · "+sh6(v):"✓ "+sh6(v));return}
+ const k=/\.ai$/.test(v)?v:v+".ai",a=aiOwn(v)||AIR[k];
+ if(a){ok("✓ "+t("aires")+" · "+sh6(a));return}
+ if(AIR[k]===null){bad(al("nf"));return}if(AIR[k]===0){bad(al("amb"));return}ok(al("look"))}
+function aiNote(inp,out){const v=inp.value.trim().toLowerCase();out.style.color="";const te=$("terr");if(te&&inp.id==="tto"){te.style.color="";te.textContent=""}
+ if(!v){out.textContent="";return}
+ if(!/^0x[0-9a-f]{40}$/.test(v)&&!/^[a-z0-9_-]{1,40}(\.ai)?$/.test(v)){out.textContent=t("aibad");out.style.color="var(--warn)";return}
+ const k=/^0x/.test(v)?v:(/\.ai$/.test(v)?v:v+".ai");
+ if((/^0x/.test(v)&&AIN[v]!==undefined)||(!/^0x/.test(v)&&(aiOwn(v)||AIR[k]!==undefined))){aiShow(inp,out,v);return}
+ aiShow(inp,out,v);if(!LIVE)return;clearTimeout(aiT);
+ aiT=setTimeout(()=>{let n=0;const ask=()=>actPost({kind:"ainame",q:v}).then(d=>{
+  if(/^0x/.test(v)){if(d&&d.name)AIN[v]=d.name;else if(d&&d.pending&&++n<3){setTimeout(ask,2500);return}else AIN[v]=AIN[v]||"";}
+  else{if(d&&d.ok&&d.addr){AIR[k]=d.addr;AIN[d.addr]=k}else AIR[k]=d&&d.err==="ambig"?0:null}
+  aiShow(inp,out,v)}).catch(()=>{});ask()},350)}
+function aiNoteOld(inp,out){""")
+_r1('function liveAddr(v){v=String(v||"").trim().toLowerCase();if(/^0x[0-9a-f]{40}$/.test(v))return v;const w=WAL.find(x=>x.full&&(x.aid.toLowerCase()===v||x.aid.toLowerCase()===v+".ai"));return w?w.full.toLowerCase():null}',
+ r"""function liveAddr(v){v=String(v||"").trim().toLowerCase();if(/^0x[0-9a-f]{40}$/.test(v))return v;const w=WAL.find(x=>x.full&&(x.aid.toLowerCase()===v||x.aid.toLowerCase()===v+".ai"));if(w)return w.full.toLowerCase();const r=AIR[/\.ai$/.test(v)?v:v+".ai"];return r||null}""")
+_r1('const tw=WAL.find(x=>(x.full||"").toLowerCase()===to),lbl=(tw?tw.aid+" · ":"")','const tw=WAL.find(x=>(x.full||"").toLowerCase()===to),lbl=(tw?tw.aid+" · ":AIN[to]?AIN[to]+" · ":"")')
 _r1('actPost({kind:"mint",offer:o.id,addr:w.full})','actPost({kind:"mint",offer:o.id,addr:w.full,tz:-new Date().getTimezoneOffset(),lang:S.lang})')
 _r1('</style>', '.wst.run{background:rgba(240,185,11,.16);color:#f0b90b}.trk .st.bad i{background:var(--warn);color:#fff}.trk .big{font-size:26px;font-weight:800;color:var(--ok,#22c55e);margin:6px 0 2px}</style>')
 _r1('const NDL={', r"""let ELC={},OFX={},REC=[],TRK=null;
