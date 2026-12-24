@@ -496,6 +496,10 @@ def act(user, body):
         if not o or not o["live"]:
             return {"ok": False, "err": "ended"}
         payload["offer"] = oid
+        try:  # the phone's time zone, minutes east of UTC, for the receipt
+            payload["tz"] = max(-720, min(840, int(body.get("tz"))))
+        except Exception:  # noqa: BLE001
+            payload["tz"] = 360
         with db() as c:
             if c.execute("SELECT 1 FROM orders WHERE status='done' AND offer=? AND lower(address)=? LIMIT 1",
                          (oid, addr)).fetchone():
@@ -616,7 +620,7 @@ def me(user):
             "SELECT offer, status, address, created FROM orders WHERE tg_id=? AND status IN (%s)"
             " ORDER BY id DESC LIMIT 20" % ",".join("?" * len(ACTIVE)), (tid,) + ACTIVE)]
         recent = [dict(r) for r in c.execute(
-            "SELECT id, offer, status, step, address, created, err, mint_hash FROM orders"
+            "SELECT id, offer, status, step, address, created, err, mint_hash, sell_hash FROM orders"
             " WHERE tg_id=? AND created>? ORDER BY id DESC LIMIT 20", (tid, time.time() - 1800))]
         stats = {}
         for oid in {t["offer"] for t in tasks}:
@@ -708,7 +712,12 @@ def me(user):
         "recent": [{"id": r["id"], "offer": r["offer"], "status": r["status"], "step": r["step"] or "",
                     "addr": (r["address"] or "").lower(), "at": r["created"],
                     "err": _uerr(r["err"]) if r["status"] == "failed" else "",
-                    "reward": round(paid.get(str(r["mint_hash"] or "").lower(), 0.0), 4)} for r in recent],
+                    "reward": round(paid.get(str(r["mint_hash"] or "").lower(), 0.0), 4),
+                    "mint": r["mint_hash"] if r["status"] == "done" else None,
+                    "sell": r["sell_hash"] if r["status"] == "done" else None,
+                    # set by the bot once both transactions were checked on BNB Chain
+                    "vf": _jread("vf_%d.json" % int(r["id"])) if r["status"] == "done" else {}}
+                   for r in recent],
     }
 
 

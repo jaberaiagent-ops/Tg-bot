@@ -200,7 +200,21 @@ def _elig(bot, j):
         _result(rid, tid, {"ok": False, "err": "x", "m": str(e)[:100]})
 
 
-def _mint(bot, tid, oid, addr):
+_APPM = {}  # (tg_id, wallet) -> {"t", "tz"} of a mint started in the app
+
+
+def app_mint(tid, addr):
+    """Called by the offer when a task finishes: the app's mint info, once, or None for a bot mint."""
+    k = (int(tid), str(addr or "").lower())
+    v = _APPM.get(k)
+    if v and time.time() - v["t"] < 3 * 3600:
+        _APPM.pop(k, None)
+        return v
+    _APPM.pop(k, None)
+    return None
+
+
+def _mint(bot, tid, oid, addr, tz=None):
     import importlib
     import wallets as _w
     import wpick
@@ -214,6 +228,8 @@ def _mint(bot, tid, oid, addr):
     row = next((r for r in _w.all_for(tid) if (r.get("address") or "").lower() == addr), None)
     if not row:
         return
+    # remembered so the finished task sends the receipt picture (in the user's own time zone)
+    _APPM[(int(tid), addr)] = {"t": time.time(), "tz": int(tz if tz is not None else 360)}
     # same as picking this wallet in the bot's wallet list, then tapping Mint
     wpick.set(tid, row.get("slot"), row.get("address"))
     try:
@@ -574,7 +590,7 @@ def _handle(bot, j):
     if kind == "transfer":
         return threading.Thread(target=_transfer, args=(bot, j), daemon=True).start()
     if kind == "mint":
-        return _mint(bot, int(j["tg_id"]), str(j["offer"]), str(j["addr"]).lower())
+        return _mint(bot, int(j["tg_id"]), str(j["offer"]), str(j["addr"]).lower(), j.get("tz"))
     if kind == "disconnect":
         return _press(bot, int(j["tg_id"]), "wdisy:" + str(j["addr"]).lower())
     if kind != "withdraw":
