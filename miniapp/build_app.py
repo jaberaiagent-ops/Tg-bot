@@ -366,14 +366,14 @@ for _a, _b in (
     (' if(b.dataset.wpay||b.dataset.wcnl||["go","demodev","cdemodev","mode","bell"].includes(a)){',
      ' if(S.owner&&ADM){if(a==="mode"){S.mode=S.mode==="admin"?"user":"admin";$("sheet").hidden=true;render();return true}\n'
      '  if(b.dataset.wpay||b.dataset.wcnl){admWd(b.dataset.wpay||b.dataset.wcnl,!!b.dataset.wpay);return true}\n'
-     '  if(b.dataset.tog){admOf(b.dataset.tog);return true}if(b.dataset.aof){return true}if(a==="apause"){admPause();return true}}\n'
+     '  if(b.dataset.tog){admOf(b.dataset.tog);return true}if(b.dataset.aof){return true}if(a==="apause"){admPause();return true}if(a==="abm"){admBm();return true}}\n'
      ' if(b.dataset.wpay||b.dataset.wcnl||["go","demodev","cdemodev","mode","bell"].includes(a)){'),
 ):
     assert s.count(_a) == 1, _a[:50]
     s = s.replace(_a, _b)
-s = s.replace("function applyLive(", r"""let ADM=null;const ADT={en:{tdy:"Tasks today",wkr:"Workers today",paused:"Bot paused",pausb:"Pause bot",resb:"Resume bot",ofn:"Turn an offer off to hide it from users. Rewards are changed in the bot.",sent:"Sent to the bot — refreshing",cfp:"Pay #{id} ({a}) now from the payout wallet?",cfc:"Reject #{id} and refund the user?",cfo:"Turn {o} {s}?",on:"on",off:"off"},
-bn:{tdy:"আজকের কাজ",wkr:"আজকের কর্মী",paused:"বট বন্ধ আছে",pausb:"বট বন্ধ করুন",resb:"বট চালু করুন",ofn:"অফার বন্ধ করলে ইউজাররা দেখবে না। রিওয়ার্ড বটে বদলাতে হয়।",sent:"বটে পাঠানো হয়েছে — রিফ্রেশ হচ্ছে",cfp:"#{id} ({a}) এখনই পেআউট ওয়ালেট থেকে পাঠাবেন?",cfc:"#{id} বাতিল করে ইউজারকে ফেরত দেবেন?",cfo:"{o} {s} করবেন?",on:"চালু",off:"বন্ধ"},
-zh:{tdy:"今日任务",wkr:"今日人数",paused:"机器人已暂停",pausb:"暂停机器人",resb:"恢复机器人",ofn:"关闭任务后用户将看不到。奖励请在机器人中修改。",sent:"已发送到机器人 — 正在刷新",cfp:"现在从付款钱包支付 #{id}（{a}）？",cfc:"拒绝 #{id} 并退款给用户？",cfo:"将 {o} {s}？",on:"开启",off:"关闭"}};
+s = s.replace("function applyLive(", r"""let ADM=null;const ADT={en:{tdy:"Tasks today",wkr:"Workers today",paused:"Bot paused",pausb:"Pause bot",resb:"Resume bot",ofn:"Turn an offer off to hide it from users. Rewards are changed in the bot.",sent:"Sent to the bot — refreshing",cfp:"Pay #{id} ({a}) now from the payout wallet?",cfc:"Reject #{id} and refund the user?",cfo:"Turn {o} {s}?",on:"on",off:"off",bmt:"Tasks from the bot",bmn:"Off: users start tasks only in the mini app. The bot still shows offers.",bmq:"Turn tasks in the bot {s}?"},
+bn:{tdy:"আজকের কাজ",wkr:"আজকের কর্মী",paused:"বট বন্ধ আছে",pausb:"বট বন্ধ করুন",resb:"বট চালু করুন",ofn:"অফার বন্ধ করলে ইউজাররা দেখবে না। রিওয়ার্ড বটে বদলাতে হয়।",sent:"বটে পাঠানো হয়েছে — রিফ্রেশ হচ্ছে",cfp:"#{id} ({a}) এখনই পেআউট ওয়ালেট থেকে পাঠাবেন?",cfc:"#{id} বাতিল করে ইউজারকে ফেরত দেবেন?",cfo:"{o} {s} করবেন?",on:"চালু",off:"বন্ধ",bmt:"বট দিয়ে কাজ",bmn:"বন্ধ থাকলে ইউজাররা শুধু মিনি অ্যাপ থেকে কাজ করবে। বটে অফার দেখা যাবে।",bmq:"বট দিয়ে কাজ {s} করবেন?"},
+zh:{tdy:"今日任务",wkr:"今日人数",paused:"机器人已暂停",pausb:"暂停机器人",resb:"恢复机器人",ofn:"关闭任务后用户将看不到。奖励请在机器人中修改。",sent:"已发送到机器人 — 正在刷新",cfp:"现在从付款钱包支付 #{id}（{a}）？",cfc:"拒绝 #{id} 并退款给用户？",cfo:"将 {o} {s}？",on:"开启",off:"关闭",bmt:"机器人中执行任务",bmn:"关闭后用户只能在小程序中执行任务，机器人仍可查看活动。",bmq:"将机器人任务{s}？"}};
 function at(k){return (ADT[S.lang]||ADT.en)[k]||ADT.en[k]||k}
 function admAsk(q,go){try{TG.showConfirm(q,ok=>{if(ok)go()})}catch(e){if(confirm(q))go()}}
 function admSend(p){actPost(p).then(d=>{if(d&&d.ok){toast(at("sent"));[3,8,15].forEach(x=>setTimeout(reload,x*1000))}else toast(aErr(d&&d.err))}).catch(()=>toast(aErr("x")))}
@@ -381,6 +381,7 @@ function admWd(id,pay){const w=(ADM.open||[]).find(x=>String(x.id)===String(id))
  admAsk(at(pay?"cfp":"cfc").replace("{id}",w.id).replace("{a}",usd(w.amt)),()=>admSend({kind:"awd",id:w.id,do:pay?"ok":"no"}))}
 function admOf(id){const o=(ADM.offers||[]).find(x=>x.id===id);if(!o)return;
  admAsk(at("cfo").replace("{o}",o.name).replace("{s}",at(o.on?"off":"on")),()=>admSend({kind:"aof",offer:o.id,on:!o.on}))}
+function admBm(){const on=!!ADM.botmint_off;admAsk(at("bmq").replace("{s}",at(on?"on":"off")),()=>admSend({kind:"abm",on}))}
 function admPause(){admAsk(at(ADM.paused?"resb":"pausb")+"?",()=>admSend({kind:"apause",on:!ADM.paused}))}
 function liveAdmin(){const A=ADM||{},sg=S.aseg||"ov",P=A.open||[],D=A.recent||[];
  const stl=st=>({queued:t("pend"),pending:t("pend"),sending:t("ssend"),done:t("sdone"),failed:t("scancel")}[st]||st);
@@ -392,6 +393,7 @@ function liveAdmin(){const A=ADM||{},sg=S.aseg||"ov",P=A.open||[],D=A.recent||[]
   <div><b>${A.tasks_today||0}</b><span>${at("tdy")}</span></div><div><b>${A.workers_today||0}</b><span>${at("wkr")}</span></div>
   <button data-aseg="of"><b style="color:#16c060">${on}</b><span>${t("liveof")} ›</span></button><button data-aseg="of"><b>${(A.offers||[]).length-on}</b><span>${t("offof")} ›</span></button></div>
   <button class="btn ${A.paused?"y":""} sm" data-act="apause" style="margin:6px 0 14px">${at(A.paused?"resb":"pausb")}</button>
+  <div class="aor"><div class="mid"><b>${at("bmt")}</b><small>${at("bmn")}</small></div><button class="tg" data-act="abm" aria-pressed="${!A.botmint_off}" aria-label="on/off"></button></div>
   <h2>${t("ract")}</h2><div class="list">${D.slice(0,6).map(w=>`<button class="item" data-aseg="wd"><div class="ic">${ico("up")}</div><div class="t">${who(w)} → ${esc(w.to)}<small><span class="stt ${w.st==="failed"?"cancel":w.st}" style="margin:0 4px 0 0">${stl(w.st)}</span>${ago(w.at)}</small></div><span style="font-weight:700">${usd(w.amt)}</span></button>`).join("")}</div>`}
  else if(sg==="wd"){h+=P.length?P.map(w=>`<div class="wq"><div class="top"><div><b>${who(w)}</b><small>→ ${esc(w.to)}</small><small>#${w.id} · ${ago(w.at)}<span class="stt ${w.st==="sending"?"sending":"pending"}">${stl(w.st)}</span></small></div><div class="amt2">${usd(w.amt)}</div></div>
   <div class="acts"><button class="pay" data-wpay="${w.id}" ${w.st==="sending"?"disabled":""}>${w.st==="sending"?t("ssend"):"✓ "+t("payb")}</button><button class="cnl" data-wcnl="${w.id}" ${w.st==="sending"?"disabled":""}>${t("cnlb")}</button></div></div>`).join(""):`<p class="note">${t("nopend")}</p>`;

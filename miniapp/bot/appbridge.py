@@ -584,6 +584,10 @@ def _handle(bot, j):
             print("appbridge: admin press", d, flush=True)
             return _press(bot, int(j["tg_id"]), d)
         return
+    if kind == "botmint":
+        if int(j["tg_id"]) == int(bot.OWNER):
+            _set_bot_tasks(bot, bool(j.get("off")))
+        return
     if kind == "elig":
         return threading.Thread(target=_elig, args=(bot, j), daemon=True).start()
     if kind == "eligwarm":
@@ -653,6 +657,81 @@ def _loop(bot):
                 traceback.print_exc()
 
 
+# ---- owner switch: tasks from the bot on/off (the mini app always works) ----
+_BM = {"t": 0.0, "off": False}
+BM_TXT = {
+    "en": "\U0001F4F2 Tasks now run in the Vondo Pay mini app. Open the app to start this task \u2014 your wallets, balance and history are the same there.",
+    "bn": "\U0001F4F2 \u098f\u0996\u09a8 \u0995\u09be\u099c \u09b9\u09ac\u09c7 Vondo Pay \u09ae\u09bf\u09a8\u09bf \u0985\u09cd\u09af\u09be\u09aa\u09c7\u0964 \u0985\u09cd\u09af\u09be\u09aa \u0996\u09c1\u09b2\u09c7 \u0995\u09be\u099c\u099f\u09be \u09b6\u09c1\u09b0\u09c1 \u0995\u09b0\u09c1\u09a8 \u2014 \u0993\u09af\u09bc\u09be\u09b2\u09c7\u099f, \u09ac\u09cd\u09af\u09be\u09b2\u09c7\u09a8\u09cd\u09b8 \u0986\u09b0 \u09b9\u09bf\u09b8\u09cd\u099f\u09cb\u09b0\u09bf \u09b8\u09c7\u0996\u09be\u09a8\u09c7\u0993 \u098f\u0995\u0987\u0964",
+}
+BM_BTN = {"en": "Open Vondo Pay", "bn": "Vondo Pay \u0996\u09c1\u09b2\u09c1\u09a8"}
+
+
+def bot_tasks_off(bot):
+    """True when the owner has turned tasks off in the bot (read from the shared meta table, cached 5 s)."""
+    if time.time() - _BM["t"] > 5:
+        try:
+            with bot.db.conn() as c:
+                r = c.execute("SELECT v FROM meta WHERE k='botmint_off'").fetchone()
+            _BM["off"] = bool(r and r[0] == "1")
+        except Exception:  # noqa: BLE001
+            pass
+        _BM["t"] = time.time()
+    return _BM["off"]
+
+
+def _set_bot_tasks(bot, off):
+    bot.db.meta_set("botmint_off", "1" if off else "0")
+    _BM["off"], _BM["t"] = bool(off), time.time()
+    print("appbridge: bot tasks", "OFF" if off else "ON", flush=True)
+
+
+def _is_task_start(data):
+    import autooffer
+    for o in autooffer.autos():
+        p = o.get("cbp")
+        if p and data.startswith(p + "_mint"):
+            return True
+    return False
+
+
+def _guard(bot):
+    """Wrap the bot's update handler: while bot tasks are off, a task button tapped in
+    the bot chat opens the mini app instead. Presses made by the app itself (ids
+    starting with "app") always go through, so the app keeps working."""
+    orig = bot.handle_update
+    if getattr(orig, "_vp_guard", False):
+        return
+
+    def handle_update(u):
+        try:
+            cq = (u or {}).get("callback_query") or {}
+            msg = (u or {}).get("message") or {}
+            tid = int(((cq or msg).get("from") or {}).get("id") or 0)
+            if msg and tid == int(bot.OWNER) and str(msg.get("text") or "").strip().lower() in ("/bottasks on", "/bottasks off"):
+                off = msg["text"].strip().lower().endswith("off")
+                _set_bot_tasks(bot, off)
+                bot.send(tid, "\u2705 Bot tasks: %s (mini app always works)" % ("OFF" if off else "ON"))
+                return
+            if cq and not str(cq.get("id") or "").startswith("app") and bot_tasks_off(bot) \
+                    and _is_task_start(str(cq.get("data") or "")):
+                lang = (bot.db.get_user(tid) or {}).get("lang") or "en"
+                lg = "bn" if lang == "bn" else "en"
+                try:
+                    bot.answer_cb(cq.get("id"))
+                except Exception:  # noqa: BLE001
+                    pass
+                bot.send(tid, BM_TXT[lg], {"inline_keyboard": [[{"text": BM_BTN[lg],
+                         "web_app": {"url": "https://srv2159311.hstgr.cloud/vondopay/"}}]]})
+                return
+        except Exception:  # noqa: BLE001
+            traceback.print_exc()
+        return orig(u)
+
+    handle_update._vp_guard = True
+    bot.handle_update = handle_update
+
+
 def start(bot):
+    _guard(bot)
     threading.Thread(target=_loop, args=(bot,), daemon=True, name="appbridge").start()
     print("appbridge: listening on", SPOOL, flush=True)
