@@ -437,7 +437,7 @@ home:()=>{const tb=WAL.reduce((x,w)=>x+w.bnb,0),tu=WAL.reduce((x,w)=>x+w.usdt,0)
  <div class="grid"><div><b>${WAL.length}<span style="font-size:14px;opacity:.6;display:inline"> / 20</span></b><span>${t("nw")}</span></div><div><b>${tb.toFixed(4)}</b><span>BNB · ${t("inw")}</span></div></div></div>
  <button data-go="offers" style="display:flex;align-items:center;gap:14px;width:100%;margin-top:16px;padding:16px;border-radius:18px;background:var(--card);border:1px solid rgba(34,197,94,.45);text-align:left;color:var(--ink)"><span style="width:46px;height:46px;border-radius:14px;background:rgba(34,197,94,.15);color:#22c55e;display:grid;place-items:center;font-size:22px;font-weight:800">${VIS().filter(o=>o.st==="live").length}</span><span style="flex:1"><b style="display:block;font-size:16px">${t("liveNow")}</b><small style="color:var(--mute);font-size:13px">${t("seeall")}</small></span><span style="font-size:22px;color:var(--mute)">›</span></button>
  <div class="stats" style="margin-top:16px"><div><b>${S.today}</b><span>${t("today")}</span></div><div><b>${usd(S.total)}</b><span>${t("total")}</span></div></div>
- <h2>${t("recent")}</h2><div class="list">${RECS.slice(0,3).map((_,i)=>recRow(i)).join("")}${histList("wd",LIVE?3:0)}</div>${LIVE?"":`<p class="note">${t("sample")}</p>`}`},
+ ${runCard()}<h2>${t("recent")}</h2><div class="list">${RECS.slice(0,3).map((_,i)=>recRow(i)).join("")}${histList("wd",LIVE?3:0)}</div>${LIVE?"":`<p class="note">${t("sample")}</p>`}`},
 agent:()=>{const tb=WAL.reduce((x,w)=>x+w.bnb,0),tu=WAL.reduce((x,w)=>x+w.usdt,0);return `<h1>${t("agent")}</h1>
  <div class="big2"><div><b>${tb.toFixed(4)}</b><span>BNB · ${t("inw")}</span></div><div><b>${usd(tu)}</b><span>USDT · ${t("inw")}</span></div></div>
  ${WAL.filter(w=>!w.on).length?`<div class="rebar">⚠ ${WAL.filter(w=>!w.on).length}${t("needre")}</div>`:""}<div class="cap"><b style="color:var(--ink)">${t("myw")} · ${WAL.length}/20</b><span>${t("full")}</span></div><div class="capbar"><div style="width:${WAL.length/20*100}%"></div></div>
@@ -645,7 +645,9 @@ const DAGO={en:{dago:"d ago"},bn:{dago:"দিন আগে"},zh:{dago:"天前"}
 function dstr(ts){try{return new Date(ts*1000).toLocaleDateString(S.lang==="zh"?"zh-CN":S.lang==="bn"?"bn-BD":"en-GB",{day:"numeric",month:"short"})}catch(e){return ""}}
 const minAgo=ts=>Math.max(0,Math.round((Date.now()/1000-ts)/60));
 function toBot(){toast(t("usebot"));setTimeout(()=>{try{TG.openTelegramLink(BOT)}catch(e){location.href=BOT}},700)}
-function liveBlock(b){const a=b.dataset.act;
+let RUN=[];const RNT={en:{t:"Running now",holding:"Minted · sells when the pool opens",queued:"In line",pending:"In line",running:"Minting",minting:"Minting",selling:"Selling"},bn:{t:"এখন চলছে",holding:"মিন্ট হয়েছে · পুল খুললেই সেল হবে",queued:"লাইনে আছে",pending:"লাইনে আছে",running:"মিন্ট হচ্ছে",minting:"মিন্ট হচ্ছে",selling:"সেল হচ্ছে"},zh:{t:"进行中",holding:"已铸造 · 池子开放后自动卖出",queued:"排队中",pending:"排队中",running:"铸造中",minting:"铸造中",selling:"卖出中"}};
+function runCard(){if(!LIVE||!RUN.length)return"";const L=RNT[S.lang]||RNT.en;return `<h2>${L.t}</h2><div class="list">${RUN.map(r=>`<div class="item"><div class="ic">⏳</div><div class="t">${esc(r.name)} · ${esc(r.wallet)}<small>${L[r.status]||esc(r.status)}</small></div></div>`).join("")}</div>`}
+function liveBlock(b){const a=b.dataset.act;if(cw===-7&&(b.id==="back"||b.dataset.go||a==="mode"))cnClose();
  if(b.dataset.pick!=null){liveMint(+b.dataset.pick);return true}
  if(a==="cpy"){const w=WAL[cw];try{navigator.clipboard.writeText(w.full||w.addr)}catch(x){}toast(t("copied"));return true}
  if(["qr","wal","newqr","csub","crefresh"].includes(a)){liveConnect();return true}
@@ -687,7 +689,8 @@ function drawCN(){if(!cnOpen())return;const c=CN;let h="";
 function cnPoll(rid){if(CN.rid!==rid)return;
  actPost({kind:"cstat",rid:rid}).then(d=>{if(CN.rid!==rid)return;if(d&&d.ok&&d.stage&&d.stage!=="wait"){const prev=CN.stage+"|"+(CN.err||"")+"|"+(CN.qr?1:0);Object.assign(CN,d);if(!d.qr&&d.stage==="qr")CN.qr=CN.qr||"";if(prev!==CN.stage+"|"+(CN.err||"")+"|"+(CN.qr?1:0)&&!(CN.stage==="code"&&$("cncode")&&$("cncode").value))drawCN();else if(CN.stage==="code"&&$("cnerr"))$("cnerr").textContent=CN.err?t("cn_"+CN.err):""}
   if(CN.stage==="done"){setTimeout(reload,1500);return}if(CN.stage==="fail"){if(CN.err==="wait")cnLater(CN.secs);return}
-  if(++CN.n<300)setTimeout(()=>cnPoll(rid),2500)}).catch(()=>{if(++CN.n<300)setTimeout(()=>cnPoll(rid),3000)})}
+  if(++CN.n<300)setTimeout(()=>cnPoll(rid),CN.stage==="wait"?700:2000)}).catch(()=>{if(++CN.n<300)setTimeout(()=>cnPoll(rid),2000)})}
+function cnClose(){if(CN.rid&&["wait","qr","code","checking"].includes(CN.stage))actPost({kind:"ccancel",rid:CN.rid}).catch(()=>{});CN.rid=null;clearInterval(cnT)}
 function liveConnect(){if(WAL.length>=20){toast(aErr("max"));return}
  clearInterval(cnT);CN={rid:null,stage:"wait",n:0};cur=null;cw=-7;$("stitle").textContent=t("cnt");$("sheet").hidden=false;drawCN();
  actPost({kind:"connect_app"}).then(d=>{if(d&&d.ok){CN.rid=d.rid;cnPoll(d.rid)}else if(d&&d.err==="busy"){setTimeout(()=>{if(cnOpen())liveConnect()},3000)}else{CN.stage="fail";CN.err=(d&&d.err)==="max"?"max":"x";drawCN()}}).catch(()=>{CN.stage="fail";CN.err="x";drawCN()})}
@@ -756,7 +759,7 @@ function liveAdmin(){const A=ADM||{},sg=S.aseg||"ov",P=A.open||[],D=A.recent||[]
   h+=`<h2>${t("proc")}</h2><div class="list">${D.map(w=>`<div class="item"><div class="t">${who(w)} → ${esc(w.to)}<small><span class="stt ${w.st==="failed"?"cancel":w.st}" style="margin:0 4px 0 0">${stl(w.st)}</span>${ago(w.at)}${w.tx?` · <a href="https://bscscan.com/tx/${esc(w.tx)}" target="_blank" rel="noopener">BscScan ↗</a>`:""}</small></div><span class="${w.st==="failed"?"strike":""}" style="font-weight:700">${usd(w.amt)}</span></div>`).join("")}</div>`}
  else{h+=`<p class="note" style="text-align:left;margin:0 0 12px">${at("ofn")}</p>`+(A.offers||[]).map((o,i)=>`<div class="aor"><div class="tok" style="background:${COLS[i%COLS.length]}">${esc(o.name.slice(0,2))}</div><div class="mid"><b>${esc(o.name)}</b><small><em>${usd(o.reward)}</em> · ${o.on?t("live"):t("offof")}</small></div><button class="tg" data-tog="${esc(o.id)}" aria-pressed="${o.on}" aria-label="on/off"></button></div>`).join("")}
  return h+`</div>`}
-function applyLive(d,keep){LIVE=true;aiAddr=liveAddr;ADM=d.admin||null;S.owner=!!ADM;if(!S.owner)S.mode="user";else if(!keep){S.mode="user";S.aseg="ov"}if(!keep)S.tab="home";S.wd=d.wd||null;
+function applyLive(d,keep){LIVE=true;RUN=d.running||[];aiAddr=liveAddr;ADM=d.admin||null;S.owner=!!ADM;if(!S.owner)S.mode="user";else if(!keep){S.mode="user";S.aseg="ov"}if(!keep)S.tab="home";S.wd=d.wd||null;
  S.uname=d.user.name||d.user.username||"";try{S.av=(TG.initDataUnsafe.user||{}).photo_url||d.user.av||""}catch(e){S.av=d.user.av||""}S.bal=d.balance;S.total=d.earned;
  S.today=d.tasks.filter(x=>x.at>=Date.now()/1000-86400).length;
  if(d.user.joined){const ds=dstr(d.user.joined);T.en.joined="Member since "+ds;T.bn.joined="সদস্য "+ds+" থেকে";T.zh.joined=ds+" 加入"}

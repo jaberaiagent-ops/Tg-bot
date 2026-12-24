@@ -299,7 +299,8 @@ function drawCN(){if(!cnOpen())return;const c=CN;let h="";
 function cnPoll(rid){if(CN.rid!==rid)return;
  actPost({kind:"cstat",rid:rid}).then(d=>{if(CN.rid!==rid)return;if(d&&d.ok&&d.stage&&d.stage!=="wait"){const prev=CN.stage+"|"+(CN.err||"")+"|"+(CN.qr?1:0);Object.assign(CN,d);if(!d.qr&&d.stage==="qr")CN.qr=CN.qr||"";if(prev!==CN.stage+"|"+(CN.err||"")+"|"+(CN.qr?1:0)&&!(CN.stage==="code"&&$("cncode")&&$("cncode").value))drawCN();else if(CN.stage==="code"&&$("cnerr"))$("cnerr").textContent=CN.err?t("cn_"+CN.err):""}
   if(CN.stage==="done"){setTimeout(reload,1500);return}if(CN.stage==="fail"){if(CN.err==="wait")cnLater(CN.secs);return}
-  if(++CN.n<300)setTimeout(()=>cnPoll(rid),2500)}).catch(()=>{if(++CN.n<300)setTimeout(()=>cnPoll(rid),3000)})}
+  if(++CN.n<300)setTimeout(()=>cnPoll(rid),CN.stage==="wait"?700:2000)}).catch(()=>{if(++CN.n<300)setTimeout(()=>cnPoll(rid),2000)})}
+function cnClose(){if(CN.rid&&["wait","qr","code","checking"].includes(CN.stage))actPost({kind:"ccancel",rid:CN.rid}).catch(()=>{});CN.rid=null;clearInterval(cnT)}
 function liveConnect(){if(WAL.length>=20){toast(aErr("max"));return}
  clearInterval(cnT);CN={rid:null,stage:"wait",n:0};cur=null;cw=-7;$("stitle").textContent=t("cnt");$("sheet").hidden=false;drawCN();
  actPost({kind:"connect_app"}).then(d=>{if(d&&d.ok){CN.rid=d.rid;cnPoll(d.rid)}else if(d&&d.err==="busy"){setTimeout(()=>{if(cnOpen())liveConnect()},3000)}else{CN.stage="fail";CN.err=(d&&d.err)==="max"?"max":"x";drawCN()}}).catch(()=>{CN.stage="fail";CN.err="x";drawCN()})}
@@ -401,6 +402,19 @@ function applyLive(""", 1)
 _a = 'need=U?o.cost:parseFloat(o.bnb)+0.001,'
 assert s.count(_a) == 1, s.count(_a)
 s = s.replace(_a, 'need=U?o.cost:parseFloat(o.bnb)+((eligOf(o.id).extra>0)?eligOf(o.id).extra:0.001),')
+# leaving the connect screen closes that QR (the next open makes a fresh one)
+_a = 'function liveBlock(b){const a=b.dataset.act;'
+assert s.count(_a) == 1
+s = s.replace(_a, _a + 'if(cw===-7&&(b.id==="back"||b.dataset.go||a==="mode"))cnClose();', 1)
+# running / holding mints on Home (holding = minted before the pool opened, sells by itself)
+s = s.replace('function applyLive(d,keep){LIVE=true;', 'function applyLive(d,keep){LIVE=true;RUN=d.running||[];', 1)
+_h = ' <h2>${t("recent")}</h2><div class="list">${RECS.slice(0,3)'
+assert s.count(_h) == 1
+s = s.replace(_h, ' ${runCard()}' + _h[1:], 1)
+_f = 'function liveBlock(b){'
+s = s.replace(_f, r"""let RUN=[];const RNT={en:{t:"Running now",holding:"Minted · sells when the pool opens",queued:"In line",pending:"In line",running:"Minting",minting:"Minting",selling:"Selling"},bn:{t:"এখন চলছে",holding:"মিন্ট হয়েছে · পুল খুললেই সেল হবে",queued:"লাইনে আছে",pending:"লাইনে আছে",running:"মিন্ট হচ্ছে",minting:"মিন্ট হচ্ছে",selling:"সেল হচ্ছে"},zh:{t:"进行中",holding:"已铸造 · 池子开放后自动卖出",queued:"排队中",pending:"排队中",running:"铸造中",minting:"铸造中",selling:"卖出中"}};
+function runCard(){if(!LIVE||!RUN.length)return"";const L=RNT[S.lang]||RNT.en;return `<h2>${L.t}</h2><div class="list">${RUN.map(r=>`<div class="item"><div class="ic">⏳</div><div class="t">${esc(r.name)} · ${esc(r.wallet)}<small>${L[r.status]||esc(r.status)}</small></div></div>`).join("")}</div>`}
+""" + _f, 1)
 open(OUT, "w", encoding="utf-8").write(s)
 print("wrote", OUT, len(s))
 

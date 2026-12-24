@@ -238,10 +238,39 @@ def _cstat(rid, tid, **kw):
     _result(rid, tid, kw)
 
 
+def _cancelled(rid, tid):
+    """The user left the QR screen (server drops cancel_<rid>.json)."""
+    p = os.path.join(SPOOL, "cancel_%s.json" % rid)
+    if not os.path.exists(p):
+        return False
+    try:
+        with open(p) as fh:
+            return int(json.load(fh).get("tg_id") or 0) == tid
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _kill_qr(qr_id):
+    """Stop the wallet CLI that is still waiting for this QR, so it does not linger."""
+    import signal
+    for pid in os.listdir("/proc"):
+        if not pid.isdigit():
+            continue
+        try:
+            with open("/proc/%s/cmdline" % pid, "rb") as fh:
+                cmd = fh.read()
+            if qr_id.encode() in cmd and b"verify" in cmd:
+                os.kill(int(pid), signal.SIGTERM)
+        except Exception:  # noqa: BLE001
+            pass
+
+
 def _wait_code(rid, tid, deadline):
     """A pairing code the user typed in the app (server drops code_<rid>.json)."""
     p = os.path.join(SPOOL, "code_%s.json" % rid)
     while time.time() < deadline:
+        if _cancelled(rid, tid):
+            return None
         if os.path.exists(p):
             try:
                 with open(p) as fh:
@@ -267,16 +296,24 @@ def _connect_app(bot, j):
     if db.bot_paused() and tid != bot.OWNER:
         return _cstat(rid, tid, stage="fail", err="paused")
     okq, wait, why = db.claim_qr_slot(tid)
+    for _ in range(12):  # the QR the user just left is being closed: give it a moment
+        if okq or why == "banned":
+            break
+        time.sleep(0.5)
+        okq, wait, why = db.claim_qr_slot(tid)
     if not okq:
         return _cstat(rid, tid, stage="fail", err="wait", secs=wait)
     slot = None
+    linked = False
     try:
         slot = bot.new_slot_for(tid)
         addr = None
-        if wallet.status(slot) == "CONNECTED":
+        fresh = not os.path.isdir(os.path.join(slot, ".baw"))
+        if not fresh and wallet.status(slot) == "CONNECTED":
             addr = wallet.bsc_address(slot)
         if not addr:
-            wallet.run(slot, "auth", "signout", timeout=60)
+            if not fresh:  # a brand-new slot has no session to sign out of
+                wallet.run(slot, "auth", "signout", timeout=60)
             s = wallet.signin(slot)
             if not s.get("qrCodeId"):
                 return _cstat(rid, tid, stage="fail", err="noqr")
@@ -291,8 +328,22 @@ def _connect_app(bot, j):
             gate = getattr(bot.limits, "qr_gate", None)
             if gate is not None:
                 gate.acquire()
+            box = {}
+
+            def _vw():
+                try:
+                    box["r"] = wallet.verify_wait(slot, s["qrCodeId"], timeout=330)
+                except Exception as e:  # noqa: BLE001
+                    box["r"] = ("FAIL", {"e": str(e)[:100]})
+            th = threading.Thread(target=_vw, daemon=True)
+            th.start()
             try:
-                st, d = wallet.verify_wait(slot, s["qrCodeId"], timeout=330)
+                while th.is_alive():
+                    th.join(0.5)
+                    if _cancelled(rid, tid):
+                        _kill_qr(s["qrCodeId"])
+                        return _cstat(rid, tid, stage="fail", err="cancel")
+                st, d = box.get("r") or ("FAIL", {})
             finally:
                 if gate is not None:
                     gate.release()
@@ -305,7 +356,7 @@ def _connect_app(bot, j):
                     deadline = time.time() + 300
                 wrong, note = 0, ""
                 st = "FAIL"
-                while time.time() < deadline and wrong < 3:
+                while time.time() < deadline and wrong < 3 and not _cancelled(rid, tid):
                     _cstat(rid, tid, stage="code", err=note, exp=deadline)
                     code = _wait_code(rid, tid, deadline)
                     if not code:
@@ -334,6 +385,7 @@ def _connect_app(bot, j):
         db.upsert_user(tid, address=addr, state="connected")
         _w.init()
         _w.add(tid, slot, addr)
+        linked = True
         dev = None
         try:
             dev = bot.dev_on(slot)
@@ -349,8 +401,16 @@ def _connect_app(bot, j):
             db.clear_qr(tid)
         except Exception:  # noqa: BLE001
             pass
+        for f in ("qr_%s.png", "cancel_%s.json", "code_%s.json"):
+            try:
+                os.remove(os.path.join(SPOOL, f % rid))
+            except Exception:  # noqa: BLE001
+                pass
+        # a QR that was left or expired: free its slot so new QRs never run out of slots
         try:
-            os.remove(os.path.join(SPOOL, "qr_%s.png" % rid))
+            if slot and not linked and slot not in {(r.get("slot") or "") for r in _w.all_for(tid)}:
+                import shutil
+                shutil.rmtree(os.path.join(slot, ".baw"), ignore_errors=True)
         except Exception:  # noqa: BLE001
             pass
 
@@ -402,18 +462,22 @@ def _handle(bot, j):
     bot.run_withdraw_confirm(tid, tid, lang)
 
 
+_CLEAN = [0.0]
+
+
 def _loop(bot):
     os.makedirs(SPOOL, exist_ok=True)
     while True:
-        time.sleep(2)
+        time.sleep(0.5)
         try:
             allf = os.listdir(SPOOL)
             names = sorted(f for f in allf if f.endswith(".req"))
         except Exception:  # noqa: BLE001
             continue
-        if int(time.time()) % 600 < 2:
-            for f in allf:  # old results, QR images and codes
-                if f.startswith(("res_", "qr_", "code_")):
+        if time.time() - _CLEAN[0] > 600:
+            _CLEAN[0] = time.time()
+            for f in allf:  # old results, QR images, codes and cancels
+                if f.startswith(("res_", "qr_", "code_", "cancel_")):
                     try:
                         if time.time() - os.path.getmtime(os.path.join(SPOOL, f)) > 3600:
                             os.remove(os.path.join(SPOOL, f))

@@ -296,6 +296,14 @@ def boards(c):
         return _LB["d"], _LB["w"], _LB["a"]
 
 
+def _cancel_qr(tid, rid):
+    tmp = os.path.join(SPOOL, ".cancel_%s.tmp" % rid)
+    with open(tmp, "w") as fh:
+        json.dump({"tg_id": tid}, fh)
+    os.chmod(tmp, 0o664)
+    os.replace(tmp, os.path.join(SPOOL, "cancel_%s.json" % rid))
+
+
 def _spool(tid, payload):
     now = time.time()
     payload = dict(payload, tg_id=tid, at=now)
@@ -391,19 +399,14 @@ def act(user, body):
         _ELIG[(tid, oid)] = (rid, now)
         _spool(tid, {"kind": "elig", "offer": oid, "rid": rid})
         return {"ok": True, "rid": rid}
-    if kind == "connect_app":
-        # reopen the QR that is still open for this user instead of refusing
-        prev = _CONN.get(tid)
-        if prev and now - prev[1] < 600:
-            try:
-                with open(os.path.join(SPOOL, "res_%s.json" % prev[0])) as fh:
-                    st = json.load(fh).get("stage")
-            except Exception:  # noqa: BLE001
-                st = "wait" if now - prev[1] < 30 else None
-            if st in ("wait", "qr", "code", "checking"):
-                return {"ok": True, "rid": prev[0]}
+    if kind == "ccancel":
+        # the user left the QR screen: that QR is closed, the next one is new
+        rid = str(body.get("rid") or "")
+        if re.match(r"^[0-9a-f]{16}$", rid):
+            _cancel_qr(tid, rid)
+        return {"ok": True}
     if kind in ("connect_app", "payaddr"):
-        if now - _LAST_ACT.get(tid, 0) < 5:
+        if now - _LAST_ACT.get(tid, 0) < 2:
             return {"ok": False, "err": "busy"}
         with db() as c:
             u = c.execute("SELECT banned FROM users WHERE tg_id=?", (tid,)).fetchone()
@@ -420,6 +423,9 @@ def act(user, body):
             payload["addr"] = a
         _LAST_ACT[tid] = now
         if kind == "connect_app":
+            prev = _CONN.get(tid)
+            if prev:  # a new QR replaces the old one
+                _cancel_qr(tid, prev[0])
             _CONN[tid] = (payload["rid"], now)
         _spool(tid, payload)
         return {"ok": True, "rid": payload["rid"]}
