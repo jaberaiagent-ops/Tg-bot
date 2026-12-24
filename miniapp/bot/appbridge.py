@@ -75,6 +75,86 @@ def _fill_names(bot, tid=None, limit=20):
         traceback.print_exc()
 
 
+def _eligc_path(tid):
+    return os.path.join(SPOOL, "eligc_%d.json" % int(tid))
+
+
+def _eligc_read(tid):
+    try:
+        with open(_eligc_path(tid)) as fh:
+            d = json.load(fh)
+        return d if isinstance(d, dict) else {}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+_EC_LOCK = threading.Lock()
+
+
+def _eligc_write(tid, oid, entry):
+    """Remember which of the user's wallets already did this offer, so the app shows it at once."""
+    with _EC_LOCK:
+        d = _eligc_read(tid)
+        d[oid] = entry
+        tmp = _eligc_path(tid) + ".tmp"
+        with open(tmp, "w") as fh:
+            json.dump(d, fh)
+        try:
+            os.chmod(tmp, 0o664)
+        except Exception:  # noqa: BLE001
+            pass
+        os.replace(tmp, _eligc_path(tid))
+
+
+_WARMING = set()
+
+
+def _warm(bot, tid):
+    """Check every live offer for all of this user's wallets ahead of time."""
+    tid = int(tid)
+    if tid in _WARMING:
+        return
+    _WARMING.add(tid)
+    try:
+        import autooffer
+        for o in autooffer.autos():
+            oid = str(o.get("id") or "")
+            try:
+                if oid and bot.offerreg.is_live(oid):
+                    _elig(bot, {"tg_id": tid, "offer": oid, "rid": None})
+            except Exception:  # noqa: BLE001
+                traceback.print_exc()
+    finally:
+        _WARMING.discard(tid)
+
+
+def _offx(bot):
+    """Live mint price and the BNB buffer of every live offer, for the app."""
+    import importlib
+    import autooffer
+    out = {}
+    for o in autooffer.autos():
+        oid = str(o.get("id") or "")
+        try:
+            if not (oid and bot.offerreg.is_live(oid)):
+                continue
+            br = getattr(importlib.import_module(o["ui"]), "bianren", None)
+            cost = float(br.cost_of(br.SHARES) or 0)
+            extra = float(br._extra5()) + float(getattr(br, "MINT_GAS_RESERVE_BNB", 0.00025))
+            if cost > 0:
+                out[oid] = {"cost": cost, "extra": extra, "at": time.time()}
+        except Exception:  # noqa: BLE001
+            continue
+    p = os.path.join(SPOOL, "offerx.json")
+    with open(p + ".tmp", "w") as fh:
+        json.dump(out, fh)
+    try:
+        os.chmod(p + ".tmp", 0o664)
+    except Exception:  # noqa: BLE001
+        pass
+    os.replace(p + ".tmp", p)
+
+
 def _elig(bot, j):
     """The bot's own 'already did this offer' check (same as its wallet list) for each wallet."""
     import importlib
@@ -89,8 +169,10 @@ def _elig(bot, j):
     try:
         uim = importlib.import_module(ao["ui"])
         rows = _w.all_for(tid)[:20]
-        used = []
-        with cf.ThreadPoolExecutor(max_workers=min(8, max(1, len(rows)))) as ex:
+        known = set((_eligc_read(tid).get(oid) or {}).get("used") or [])
+        used = [a for a in ((r.get("address") or "").lower() for r in rows) if a in known]  # used stays used
+        rows = [r for r in rows if (r.get("address") or "").lower() not in known]
+        with cf.ThreadPoolExecutor(max_workers=min(20, max(1, len(rows)))) as ex:
             fm = {ex.submit(bot._real_used, uim, tid, r.get("address") or "", oid, r.get("handle") or ""):
                   (r.get("address") or "").lower() for r in rows}
             for fu in fm:
@@ -109,7 +191,10 @@ def _elig(bot, j):
             cost = float(br.cost_of(br.SHARES) or 0) or None
         except Exception:  # noqa: BLE001
             cost = None
-        _result(rid, tid, {"ok": True, "used": used, "extra": extra, "cost": cost})
+        checked = sorted(set(used) | {a for a in fm.values()})
+        _eligc_write(tid, oid, {"used": sorted(set(used)), "checked": checked, "at": time.time()})
+        if rid:
+            _result(rid, tid, {"ok": True, "used": used, "extra": extra, "cost": cost})
     except Exception as e:  # noqa: BLE001
         traceback.print_exc()
         _result(rid, tid, {"ok": False, "err": "x", "m": str(e)[:100]})
@@ -434,6 +519,7 @@ def _connect_app(bot, j):
         print("appbridge: wallet connected in app", tid, addr[:8], flush=True)
         _cstat(rid, tid, stage="done", addr=addr, dev=(dev is not False))
         threading.Thread(target=_fill_names, args=(bot, tid, 5), daemon=True).start()
+        threading.Thread(target=_warm, args=(bot, tid), daemon=True).start()
     except Exception:  # noqa: BLE001
         traceback.print_exc()
         _cstat(rid, tid, stage="fail", err="x")
@@ -483,6 +569,8 @@ def _handle(bot, j):
         return
     if kind == "elig":
         return threading.Thread(target=_elig, args=(bot, j), daemon=True).start()
+    if kind == "eligwarm":
+        return threading.Thread(target=_warm, args=(bot, int(j["tg_id"])), daemon=True).start()
     if kind == "transfer":
         return threading.Thread(target=_transfer, args=(bot, j), daemon=True).start()
     if kind == "mint":
@@ -504,6 +592,7 @@ def _handle(bot, j):
 
 
 _CLEAN = [0.0]
+_OFFX = [0.0]
 
 
 def _loop(bot):
@@ -515,6 +604,9 @@ def _loop(bot):
             names = sorted(f for f in allf if f.endswith(".req"))
         except Exception:  # noqa: BLE001
             continue
+        if time.time() - _OFFX[0] > 60:
+            _OFFX[0] = time.time()
+            threading.Thread(target=_offx, args=(bot,), daemon=True).start()
         if time.time() - _CLEAN[0] > 600:
             _CLEAN[0] = time.time()
             threading.Thread(target=_fill_names, args=(bot,), daemon=True).start()

@@ -462,6 +462,39 @@ function needTxt(o){const e=eligOf(o.id);if(!e.done||!(e.extra>0))return "…";r
 _a = 'if(!$("sheet").hidden&&cur&&cur.id===id&&pick==="ask")drawSheet()};'
 assert s.count(_a) == 1
 s = s.replace(_a, 'if(!$("sheet").hidden&&cur&&cur.id===id&&(pick==="ask"||pick===null))drawSheet()};', 1)
+# owner 2026-12-24: eligibility is known before the offer is opened; a mint started here is followed here
+def _r1(a, b):
+    global s
+    assert s.count(a) == 1, a[:80]
+    s = s.replace(a, b, 1)
+_r1(' d.ended.forEach((o,i)=>{const mine=', ' ELC=d.elig||{};OFX=d.offx||{};REC=d.recent||[];OFFERS.forEach(o=>{const x=OFX[o.id];if(x&&x.cost>0)o.bnb=x.cost.toFixed(4)});\n d.ended.forEach((o,i)=>{const mine=')
+_r1('const ELIG={};function eligOf(id){let e=ELIG[id];', 'const ELIG={};function eligOf(id){const c0=eligC(id);if(c0)return c0;let e=ELIG[id];')
+_r1('usedw=(w.used||[]).includes(o.id)||(EL.used||[]).includes((w.full||"").toLowerCase());const st=!w.on?"off":usedw?"used":',
+    'usedw=(w.used||[]).includes(o.id)||(EL.used||[]).includes((w.full||"").toLowerCase());const st=!w.on?"off":usedw?"used":trkBusy(o.id,w.full)?"run":')
+_r1('h+=offerInfo(o)+(pick==="ask"?', 'h+=pick==="trk"?trkView():offerInfo(o)+(pick==="ask"?')
+_r1('if(d&&d.ok){toast(t("mintok"));pick=null;$("sheet").hidden=true;[20,45,90,150,240].forEach(s=>setTimeout(reload,s*1000))}',
+    'if(d&&d.ok){TRK={offer:o.id,addr:(w.full||"").toLowerCase(),aid:w.aid,at:Date.now()/1000-30,t0:Date.now()};pick="trk";drawSheet();trkPoll()}')
+_r1(' if(a==="cpy"){', ' if(a==="trkclose"){TRK=null;pick="ask";drawSheet();return true}\n if(a==="cpy"){')
+_r1('</style>', '.wst.run{background:rgba(240,185,11,.16);color:#f0b90b}.trk .st.bad i{background:var(--warn);color:#fff}.trk .big{font-size:26px;font-weight:800;color:var(--ok,#22c55e);margin:6px 0 2px}</style>')
+_r1('const NDL={', r"""let ELC={},OFX={},REC=[],TRK=null;
+T.en.ws_run="In progress";T.bn.ws_run="চলছে";T.zh.ws_run="进行中";
+function eligC(id){const c=ELC[id],x=OFX[id];if(!c||!x)return null;const ck=c.checked||[];if(!WAL.every(w=>!w.full||ck.includes(w.full.toLowerCase())))return null;
+ const u=[...(c.used||[]),...REC.filter(r=>r.offer===id&&(r.status==="done"||r.status==="holding")).map(r=>r.addr)];return {done:true,used:u,extra:x.extra,cost:x.cost,at:Date.now()}}
+const RUNS=["running","queued","pending","minting","selling"];
+function trkBusy(id,a){a=(a||"").toLowerCase();return REC.some(r=>r.offer===id&&r.addr===a&&RUNS.includes(r.status))}
+const TKL={en:{s0:"Sent",s1:"In line",s2:"Minting",s3:"Selling",s4:"Done",ok:"Task complete",hold:"Minted · it sells automatically when the pool opens",fail:"The task did not finish",e_bnb:"Not enough BNB — the price rose. Nothing was spent.",e_session:"The wallet session expired — reconnect this wallet.",e_dev:"Turn on Developer Mode in Binance, then try again.",e_soldout:"This offer is sold out.",e_x:"Please try again.",close:"Done",again:"Back to wallets",bal:"Balance",wait:"Keep this open or close it — the task keeps running."},
+ bn:{s0:"পাঠানো হয়েছে",s1:"লাইনে আছে",s2:"মিন্ট হচ্ছে",s3:"সেল হচ্ছে",s4:"সম্পন্ন",ok:"কাজ সম্পন্ন",hold:"মিন্ট হয়েছে · পুল খুললেই নিজে থেকে সেল হবে",fail:"কাজটি শেষ হয়নি",e_bnb:"BNB যথেষ্ট নেই — দাম বেড়েছে। কিছু খরচ হয়নি।",e_session:"ওয়ালেটের সেশন শেষ — ওয়ালেটটি আবার কানেক্ট করুন।",e_dev:"Binance-এ Developer Mode চালু করে আবার চেষ্টা করুন।",e_soldout:"এই অফার শেষ হয়ে গেছে।",e_x:"আবার চেষ্টা করুন।",close:"ঠিক আছে",again:"ওয়ালেটে ফিরে যান",bal:"ব্যালেন্স",wait:"খোলা রাখুন বা বন্ধ করুন — কাজ চলতে থাকবে।"},
+ zh:{s0:"已发送",s1:"排队中",s2:"铸造中",s3:"卖出中",s4:"完成",ok:"任务完成",hold:"已铸造 · 池子开放后自动卖出",fail:"任务未完成",e_bnb:"BNB 不足——价格上涨了，未花费任何费用。",e_session:"钱包会话已过期——请重新连接此钱包。",e_dev:"请在币安中开启开发者模式后重试。",e_soldout:"此活动已售罄。",e_x:"请重试。",close:"完成",again:"返回钱包",bal:"余额",wait:"可保持打开或关闭——任务会继续进行。"}};
+function trkOrder(){if(!TRK)return null;return REC.filter(r=>r.offer===TRK.offer&&r.addr===TRK.addr&&r.at>=TRK.at).sort((a,b)=>b.id-a.id)[0]||null}
+function trkPh(r){if(!r)return 0;const s=r.status;if(s==="failed")return -1;if(s==="done"||s==="holding")return 4;if(s==="selling"||/sell/.test(r.step||""))return 3;if(s==="running"||s==="minting"||/mint/.test(r.step||""))return 2;return 1}
+function trkView(){const L=TKL[S.lang]||TKL.en,r=trkOrder(),ph=trkPh(r);let h=`<div class="lv trk"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:17px">${esc(cur?cur.name:"")}</b><span class="pill live">${esc(TRK?TRK.aid:"")}</span></div>`;
+ if(ph===-1){h+=`<div class="st bad"><i>!</i>${L.fail}</div><p class="note" style="text-align:left">${L["e_"+(r.err||"x")]||L.e_x}</p></div><button class="btn y" data-act="trkclose">${L.again}</button>`;return h}
+ h+=[L.s0,L.s1,L.s2,L.s3,L.s4].map((k,i)=>`<div class="st ${ph>i||ph===4?"ok":ph===i?"on":""}"><i>${ph>i||ph===4?"✓":i+1}</i>${k}</div>`).join("");
+ h+=`<div class="bar" style="margin-top:10px"><div style="width:${Math.max(8,ph*25)}%"></div></div></div>`;
+ if(ph===4){h+=r.status==="holding"?`<p class="note">${L.hold}</p>`:`<div class="rc" style="text-align:center"><div>${L.ok}</div><div class="big">+${usd(r.reward||(cur?cur.earn:0))}</div><div class="note">${L.bal}: ${usd(S.bal)}</div></div>`;h+=`<button class="btn y" data-act="trkclose">${L.close}</button>`}
+ else h+=`<p class="note">${L.wait}</p>`;return h}
+let trkT=0;function trkPoll(){clearTimeout(trkT);if(!TRK)return;reload().catch(()=>{}).then(()=>{if(!TRK)return;if(!$("sheet").hidden&&pick==="trk")drawSheet();const ph=trkPh(trkOrder());if(ph===4||ph===-1||Date.now()-TRK.t0>600000)return;trkT=setTimeout(trkPoll,2000)})}
+const NDL={""")
 open(OUT, "w", encoding="utf-8").write(s)
 print("wrote", OUT, len(s))
 

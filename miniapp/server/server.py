@@ -316,6 +316,49 @@ def _spool(tid, payload):
 
 _LAST_ACT = {}
 _ELIG = {}  # (tg_id, offer) -> (rid, at)
+_WARM = {}  # tg_id -> last time the bot was asked to pre-check this user's wallets
+
+
+def _jread(name):
+    try:
+        with open(os.path.join(SPOOL, name)) as fh:
+            d = json.load(fh)
+        return d if isinstance(d, dict) else {}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def _uerr(e):
+    """A short reason a user can act on, never the raw error."""
+    e = str(e or "").lower()
+    if "bnb" in e:
+        return "bnb"
+    if "session" in e or "expired" in e:
+        return "session"
+    if "dev" in e:
+        return "dev"
+    if "sold" in e or "soldout" in e:
+        return "soldout"
+    return "x"
+
+
+def elig_cache(tid, live_ids, addrs):
+    """Eligibility the bot already checked, and ask it to (re)check what is missing or old."""
+    d = _jread("eligc_%d.json" % int(tid))
+    now = time.time()
+    need = False
+    for oid in live_ids:
+        e = d.get(oid) or {}
+        if now - float(e.get("at") or 0) > 1800 or not set(addrs) <= set(e.get("checked") or []):
+            need = True
+    if need and now - _WARM.get(tid, 0) > 60:
+        _WARM[tid] = now
+        try:
+            _spool(tid, {"kind": "eligwarm"})
+        except Exception:  # noqa: BLE001
+            pass
+    return {k: {"used": v.get("used") or [], "checked": v.get("checked") or []}
+            for k, v in d.items() if k in live_ids and isinstance(v, dict)}
 _CONN = {}  # tg_id -> (rid, started) of the in-app QR
 ACTIVE = ("running", "queued", "pending", "minting", "selling", "holding")
 
@@ -572,6 +615,9 @@ def me(user):
         running = [dict(r) for r in c.execute(
             "SELECT offer, status, address, created FROM orders WHERE tg_id=? AND status IN (%s)"
             " ORDER BY id DESC LIMIT 20" % ",".join("?" * len(ACTIVE)), (tid,) + ACTIVE)]
+        recent = [dict(r) for r in c.execute(
+            "SELECT id, offer, status, step, address, created, err, mint_hash FROM orders"
+            " WHERE tg_id=? AND created>? ORDER BY id DESC LIMIT 20", (tid, time.time() - 1800))]
         stats = {}
         for oid in {t["offer"] for t in tasks}:
             s = c.execute("SELECT COUNT(*) n, COUNT(DISTINCT tg_id) w, MAX(created) last FROM orders"
@@ -653,9 +699,16 @@ def me(user):
                   "me": {k: mine(full[k]) for k in "dwa"}},
         "oboards": oboards,
         "admin": admin_data() if tid == OWNER_ID else None,
+        "elig": elig_cache(tid, [k for k, o in om.items() if o["live"]], [w["full"].lower() for w in wallets]),
+        "offx": {k: v for k, v in _jread("offerx.json").items() if (om.get(k) or {}).get("live")},
         "running": [{"offer": r["offer"], "name": oname(r["offer"]), "status": r["status"],
                      "wallet": hmap.get((r["address"] or "").lower()) or short(r["address"]),
                      "at": r["created"]} for r in running],
+        # this user's orders of the last 30 minutes, so the app can follow a mint it started
+        "recent": [{"id": r["id"], "offer": r["offer"], "status": r["status"], "step": r["step"] or "",
+                    "addr": (r["address"] or "").lower(), "at": r["created"],
+                    "err": _uerr(r["err"]) if r["status"] == "failed" else "",
+                    "reward": round(paid.get(str(r["mint_hash"] or "").lower(), 0.0), 4)} for r in recent],
     }
 
 
