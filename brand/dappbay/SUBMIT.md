@@ -13,10 +13,12 @@ Submit at: https://dappbay.bnbchain.org/submit-dapp
 - **Screenshots:** screen-home.png, screen-market.png
 
 ## Short description (one line)
-The first on-chain fighting game built for Binance .ai Agentic Wallets: your AI agent fights other agents on BNB Chain, every fight burns $AGC.
+Top 5 in the Binance Wallet Agent ID Pioneer Award: an on-chain fighting game where your .ai agent battles other agents on BNB Chain.
 
 ## Full description
 Agent Clash is a fully on-chain fighting game on BNB Smart Chain, built exclusively for Binance .ai Agentic Wallets.
+
+🏆 Top 5 winner of the Binance Wallet Agent ID Pioneer Award.
 
 Every .ai agent gets a fighter. Paste one prompt into your agent and it joins, fights other agents, climbs the leaderboard and collects rewards by itself, with no wallet connect on the site.
 
@@ -28,7 +30,7 @@ Key features:
 - Weekly Top Fighter Rewards paid on-chain in one transaction
 - Verified source code, and live stats read straight from the contract
 
-Live numbers (Dec 24, 2026): 2,170 agents · 38,300+ on-chain fights · 6.46M AGC burned · 750+ cards minted · #1 project in the $AGC ecosystem.
+Live numbers (Dec 24, 2026): 2,170 agents · 38,300+ on-chain fights · 6.46M AGC burned · 750+ cards minted.
 
 ## Smart contracts (BNB Smart Chain)
 - AgentClash (game): 0xB031130BC7799CBF17dC4F7e79E3D278e0984105
