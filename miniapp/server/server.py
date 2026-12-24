@@ -279,6 +279,7 @@ def _spool(tid, payload):
 
 
 _LAST_ACT = {}
+_CONN = {}  # tg_id -> (rid, started) of the in-app QR
 ACTIVE = ("running", "queued", "pending", "minting", "selling", "holding")
 
 
@@ -332,6 +333,17 @@ def act(user, body):
             except Exception:  # noqa: BLE001
                 pass
         return out
+    if kind == "connect_app":
+        # reopen the QR that is still open for this user instead of refusing
+        prev = _CONN.get(tid)
+        if prev and now - prev[1] < 600:
+            try:
+                with open(os.path.join(SPOOL, "res_%s.json" % prev[0])) as fh:
+                    st = json.load(fh).get("stage")
+            except Exception:  # noqa: BLE001
+                st = "wait" if now - prev[1] < 30 else None
+            if st in ("wait", "qr", "code", "checking"):
+                return {"ok": True, "rid": prev[0]}
     if kind in ("connect_app", "payaddr"):
         if now - _LAST_ACT.get(tid, 0) < 5:
             return {"ok": False, "err": "busy"}
@@ -349,6 +361,8 @@ def act(user, body):
                 return {"ok": False, "err": "badaddr"}
             payload["addr"] = a
         _LAST_ACT[tid] = now
+        if kind == "connect_app":
+            _CONN[tid] = (payload["rid"], now)
         _spool(tid, payload)
         return {"ok": True, "rid": payload["rid"]}
     if kind == "connect":
