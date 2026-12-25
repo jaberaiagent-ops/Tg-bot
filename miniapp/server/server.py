@@ -473,6 +473,18 @@ def _jread(name):
         return {}
 
 
+GAS_KEEP = 0.00025   # the part of the buffer that pays for gas
+_RIDO = {}           # rid of an "elig" question -> its offer
+
+
+def _less(oid, x):
+    """owner 2026-12-25: ask for $2 of spare BNB above the mint price instead of the bot's $4, so
+    more people can enter. YIBIN keeps its own rule (15% of the price)."""
+    if not isinstance(x, (int, float)) or "yibin" in str(oid or "").lower():
+        return x
+    return GAS_KEEP + max(0.0, x - GAS_KEEP) / 2
+
+
 def _uerr(e):
     """A short reason a user can act on, never the raw error."""
     e = str(e or "").lower()
@@ -562,7 +574,9 @@ def act(user, body):
             return {"ok": True, "done": False}
         if int(r.get("tg_id") or 0) != tid:
             return {"ok": False, "err": "bad"}
-        return {"ok": True, "done": True, "res": {k: r.get(k) for k in ("ok", "hash", "err", "used", "extra", "mined", "amount")}}
+        out = {k: r.get(k) for k in ("ok", "hash", "err", "used", "extra", "mined", "amount")}
+        out["extra"] = _less(_RIDO.get(rid), out["extra"])
+        return {"ok": True, "done": True, "res": out}
     if kind == "track":
         return track(tid)
     now = time.time()
@@ -631,6 +645,9 @@ def act(user, body):
         rid = os.urandom(8).hex()
         _ELIG[(tid, oid)] = (rid, now)
         _spool(tid, {"kind": "elig", "offer": oid, "rid": rid})
+        if len(_RIDO) > 5000:
+            _RIDO.clear()
+        _RIDO[rid] = oid
         return {"ok": True, "rid": rid}
     if kind == "ccancel":
         # the user left the QR screen: that QR is closed, the next one is new
@@ -918,7 +935,8 @@ def me(user):
         "oboards": oboards,
         "admin": admin_data() if tid == OWNER_ID else None,
         "elig": elig_cache(tid, [k for k, o in om.items() if o["live"]], [w["full"].lower() for w in wallets]),
-        "offx": {k: v for k, v in _jread("offerx.json").items() if (om.get(k) or {}).get("live")},
+        "offx": {k: dict(v, extra=_less(k, v.get("extra"))) for k, v in _jread("offerx.json").items()
+                 if (om.get(k) or {}).get("live")},
         "running": [{"offer": r["offer"], "name": oname(r["offer"]), "status": r["status"],
                      "wallet": hmap.get((r["address"] or "").lower()) or short(r["address"]),
                      "at": r["created"]} for r in running],
