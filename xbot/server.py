@@ -312,7 +312,6 @@ def loop():
                     t0 = pend.pop(i)[0]
                     if [h.lower() for h in re.findall(r'@(\w+)', t0.get('rep', ''))] == [ME]: enq(t0)
                 on, t, r = now - ping[0] < 600, None, None
-                quiet = not on and 2 <= bd.hour < 8
                 if rq and now >= nextr and not st.get('paused'):
                     r = rq.pop(0); jsave('rq.json', rq); nextr = now + random.randint(50, 110)
                 if on:  # keep a few unread posts being read by the extension
@@ -322,7 +321,7 @@ def loop():
                         if not c.get('read') and not c.get('asked'): c['asked'] = now; need[c['url']] = ('full', c['id'], now); out += 1
                     for c in pool.values():
                         if not c.get('read') and c.get('asked') and now - c['asked'] > 900: c.pop('asked')
-                if now >= nextc and not st.get('paused') and not quiet:
+                if now >= nextc and not st.get('paused'):
                     for c in sorted(pool.values(), key=lambda x: (-prio(x), age(x))):
                         if not c.get('read'): continue
                         if st.get('authors', {}).get(c['user'].lower(), 0) >= 2: pool.pop(c['id']); continue
@@ -331,7 +330,7 @@ def loop():
                         t = c; break
                     if t:
                         pool.pop(t['id']); seen[t['id']] = int(now); a = t['user'].lower(); st.setdefault('authors', {})[a] = st['authors'].get(a, 0) + 1
-                        jsave('state.json', st); jsave('seen.json', seen); qsave(); nextc = now + (random.randint(90, 160) if on else random.randint(240, 360))
+                        jsave('state.json', st); jsave('seen.json', seen); qsave(); rdy = sum(1 for v in pool.values() if v.get('read')); nextc = now + (random.randint(90, 160) if on else int(min(1200, max(240, 6 * 3600 / (rdy + 1))) * random.uniform(0.8, 1.2)))
             if r: reply_job(*r)
             if t: comment(t)
             if now - mem.get('l', 0) > 20 * 3600 and sum(1 for v in mem['t'].values() if v > mem.get('l', 0)) >= 2:
