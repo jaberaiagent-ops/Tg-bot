@@ -86,6 +86,9 @@ ch = Chain(others=False); ch.err = "timeout"; g = engine(ch); x = g["mint_fast"]
 r = g["_race"]; ok("keeps watching after a try, so a retry is not blind", r.reading and r.until > time.time() + 50)
 r = R.Race(dict(SHARES=10, _tune=lambda k, d: d), "o"); r.feed(0, 100); ok("blind until a change is seen", r.blind(101) and not r.blind(104))
 r.feed(10, 101); r.feed(20, 102.5); ok("one change is enough", not r.blind(102.6) and r.busy() and not r.gone(102.7) and r.gone(103))
+for w in ("This transaction exceeds the developer mode daily limit (1000 USDT).", "Developer mode is not enabled. Please enable it"):
+    ch = Chain(others=False); g = engine(ch); g["wallet"].preview = lambda *a, w=w: {"__error": w}; t0 = time.time(); x = g["mint_fast"]("s", "lim")
+    ok("the wallet itself refuses: told at once, line free", w[:30] in x["err"] and time.time() - t0 < 4 and "lim" not in g["_race"].now_in, x["err"])
 ch = Chain(others=False); g = engine(ch, {"race": 0}); ok("switch off", g["mint"]("s", "a") == {"old": 1})
 ch = Chain(others=False); g = engine(ch); g["jager"] = types.SimpleNamespace(rpc=lambda m, p: {"code": 3, "data": "0xb7920101"})
 x = g["mint"]("s", "used"); ok("a wallet that already minted is told at once", "quota" in x["err"] and ch.n == 0, x["err"])

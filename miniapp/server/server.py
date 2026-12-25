@@ -480,6 +480,8 @@ def _uerr(e):
         return "bnb"
     if "session" in e or "expired" in e:
         return "session"
+    if "daily limit" in e:
+        return "limit"
     if "dev" in e:
         return "dev"
     if "sold" in e or "soldout" in e:

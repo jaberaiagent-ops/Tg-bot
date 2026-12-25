@@ -24,13 +24,16 @@ import time
 CHECKS = 4          # checks at once, all users together
 EACH = 4            # checks at once for one user
 FRONT = 3           # users checking at the same time, the others wait in line
-STUCK = 60          # checks in a row without one that passed: back to the end of the line
+STUCK = 40          # checks in a row without one that passed: back to the end of the line
 GAP = 0.07
 LATE = 180          # ms, a serial this young is always worth a try
 LAND = 0.7          # part of a serial's usual time in which our mint has to be out
 WATCH = 60          # keep reading this long after the last racer: a retry must not start blind
 USED = "b7920101"   # the contract's answer for a wallet that has already minted
 TAKEN = "5fb01790"  # ... and for a serial that is already taken
+OWN = ("daily limit", "developer mode is not enabled", "session expired", "session has expired",
+       "not logged in")     # only the user can solve these: say so at once, the line goes on
+CHANCE = 25         # that many checks passed too late before one is sent anyway
 LINE = 600          # longest time in line, seconds
 KEEP = 20           # a retry this soon after the last try is the same order
 
@@ -305,6 +308,9 @@ class Race:
                         dry = 0
                         self.back(address)
                     next_at = now + GAP
+                    if shots % 40 == 0:
+                        log("race: %s.. %d tries, %d not sent, line %d, last: %s"
+                            % (address[:8], shots, skipped, len(self.now_in), last[:110] or "-"))
                     if shots % 60 == 0:
                         bad = self.check(address, shares)
                         if bad:
@@ -327,6 +333,9 @@ class Race:
                     rid = g["_rid_of"](pv)
                     if not rid:
                         last = str((pv or {}).get("__error") if isinstance(pv, dict) else pv)[:120]
+                        if any(w in last.lower() for w in OWN):
+                            log("mint stopped, the wallet itself refuses: %s" % last)
+                            return no(last)
                         continue
                     dry = 0
                     start = pv["_tm"] + 1 + pv["_ph"]
@@ -334,7 +343,7 @@ class Race:
                     self.feed(start - 1)
                     if self.blind():
                         continue
-                    if self.tm >= start or (late < 8 and self.gone()):
+                    if self.tm >= start or (late < CHANCE and self.gone()):
                         late += self.tm < start     # always late: take the chance, never starve
                         skipped += 1
                         continue
