@@ -4,7 +4,12 @@ The payer fixes the rate per wallet at the moment the wallet is registered, and 
 even when the public one has moved since. The bot used to pay the public rate of the moment the
 sale finished: on 2026-12-25 it paid $2.00 for mints that brought in $1.75. Now the fixed rate
 is written down here, and the user gets that minus the usual 20 cents.
+
+The fixed rate is told BEFORE the payer's own cut (30 % for wallets like ours, then down to the
+next 5 cents): fixed 2.50 -> paid 1.75, fixed 3.20 -> paid 2.20. Every use goes through net().
+payrate-v2
 """
+import math
 import threading
 import time
 
@@ -59,6 +64,30 @@ def fixed(oid, address):
     return v[0] if v and time.time() - v[1] < KEEP else None
 
 
+def net(oid, u, c=None):
+    """What really arrives for a fixed rate u."""
+    import partner
+    c = c if c is not None else (partner.site_config(oid) or {})
+    gp = c.get("genesis_pool") if isinstance(c.get("genesis_pool"), dict) else {}
+    if not c:
+        return None                     # cut unknown: the caller stays with the public rate
+    if not gp.get("enabled"):
+        return u
+    cut = float(gp.get("new_user_cut_pct") or 0) / 100
+    if cut <= 0:                        # not told: the proportion of the two public rates
+        full, new = float(c.get("unit_usdt") or 0), float(gp.get("new_user_unit_usdt") or 0)
+        if full <= 0 or new <= 0:
+            return None
+        cut = max(0.0, 1 - new / full)
+    return math.floor(u * (1 - cut) / 0.05 + 1e-6) * 0.05
+
+
+def earned(oid, address):
+    """What really arrives for this wallet's mint, None when not known."""
+    u = fixed(oid, address)
+    return net(oid, u) if u else None
+
+
 def _auto(oid, rw):
     """Does the bot itself follow the site here (not a reward the owner typed in)?"""
     with db.conn() as c:
@@ -71,10 +100,14 @@ def reward(oid, address):
     import offerreg
     rw = float((offerreg.get(oid) or {}).get("reward_usdt") or 0)
     try:
-        u = fixed(oid, address)
+        u = earned(oid, address)
         if not u or rw <= 0:
             return rw
         import partner
+        pub = float(partner.unit(oid) or 0)
+        if pub > 0 and not 0.3 * pub <= u <= 1.6 * pub:     # cannot be right: do not pay by it
+            print("payrate odd", oid, str(address)[:8], u, pub, flush=True)
+            return rw
         import upcoming
         if _auto(oid, rw):
             if upcoming.pre_open(partner.site_config(oid) or {}):
