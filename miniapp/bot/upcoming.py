@@ -22,7 +22,7 @@ LOGOS = os.environ.get("APP_LOGOS", "/opt/data/vondoapp/logos")
 OPENISH = {"", "live", "active", "open", "opened", "running", "online", "started", "ongoing"}
 SOONISH = {"soon", "upcoming", "coming", "coming_soon", "coming-soon", "scheduled", "preview",
            "prelaunch", "pre-launch", "pre_launch", "presale", "preparing", "announced", "not_started"}
-DEAD_FLAGS = ("archived", "supply_sold_out", "pool_stopped")
+DEAD_FLAGS = ("archived", "supply_sold_out")
 _TKEY = re.compile(r"^(sale_|mint_)?(open|opens|start|starts|launch|begin)(s|ing)?_?(at|ts|time|unix)?(_?ms)?$")
 _RX = re.compile(r"(20\d\d)-(\d\d?)-(\d\d?)[ T]+(\d{1,2}):(\d\d)(?::\d\d)?\s*(Z\b|\(?\s*UTC\s*(?:([+-]\d{1,2}))?)?")
 _LOGO_TRY = {}
@@ -73,15 +73,40 @@ def open_time(p, c=None, now=None):
     return min(ahead) if ahead else None
 
 
+def pre_open(c):
+    """The first sale is being taken now: shares sell at a fixed price before the pool
+    exists. The feed then says sale_opened false (the POOL is not open), and often
+    "pool stopped" too, because there is no pool yet. It is not closed."""
+    caps = c.get("ui_caps") if isinstance(c.get("ui_caps"), dict) else {}
+    if c.get("sale_opened") is not False or c.get("orders_closed") is not False:
+        return False
+    if caps.get("pause_before_open"):
+        return False
+    if caps.get("direct_profit_model") == "bianren" and c.get("pool_stopped") is True:
+        return False
+    return bool(caps.get("no_paused_fn") or c.get("bianren_info") or caps.get("family") == "yanglai"
+                or (caps.get("pre_open_check") and caps.get("family") == "standard"))
+
+
+def shut(c):
+    """No new task may start on this offer now."""
+    if any(c.get(k) is True for k in DEAD_FLAGS + ("orders_closed",)):
+        return True
+    if pre_open(c):
+        return False
+    return c.get("sale_paused") is True or c.get("pool_stopped") is True
+
+
 def _never_started(p, c):
-    def n(v):
-        try:
-            return float(v or 0)
-        except (TypeError, ValueError):
-            return 0.0
-    st = p.get("stats") if isinstance(p.get("stats"), dict) else {}
-    lv = p.get("live") if isinstance(p.get("live"), dict) else {}
-    return not (n(c.get("total_minted")) or n(lv.get("total_minted")) or n(st.get("payouts")))
+    """Nobody was paid yet. Shares minted on the project's own site do not count: that
+    sale can run for a while before orders are taken here."""
+    st, lv = p.get("stats"), p.get("live") if isinstance(p.get("live"), dict) else {}
+    v = st.get("payouts") if isinstance(st, dict) and "payouts" in st else (
+        c.get("total_minted") or lv.get("total_minted"))
+    try:
+        return not float(v or 0)
+    except (TypeError, ValueError):
+        return True
 
 
 def classify(p, c, now=None):
@@ -94,13 +119,13 @@ def classify(p, c, now=None):
     if any(c.get(k) is True for k in DEAD_FLAGS):
         return "skip", None
     t = open_time(p, c, now)
-    if s in SOONISH or t:
+    if s in SOONISH or (t and not pre_open(c)):
         return "soon", t
     if not c:
         return "soon", None
-    if c.get("orders_closed") is True or c.get("sale_paused") is True:
+    if shut(c):
         return ("soon", None) if _never_started(p, c) else ("skip", None)
-    if c.get("sale_opened") is False:
+    if c.get("sale_opened") is False and not pre_open(c):
         return "soon", None
     if not (c.get("sale_contract") and c.get("token_contract") and c.get("token_max_supply")):
         return "soon", None
@@ -111,8 +136,15 @@ def _slug(pid):
     return re.sub(r"[^a-z0-9_]", "", str(pid).lower())[:40]
 
 
+def title(pid):
+    """A readable name from the id, for names that are not in Latin letters."""
+    return re.sub(r"(?<=[A-Z])V(\d)$", r" V\1", re.sub(r"[^A-Z0-9]", "", str(pid).upper()))[:24]
+
+
 def _name(p, hide=()):
-    n = re.sub(r"[^\w .$+\-]", "", str(p.get("name") or p.get("id") or ""), flags=re.U).strip()[:24]
+    n = str(p.get("name") or "")
+    n = title(p.get("id")) if not re.search(r"[A-Za-z]", n) else n
+    n = re.sub(r"[^\w .$+\-]", "", n, flags=re.U).strip()[:24]
     if not n or any(w in n.lower() for w in hide):
         return ""
     return n.upper()
@@ -204,7 +236,6 @@ def feed(w, hide=()):
     closed = []
     for o in mine:
         if o.get("live") and not o.get("hidden") and (o.get("partner") or {}).get("api"):
-            c = w.details(str(o["id"]))
-            if any(c.get(k) is True for k in w._CLOSED + ("pool_stopped",)):
+            if shut(w.details(str(o["id"]))):
                 closed.append(str(o["id"]))
     return publish(w.BASE, ps, kinds, closed, hide)

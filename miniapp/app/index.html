@@ -743,7 +743,7 @@ function trkVals(r,ph){const v=(r&&r.vf)||{},end=ph===4,w=TRK.nov?"":"…",s=(i,
 function trkPaper(r,ph){const L=TKL[S.lang]||TKL.en,m=trkMode(r,ph),row=(k,id,c)=>`<div class="rr ${c||""}"><span>${k}</span><span id="${id}"></span></div>`;
  const head=`<div class="rr tt"><span>VONDO PAY</span><span id="tno"></span></div><div class="rr sm"><span>${RC().t}</span><span>${rcWhen()}</span></div><div class="rr"><span>${RC().of}</span><span><b>${cur?cur.name:""}</b></span></div><div class="rr" id="tw"><span>${RC().wa}</span><span><b>${TRK.aid}</b></span></div><hr>`;
  if(m==="fail")return head+`<div class="rr bad">${L.fail}</div><div class="rr" style="white-space:normal">${L["e_"+(r.err||"x")]||L.e_x}</div>`;
- if(m==="hold")return head+row(L.s0,"ts0")+`<div class="rr">${L.hold}</div>`;
+ if(m==="hold")return head+row(L.s0,"ts0")+row(RC().mi,"ts1")+`<div class="rr" style="white-space:normal">${L.hold}</div><hr>`+row(RC().rw,"tv5","tt")+row(RC().bal,"tv6");
  return head+row(L.s0,"ts0")+row(RC().mi,"ts1")+row(RC().se,"ts2")+row(RC().ti,"tv3")+row(RC().co,"tv4")+`<hr>`+row(RC().rw,"tv5","tt")+row(RC().bal,"tv6")+`<div class="bc"></div><div class="rr sm ft">${RC().foot}</div>`}
 function trkFoot(r,ph){const L=TKL[S.lang]||TKL.en;return `${ph===4&&r.status!=="holding"?`<div style="display:flex;gap:8px;margin-bottom:8px"><button class="btn" style="flex:1;background:#26262c;color:#fff" data-act="rcsave">⬇ ${L.save}</button><button class="btn" style="flex:1;background:#26262c;color:#fff" data-act="rcshare">↗ ${L.share}</button></div>`:""}${ph===4||ph===-1?`<button class="btn y" data-act="trkclose">${ph===4?L.close:L.again}</button>`:`<p class="note">${L.wait}</p>`}`}
 const trkLbl=ph=>{const L=TKL[S.lang]||TKL.en;return ph===-1?"":ph===4?"✓ "+L.s4:[L.s0,L.s1,L.s2,L.s3][ph]+"…"};
@@ -793,7 +793,7 @@ function rcShare(sh){const L=TKL[S.lang]||TKL.en,c=rcCanvas();c.toBlob(b=>{const
 let trkT=0;function trkPoll(){clearTimeout(trkT);if(!TRK)return;const T0=TRK;actPost({kind:"track"}).then(d=>{if(d&&d.ok&&d.recent){REC=d.recent;S.bal=d.balance}}).catch(()=>{}).then(()=>{if(TRK!==T0)return;const r=trkOrder(),ph=trkPh(r),v=ph===4&&r.vf&&r.vf.secs;
  if(ph===4&&!TRK.rn){TRK.rn=1;reload().catch(()=>{})}
  if(ph===4&&!v&&r.status!=="holding"){TRK.af=(TRK.af||0)+1;if(TRK.af>14)TRK.nov=1}
- trkUpd();if(ph===-1||(ph===4&&(v||TRK.nov||r.status==="holding"))||Date.now()-TRK.t0>600000)return;trkT=setTimeout(trkPoll,ph===4?2000:document.hidden?4000:900)})}
+ trkUpd();if(ph===-1||(ph===4&&(v||TRK.nov||r.status==="holding"))||Date.now()-TRK.t0>1700000)return;trkT=setTimeout(trkPoll,ph===4?2000:document.hidden?4000:900)})}
 const NDL={en:"BNB needed in wallet",bn:"ওয়ালেটে BNB লাগবে",zh:"钱包需要 BNB"};
 function needTxt(o){const e=eligOf(o.id);if(!e.done||!(e.extra>0))return "…";return (((e.cost>0)?e.cost:parseFloat(o.bnb))+e.extra).toFixed(4)+" BNB"}
 function liveBlock(b){const a=b.dataset.act;if(cw===-7&&(b.id==="back"||b.dataset.go||a==="mode"))cnClose();

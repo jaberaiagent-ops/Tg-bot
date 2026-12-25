@@ -493,6 +493,7 @@ def elig_cache(tid, live_ids, addrs):
             for k, v in d.items() if k in live_ids and isinstance(v, dict)}
 _CONN = {}  # tg_id -> (rid, started) of the in-app QR
 ACTIVE = ("running", "queued", "pending", "minting", "selling", "holding")
+PAID = ("done", "holding")   # the mint is on chain and the reward was added; "holding" sells when the pool opens
 
 
 def _recent_rows(c, tid):
@@ -507,7 +508,7 @@ def _recent_out(rows, paid):
              "addr": (r["address"] or "").lower(), "at": r["created"],
              "err": _uerr(r["err"]) if r["status"] == "failed" else "",
              "reward": round(paid.get(str(r["mint_hash"] or "").lower(), 0.0), 4),
-             "mint": r["mint_hash"] if r["status"] == "done" else None,
+             "mint": r["mint_hash"] if r["status"] in PAID else None,
              "sell": r["sell_hash"] if r["status"] == "done" else None,
              # set by the bot once both transactions were checked on BNB Chain
              "vf": _jread("vf_%d.json" % int(r["id"])) if r["status"] == "done" else {}}
@@ -521,7 +522,7 @@ def track(tid):
         rows = _recent_rows(c, tid)
         paid = {}
         for r in rows:
-            if r["status"] == "done" and r["mint_hash"]:
+            if r["status"] in PAID and r["mint_hash"]:
                 h = str(r["mint_hash"]).lower()
                 paid[h] = float(c.execute("SELECT COALESCE(SUM(delta),0) FROM ledger WHERE tg_id=? AND kind='mint'"
                                           " AND status!='void' AND delta>0 AND lower(ref)=?", (tid, h)).fetchone()[0])
