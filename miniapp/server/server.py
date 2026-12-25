@@ -58,6 +58,43 @@ def wd_fee(w):
 
 def vault_on():
     return os.path.exists(os.path.join(BOT_DIR, "vault.json"))
+
+
+_WDSW = threading.Lock()
+
+
+def wd_off():
+    """True while the owner has withdrawals switched off (auto_max 0; the bot reads the same file)."""
+    try:
+        with open(os.path.join(BOT_DIR, "vault.json")) as f:
+            return float(json.load(f).get("auto_max", WD_CAP)) <= 0
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def wd_switch(on):
+    """Owner's switch. Works at once for the app and the bot, no restart. Only auto_max is touched;
+    requests already waiting stay waiting while off and are sent by themselves once on."""
+    p = os.path.join(BOT_DIR, "vault.json")
+    with _WDSW:
+        with open(p) as f:
+            d = json.load(f)
+        if not re.fullmatch(r"0x[0-9a-fA-F]{40}", str(d.get("addr") or "")):
+            return False
+        if on:
+            if float(d.get("auto_max", WD_CAP)) <= 0:
+                d["auto_max"] = float(d.pop("auto_max_was", 0) or 0) or WD_CAP
+        elif float(d.get("auto_max", WD_CAP)) > 0:
+            d["auto_max_was"], d["auto_max"] = d.get("auto_max", WD_CAP), 0
+        tmp = "%s.%s.tmp" % (p, os.urandom(4).hex())
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w") as f:
+            json.dump(d, f)
+        os.replace(tmp, p)
+    print("withdrawals switched", "ON" if on else "OFF", flush=True)
+    return True
+
+
 MAX_OPEN_WD = 3                                    # same as the bot's db.MAX_OPEN_WD
 _LAST_REQ = {}
 USDT = "0x55d398326f99059fF775485246999027B3197955"  # BSC USDT (BEP-20)
@@ -282,7 +319,7 @@ def admin_data():
               for k, o in om.items() if not o["_ended"]]
     return {"open": openw, "recent": recent, "users": users, "tasks_today": dt[0], "workers_today": dt[1],
             "offers": offers, "paused": bool(paused and paused[0] == "1"),
-            "botmint_off": bool(bmo and bmo[0] == "1"),
+            "botmint_off": bool(bmo and bmo[0] == "1"), "wdoff": wd_off(),
             "ubal": ub, "utot": round(utot, 4), "vault": vault_info(), "wdcap": WD_CAP}
 
 
@@ -614,9 +651,15 @@ def act(user, body):
             except Exception:  # noqa: BLE001
                 pass
         return out
-    if kind in ("awd", "aof", "apause", "abm"):
+    if kind in ("awd", "aof", "apause", "abm", "awdsw"):
         if tid != OWNER_ID:
             return {"ok": False, "err": "bad"}
+        if kind == "awdsw":
+            try:
+                return {"ok": wd_switch(bool(body.get("on"))), "off": wd_off()}
+            except Exception as e:  # noqa: BLE001
+                print("wd switch", type(e).__name__, flush=True)
+                return {"ok": False, "err": "x"}
         if kind == "awd":
             try:
                 wid = int(body.get("id"))
@@ -740,6 +783,8 @@ def act(user, body):
 def withdraw(user, amount):
     """Check like the bot does, then hand the request to the bot (appbridge)."""
     tid = int(user["id"])
+    if wd_off():
+        return {"ok": False, "err": "off"}
     try:
         amt = round(float(amount), 2)
     except Exception:  # noqa: BLE001
@@ -912,7 +957,7 @@ def me(user):
         "balance": round(float(bal or 0), 4),
         "earned": round(float(earned or 0), 4),
         "withdrawn": round(float(wd_done or 0), 4),
-        "wd": {"addr": short((u and u["wd_addr"]) or ""), "full": (u and u["wd_addr"]) or "", "min": WD_MIN, "open": nopen, "max_open": MAX_OPEN_WD, "auto": vault_on(), "cap": WD_CAP},
+        "wd": {"addr": short((u and u["wd_addr"]) or ""), "full": (u and u["wd_addr"]) or "", "min": WD_MIN, "open": nopen, "max_open": MAX_OPEN_WD, "auto": vault_on(), "cap": WD_CAP, "off": wd_off()},
         "tasks": [{"id": t["id"], "offer": t["offer"], "name": oname(t["offer"]),
                    "reward": round(paid.get(str(t["mint_hash"] or "").lower(), 0.0), 4), "at": t["created"],
                    "wallet": t["handle"] or hmap.get((t["address"] or "").lower()) or short(t["address"]),

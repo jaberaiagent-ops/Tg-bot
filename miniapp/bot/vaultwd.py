@@ -182,6 +182,9 @@ def warn(lang):
 
 
 def over_text(lang, cap):
+    if cap <= 0:  # switched off by the owner
+        return ("\u23F8 উইথড্র এখন সাময়িকভাবে বন্ধ আছে। আপনার ব্যালেন্স নিরাপদ আছে।" if lang == "bn" else
+                "\u23F8 Withdrawals are paused for now. Your balance is safe.")
     if lang == "bn":
         return "\u26A0\uFE0F একবারে সর্বোচ্চ $%.0f উইথড্র করা যায়। $%.0f বা কম দিন, বাকিটা আবার উইথড্র দিন।" % (cap, cap)
     return "\u26A0\uFE0F Max $%.0f per withdrawal. Enter $%.0f or less, then withdraw again for the rest." % (cap, cap)
