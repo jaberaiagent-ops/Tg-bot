@@ -935,9 +935,9 @@ function openWdR(id){const w=WDS.find(x=>x.id===id);if(!w)return;cur=null;cw=-8;
 
 function wdErr(k){const e=$("werr");if(e){e.textContent=t("e_"+k)||t("e_x");e.style.color="var(--warn)"}}
 function reload(){return fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:TG.initData})}).then(r=>r.json()).then(d=>{if(d&&d.ok){applyLive(d,true);render()}})}
-const WP={en:{pt:"Confirm withdrawal",pto:"To",pnote:"Sent instantly on BNB Chain. A sent withdrawal can't be reversed — check the address.",pgo:"Confirm",pcan:"Cancel",ps:"Sending…",ps1:"Checking your balance",ps2:"Paying from the payout wallet",ps3:"Confirming on BNB Chain",pok:"Withdrawal sent",poks:"has been sent to your wallet",ppend:"Pending",ppends:"Please wait — it will be sent automatically as soon as possible. Your money is safe.",pfail:"Not sent",pclose:"Close",ptx:"View transaction ↗"},
-bn:{pt:"উইথড্র কনফার্ম করুন",pto:"যেখানে যাবে",pnote:"BNB Chain-এ সাথে সাথে চলে যাবে। একবার পাঠালে আর ফেরত আসে না — অ্যাড্রেস ভালো করে দেখে নিন।",pgo:"কনফার্ম",pcan:"বাতিল",ps:"পাঠানো হচ্ছে…",ps1:"ব্যালেন্স চেক হচ্ছে",ps2:"পেমেন্ট ওয়ালেট থেকে পাঠানো হচ্ছে",ps3:"BNB Chain-এ কনফার্ম হচ্ছে",pok:"উইথড্র সম্পন্ন",poks:"আপনার ওয়ালেটে পাঠানো হয়েছে",ppend:"পেন্ডিং",ppends:"একটু অপেক্ষা করুন — যত দ্রুত সম্ভব নিজে থেকেই পাঠানো হবে। আপনার টাকা নিরাপদ আছে।",pfail:"পাঠানো যায়নি",pclose:"বন্ধ করুন",ptx:"ট্রানজেকশন দেখুন ↗"},
-zh:{pt:"确认提现",pto:"转到",pnote:"在 BNB Chain 上即时到账。发出后无法撤回 — 请核对地址。",pgo:"确认",pcan:"取消",ps:"发送中…",ps1:"正在核对余额",ps2:"正在从付款钱包支付",ps3:"正在 BNB Chain 上确认",pok:"提现成功",poks:"已发送到您的钱包",ppend:"待处理",ppends:"请稍候 — 将尽快自动发送。您的资金是安全的。",pfail:"未发送",pclose:"关闭",ptx:"查看交易 ↗"}};
+const WP={en:{pt:"Confirm withdrawal",pto:"To",pnote:"Sent instantly on BNB Chain. A sent withdrawal can't be reversed — check the address.",pgo:"Confirm",pcan:"Cancel",ps:"Sending…",ps1:"Checking your balance",ps2:"Paying from the payout wallet",ps3:"Confirming on BNB Chain",pok:"Withdrawal sent",poks:"has been sent to your wallet",ppend:"Pending",ppends:"Please wait — it will be sent automatically as soon as possible. Your money is safe.",pfail:"Not sent",pclose:"Close",ptx:"View transaction ↗",pslow:"No answer yet",pslows:"Check History in 2 minutes before trying again. If it is not there, nothing was taken from your balance.",e_paused:"Withdrawals are paused right now. Please try again later.",e_cool:"Please wait a little before the next withdrawal."},
+bn:{pt:"উইথড্র কনফার্ম করুন",pto:"যেখানে যাবে",pnote:"BNB Chain-এ সাথে সাথে চলে যাবে। একবার পাঠালে আর ফেরত আসে না — অ্যাড্রেস ভালো করে দেখে নিন।",pgo:"কনফার্ম",pcan:"বাতিল",ps:"পাঠানো হচ্ছে…",ps1:"ব্যালেন্স চেক হচ্ছে",ps2:"পেমেন্ট ওয়ালেট থেকে পাঠানো হচ্ছে",ps3:"BNB Chain-এ কনফার্ম হচ্ছে",pok:"উইথড্র সম্পন্ন",poks:"আপনার ওয়ালেটে পাঠানো হয়েছে",ppend:"পেন্ডিং",ppends:"একটু অপেক্ষা করুন — যত দ্রুত সম্ভব নিজে থেকেই পাঠানো হবে। আপনার টাকা নিরাপদ আছে।",pfail:"পাঠানো যায়নি",pclose:"বন্ধ করুন",ptx:"ট্রানজেকশন দেখুন ↗",pslow:"এখনো উত্তর আসেনি",pslows:"আবার চেষ্টা করার আগে ২ মিনিট পরে হিস্টোরি দেখুন। সেখানে না থাকলে আপনার ব্যালেন্স থেকে কিছু কাটা হয়নি।",e_paused:"এখন উইথড্র বন্ধ আছে। একটু পরে আবার চেষ্টা করুন।",e_cool:"পরের উইথড্রর আগে একটু অপেক্ষা করুন।"},
+zh:{pt:"确认提现",pto:"转到",pnote:"在 BNB Chain 上即时到账。发出后无法撤回 — 请核对地址。",pgo:"确认",pcan:"取消",ps:"发送中…",ps1:"正在核对余额",ps2:"正在从付款钱包支付",ps3:"正在 BNB Chain 上确认",pok:"提现成功",poks:"已发送到您的钱包",ppend:"待处理",ppends:"请稍候 — 将尽快自动发送。您的资金是安全的。",pfail:"未发送",pclose:"关闭",ptx:"查看交易 ↗",pslow:"尚无回应",pslows:"请在 2 分钟后查看历史记录再重试。若没有记录，则余额未被扣除。",e_paused:"提现暂时关闭，请稍后再试。",e_cool:"请稍候再进行下一次提现。"}};
 for(const l in WP)Object.assign(T[l],WP[l]);
 let WM={st:"",v:0,t0:0,known:null,tm:0,step:0,w:null,err:""};
 function wmClose(){clearTimeout(WM.tm);WM.st="";const m=$("wdm");if(m)m.remove();setTimeout(reload,1500)}
@@ -947,7 +947,7 @@ function wmDraw(){let m=$("wdm");if(!WM.st){if(m)m.remove();return}
  if(WM.st==="cf")c=`<h3>${t("pt")}</h3><div class="big">${usd(v)}</div><div class="rows"><div class="r"><span>${t("pto")}</span><b class="mono">${esc(full)}</b></div><div class="r"><span>${t("fyou")}</span><b>${usd(v)}</b></div><div class="r"><span>${t("ffee")}</span><b>${f?"−"+usd(f):t("fnofee")}</b></div><div class="r"><span>${t("fget")}</span><b class="g">${usd(Math.max(0,v-f))} USDT</b></div></div><p class="pn">${t("pnote")}</p><div class="bt"><button type="button" class="btn" data-wm="close" style="flex:1">${t("pcan")}</button><button type="button" class="btn y" data-wm="go" style="flex:2">${t("pgo")}</button></div>`;
  else if(WM.st==="send")c=`<div class="wdst"><div class="spin"></div><h3>${t("ps")}</h3><p>${t(["ps1","ps2","ps3"][Math.min(2,WM.step)])}</p><div class="dots">${[0,1,2].map(i=>`<i class="${i<=WM.step?"on":""}"></i>`).join("")}</div></div>${cl}`;
  else if(WM.st==="ok"){const tx=WM.w&&/^0x[0-9a-fA-F]{64}$/.test(WM.w.tx||"")?WM.w.tx:"";c=`<div class="wdst"><svg class="chk" viewBox="0 0 88 88"><circle cx="44" cy="44" r="40"/><path d="M26 45l12 12 24-26"/></svg><h3>${t("pok")}</h3><div class="big g" style="margin:4px 0 0">${usd(Math.max(0,v-f))}</div><p>USDT ${t("poks")}</p></div>${tx?`<button type="button" class="btn y" data-wm="tx" data-u="https://bscscan.com/tx/${tx}" style="margin-bottom:8px">${t("ptx")}</button>`:""}${cl}`}
- else if(WM.st==="pend")c=`<div class="wdst"><div class="pend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>${t("ppend")}</h3><p>${t("ppends")}</p></div>${cl}`;
+ else if(WM.st==="pend"||WM.st==="slow")c=`<div class="wdst"><div class="pend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>${t(WM.st==="slow"?"pslow":"ppend")}</h3><p>${t(WM.st==="slow"?"pslows":"ppends")}</p></div>${cl}`;
  else if(WM.st==="fail")c=`<div class="wdst"><div class="pend xx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></div><h3>${t("pfail")}</h3><p>${esc(WM.err)}</p></div>${cl}`;
  m.innerHTML=`<div class="wdc">${c}</div>`}
 function liveWd(f){const v=Math.round(parseFloat(($("amt")||{}).value)*100)/100;
@@ -959,14 +959,16 @@ function liveWd(f){const v=Math.round(parseFloat(($("amt")||{}).value)*100)/100;
  WM={st:"cf",v,t0:0,known:null,tm:0,step:0,w:null,err:""};wmDraw()}
 function wmSend(){const v=WM.v;WM.st="send";WM.step=0;WM.t0=Date.now();WM.known=new Set(WDS.map(w=>w.id));wmDraw();
  fetch("/vondopay/api/withdraw",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:TG.initData,amount:v})})
-  .then(r=>r.json()).then(d=>{if(!WM.st)return;if(d&&d.ok){WM.tm=setTimeout(wmPoll,2200)}else{WM.st="fail";WM.err=t("e_"+((d&&d.err)||"x"))||t("e_x");wmDraw()}})
+  .then(r=>r.json()).then(d=>{if(!WM.st)return;if(d&&d.ok){WM.rid=d.rid||"";WM.tm=setTimeout(wmPoll,2200)}else{WM.st="fail";WM.err=t("e_"+((d&&d.err)||"x"))||t("e_x");wmDraw()}})
   .catch(()=>{if(!WM.st)return;WM.st="fail";WM.err=t("e_x");wmDraw()})}
 function wmPoll(){if(WM.st!=="send")return;const el=Date.now()-WM.t0;
  WM.step=el<2500?0:el<6000?1:2;wmDraw();
  reload().then(()=>{if(WM.st!=="send")return;const w=WDS.find(x=>!WM.known.has(x.id)&&Math.abs(x.amount-WM.v)<0.005);WM.w=w||null;const el2=Date.now()-WM.t0;
   if(w&&w.status==="done"){WM.st="ok";if(navigator.vibrate)navigator.vibrate(30)}
   else if(w&&w.status==="failed"){WM.st="fail";WM.err=t("wfl")}
-  else if((w&&w.status==="queued"&&el2>12000)||(!w&&el2>30000)||el2>90000)WM.st="pend";
+  else if(w&&(w.status==="queued"&&el2>12000||el2>90000))WM.st="pend";
+  else if(!w&&el2>45000)WM.st="slow";
+  else if(!w&&WM.rid)actPost({kind:"result",rid:WM.rid}).then(r=>{if(WM.st==="send"&&!WM.w&&r&&r.done&&r.res&&r.res.ok===false){clearTimeout(WM.tm);WM.st="fail";WM.err=t("e_"+r.res.err)||t("e_x");wmDraw()}}).catch(()=>{});
   wmDraw();if(WM.st==="send")WM.tm=setTimeout(wmPoll,2500)}).catch(()=>{if(WM.st==="send")WM.tm=setTimeout(wmPoll,3000)})}
 
 function boot(){const demo=/[?&]demo=1/.test(location.search);

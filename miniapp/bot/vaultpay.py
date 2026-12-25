@@ -10,6 +10,7 @@ import hashlib
 import hmac
 import json
 import os
+import threading
 import time
 import urllib.request
 
@@ -231,7 +232,17 @@ def payout_tx(vault, wid, lookback=(4000, 40000)):
     return None
 
 
+_PAY_LOCK = threading.Lock()
+
+
 def pay(vault, wid, to, amount_usdt, wait_s=60):
+    """One payout at a time: two workers sending together would take the same nonce
+    and one of the two transactions would be thrown away."""
+    with _PAY_LOCK:
+        return _pay_one(vault, wid, to, amount_usdt, wait_s)
+
+
+def _pay_one(vault, wid, to, amount_usdt, wait_s):
     """Send one payout. Returns {"ok", "hash", "err"}. Simulates first, so a
     payout the vault would refuse (paused, over max, already paid, empty) is
     never broadcast and costs no gas."""

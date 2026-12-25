@@ -126,6 +126,7 @@ def decorate(c, rows):
         except Exception:  # noqa: BLE001
             pass
         r["un"] = str(un).lstrip("@")
+        r.pop("tg_id", None)  # other people's Telegram ids never leave the server
     return rows
 
 
@@ -665,12 +666,31 @@ def withdraw(user, amount):
     if nopen >= MAX_OPEN_WD:
         return {"ok": False, "err": "max"}
     _LAST_REQ[tid] = now
+    rid = os.urandom(8).hex()
     name = "%d_%d.req" % (int(now * 1000), tid)
     tmp = os.path.join(SPOOL, "." + name + ".tmp")
     with open(tmp, "w") as fh:
-        json.dump({"kind": "withdraw", "tg_id": tid, "amount": amt, "at": now}, fh)
+        json.dump({"kind": "withdraw", "tg_id": tid, "amount": amt, "at": now, "rid": rid}, fh)
     os.replace(tmp, os.path.join(SPOOL, name))
-    return {"ok": True, "to": short(addr), "amount": amt}
+    return {"ok": True, "to": short(addr), "amount": amt, "rid": rid}
+
+
+_HITS = {}
+_HITS_LOCK = threading.Lock()
+HITS_MAX, HITS_SEC = 150, 60  # the app itself stays well below this
+
+
+def too_many(tid):
+    now = time.time()
+    with _HITS_LOCK:
+        if len(_HITS) > 5000:
+            for k in [k for k, v in _HITS.items() if now - v[0] > HITS_SEC]:
+                del _HITS[k]
+        h = _HITS.get(tid)
+        if not h or now - h[0] > HITS_SEC:
+            h = _HITS[tid] = [now, 0]
+        h[1] += 1
+        return h[1] > HITS_MAX
 
 
 def want_avatar(tid):
@@ -744,7 +764,8 @@ def me(user):
         oboards = {}
         for oid in set(stats) | {k for k, o in om.items() if o["live"]}:
             rows = allob.get(oid) or []
-            me_row = next((r for r in rows if str(r["tg_id"]) == str(tid)), None)
+            me_row = next(({k: v for k, v in r.items() if k != "tg_id"} for r in rows
+                           if str(r["tg_id"]) == str(tid)), None)
             oboards[oid] = {"rows": decorate(c, [dict(x) for x in rows[:10]]), "me": me_row,
                             "workers": len(rows)}
 
@@ -776,7 +797,7 @@ def me(user):
     def mine(rows):
         for r in rows:
             if str(r["tg_id"]) == str(tid):
-                return r
+                return {k: v for k, v in r.items() if k != "tg_id"}
         return None
     lb_d, lb_w, lb_a = top["d"], top["w"], top["a"]
 
@@ -830,6 +851,8 @@ def me(user):
 
 class H(BaseHTTPRequestHandler):
     server_version = "vondo"
+    sys_version = ""
+    timeout = 20  # a client that sends nothing does not hold a thread
 
     def log_message(self, fmt, *a):  # keep logs short, no query strings
         pass
@@ -847,12 +870,20 @@ class H(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(b)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Strict-Transport-Security", "max-age=31536000")
+        if ctype.startswith("text/html"):  # only Telegram may show the app inside a frame
+            self.send_header("Content-Security-Policy", self.csp)
         self.end_headers()
         self.wfile.write(b)
+
+    csp = ("frame-ancestors 'self' https://web.telegram.org https://*.telegram.org;"
+           " object-src 'none'; base-uri 'none'; form-action 'self'")
 
     def do_GET(self):
         p = urllib.parse.urlparse(self.path).path
         if p == PREFIX + "/vault":
+            self.csp = "frame-ancestors 'none'; object-src 'none'; base-uri 'none'"
             with open(os.path.join(APP_DIR, "vault.html"), "rb") as f:
                 return self._send(200, f.read(), "text/html; charset=utf-8")
         if p in (PREFIX, PREFIX + "/", PREFIX + "/index.html"):
@@ -897,11 +928,15 @@ class H(BaseHTTPRequestHandler):
         try:
             n = min(int(self.headers.get("Content-Length") or 0), 8192)
             body = json.loads(self.rfile.read(n) or b"{}")
+            if n < 0 or not isinstance(body, dict):
+                raise ValueError
         except Exception:  # noqa: BLE001
             return self._send(400, '{"ok":false,"err":"bad"}')
         user = verify(str(body.get("initData") or ""))
         if not user or not user.get("id"):
             return self._send(401, '{"ok":false,"err":"auth"}')
+        if too_many(int(user["id"])):
+            return self._send(429, '{"ok":false,"err":"busy"}')
         if not OPEN_ALL and str(user["id"]) not in ALLOW:
             return self._send(200, '{"ok":false,"err":"soon"}')
         try:

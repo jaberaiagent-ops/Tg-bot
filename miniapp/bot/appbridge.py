@@ -613,6 +613,25 @@ def _payaddr(bot, j):
     _result(j.get("rid"), tid, {"ok": True})
 
 
+def _last_wd(bot, tid):
+    with bot.db.conn() as c:
+        return int(c.execute("SELECT COALESCE(MAX(id),0) FROM withdrawals WHERE tg_id=?", (tid,)).fetchone()[0])
+
+
+def _wd_refusal(bot, tid):
+    """Why the bot would refuse a withdrawal right now (same order as its own checks)."""
+    try:
+        if bot.db.bot_paused() and tid != int(bot.OWNER):
+            return "paused"
+        if bot.wd_cool_left(tid):
+            return "cool"
+        if len(bot.db.open_withdrawals(tid)) >= bot.db.MAX_OPEN_WD:
+            return "max"
+    except Exception:  # noqa: BLE001
+        traceback.print_exc()
+    return ""
+
+
 def _handle(bot, j):
     kind = j.get("kind")
     if kind == "connect_app":
@@ -652,8 +671,15 @@ def _handle(bot, j):
     if not u:
         return
     lang = u.get("lang") or "en"
-    bot.db.meta_set("wdamt_%d" % tid, "%.2f" % amt)
-    bot.run_withdraw_confirm(QUIET + tid, tid, lang)
+    rid = j.get("rid")
+    before = _last_wd(bot, tid)
+    why = _wd_refusal(bot, tid)
+    try:
+        bot.db.meta_set("wdamt_%d" % tid, "%.2f" % amt)
+        bot.run_withdraw_confirm(QUIET + tid, tid, lang)
+    finally:  # the chat is silent, so the app must be told when nothing was created
+        made = _last_wd(bot, tid)
+        _result(rid, tid, {"ok": True} if made > before else {"ok": False, "err": why or "x"})
 
 
 _CLEAN = [0.0]
