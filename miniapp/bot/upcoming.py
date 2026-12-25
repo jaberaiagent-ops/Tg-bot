@@ -178,3 +178,33 @@ def publish(base, projects, kinds, closed=(), hide=()):
         pass
     os.replace(f + ".tmp", f)
     return out
+
+
+# ---- called by the bot's project watcher (w = that module) ----------------------
+
+def hold(w, p, c):
+    """Why this project must not be built yet, as a line for the owner; "" = build it."""
+    kind, t = classify(p, c)
+    if kind == "soon":
+        when = " (%s)" % time.strftime("%d %b, %I:%M %p", time.gmtime(t + 6 * 3600)) if t else ""
+        return "\u23F3 এখনো খোলেনি%s - মিনি অ্যাপে Coming soon দেখাচ্ছে, খুললেই নিজে থেকে লাইভ হবে" % when
+    if kind != "open":
+        return "\U0001F512 অফারটা এখন বন্ধ/সোল্ড আউট - বটে যোগ করা হয়নি"
+    if w._same_engine(c["sale_contract"]) is None:  # the chain not answering is not "different"
+        return "\u26A0\uFE0F কনফিগ/চেইন পড়া যায়নি - পরের মিনিটে আবার চেষ্টা হবে"
+    return ""
+
+
+def feed(w, hide=()):
+    """Refresh what the app shows as coming soon, and which live offers are over."""
+    import offerreg
+    ps, mine = w.projects(), offerreg.all()
+    have = {str(o.get("id")) for o in mine}
+    kinds = {str(p["id"]): classify(p, w.details(str(p["id"]))) for p in ps if str(p["id"]) not in have}
+    closed = []
+    for o in mine:
+        if o.get("live") and not o.get("hidden") and (o.get("partner") or {}).get("api"):
+            c = w.details(str(o["id"]))
+            if any(c.get(k) is True for k in w._CLOSED + ("pool_stopped",)):
+                closed.append(str(o["id"]))
+    return publish(w.BASE, ps, kinds, closed, hide)
