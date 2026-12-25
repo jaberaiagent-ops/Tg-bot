@@ -1,7 +1,7 @@
 """Task receipt image sent in Telegram after a mint + sell started from the mini app (owner 2026-12-24).
 
-Printed-ticket look: cream paper on a dark ground, torn bottom edge, the reward
-in large green. Every figure is checked on BNB Chain before the image is sent:
+Printed-ticket look: cream paper to the very edge of the picture (nothing around
+it), the reward in large green. Every figure is checked on BNB Chain before the image is sent:
 both transactions must be mined, successful and sent by the user's wallet, and
 the cost is the wallet's own BNB balance before the mint minus after the sell.
 The date is in the user's own time zone (sent by the mini app) and the labels
@@ -9,7 +9,9 @@ are in the user's language.
 """
 import json
 import os
+import subprocess
 import sys
+import threading
 import time
 import urllib.request
 
@@ -29,7 +31,7 @@ TX = {
            "reward": "\u09b0\u09bf\u0993\u09af\u09bc\u09be\u09b0\u09cd\u09a1", "bal": "\u09ac\u09cd\u09af\u09be\u09b2\u09c7\u09a8\u09cd\u09b8",
            "foot": "Vondo Pay \u09ac\u09cd\u09af\u09be\u09b2\u09c7\u09a8\u09cd\u09b8\u09c7 \u09af\u09cb\u0997 \u09b9\u09af\u09bc\u09c7\u099b\u09c7 \u00b7 @VondoPaybot",
            "cap": "\u2705 %s \u2014 \u09ae\u09bf\u09a8\u09cd\u099f + \u09b8\u09c7\u09b2 \u09b8\u09ae\u09cd\u09aa\u09a8\u09cd\u09a8 \u00b7 +$%.2f"},
-    "zh": {"title": "任务收据", "offer": "活动", "wallet": "钱包", "mint": "铸造",
+    "zh": {"title": "任务收据", "offer": "任务", "wallet": "钱包", "mint": "铸造",
            "sell": "卖出", "time": "用时", "cost": "成本", "reward": "奖励", "bal": "余额",
            "foot": "✓ 已计入 Vondo Pay 余额 · @VondoPaybot",
            "cap": "✅ %s — 铸造 + 卖出完成 · +$%.2f"},
@@ -99,23 +101,11 @@ def render(path, d, lang="en"):
     up = 3 if lang == "zh" else 0
     W, H = 760, 1040
     S = 2  # draw at 2x for a crisp image
-    im = Image.new("RGB", (W * S, H * S), (13, 13, 15))
+    im = Image.new("RGB", (W * S, H * S), (246, 242, 231))  # paper everywhere, cropped at the end
     g = ImageDraw.Draw(im)
     x0, x1, y0 = 70 * S, (W - 70) * S, 60 * S
-    paper = (246, 242, 231)
     ink, mut, line = (24, 24, 27), (120, 116, 108), (196, 190, 176)
     yel, grn = (240, 185, 11), (22, 150, 70)
-    g.rounded_rectangle((x0 - 26 * S, y0 - 26 * S, x1 + 26 * S, y0 - 4 * S), radius=11 * S, fill=(42, 42, 48))
-    yb = (H - 70) * S
-    g.rectangle((x0, y0 - 8 * S, x1, yb), fill=paper)
-    tooth = 22 * S
-    pts = [(x0, yb)]
-    x = x0
-    while x < x1:
-        pts += [(min(x + tooth // 2, x1), yb + 14 * S), (min(x + tooth, x1), yb)]
-        x += tooth
-    pts += [(x1, yb - 1)]
-    g.polygon(pts, fill=paper)
     g.rectangle((x0, y0 - 8 * S, x1, y0 + 6 * S), fill=yel)
 
     L, R = x0 + 44 * S, x1 - 44 * S
@@ -184,9 +174,28 @@ def render(path, d, lang="en"):
         i += 1
     y += 90 * S
     text(T_["foot"], lab(21 * S) if bn else _f("DejaVuSans.ttf", 21 * S), y - up * S, mut, center=True)
-    im = im.resize((W, H), Image.LANCZOS)
+    im = im.crop((x0, y0 - 8 * S, x1, min(H * S, y + 58 * S)))
+    im = im.resize((im.width // S, im.height // S), Image.LANCZOS)
     im.save(path, "PNG", optimize=True)
     return path
+
+
+_ONE = threading.Lock()
+
+
+def render_aside(path, d, lang):
+    """Draw the picture in its own low-priority process, one at a time, so that drawing
+    never takes processor time from mints and sells running in the bot."""
+    with _ONE:
+        try:
+            subprocess.run([sys.executable, os.path.abspath(__file__), path, lang], input=json.dumps(d).encode(),
+                           timeout=40, check=True, preexec_fn=lambda: os.nice(15),
+                           env={k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "LANG", "PYTHONPATH")},
+                           stdout=subprocess.DEVNULL)
+            return path
+        except Exception as e:  # noqa: BLE001
+            print("receipt: aside failed, drawing here:", str(e)[:120], flush=True)
+    return render(path, d, lang)
 
 
 def _rpc(method, params):
@@ -271,9 +280,9 @@ def send_user(send_photo, chat_id, lang, order_id, sn, res, reward, bal, offer_n
     path = os.path.join(OUT, "r%s.png" % order_id)
     lg = lang if lang in TX and lang_ok(lang) else "en"
     at = time.time()
-    render(path, {"order": order_id, "offer": name, "wallet": nm, "at": when(at, tz_min, lg),
-                  "mint": res.get("mint_hash"), "sell": res.get("sell_hash"), "secs": res.get("secs"),
-                  "cost_bnb": cost_b, "cost_usd": cost_u, "reward": reward, "balance": bal}, lg)
+    render_aside(path, {"order": order_id, "offer": name, "wallet": nm, "at": when(at, tz_min, lg),
+                        "mint": res.get("mint_hash"), "sell": res.get("sell_hash"), "secs": res.get("secs"),
+                        "cost_bnb": cost_b, "cost_usd": cost_u, "reward": reward, "balance": bal}, lg)
     cap = TX[lg]["cap"] % (name, float(reward or 0))
     try:
         r = send_photo(chat_id, path, caption=cap, keyboard=keyboard, _plain_cap=True)
@@ -291,3 +300,7 @@ def send_user(send_photo, chat_id, lang, order_id, sn, res, reward, bal, offer_n
             os.remove(path)
         except Exception:  # noqa: BLE001
             pass
+
+
+if __name__ == "__main__":  # render_aside: the figures come in on stdin
+    render(sys.argv[1], json.load(sys.stdin), sys.argv[2])

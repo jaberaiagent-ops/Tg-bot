@@ -495,6 +495,41 @@ _CONN = {}  # tg_id -> (rid, started) of the in-app QR
 ACTIVE = ("running", "queued", "pending", "minting", "selling", "holding")
 
 
+def _recent_rows(c, tid):
+    """This user's orders of the last 30 minutes, so the app can follow a mint it started."""
+    return [dict(r) for r in c.execute(
+        "SELECT id, offer, status, step, address, created, err, mint_hash, sell_hash FROM orders"
+        " WHERE tg_id=? AND created>? ORDER BY id DESC LIMIT 20", (tid, time.time() - 1800))]
+
+
+def _recent_out(rows, paid):
+    return [{"id": r["id"], "offer": r["offer"], "status": r["status"], "step": r["step"] or "",
+             "addr": (r["address"] or "").lower(), "at": r["created"],
+             "err": _uerr(r["err"]) if r["status"] == "failed" else "",
+             "reward": round(paid.get(str(r["mint_hash"] or "").lower(), 0.0), 4),
+             "mint": r["mint_hash"] if r["status"] == "done" else None,
+             "sell": r["sell_hash"] if r["status"] == "done" else None,
+             # set by the bot once both transactions were checked on BNB Chain
+             "vf": _jread("vf_%d.json" % int(r["id"])) if r["status"] == "done" else {}}
+            for r in rows]
+
+
+def track(tid):
+    """How far this user's task is. Asked every second while a task runs, so it is kept
+    tiny: the whole page's data would load the machine that is busy minting."""
+    with db() as c:
+        rows = _recent_rows(c, tid)
+        paid = {}
+        for r in rows:
+            if r["status"] == "done" and r["mint_hash"]:
+                h = str(r["mint_hash"]).lower()
+                paid[h] = float(c.execute("SELECT COALESCE(SUM(delta),0) FROM ledger WHERE tg_id=? AND kind='mint'"
+                                          " AND status!='void' AND delta>0 AND lower(ref)=?", (tid, h)).fetchone()[0])
+        bal = c.execute("SELECT COALESCE(SUM(delta),0) FROM ledger WHERE tg_id=? AND status!='void'",
+                        (tid,)).fetchone()[0]
+    return {"ok": True, "recent": _recent_out(rows, paid), "balance": round(bal or 0, 4)}
+
+
 def act(user, body):
     """Mint + Sell or Disconnect, handed to the bot's own buttons (appbridge)."""
     tid = int(user["id"])
@@ -512,6 +547,8 @@ def act(user, body):
         if int(r.get("tg_id") or 0) != tid:
             return {"ok": False, "err": "bad"}
         return {"ok": True, "done": True, "res": {k: r.get(k) for k in ("ok", "hash", "err", "used", "extra", "mined", "amount")}}
+    if kind == "track":
+        return track(tid)
     now = time.time()
     if kind in ("cstat", "ccode"):
         rid = str(body.get("rid") or "")
@@ -779,9 +816,7 @@ def me(user):
         running = [dict(r) for r in c.execute(
             "SELECT offer, status, address, created FROM orders WHERE tg_id=? AND status IN (%s)"
             " ORDER BY id DESC LIMIT 20" % ",".join("?" * len(ACTIVE)), (tid,) + ACTIVE)]
-        recent = [dict(r) for r in c.execute(
-            "SELECT id, offer, status, step, address, created, err, mint_hash, sell_hash FROM orders"
-            " WHERE tg_id=? AND created>? ORDER BY id DESC LIMIT 20", (tid, time.time() - 1800))]
+        recent = _recent_rows(c, tid)
         stats = {}
         for oid in {t["offer"] for t in tasks}:
             s = c.execute("SELECT COUNT(*) n, COUNT(DISTINCT tg_id) w, MAX(created) last FROM orders"
@@ -871,16 +906,7 @@ def me(user):
         "running": [{"offer": r["offer"], "name": oname(r["offer"]), "status": r["status"],
                      "wallet": hmap.get((r["address"] or "").lower()) or short(r["address"]),
                      "at": r["created"]} for r in running],
-        # this user's orders of the last 30 minutes, so the app can follow a mint it started
-        "recent": [{"id": r["id"], "offer": r["offer"], "status": r["status"], "step": r["step"] or "",
-                    "addr": (r["address"] or "").lower(), "at": r["created"],
-                    "err": _uerr(r["err"]) if r["status"] == "failed" else "",
-                    "reward": round(paid.get(str(r["mint_hash"] or "").lower(), 0.0), 4),
-                    "mint": r["mint_hash"] if r["status"] == "done" else None,
-                    "sell": r["sell_hash"] if r["status"] == "done" else None,
-                    # set by the bot once both transactions were checked on BNB Chain
-                    "vf": _jread("vf_%d.json" % int(r["id"])) if r["status"] == "done" else {}}
-                   for r in recent],
+        "recent": _recent_out(recent, paid),
     }
 
 
