@@ -308,6 +308,25 @@ def _rpc(method, params):
     raise RuntimeError("rpc %s: %s" % (method, last))
 
 
+def _mined(h, wait=45):
+    """1 = the transaction succeeded on BNB Chain, -1 = it failed there, 0 = not known yet."""
+    import urllib.request
+    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "eth_getTransactionReceipt", "params": [h]}).encode()
+    end = time.time() + wait
+    while time.time() < end:
+        for url in ("https://bsc-dataseed.binance.org", "https://bsc-dataseed1.binance.org"):
+            try:
+                req = urllib.request.Request(url, body, {"Content-Type": "application/json"})
+                with urllib.request.urlopen(req, timeout=8) as r:
+                    rc = json.load(r).get("result")
+                if rc and rc.get("status"):
+                    return 1 if int(rc["status"], 16) == 1 else -1
+            except Exception:  # noqa: BLE001
+                pass
+        time.sleep(1.5)
+    return 0
+
+
 def _bnb_all(addr):
     """Whole BNB balance minus the gas of one plain transfer (21000 gas, x3 margin)."""
     from decimal import Decimal
@@ -398,7 +417,13 @@ def _transfer(bot, j):
             _TX_BUSY.discard(frm)
     print("appbridge: transfer", tid, coin, amount, frm[:8], "->", to[:8], r.get("hash") or r.get("__error"), flush=True)
     if r.get("hash"):
-        _result(rid, tid, {"ok": True, "hash": r["hash"]})
+        _result(rid, tid, {"ok": True, "hash": r["hash"], "amount": amount})
+        good = _mined(r["hash"])
+        if good:
+            _result(rid, tid, {"ok": True, "hash": r["hash"], "amount": amount, "mined": good})
+        if good < 0:
+            print("appbridge: transfer failed on chain", tid, r["hash"], flush=True)
+            return
         try:
             lang = (bot.db.get_user(tid) or {}).get("lang") or "en"
             bn = lang == "bn"
@@ -464,6 +489,16 @@ def _wait_code(rid, tid, deadline):
     return None
 
 
+def _qr_end(ms):
+    """When Binance stops accepting this QR (its own time, else 5 minutes from now)."""
+    now = time.time()
+    try:
+        end = int(ms) / 1000.0
+    except Exception:  # noqa: BLE001
+        end = 0
+    return end if now + 30 < end <= now + 900 else now + 300
+
+
 def _connect_app(bot, j):
     """The bot's own connect flow, but the QR, link and code box live in the app."""
     import wallet
@@ -504,7 +539,7 @@ def _connect_app(bot, j):
             except Exception:  # noqa: BLE001
                 traceback.print_exc()
             _cstat(rid, tid, stage="qr", url=s["urlForWeb"], pair=s.get("pairingCode", ""),
-                   exp=time.time() + 300)
+                   exp=_qr_end(s.get("expireAt")))
             gate = getattr(bot.limits, "qr_gate", None)
             if gate is not None:
                 gate.acquire()

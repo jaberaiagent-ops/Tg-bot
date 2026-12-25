@@ -511,7 +511,7 @@ def act(user, body):
             return {"ok": True, "done": False}
         if int(r.get("tg_id") or 0) != tid:
             return {"ok": False, "err": "bad"}
-        return {"ok": True, "done": True, "res": {k: r.get(k) for k in ("ok", "hash", "err", "used", "extra")}}
+        return {"ok": True, "done": True, "res": {k: r.get(k) for k in ("ok", "hash", "err", "used", "extra", "mined", "amount")}}
     now = time.time()
     if kind in ("cstat", "ccode"):
         rid = str(body.get("rid") or "")
@@ -536,6 +536,7 @@ def act(user, body):
             return {"ok": True}
         out = {"ok": True}
         out.update({k: r.get(k) for k in ("stage", "url", "pair", "err", "exp", "secs", "dev") if k in r})
+        out["at"] = now  # the phone counts down from this, its own clock may be wrong
         if r.get("addr"):
             out["addr"] = short(r["addr"])
         if r.get("stage") == "qr":
@@ -914,6 +915,29 @@ class H(BaseHTTPRequestHandler):
     csp = ("frame-ancestors 'self' https://web.telegram.org https://*.telegram.org;"
            " object-src 'none'; base-uri 'none'; form-action 'self'")
 
+    def _qr(self, rid, head=False):
+        """The open connect QR as a file to save. The random id is known only to the
+        user who opened it, and the picture is gone once that QR is used or expired."""
+        try:
+            with open(os.path.join(SPOOL, "qr_%s.png" % rid), "rb") as fh:
+                b = fh.read()
+        except Exception:  # noqa: BLE001
+            return self._send(404, b"" if head else '{"ok":false}')
+        self.send_response(200)
+        self.send_header("Content-Type", "image/png")
+        self.send_header("Content-Length", str(len(b)))
+        self.send_header("Content-Disposition", 'attachment; filename="vondopay-qr.png"')
+        self.send_header("Access-Control-Allow-Origin", "https://web.telegram.org")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        if not head:
+            self.wfile.write(b)
+
+    def do_HEAD(self):  # Telegram asks for the size before it downloads
+        m = re.match(r"^%s/qr/([0-9a-f]{16})\.png$" % re.escape(PREFIX), urllib.parse.urlparse(self.path).path)
+        return self._qr(m.group(1), head=True) if m else self._send(404, b"")
+
     def do_GET(self):
         p = urllib.parse.urlparse(self.path).path
         if p == PREFIX + "/vault":
@@ -951,6 +975,9 @@ class H(BaseHTTPRequestHandler):
                 self.wfile.write(b)
                 return
             return self._send(404, '{"ok":false}')
+        m = re.match(r"^%s/qr/([0-9a-f]{16})\.png$" % re.escape(PREFIX), p)
+        if m:
+            return self._qr(m.group(1))
         if p == PREFIX + "/health":
             return self._send(200, '{"ok":true}')
         return self._send(404, '{"ok":false}')
