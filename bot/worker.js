@@ -6,7 +6,19 @@ import { secp256k1 } from "@noble/curves/secp256k1";
 import { keccak_256 } from "@noble/hashes/sha3";
 import SCAN_CODE from "./scan-code.txt";
 
-const RPC = "https://bsc-dataseed.binance.org";
+const RPCS = ["https://bsc-dataseed.binance.org", "https://bsc-dataseed1.defibit.io", "https://bsc-dataseed1.ninicoin.io"];
+// One request (single call or batch). If a public RPC is down or answers with an HTTP error, the next one is tried.
+async function post(body) {
+  let last;
+  for (const u of RPCS) {
+    try {
+      const r = await fetch(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      if (r.ok) { const j = await r.json(); if (!Array.isArray(body) || Array.isArray(j)) return j; last = new Error("rpc refused the batch"); continue; }
+      last = new Error("rpc http " + r.status);
+    } catch (e) { last = e; }
+  }
+  throw last;
+}
 const CLASH = "0xb031130bc7799cbf17dc4f7e79e3d278e0984105";
 const SCAN = "0x000000000000000000000000000000000000c1a5";
 const CARDS = "0x04a11d1d9dbaf0d7639addff847e58088c88aa9f";
@@ -18,8 +30,7 @@ const pad = (h) => h.replace(/^0x/, "").padStart(64, "0");
 const big = (h) => BigInt(h);
 
 async function rpc(method, params) {
-  const r = await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
-  const j = await r.json();
+  const j = await post({ jsonrpc: "2.0", id: 1, method, params });
   if (j.error) throw new Error(method + ": " + j.error.message);
   return j.result;
 }
@@ -59,7 +70,7 @@ async function pending() {
   const reqs = [{ jsonrpc: "2.0", id: 0, method: "eth_call", params: [{ to: CLASH, data: "0x302bcc57" }, "latest"] }];
   for (let i = 0; i < pages; i++) reqs.push({ jsonrpc: "2.0", id: i + 1, method: "eth_call", params: [{ to: SCAN, data: "0x0012c267" + pad(CLASH) + pad((i * 200).toString(16)) + pad("c8"), gas: "0x5f5e100" }, "latest", { [SCAN]: { code: SCODE } }] });
   reqs.push({ jsonrpc: "2.0", id: 999, method: "eth_call", params: [{ to: CARDS, data: "0xe023e0e6" }, "latest"] });
-  const res = await (await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(reqs) })).json();
+  const res = await post(reqs);
   const byId = Object.fromEntries(res.map((x) => [x.id, x]));
   const count = Number(big(byId[0].result));
   pages = Math.max(1, Math.ceil(count / 200) + 1);
@@ -78,14 +89,14 @@ async function pending() {
 // Leaderboard guard: if a top-10 player dropped and someone outside now has more points, call pokeTop so prizes go to the real top 10.
 async function topFix() {
   const call = (id, data) => ({ jsonrpc: "2.0", id, method: "eth_call", params: [{ to: CLASH, data }, "latest"] });
-  const a = Object.fromEntries((await (await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify([call(0, "0x302bcc57"), call(1, "0x763247b7")]) })).json()).map((x) => [x.id, x.result]));
+  const a = Object.fromEntries((await post([call(0, "0x302bcc57"), call(1, "0x763247b7")])).map((x) => [x.id, x.result]));
   const n = Number(big(a[0])), w = (r, i) => r.slice(2 + 64 * i, 66 + 64 * i);
   const top = new Set(), tr = a[1];
   for (let i = 0; i < 10; i++) top.add("0x" + w(tr, i).slice(24));
   const floor = top.has("0x" + "0".repeat(40)) ? 0n : big("0x" + w(tr, 19));
   const q = [];
   for (let o = 0; o < n; o += 500) q.push(call(q.length, "0x0d2dce22" + pad(o.toString(16)) + pad("1f4")));
-  const res = (await (await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(q) })).json());
+  const res = (await post(q));
   const out = [];
   for (const x of res) {
     const r = x.result; if (!r) continue;
@@ -125,7 +136,7 @@ async function run(env) {
       list.forEach((a, i) => reqs.push({ jsonrpc: "2.0", id: 1 + i, method: "eth_call", params: [{ to: CLASH, data: "0xe2eb41ff" + pad(a) }, "latest"] }));
       packs.forEach((a, i) => reqs.push({ jsonrpc: "2.0", id: 1000 + i, method: "eth_call", params: [{ to: CARDS, data: "0xd3073534" + pad(a) }, "latest"] }));
       try {
-        const res = await (await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(reqs) })).json();
+        const res = await post(reqs);
         const by = Object.fromEntries(res.map((x) => [x.id, x.result]));
         const head = Number(big(by[0]));
         // fights about to expire: settle only those the attacker LOST (a winner settles for himself; a lost fight must not be skipped)
@@ -134,7 +145,7 @@ async function run(env) {
         if (late.length) {
           const q = [];
           late.forEach((f, i) => { q.push({ jsonrpc: "2.0", id: 3 * i, method: "eth_getBlockByNumber", params: ["0x" + f.pb.toString(16), false] }); q.push({ jsonrpc: "2.0", id: 3 * i + 1, method: "eth_call", params: [{ to: CLASH, data: "0x503371a5" + pad(f.a) }, "latest"] }); q.push({ jsonrpc: "2.0", id: 3 * i + 2, method: "eth_call", params: [{ to: CLASH, data: "0x503371a5" + pad(f.tg) }, "latest"] }); });
-          const rr = Object.fromEntries((await (await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(q) })).json()).map((x) => [x.id, x.result]));
+          const rr = Object.fromEntries((await post(q)).map((x) => [x.id, x.result]));
           late.forEach((f, i) => {
             const blk = rr[3 * i], pa = rr[3 * i + 1], pt = rr[3 * i + 2]; let lost = true;
             if (blk && blk.hash && pa && pt) { const roll = big(hex(keccak_256(cat([unhex(blk.hash), unhex(f.a), unhex(f.tg)])))) % (big(pa) + big(pt)); lost = roll >= big(pa); }
@@ -157,7 +168,7 @@ async function run(env) {
         await rpc("eth_sendRawTransaction", [raw]);
         nonce++; sent.set(t.k, Date.now()); spent += cost;
       } catch (e) {
-        nonce = big(await rpc("eth_getTransactionCount", [me, "pending"]));
+        try { nonce = big(await rpc("eth_getTransactionCount", [me, "pending"])); } catch (e2) {}
       }
     }
     await new Promise((r) => setTimeout(r, 6000));

@@ -259,21 +259,26 @@ async function tw(link){const m=link.match(/status\/(\d+)/);if(!m)throw new Erro
 function say(id,t,good){if(t.startsWith("✗"))sfx.bad();else if(/…$/.test(t))sfx.check();$(id).textContent=t;$(id).className="msg "+(good?"ok":"bad")}
 const API="https://clash-giveaway.jaberaiagent.workers.dev";
 async function api(path,body){const r=await fetch(API+path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});const j=await r.json().catch(()=>({error:"Server error"}));if(j.error)throw new Error(j.error);return j}
-let LEFT=null,CONTRACT="";
-async function status(){try{const j=await (await fetch(API+"/")).json();CONTRACT=j.contract||"";if(j.left==null)return;LEFT=j.left;
- $("left").textContent=LEFT+" / 40";$("fill").style.width=(LEFT/40*100)+"%";
- if(LEFT===0){document.body.classList.add("ended");$("left").textContent="0 / 40";document.querySelector(".tag").innerHTML="GIVEAWAY ENDED · ALL 40 CLAIMED";}
+let LEFT=null,MAX=40,CONTRACT="",CAMP=0,RLINK="";
+const ecall=async data=>(await (await fetch(RPC,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",params:[{to:CONTRACT,data},"latest"]})})).json()).result;
+const w64=n=>BigInt(n).toString(16).padStart(64,"0");
+// the server is asked once for the contract; after that the page reads the chain directly
+async function status(){try{
+ if(!CONTRACT){const j=await (await fetch(API+"/")).json();CONTRACT=j.contract||"";CAMP=j.campaign||0;if(!CONTRACT){$("left").textContent="opens soon";return}}
+ const h=(await ecall("0x141961bc"+w64(CAMP))).slice(2),W=i=>BigInt("0x"+h.slice(i*64,i*64+64));
+ MAX=Number(W(1));LEFT=W(4)===1n?0:Number(W(1)-W(2));
+ $("left").textContent=LEFT+" / "+MAX;$("fill").style.width=(MAX?LEFT/MAX*100:0)+"%";
+ if(LEFT===0){document.body.classList.add("ended");document.querySelector(".tag").innerHTML="GIVEAWAY ENDED · ALL "+MAX+" CLAIMED";}
  wins()}catch(e){}}
 async function wins(){if(!CONTRACT)return;try{
- const r=await fetch(RPC,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",params:[{to:CONTRACT,data:"0xf894160e"+"0".repeat(64)+(40).toString(16).padStart(64,"0")},"latest"]})});
- const h=(await r.json()).result.slice(2),W=i=>BigInt("0x"+h.slice(i*64,i*64+64));const n=Number(W(1)),out=[];
+ const h=(await ecall("0xf894160e"+w64(CAMP)+w64(100))).slice(2),W=i=>BigInt("0x"+h.slice(i*64,i*64+64));const n=Number(W(1)),out=[];
  for(let k=0;k<n;k++){const o=Number(W(2+k))/32+2;const so=Number(W(o+3))/32+o,len=Number(W(so));const nm=new TextDecoder().decode(Uint8Array.from(h.slice((so+1)*64,(so+1)*64+len*2).match(/../g)||[],x=>parseInt(x,16)));const w="0x"+h.slice((o+2)*64+24,(o+3)*64);out.push([nm,w])}
- if(out.length){$("winsec").style.display="";$("wins").innerHTML=out.map(([n,w])=>`<a href="https://bscscan.com/address/${w}" target="_blank">${n.replace(/[^a-z0-9_-]/g,"")}.ai ✓</a>`).join("")}}catch(e){}}
+ if(out.length){$("winsec").style.display="";$("wins").innerHTML=out.map(([n,w])=>`<a href="https://bscscan.com/address/${w}" target="_blank" rel="noopener">${n.replace(/[^a-z0-9]/g,"")}.ai ✓</a>`).join("")}}catch(e){}}
 status();setInterval(status,15000);
 async function start(){
  const u=$("xu").value.trim().replace(/^@/,"").toLowerCase(),n=$("ai").value.trim().toLowerCase().replace(/\.ai$/,"");
  if(!/^[a-z0-9_]{1,15}$/.test(u))return say("m0","✗ Enter a valid X username",0);
- if(!/^[a-z0-9_-]{1,32}$/.test(n))return say("m0","✗ Enter your .ai name",0);
+ if(!/^[a-z0-9]{1,32}$/.test(n))return say("m0","✗ Enter your .ai name",0);
  if(LEFT===0)return say("m0","✗ All claims are taken",0);
  say("m0","Checking…",1);$("b0").disabled=true;
  try{const j=await api("/start",{xu:u,name:n});
@@ -292,16 +297,16 @@ async function verify1(){if(!started)return act("x");
  $("b1v").disabled=true;say("m1","Checking follow & like…",1);await new Promise(r=>setTimeout(r,1800));
  say("m1","✓ Follow & like done",1);$("b1v").textContent="✓ Verified";done(1)}
 async function checkReply(){if(!started)return;if(!ok[1])return say("m3","✗ Do step 1 (Follow & Like) first",0);say("m3","Checking…",1);$("b3").disabled=true;
- try{await api("/verify",{code:CODE,link:$("rl").value.trim()});$("rl").disabled=true;say("m3","✓ Reply verified",1);done(3)}catch(e){$("b3").disabled=false;say("m3","✗ "+e.message,0)}}
+ try{RLINK=$("rl").value.trim();await api("/verify",{xu:XU,name:NAME,link:RLINK});$("rl").disabled=true;say("m3","✓ Reply verified",1);done(3)}catch(e){$("b3").disabled=false;say("m3","✗ "+e.message,0)}}
 async function owner(n){const r=await fetch(RPC,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",params:[{to:REG,data:encStr(n)},"latest"]})});
  const j=await r.json();const a="0x"+(j.result||"").slice(-40);return !j.result||/^0x0{40}$/.test(a)?null:a}
 function encStr(s){const b=new TextEncoder().encode(s),h=[...b].map(x=>x.toString(16).padStart(2,"0")).join("");
  return "0x1da94fb4"+"20".padStart(64,"0")+b.length.toString(16).padStart(64,"0")+h.padEnd(Math.ceil(h.length/64)*64||64,"0")}
 async function enter(){if(!ok[3])return;$("b4").disabled=true;say("m4","Sending 100,000 $AGC…",1);
- try{const j=await api("/claim",{code:CODE});
+ try{const j=await api("/claim",{xu:XU,name:NAME,link:RLINK});
   say("m4","✓ Sent on-chain",1);
   $("tkn").textContent="100,000 $AGC → "+NAME+".ai";
-  $("tkw").innerHTML='<a style="color:var(--gold)" target="_blank" href="https://bscscan.com/tx/'+j.tx+'">View transaction ↗</a>';
+  $("tkw").innerHTML='<a style="color:var(--gold)" target="_blank" rel="noopener" href="https://bscscan.com/tx/'+String(j.tx).replace(/[^0-9a-fx]/gi,"")+'">View transaction ↗</a>';
   $("tk").classList.add("show");sfx.win();confetti();$("s4").classList.add("done");$("s4").querySelector(".num").textContent="✓";setTimeout(status,6000)}
  catch(e){$("b4").disabled=false;say("m4","✗ "+e.message,0)}}
 

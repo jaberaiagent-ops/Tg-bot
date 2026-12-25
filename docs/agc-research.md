@@ -466,3 +466,12 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - Verifier Worker 'clash-giveaway' (separate, KV clash-giveaway fa74cac2…): https://clash-giveaway.jaberaiagent.workers.dev — /start (one-time code), /verify (fxtwitter: author, reply to 2136075651191087579, code, name.ai, age≥30d, followers≥5, X id), /claim (sends tx from own KV key). Bot address 0x816cd7ca0346a5c92e88dcb1b135a8e8b8fd41c2. E2E test 20/20. Source bot/giveaway-worker.js.
 - Admin page (user deploys from own wallet): https://clash-giveaway.jaberaiagent.workers.dev/admin
 - Page ready at site-pending/giveaway/index.html (not in site/ yet; needs user OK + contract address set in Worker env GIVEAWAY).
+
+## Dec 25 — audit #2 (site, contracts, bots, hosting)
+- Chain state checked: AgentClash holds 10,570,005 AGC (10M prize reserve intact, faucet 570K, owed 0), 2,171 players, 39,110 fights, season ends 2027-01-12 03:00 UTC. AgentCards: 760 minted, 2,240 left, balance == reserved == 1,496,500 AGC, 0 pending. Market: 60 listings (0 dead), 143 sales, 22.37M AGC volume. On-chain top-10 == real top-10.
+- Registry source read (Sourcify): handles are a-z0-9 only, soulbound, one per wallet.
+- Repo tree + full git history scanned for keys/tokens: none. All function selectors used by site, skill.md and bots match the contracts.
+- Site code: no third-party scripts, public pages never connect a wallet, URL inputs validated. Proposed header file + small edits are in site-pending/ (CHANGES.md); not applied, waiting for approval.
+- Resolver bot: a few failed runs per day (public RPC hiccups). bot/worker.js now falls back to 2 more RPCs and guards the nonce refresh; tested (normal run, primary-down run). Deploy pending approval.
+- Giveaway Worker rewritten and redeployed (same bot address): stateless reply code, /claim re-checks the reply itself, whole-word name match, nonce-race retry, double-click safe, gas limit 500k (a claim used ~223k in tests), RPC fallback, page reads claims-left from the chain, admin page loads ethers from our own domain, /health endpoint. E2E 28/28; contract unchanged (26/26).
+- Details of open items were reported to the owner in chat (not kept in this public repo).
