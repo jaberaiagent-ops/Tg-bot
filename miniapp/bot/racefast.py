@@ -23,6 +23,7 @@ EACH = 4            # checks at once for one user
 GAP = 0.07
 LATE = 700          # ms
 USED = "b7920101"   # the contract's answer for a wallet that has already minted
+TAKEN = "5fb01790"  # ... and for a serial that is already taken
 KEEP = 20           # a retry this soon after the last try is the same order
 
 
@@ -159,15 +160,20 @@ class Race:
         bad = g["_precheck"](address, shares)
         if bad or "jager" not in g:
             return bad
-        try:
-            tm, cost = g["_chain_state"](shares)
-            mc = int(cost * 1.05 * 10 ** 18)
-            a = g["jager"].rpc("eth_call", [{"from": address, "to": g["MINT"], "value": hex(mc),
-                                             "data": g["_mint_data"](shares, mc, tm + 1, address)}, "latest"])
-            if not isinstance(a, str) and USED in str(a).lower():
-                return "mint refused: this wallet already used its mint quota"
-        except Exception:  # noqa: BLE001
-            pass
+        for _ in range(4):      # "late" hides the answer we look for: ask again
+            try:
+                st = g["_chain_state"](shares)
+                if st:
+                    mc = int(st[1] * 1.05 * 10 ** 18)
+                    a = g["jager"].rpc("eth_call", [{"from": address, "to": g["MINT"], "value": hex(mc),
+                                                     "data": g["_mint_data"](shares, mc, st[0] + 1, address)}, "latest"])
+                    if isinstance(a, str) or TAKEN not in str(a).lower():
+                        if not isinstance(a, str) and USED in str(a).lower():
+                            return "mint refused: this wallet already used its mint quota"
+                        break
+            except Exception:  # noqa: BLE001
+                pass
+            time.sleep(0.3)
         return None
 
     # ---- one user's race

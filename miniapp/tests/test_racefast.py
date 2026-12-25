@@ -85,6 +85,8 @@ ch = Chain(others=False); ch.err = "timeout"; g = engine(ch); x = g["mint_fast"]
 ch = Chain(others=False); g = engine(ch, {"race": 0}); ok("switch off", g["mint"]("s", "a") == {"old": 1})
 ch = Chain(others=False); g = engine(ch); g["jager"] = types.SimpleNamespace(rpc=lambda m, p: {"code": 3, "data": "0xb7920101"})
 x = g["mint"]("s", "used"); ok("a wallet that already minted is told at once", "quota" in x["err"] and ch.n == 0, x["err"])
+seq = [{"e": "0x5fb01790"}, {"e": "0x5fb01790"}, {"e": "0xb7920101"}]; g["jager"].rpc = lambda m, p: seq.pop(0)
+ok("a used wallet is found even when the first answers are late", "quota" in str(g["_race"].check("used", 10)))
 g["jager"].rpc = lambda m, p: "0x"; ok("a fresh wallet goes on", g["mint"]("s", "new")["ok"])
 r = R.Race(dict(SHARES=10, _tune=lambda k, d: d), "o")
 r.since = {a: [i, 0, 0] for i, a in enumerate("abcdefg")}
