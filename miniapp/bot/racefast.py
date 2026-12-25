@@ -5,7 +5,9 @@ winner per serial and everybody else's transaction fails. What this adds:
 
   * our own users never race each other: a serial is claimed by the first of them whose check
     passes, the others go for the next one;
-  * the user who has waited longest gets the most checks, everybody racing keeps at least one;
+  * only the few who have waited longest check at once, the rest stand in line: one serial has
+    one winner, and with 14 users checking together the server needed 1.0 s to send a mint
+    instead of 0.4 s, which lost every race;
   * a check asks for the serial that will be open when its answer arrives, and a mint that
     would arrive after the serial is taken is not sent (it would only burn gas);
   * nobody is minted at a reward much lower than the one they agreed to.
@@ -19,13 +21,17 @@ import sys
 import threading
 import time
 
-CHECKS = 6          # checks at once, all users together
+CHECKS = 4          # checks at once, all users together
 EACH = 4            # checks at once for one user
+FRONT = 3           # users checking at the same time, the others wait in line
+STUCK = 60          # checks in a row without one that passed: back to the end of the line
 GAP = 0.07
-LATE = 350          # ms
+LATE = 180          # ms, a serial this young is always worth a try
+LAND = 0.7          # part of a serial's usual time in which our mint has to be out
 WATCH = 60          # keep reading this long after the last racer: a retry must not start blind
 USED = "b7920101"   # the contract's answer for a wallet that has already minted
 TAKEN = "5fb01790"  # ... and for a serial that is already taken
+LINE = 600          # longest time in line, seconds
 KEEP = 20           # a retry this soon after the last try is the same order
 
 
@@ -38,6 +44,8 @@ class Race:
         self.claims = {}            # start -> (address, time)
         self.tm, self.at, self.seen = None, 0.0, 0.0
         self.rounds = []            # seconds each serial stayed open
+        self.sends = []             # seconds the last sends took
+        self.sending = 0            # mints on their way: nobody starts a check meanwhile
         self.reading, self.until, self.began, self.known = False, 0.0, 0.0, False
 
     # ---- one reader for all: which serial is open, and since when
@@ -92,7 +100,12 @@ class Race:
         if self.tm is None or not self.busy():
             return False
         age, t = now - self.at, self.typical()
-        late = max(self.g["_tune"]("race_late", LATE) / 1000.0, t - 1.2)
+        # Measured on 50 sends (2026-12-25): with a serial every 1.36 s only those that were done
+        # within 0.95 s of its opening could win. Sending takes most of that, and how long it
+        # takes depends on how busy the server is, so the last sends tell what is left.
+        e = sorted(self.sends[-7:])
+        left = LAND * t - (e[len(e) // 2] if e else 0.6)
+        late = max(self.g["_tune"]("race_late", LATE) / 1000.0, min(left, 0.6), t - 1.2)
         return late < age < 2.5 * t
 
     def phase(self, now=None):
@@ -108,6 +121,9 @@ class Race:
             l = sorted(set(self.now_in), key=lambda a: self.since.get(a, [9e18])[0])
         if address not in l:
             return 1
+        l = l[:max(1, self.g["_tune"]("race_front", FRONT))]
+        if address not in l:
+            return 0
         total = max(1, self.g["_tune"]("race_checks", CHECKS))
         n = [1] * len(l)
         left = total - len(l)
@@ -118,6 +134,17 @@ class Race:
             n[k] += 1
             left -= 1
         return n[l.index(address)]
+
+    def near(self, address):
+        """In front, or next in line: the wallet has to be ready by then."""
+        with self.L:
+            l = sorted(set(self.now_in), key=lambda a: self.since.get(a, [9e18])[0])
+        return address in l[:max(1, self.g["_tune"]("race_front", FRONT)) + 1]
+
+    def back(self, address):
+        with self.L:
+            if address in self.since:
+                self.since[address][0] = time.time()
 
     def claim(self, start, address):
         with self.L:
@@ -227,7 +254,6 @@ class Race:
         shots = skipped = late = 0
         last, next_at, next_rw = "", 0.0, 0.0
         try:
-            g["wallet"].warm(slot, self.lanes(address) + 1)
             if not g["_ref"]():
                 return no(g["NO_REF_ERR"])
             bad = self.check(address, shares)
@@ -238,9 +264,16 @@ class Race:
                 bal = int(float(g["bnb_of"](address)) * 10 ** 18)
             except Exception:  # noqa: BLE001
                 bal = None
-            end = time.time() + g["FAST_WINDOW"]
-            while time.time() < end:
+            left_s, mark, warm_at, dry = float(g["FAST_WINDOW"]), time.time(), 0.0, 0
+            line_end = mark + LINE
+            while left_s > 0 and time.time() < line_end:
                 now = time.time()
+                if now >= warm_at and self.near(address):
+                    warm_at = now + 5
+                    g["wallet"].warm(slot, self.lanes(address) + 1)
+                if self.lanes(address):         # standing in line does not use up the time
+                    left_s -= now - mark
+                mark = now
                 if now >= next_rw:
                     next_rw = now + 1
                     try:
@@ -249,9 +282,13 @@ class Race:
                         rw = rw0
                     if rw0 and rw < rw0 * 0.8 - 0.01:
                         return no("reward changed from $%.2f to $%.2f, nothing was minted" % (rw0, rw))
-                if now >= next_at and len(left) < self.lanes(address) and self.quick(slot):
+                if now >= next_at and not self.sending and len(left) < self.lanes(address) and self.quick(slot):
                     left.add(pool.submit(self.shot, slot, address, shares, bal))
                     shots += 1
+                    dry += 1
+                    if dry >= STUCK:
+                        dry = 0
+                        self.back(address)
                     next_at = now + GAP
                     if shots % 60 == 0:
                         bad = self.check(address, shares)
@@ -273,21 +310,29 @@ class Race:
                     if not rid:
                         last = str((pv or {}).get("__error") if isinstance(pv, dict) else pv)[:120]
                         continue
+                    dry = 0
                     start = pv["_tm"] + 1 + pv["_ph"]
                     # the check passed, so this serial is open now even if our reader is behind
                     self.feed(start - 1)
                     if self.blind():
                         continue
-                    if self.tm >= start or (late < 3 and self.gone()):
-                        late += self.tm < start     # three times late: take the chance, never starve
+                    if self.tm >= start or (late < 8 and self.gone()):
+                        late += self.tm < start     # always late: take the chance, never starve
                         skipped += 1
                         continue
                     if not self.claim(start, address):
                         skipped += 1
                         continue
                     age, t0 = time.time() - self.at, time.time()
-                    ex = g["wallet"].execute(slot, rid)
+                    with self.L:
+                        self.sending += 1
+                    try:
+                        ex = g["wallet"].execute(slot, rid)
+                    finally:
+                        with self.L:
+                            self.sending -= 1
                     took = time.time() - t0
+                    self.sends = (self.sends + [min(took, 3.0)])[-9:]
                     if not ex or (isinstance(ex, dict) and ex.get("__error")):
                         last = "execute: " + str((ex or {}).get("__error"))[:120]
                         self.release(start, address)

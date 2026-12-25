@@ -94,7 +94,12 @@ g["jager"].rpc = lambda m, p: "0x"; ok("a fresh wallet goes on", g["mint"]("s", 
 r = R.Race(dict(SHARES=10, _tune=lambda k, d: d), "o")
 r.since = {a: [i, 0, 0] for i, a in enumerate("abcdefg")}
 def L(s): r.now_in = list(s); return [r.lanes(a) for a in s]
-ok("shares of the checks", (L("a"), L("ab"), L("abc"), L("abcd"), L("abcdefg")) == ([4], [3, 3], [2, 2, 2], [2, 2, 1, 1], [1] * 7), (L("a"), L("ab"), L("abcd")))
+ok("shares of the checks", (L("a"), L("ab"), L("abc"), L("abcd"), L("abcdefg")) == ([4], [2, 2], [2, 1, 1], [2, 1, 1, 0], [2, 1, 1, 0, 0, 0, 0]), (L("a"), L("ab"), L("abcd")))
+ok("the next in line gets ready, the others wait", [r.near(a) for a in "abcdefg"] == [True] * 4 + [False] * 3)
+r.back("a"); ok("a stuck wallet goes to the end of the line", r.lanes("a") == 0 and r.lanes("b") == 2)
+r.tm, r.known, r.rounds, r.at = 5, True, [1.36] * 5, 100.0
+r.sends = [0.45] * 5; q = [r.gone(100.4), r.gone(100.6)]; r.sends = [0.9] * 5; q += [r.gone(100.15), r.gone(100.3)]
+ok("a slow server sends only what can still win", q == [False, True, False, True], q)
 F = [(0, 2)]; sys.modules["bawfast"] = types.SimpleNamespace(free=lambda s: F[0])
 q = [R.Race.quick("s")]; F[0] = (1, 2); q.append(R.Race.quick("s")); F[0] = (0, 0); q.append(R.Race.quick("s")); del sys.modules["bawfast"]
 ok("no check while every worker is busy", q == [False, True, True], q)
