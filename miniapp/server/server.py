@@ -977,8 +977,10 @@ def me(user):
                               "workers": (stats.get(k) or {}).get("w", 0),
                               "last": (stats.get(k) or {}).get("last")})
                    for k, o in om.items() if o["live"]],
+        # the offer that ended last comes first (its last finished task is the newest)
         "ended": [{"id": k, "name": oname(k), "logo": logo_url(k), "done_all": s["n"], "workers": s["w"], "last": s["last"]}
-                  for k, s in stats.items() if not (om.get(k) or {}).get("live")],
+                  for k, s in sorted(stats.items(), key=lambda x: -(x[1]["last"] or 0))
+                  if not (om.get(k) or {}).get("live")],
         "upcoming": upcoming(om),
         "board": {"a": lb_a, "d": lb_d, "w": lb_w,
                   "me": {k: mine(full[k]) for k in "dwa"}},
