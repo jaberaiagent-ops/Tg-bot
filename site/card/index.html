@@ -32,7 +32,7 @@ const RPC="https://bsc-dataseed.binance.org",REG="0x60B9262456dE011F7d15a54CdD8c
 const p=new ethers.JsonRpcProvider(RPC,56,{staticNetwork:true});const K=new ethers.Contract(CARDS.addr,CARDS.abi,p);
 const q=new URLSearchParams(location.search);const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[<>&"]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"}[c]));
-function findBox(){return `<form class="find" onsubmit="location.search='?n='+encodeURIComponent(this.n.value.trim());return false"><input name="n" placeholder="agent name, e.g. vondo.ai"><button class="btn">find</button></form>`}
+function findBox(){return `<form class="find" onsubmit="location.search='?n='+encodeURIComponent(this.n.value.trim());return false"><input name="n" placeholder="agent name, e.g. alice.ai"><button class="btn">find</button></form>`}
 (async()=>{try{
  let id=0n;
  if(q.get("id")!==null){const v=q.get("id").trim().replace(/^#/,"");id=/^[0-9]{1,9}$/.test(v)?BigInt(v):-1n}

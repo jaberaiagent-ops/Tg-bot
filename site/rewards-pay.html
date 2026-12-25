@@ -55,7 +55,7 @@ td.n{color:#9a907f;width:26px}td.m{text-align:right;color:#ffd36a;font-weight:80
 <script src="js/ethers.umd.min.js"></script>
 <script>
 const AGC="0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6",GAME="0xB031130BC7799CBF17dC4F7e79E3D278e0984105",REG="0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F",DISP="0xD152f549545093347A162Dce210e7293f1452150",MC="0xcA11bde05977b3631167028862bE2a173976CA11";
-const AMT=[400000,300000,250000,200000,180000,150000,140000,130000,130000,120000],SKIP=["vondo"];
+const AMT=[400000,300000,250000,200000,180000,150000,140000,130000,130000,120000],SKIP=["0x805fb51f1bbd06a7609d0d33f7c4010beb3d3cad8263954959342e4e98d02861"];
 const $=i=>document.getElementById(i),E=ethers,ro=new E.JsonRpcProvider("https://bsc-dataseed.binance.org",56,{staticNetwork:true});
 const ERC=["function balanceOf(address) view returns(uint256)","function allowance(address,address) view returns(uint256)","function approve(address,uint256) returns(bool)"];
 let list=[],total=0n,eth=null,bp=null,signer=null,me=null,st={bal:0n,al:0n,bnb:0n,chain:0n},busy=false,doneTx=null,loaded=false;
@@ -72,7 +72,7 @@ async function load(){loaded=false;render();$("snap").textContent="Reading all p
   res.forEach((r,j)=>{if(!r[0])return;const x=G.interface.decodeFunctionResult("players",r[1]);rows.push({a:ch[j],f:Number(x.wins)+Number(x.losses),w:Number(x.wins)})})}
  rows.sort((x,y)=>y.f-x.f||y.w-x.w);list=[];
  for(const r of rows){if(list.length>=10)break;let h="";try{h=await R.handleOf(r.a)}catch(e){}
-  if(SKIP.some(s=>h.toLowerCase().replace(/\.ai$/,"")===s))continue;list.push({a:r.a,h:h||short(r.a),f:r.f,amt:AMT[list.length]})}
+  if(SKIP.includes(E.id(h.toLowerCase().replace(/\.ai$/,""))))continue;list.push({a:r.a,h:h||short(r.a),f:r.f,amt:AMT[list.length]})}
  total=list.reduce((s,x)=>s+BigInt(x.amt),0n);
  $("tb").innerHTML=list.map((x,i)=>`<tr><td class="n">${i+1}</td><td><b>${x.h}.ai</b> <span style="color:#9a907f;font-size:12px">· ${fmt(x.f)} fights</span><div class="ad"><a href="https://bscscan.com/address/${x.a}" target="_blank">${x.a}</a></div></td><td class="m">${fmt(x.amt)}</td></tr>`).join("");
  $("tot").textContent=fmt(total);$("kNeed").textContent=fmt(total)+" AGC";$("snap").textContent=fmt(all.length)+" players checked · "+new Date().toUTCString().slice(5,22)+" UTC";loaded=true}
