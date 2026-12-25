@@ -95,5 +95,8 @@ r = R.Race(dict(SHARES=10, _tune=lambda k, d: d), "o")
 r.since = {a: [i, 0, 0] for i, a in enumerate("abcdefg")}
 def L(s): r.now_in = list(s); return [r.lanes(a) for a in s]
 ok("shares of the checks", (L("a"), L("ab"), L("abc"), L("abcd"), L("abcdefg")) == ([4], [3, 3], [2, 2, 2], [2, 2, 1, 1], [1] * 7), (L("a"), L("ab"), L("abcd")))
+F = [(0, 2)]; sys.modules["bawfast"] = types.SimpleNamespace(free=lambda s: F[0])
+q = [R.Race.quick("s")]; F[0] = (1, 2); q.append(R.Race.quick("s")); F[0] = (0, 0); q.append(R.Race.quick("s")); del sys.modules["bawfast"]
+ok("no check while every worker is busy", q == [False, True, True], q)
 print("RESULT", "PASS" if not bad else "FAIL")
 os._exit(0)

@@ -166,6 +166,13 @@ def _take(slot, newest=False, wait=3.0):
         time.sleep(0.01)
 
 
+def free(slot):
+    """(workers that could answer at once, workers in all, those still starting included)"""
+    with _L:
+        l = _alive(slot) if on() else []
+        return sum(1 for w in l if w.ready.is_set() and not w.busy and not w.dead), len(l)
+
+
 def _give(slot, w):
     w.busy = False
     if w.uses >= MAX_USES or w.dead:

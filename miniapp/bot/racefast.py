@@ -15,6 +15,7 @@ install(names, offer) replaces mint / mint_fast of an offer's engine. tune.json,
 serial counts as gone while others are minting.
 """
 import concurrent.futures as cf
+import sys
 import threading
 import time
 
@@ -184,6 +185,15 @@ class Race:
             time.sleep(0.3)
         return None
 
+    @staticmethod
+    def quick(slot):
+        """A check that has to wait for a wallet worker would ask for an old serial."""
+        f = getattr(sys.modules.get("bawfast"), "free", None)
+        if not f:
+            return True
+        ready, alive = f(slot)
+        return ready > 0 or not alive
+
     # ---- one user's race
     def shot(self, slot, address, shares, bal):
         g = self.g
@@ -239,7 +249,7 @@ class Race:
                         rw = rw0
                     if rw0 and rw < rw0 * 0.8 - 0.01:
                         return no("reward changed from $%.2f to $%.2f, nothing was minted" % (rw0, rw))
-                if len(left) < self.lanes(address) and now >= next_at:
+                if now >= next_at and len(left) < self.lanes(address) and self.quick(slot):
                     left.add(pool.submit(self.shot, slot, address, shares, bal))
                     shots += 1
                     next_at = now + GAP
