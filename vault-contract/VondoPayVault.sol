@@ -40,13 +40,16 @@ contract VondoPayVault {
     uint256 private _lock = 1;
     modifier nonReentrant() { require(_lock == 1, "busy"); _lock = 2; _; _lock = 1; }
 
-    constructor(address usdt_, address operator_, uint256 maxPerPayout_) {
+    /// owner_ is passed in (not msg.sender) so the vault can be created
+    /// through the standard CREATE2 deployer, which every wallet can call.
+    constructor(address usdt_, address operator_, uint256 maxPerPayout_, address owner_) {
         require(usdt_ != address(0), "usdt");
+        require(owner_ != address(0), "owner");
         usdt = IERC20(usdt_);
-        owner = msg.sender;
+        owner = owner_;
         operator = operator_;
         maxPerPayout = maxPerPayout_;
-        emit OwnerChanged(msg.sender);
+        emit OwnerChanged(owner_);
         emit OperatorChanged(operator_);
         emit MaxChanged(maxPerPayout_);
     }
