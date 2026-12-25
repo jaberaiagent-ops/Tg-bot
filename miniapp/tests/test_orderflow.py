@@ -1,4 +1,4 @@
-"""orderflow.py against a throw-away order table: the line, the checks before it, going on after a restart."""
+"""orderflow.py against a throw-away order table: the line, going on after a restart."""
 import os, sqlite3, sys, tempfile, threading, time, types
 T = tempfile.mkdtemp(); DBF = os.path.join(T, "x.db")
 sys.path.insert(0, os.environ.get("BOTDIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bot"))
@@ -12,8 +12,6 @@ def conn():
     c = sqlite3.connect(DBF, timeout=10, factory=C); c.row_factory = sqlite3.Row; return c
 META = {}
 sys.modules["db"] = types.SimpleNamespace(conn=conn, meta_get=lambda k, d=None: META.get(k, d), meta_set=lambda k, v: META.__setitem__(k, str(v)))
-S = {}
-sys.modules["wallet"] = types.SimpleNamespace(settings=lambda slot: S[slot])
 BAL = {}
 sys.modules["eng"] = types.SimpleNamespace(token_balance_raw=lambda a: BAL.get(a, 0))
 sys.modules["offerreg"] = types.SimpleNamespace(get=lambda o: {"stats": "eng"})
@@ -27,19 +25,6 @@ def new(i, st="running", age=5, h=None, offer="a"):
 def st(i):
     with conn() as c: r = c.execute("SELECT status, err FROM orders WHERE id=?", (i,)).fetchone(); return r[0], r[1] or ""
 
-# --- before the line
-day = time.strftime("%Y-%m-%d", time.gmtime()); ms = time.time() * 1000
-S.update(good={"devMode": {"enabled": True, "expiresAt": ms + 9e6, "dailyLimit": 50}, "developerModeQuotaUsed": 10, "developerModeQuotaDate": day},
-         off={"devMode": {"enabled": False}}, over={"devMode": {"enabled": True, "expiresAt": ms - 9e3, "dailyLimit": 50}},
-         full={"devMode": {"enabled": True, "expiresAt": None, "dailyLimit": 50}, "developerModeQuotaUsed": 45, "developerModeQuotaDate": day},
-         old={"devMode": {"enabled": True, "expiresAt": None, "dailyLimit": 50}, "developerModeQuotaUsed": 45, "developerModeQuotaDate": "2020-01-01"},
-         none={"devMode": None}, junk={"__error": "x"})
-ok("ready wallet passes", F.bad_wallet("good", 20) == "")
-ok("developer mode off", "eveloper mode is not enabled" in F.bad_wallet("off", 20))
-ok("developer mode expired", "eveloper mode is not enabled" in F.bad_wallet("over", 20))
-ok("daily limit used up", "daily limit" in F.bad_wallet("full", 20))
-ok("yesterday's use does not count", F.bad_wallet("old", 20) == "")
-ok("unreadable goes on", F.bad_wallet("none", 20) == F.bad_wallet("junk", 20) == F.bad_wallet("missing", 20) == "")
 ok("own reasons known", F.own("approve: preview: Developer mode is not enabled.") and F.own("Session has expired") and not F.own("reverted"))
 
 # --- the line: 40 orders, 5 at once, slow approvals, no wallet; wallets that cannot sign leave by themselves

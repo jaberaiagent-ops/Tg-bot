@@ -1,7 +1,7 @@
 """Rules every offer shares from the tap to the sale (written after the 2026-12-25 offer, where
 145 orders were lost to restarts and 165 stood in line for a wallet that could not sign).
 
-  * bad_wallet(): what only the user can fix (Developer Mode, daily limit) is said before the line;
+  * own(): what only the user can fix (Developer Mode, sign-in, daily limit) ends the order at once;
   * Line: only orders whose wallet is ready take a turn; a cancelled order leaves at once;
   * resume(): orders cut off by a restart before their mint went out go on by themselves,
     under the same order number.
@@ -21,7 +21,6 @@ MAX_AGE = 3600        # an order older than this is not picked up again
 MAX_TIMES = 6         # ... nor one that was cut off this many times (one restart can count twice)
 SETTLE = 10           # a mint sent just before the restart shows on chain by then
 APPROVE = threading.Semaphore(6)    # approvals at once: more only slows the small server down
-_LOOK = threading.Semaphore(6)      # ... and wallet checks
 _TAKE = {}            # (tg_id, address, offer) -> order id waiting to go on
 _L = threading.Lock()
 
@@ -30,35 +29,6 @@ def own(err):
     """Can only the user solve this?"""
     e = str(err or "").lower()
     return any(w in e for w in OWN)
-
-
-# ---- before the line -------------------------------------------------------------------
-def bad_wallet(slot, need_usdt=0.0, now=None):
-    """A reason this wallet cannot mint now, or "". Unreadable means: let it go on."""
-    now = now or time.time()
-    try:
-        import wallet
-        with _LOOK:
-            s = wallet.settings(slot) or {}
-        d = s.get("devMode")
-        if not isinstance(d, dict):
-            return ""
-        exp = d.get("expiresAt")
-        try:
-            over = bool(exp) and float(exp) / 1000 < now
-        except (TypeError, ValueError):
-            over = False
-        if d.get("enabled") is False or over:
-            return "Developer mode is not enabled. Please enable it in the App first."
-        lim, used = float(d.get("dailyLimit") or 0), float(s.get("developerModeQuotaUsed") or 0)
-        day = str(s.get("developerModeQuotaDate") or "")[:10]
-        if day != time.strftime("%Y-%m-%d", time.gmtime(now)):
-            used = 0.0
-        if lim > 0 and need_usdt > 0 and used + need_usdt > lim:
-            return "This transaction exceeds the developer mode daily limit (%g USDT)." % lim
-    except Exception as e:  # noqa: BLE001
-        print("orderflow wallet check", str(e)[:100], flush=True)
-    return ""
 
 
 # ---- the line --------------------------------------------------------------------------
