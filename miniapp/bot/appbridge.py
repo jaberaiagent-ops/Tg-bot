@@ -721,6 +721,14 @@ _CLEAN = [0.0]
 _OFFX = [0.0]
 
 
+def _watch(bot):
+    try:
+        import taskwatch
+        taskwatch.tick(bot.db, bot.notify_owner)
+    except Exception:  # noqa: BLE001
+        traceback.print_exc()
+
+
 def _loop(bot):
     os.makedirs(SPOOL, exist_ok=True)
     while True:
@@ -733,6 +741,7 @@ def _loop(bot):
         if time.time() - _OFFX[0] > 60:
             _OFFX[0] = time.time()
             threading.Thread(target=_offx, args=(bot,), daemon=True).start()
+            threading.Thread(target=_watch, args=(bot,), daemon=True).start()
         if time.time() - _CLEAN[0] > 600:
             _CLEAN[0] = time.time()
             threading.Thread(target=_fill_names, args=(bot,), daemon=True).start()
