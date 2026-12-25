@@ -21,7 +21,7 @@ import sys
 import threading
 import time
 
-CHECKS = 4          # checks at once, all users together
+CHECKS = 6          # checks at once, all users together
 EACH = 4            # checks at once for one user
 FRONT = 3           # users checking at the same time, the others wait in line
 STUCK = 40          # checks in a row without one that passed: back to the end of the line
@@ -166,6 +166,14 @@ class Race:
         import payrate
         return float(payrate.reward(self.offer, address) or 0)
 
+    def alive(self, address):
+        """A cancelled order stops racing at once."""
+        try:
+            import orderflow
+            return orderflow.alive_wallet(self.offer, address)
+        except Exception:  # noqa: BLE001
+            return True
+
     def relock(self, address):
         """The rate fixed for this wallet runs out after a while: keep knowing the current one."""
         def go():
@@ -267,7 +275,7 @@ class Race:
         no = lambda err, **k: dict({"ok": False, "hash": None, "err": err}, **k)
         pool, left = cf.ThreadPoolExecutor(max_workers=EACH), set()
         shots = skipped = late = 0
-        last, next_at, next_rw, next_lock = "", 0.0, 0.0, time.time() + 60
+        last, next_at, next_rw, next_lock, next_look = "", 0.0, 0.0, time.time() + 60, time.time() + 5
         try:
             if not g["_ref"]():
                 return no(g["NO_REF_ERR"])
@@ -289,6 +297,10 @@ class Race:
                 if self.lanes(address):         # standing in line does not use up the time
                     left_s -= now - mark
                 mark = now
+                if now >= next_look:
+                    next_look = now + 5
+                    if not self.alive(address):
+                        return no("order cancelled")
                 if now >= next_lock:
                     next_lock = now + 60
                     self.relock(address)

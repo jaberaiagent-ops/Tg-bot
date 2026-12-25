@@ -155,7 +155,7 @@ def _offx(bot):
             cost = float(br.cost_of(br.SHARES) or 0)
             extra = float(br._extra5()) + float(getattr(br, "MINT_GAS_RESERVE_BNB", 0.00025))
             if cost > 0:
-                out[oid] = {"cost": cost, "extra": extra, "at": time.time()}
+                out[oid] = {"cost": cost, "extra": extra, "xv": 2, "at": time.time()}
         except Exception:  # noqa: BLE001
             continue
     p = os.path.join(SPOOL, "offerx.json")
@@ -207,13 +207,15 @@ def _elig(bot, j):
         checked = sorted(set(used) | {a for a in fm.values()})
         _eligc_write(tid, oid, {"used": sorted(set(used)), "checked": checked, "at": time.time()})
         if rid:
-            _result(rid, tid, {"ok": True, "used": used, "extra": extra, "cost": cost})
+            _result(rid, tid, {"ok": True, "used": used, "extra": extra, "xv": 2, "cost": cost})
     except Exception as e:  # noqa: BLE001
         traceback.print_exc()
         _result(rid, tid, {"ok": False, "err": "x", "m": str(e)[:100]})
 
 
-_APPM = {}  # (tg_id, wallet) -> {"t", "tz"} of a mint started in the app
+import orderflow  # noqa: E402
+
+_APPM = orderflow.Kept("appmints.json")  # (tg_id, wallet) -> {"t", "tz"} of a mint started in the app, kept over a restart
 
 
 def app_mint(tid, addr):
@@ -274,6 +276,13 @@ def _mint(bot, tid, oid, addr, tz=None, lang=None):
     except Exception:  # noqa: BLE001
         pass
     _press(bot, tid, cbp + "_mint", quiet=True)
+
+
+def again(bot, r):
+    """An order cut off by a restart goes on (orderflow.resume)."""
+    a = str(r["address"]).lower()
+    m = _APPM.get((int(r["tg_id"]), a)) or {}
+    _mint(bot, int(r["tg_id"]), str(r["offer"]), a, m.get("tz"), m.get("lang"))
 
 
 _TX_LOCK = threading.Lock()

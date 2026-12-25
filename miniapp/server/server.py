@@ -514,10 +514,11 @@ GAS_KEEP = 0.00025   # the part of the buffer that pays for gas
 _RIDO = {}           # rid of an "elig" question -> its offer
 
 
-def _less(oid, x):
+def _less(oid, x, v=None):
     """owner 2026-12-25: ask for $2 of spare BNB above the mint price instead of the bot's $4, so
-    more people can enter. YIBIN keeps its own rule (15% of the price)."""
-    if not isinstance(x, (int, float)) or "yibin" in str(oid or "").lower():
+    more people can enter. YIBIN keeps its own rule (15% of the price). A bot that already asks
+    for $2 itself says so with v=2."""
+    if v == 2 or not isinstance(x, (int, float)) or "yibin" in str(oid or "").lower():
         return x
     return GAS_KEEP + max(0.0, x - GAS_KEEP) / 2
 
@@ -617,7 +618,7 @@ def act(user, body):
         if int(r.get("tg_id") or 0) != tid:
             return {"ok": False, "err": "bad"}
         out = {k: r.get(k) for k in ("ok", "hash", "err", "used", "extra", "mined", "amount")}
-        out["extra"] = _less(_RIDO.get(rid), out["extra"])
+        out["extra"] = _less(_RIDO.get(rid), out["extra"], r.get("xv"))
         return {"ok": True, "done": True, "res": out}
     if kind == "track":
         return track(tid)
@@ -987,7 +988,7 @@ def me(user):
         "oboards": oboards,
         "admin": admin_data() if tid == OWNER_ID else None,
         "elig": elig_cache(tid, [k for k, o in om.items() if o["live"]], [w["full"].lower() for w in wallets]),
-        "offx": {k: dict(v, extra=_less(k, v.get("extra"))) for k, v in _jread("offerx.json").items()
+        "offx": {k: dict(v, extra=_less(k, v.get("extra"), v.get("xv"))) for k, v in _jread("offerx.json").items()
                  if (om.get(k) or {}).get("live")},
         "running": [{"offer": r["offer"], "name": oname(r["offer"]), "status": r["status"],
                      "wallet": hmap.get((r["address"] or "").lower()) or short(r["address"]),
