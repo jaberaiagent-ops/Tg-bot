@@ -490,7 +490,7 @@ def _uerr(e):
     e = str(e or "").lower()
     if "bnb" in e:
         return "bnb"
-    if "session" in e or "expired" in e:
+    if "session" in e or "expired" in e or "not logged in" in e:
         return "session"
     if "daily limit" in e:
         return "limit"
@@ -527,7 +527,8 @@ def _recent_rows(c, tid):
     """This user's orders of the last 30 minutes, so the app can follow a mint it started."""
     return [dict(r) for r in c.execute(
         "SELECT id, offer, status, step, address, created, err, mint_hash, sell_hash FROM orders"
-        " WHERE tg_id=? AND created>? ORDER BY id DESC LIMIT 20", (tid, time.time() - 1800))]
+        " WHERE tg_id=? AND (created>? OR status IN (%s)) ORDER BY status IN (%s) DESC, id DESC LIMIT 20"
+        % ((",".join("?" * len(ACTIVE)),) * 2), (tid, time.time() - 1800) + ACTIVE + ACTIVE)]
 
 
 def _recent_out(rows, paid):
