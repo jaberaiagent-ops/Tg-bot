@@ -43,7 +43,15 @@ for k, v in list(fans.items()):
     if not isinstance(v, dict): fans[k] = {'p': 3, 't': v, 'f': v}
 mem = jload('memory.json', {})
 if 'r' not in mem: mem = {'r': {k: v for k, v in mem.items() if isinstance(v, list)}, 'p': {}, 't': mem.get('_t', {}), 'l': mem.get('_l', 0)}
-pool, need, pend, vis, ping = {}, {}, {}, {}, [0]
+pool, need, pend, vis, ping = jload('pool.json', {}), {}, {}, {}, [0]
+rq = jload('rq.json', [])
+for v in pool.values(): v.pop('asked', None)
+def qsave(): jsave('pool.json', pool); jsave('rq.json', rq)
+def enq(t, parent='', oth=()):
+    rq.append([t, parent, list(oth)]); jsave('rq.json', rq)
+def ago(t):
+    m = int(age(t) / 60)
+    return '⏱ %s আগের পোস্ট' % ('%d মিনিট' % m if m < 60 else '%d ঘণ্টা' % (m // 60)) if m < 1e6 else ''
 
 def tg(method, data):
     for i in range(3):
@@ -151,7 +159,7 @@ def comment(t):
     if t.get('others'): ctx += '\nWhat other people commented under it (ONLY to understand the post, do NOT copy them or sound like them):\n' + '\n'.join(t['others'])
     if t.get('refc'): ctx += '\nPeople whose style I copy also commented here, match their tone but do not copy:\n' + '\n'.join(t['refc'])
     s = llm('Post by @%s:\n"""%s"""\n%s%s\n\nWrite 3 different replies I could post under it, SHORT like real X replies:\n1) 1-5 words\n2) 4-10 words\n3) 8-18 words, a small take or reaction\nReact like a human to what fits this post (gm -> casual, alpha/news -> sharp take, win -> hype, project update -> relevant take). Write like the example replies of the people I copy.' % (t['user'], t['text'][:1500], rel, ctx))
-    send('comment', t['user'], t['url'], s, '\n'.join(x for x in (badge(t['user'], t.get('ver')), extra(t)) if x)); st['com'] = st.get('com', 0) + 1; log('comment sent', t['url'])
+    send('comment', t['user'], t['url'], s, '\n'.join(x for x in (badge(t['user'], t.get('ver')), extra(t), ago(t)) if x)); st['com'] = st.get('com', 0) + 1; log('comment sent', t['url'])
 
 def learn():
     smp = [x for v in mem['r'].values() for x in v]
@@ -183,7 +191,11 @@ def cmd(text):
         top = sorted(fans.items(), key=lambda x: -x[1]['p'])[:10]
         say('📚 রেফারেন্স: %s\n🎯 টার্গেট: %s\n👥 সেরা সাপোর্টার: %s\n📊 আজ: রিপ্লাই %d · কমেন্ট %d' % (', '.join(refs()), ', '.join(targets()) or '-', ', '.join('%s(%d)' % (k, v['p']) for k, v in top), st.get('rep', 0), st.get('com', 0)))
     elif c == '/post' and len(p) > 1: threading.Thread(target=write_post, args=(' '.join(p[1:]),)).start()
-    elif c == '/help': say('/ref @নাম · /unref @নাম\n/target @নাম · /untarget @নাম\n/list · /post বিষয়')
+    elif c == '/queue':
+        say('📦 জমা আছে\n💬 রিপ্লাই: %d\n🎯 কমেন্ট (পড়া শেষ): %d\n📖 পড়া বাকি: %d\n%s' % (len(rq), sum(1 for v in pool.values() if v.get('read')), sum(1 for v in pool.values() if not v.get('read')), '⏸ থামানো আছে' if st.get('paused') else ('🟢 অনলাইন' if time.time() - ping[0] < 600 else '🌙 অফলাইন, ধীরে পাঠাচ্ছে')))
+    elif c in ('/pause', '/resume'):
+        st['paused'] = c == '/pause'; jsave('state.json', st); say('⏸ কার্ড পাঠানো থামানো হলো। চালু করতে /resume' if st['paused'] else '▶️ আবার চালু')
+    elif c == '/help': say('/ref @নাম · /unref @নাম\n/target @নাম · /untarget @নাম\n/list · /queue · /pause · /resume\n/post বিষয়')
 
 def tgpoll():
     while True:
@@ -226,7 +238,7 @@ def ingest(d):
                 t = pend.pop(data, (items[i] if i >= 0 else None, 0))[0]
                 if t and i > 0 and items[0]['user'].lower() == ME and once(items[0]['id'], t['user']):
                     par = next((a['text'] for a in reversed(items[:i]) if a['user'].lower() == ME), '')
-                    threading.Thread(target=reply_job, args=(t, par, others(items[1:], {data}))).start()
+                    enq(t, par, others(items[1:], {data}))
                 elif t: log('skip reply (not my post or already done)', t['url'])
             elif pu == 'thread' and items and items[0]['user'].lower() == ME:
                 par, done, n = items[0]['text'], set(), 0
@@ -235,8 +247,8 @@ def ingest(d):
                 for a in items[1:]:
                     if a['user'].lower() == ME or a['id'] in seen or age(a) > 3 * 86400: continue
                     seen[a['id']] = int(now); addfan(a['user'], 3)
-                    if a['user'].lower() not in done and not spam(a) and n < 8 and once(items[0]['id'], a['user']):
-                        n += 1; threading.Thread(target=reply_job, args=(a, par, others(items[1:], {a['id']}))).start()
+                    if a['user'].lower() not in done and not spam(a) and n < 40 and once(items[0]['id'], a['user']):
+                        n += 1; enq(a, par, others(items[1:], {a['id']}))
             elif pu == 'full' and data in pool:
                 c, rs = pool[data], refs_l()
                 for a in items:
@@ -250,7 +262,7 @@ def ingest(d):
             if k == 'post': vis[url.rstrip('/').split('/')[-1].lower()] = now
             for t in items:
                 if not t.get('id') or t['id'] in seen or t['id'] in pool or t['user'].lower() == ME or t.get('repost') or t.get('rep') or t.get('ad'): continue
-                if age(t) > 3 * 3600 or (len(t.get('text', '')) < 15 and not t.get('more') and not t.get('vid')) or st.get('authors', {}).get(t['user'].lower(), 0) >= 2: continue
+                if age(t) > 6 * 3600 or (len(t.get('text', '')) < 15 and not t.get('more') and not t.get('vid')) or st.get('authors', {}).get(t['user'].lower(), 0) >= 2: continue
                 t['src'], t['found'] = k, now; pool[t['id']] = t
         elif k == 'sample':
             who = url.split('/')[3]; w = who.lower()
@@ -270,8 +282,8 @@ def ingest(d):
                 if key in seen: continue
                 seen[key] = int(now)
                 for u in n.get('users', []): addfan(u, {'like': 1, 'repost': 2, 'follow': 1}.get(n.get('type'), 0))
-        jsave('seen.json', seen); jsave('fans.json', fans)
-        log('in', k, len(items), 'pool', len(pool), 'need', len(need))
+        jsave('seen.json', seen); jsave('fans.json', fans); qsave()
+        log('in', k, len(items), 'pool', len(pool), 'ready', sum(1 for v in pool.values() if v.get('read')), 'rq', len(rq), 'need', len(need))
         return {'visit': visit(), 'need': list(need)[:20]}
 
 class H(BaseHTTPRequestHandler):
@@ -287,30 +299,40 @@ def prio(t):
 
 def loop():
     global st
-    nextc = 0
+    nextc = nextr = 0
     while True:
         try:
             now = time.time(); bd = datetime.datetime.now(BD); day = bd.strftime('%Y-%m-%d')
             with L:
                 if st.get('day') != day: st = {'day': day, 'authors': {}, 'off': st.get('off', 0)}; jsave('state.json', st)
-                for k in [k for k, v in pool.items() if now - v['found'] > 3 * 3600]: pool.pop(k)
+                for k in [k for k, v in pool.items() if age(v) > 12 * 3600]: pool.pop(k)
                 for k in [k for k, v in need.items() if now - v[2] > 1800]: need.pop(k)
                 old = [i for i, (t, ts) in pend.items() if now - ts > 720]
                 for i in old:
                     t0 = pend.pop(i)[0]
-                    if [h.lower() for h in re.findall(r'@(\w+)', t0.get('rep', ''))] == [ME]: threading.Thread(target=reply_job, args=(t0,)).start()
-                t = None
-                if now - ping[0] < 600 and now >= nextc:
+                    if [h.lower() for h in re.findall(r'@(\w+)', t0.get('rep', ''))] == [ME]: enq(t0)
+                on, t, r = now - ping[0] < 600, None, None
+                quiet = not on and 2 <= bd.hour < 8
+                if rq and now >= nextr and not st.get('paused'):
+                    r = rq.pop(0); jsave('rq.json', rq); nextr = now + random.randint(50, 110)
+                if on:  # keep a few unread posts being read by the extension
+                    out = sum(1 for v in need.values() if v[0] == 'full')
                     for c in sorted(pool.values(), key=lambda x: (-prio(x), age(x))):
-                        if not c.get('read'):
-                            if not c.get('asked'): c['asked'] = now; need[c['url']] = ('full', c['id'], now)
-                            if now - c['asked'] < 600: continue
+                        if out >= 6: break
+                        if not c.get('read') and not c.get('asked'): c['asked'] = now; need[c['url']] = ('full', c['id'], now); out += 1
+                    for c in pool.values():
+                        if not c.get('read') and c.get('asked') and now - c['asked'] > 900: c.pop('asked')
+                if now >= nextc and not st.get('paused') and not quiet:
+                    for c in sorted(pool.values(), key=lambda x: (-prio(x), age(x))):
+                        if not c.get('read'): continue
+                        if st.get('authors', {}).get(c['user'].lower(), 0) >= 2: pool.pop(c['id']); continue
                         if c.get('vid') and len(c.get('text', '')) < 15 and len(c.get('others') or []) < 2 and not c.get('alt'):
                             pool.pop(c['id']); seen[c['id']] = int(now); continue
                         t = c; break
                     if t:
                         pool.pop(t['id']); seen[t['id']] = int(now); a = t['user'].lower(); st.setdefault('authors', {})[a] = st['authors'].get(a, 0) + 1
-                        jsave('state.json', st); jsave('seen.json', seen); nextc = now + random.randint(90, 160)
+                        jsave('state.json', st); jsave('seen.json', seen); qsave(); nextc = now + (random.randint(90, 160) if on else random.randint(240, 360))
+            if r: reply_job(*r)
             if t: comment(t)
             if now - mem.get('l', 0) > 20 * 3600 and sum(1 for v in mem['t'].values() if v > mem.get('l', 0)) >= 2:
                 mem['l'] = now; jsave('memory.json', mem); learn()
@@ -322,5 +344,5 @@ def loop():
 
 threading.Thread(target=loop, daemon=True).start()
 threading.Thread(target=tgpoll, daemon=True).start()
-log('server up v4')
+log('server up v5')
 ThreadingHTTPServer(('', 8080), H).serve_forever()
