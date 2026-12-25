@@ -605,7 +605,11 @@ def _payaddr(bot, j):
     pend = [w for w in bot.db.user_withdrawals(tid, 5) if w.get("status") in ("queued", "sending")]
     if pend:
         return _result(j.get("rid"), tid, {"ok": False, "err": "locked"})
-    bot.db.upsert_user(tid, wd_addr=addr)
+    try:
+        addr = bot.guard.check_wd_address(addr, tid)
+    except Exception as e:  # noqa: BLE001
+        return _result(j.get("rid"), tid, {"ok": False, "err": "dup" if "another account" in str(e) else "bad"})
+    bot.db.upsert_user(tid, wd_addr=addr, wd_at=int(time.time()))
     _result(j.get("rid"), tid, {"ok": True})
 
 

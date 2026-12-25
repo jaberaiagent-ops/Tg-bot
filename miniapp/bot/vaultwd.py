@@ -103,6 +103,41 @@ def pay(wid, to, amount, out):
     return out
 
 
+def _full(h):
+    return isinstance(h, str) and len(h) == 66 and h.startswith("0x")
+
+
+def verdict(wid, h=None):
+    """Did the vault really pay withdrawal `wid`? The contract is the truth.
+
+    ('paid', hash)    - paid on chain (hash may be None if the log was not found)
+    ('unknown', None) - cannot tell yet (chain unreadable, or our tx still pending):
+                        keep the row in 'sending', never refund
+    ('unpaid', None)  - not paid and nothing in flight: safe to send again, the
+                        contract refuses a second payout of the same id anyway
+    """
+    import vaultpay
+    v = cfg()["addr"]
+    try:
+        if vaultpay.is_paid(v, wid):
+            return "paid", (h if _full(h) else vaultpay.payout_tx(v, wid))
+    except Exception:  # noqa: BLE001
+        return "unknown", None
+    if _full(h):
+        try:
+            if vaultpay.rpc("eth_getTransactionReceipt", [h]) is None and \
+                    vaultpay.rpc("eth_getTransactionByHash", [h]) is not None:
+                return "unknown", None
+        except Exception:  # noqa: BLE001
+            return "unknown", None
+        try:  # mined in the moment between the two reads
+            if vaultpay.is_paid(v, wid):
+                return "paid", h
+        except Exception:  # noqa: BLE001
+            return "unknown", None
+    return "unpaid", None
+
+
 def users_total():
     import db
     with db.conn() as c:

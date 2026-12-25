@@ -40,9 +40,10 @@ WD_CAP = 20.0  # max per withdrawal once auto-withdraw (vault) is on
 
 
 def vault_since():
+    f = os.path.join(BOT_DIR, "vault.json")
     try:
-        return os.path.getmtime(os.path.join(BOT_DIR, "vault.json"))
-    except OSError:
+        return float(json.load(open(f)).get("since") or os.path.getmtime(f))
+    except Exception:  # noqa: BLE001
         return None
 
 

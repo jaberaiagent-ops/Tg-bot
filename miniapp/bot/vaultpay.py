@@ -209,6 +209,28 @@ def is_paid(vault, wid):
     return bool(int(_call(vault, b"paid(uint256)", int(wid).to_bytes(32, "big")), 16))
 
 
+TOPIC_PAYOUT = "0x" + keccak(b"Payout(uint256,address,uint256)").hex()
+
+
+def payout_tx(vault, wid, lookback=(4000, 40000)):
+    """Hash of the transaction that paid withdrawal `wid`, or None."""
+    try:
+        tip = int(rpc("eth_blockNumber", []), 16)
+    except Exception:  # noqa: BLE001
+        return None
+    for back in lookback:
+        try:
+            logs = rpc("eth_getLogs", [{"address": vault, "fromBlock": hex(max(0, tip - back)), "toBlock": "latest",
+                                        "topics": [TOPIC_PAYOUT, "0x%064x" % int(wid)]}])
+        except Exception:  # noqa: BLE001
+            continue
+        for lg in logs or []:
+            h = lg.get("transactionHash")
+            if isinstance(h, str) and len(h) == 66:
+                return h
+    return None
+
+
 def pay(vault, wid, to, amount_usdt, wait_s=60):
     """Send one payout. Returns {"ok", "hash", "err"}. Simulates first, so a
     payout the vault would refuse (paused, over max, already paid, empty) is
@@ -228,7 +250,8 @@ def pay(vault, wid, to, amount_usdt, wait_s=60):
         rpc("eth_sendRawTransaction", [raw])
     except Exception as e:  # noqa: BLE001
         if "already known" not in str(e):
-            return {"ok": False, "hash": None, "err": "send: %s" % str(e)[:150]}
+            # the node may still have taken it: keep the hash so the caller can look it up
+            return {"ok": False, "hash": h, "err": "send: %s" % str(e)[:150]}
     t0 = time.time()
     while time.time() - t0 < wait_s:
         try:
