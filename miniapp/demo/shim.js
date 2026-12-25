@@ -12,7 +12,7 @@ const demoSay=m=>{let e=document.getElementById("dmsg");if(!e){e=document.create
 const lang=()=>{try{return localStorage.getItem("vp_lang")||"en"}catch(e){return "en"}},say=(en,bn,zh)=>demoSay({bn,zh}[lang()]||en);
 function me(){const done=D.orders.filter(o=>o.status==="done"),tasks=[...done.map(o=>({id:o.id,offer:"yibin",name:"YIBIN",reward:.32,at:o.at,wallet:o.wn,mint:o.mint,sell:o.sell})).reverse(),...D.old];
  const mine=done.length+1,row=(rank,name,done,earned)=>({rank,name,tg_id:rank+10,done,wallets:Math.min(done,9),earned,av:"",un:""});
- return {ok:true,user:{id:1,name:"Demo",username:"",joined:now()-86400*21,av:""},balance:+D.bal.toFixed(2),earned:tasks.reduce((a,x)=>a+x.reward,0)+7.72,withdrawn:D.wds.filter(w=>w.status==="done").reduce((a,w)=>a+w.amount,0),
+ return {ok:true,user:{id:1,name:"Demo",username:"demo_user",joined:now()-86400*21,av:""},balance:+D.bal.toFixed(2),earned:tasks.reduce((a,x)=>a+x.reward,0)+7.72,withdrawn:D.wds.filter(w=>w.status==="done").reduce((a,w)=>a+w.amount,0),
   wd:{full:D.pay,to:short(D.pay),min:.2,cap:20,auto:true},tasks,withdrawals:D.wds.map(w=>({...w})),ledger:[{kind:"bonus",delta:1,status:"done",created:now()-86400*3}],
   wallets:D.wallets.map(w=>({addr:short(w.full),full:w.full,name:w.name,active:true,bnb:+w.bnb.toFixed(6),usdt:+w.usdt.toFixed(2),used:[]})),
   offers:[{id:"yibin",name:"YIBIN",logo:"",reward:.32,cost_bnb:COST,live:true,slots_total:0,minted:null,done_all:231+done.length,workers:40,last:now()}],
