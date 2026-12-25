@@ -29,7 +29,7 @@ class Chain:
             if data != seen + 1: return {"__error": "Invalid contract-call parameters."}
             self.reqs[self.n] = (a, data); return {"requestId": self.n}
     def execute(self, slot, rid):
-        a, start = self.reqs.pop(rid); time.sleep(self.ex)
+        a, start = self.reqs.pop(rid); self.ex_n = getattr(self, "ex_n", 0) + 1; time.sleep(self.ex)
         if self.err: return {"__error": self.err}
         h = "0x%s%d" % (a, rid)
         def land():
@@ -81,7 +81,10 @@ t = threading.Thread(target=user, args=(g, ch, "r", o)); t.start(); time.sleep(0
 ok("reward fell: stops, nothing sent", "reward changed" in str(o.get("r")) and not ch.sent, o.get("r"))
 RW["v"] = 0.95; r = g["_race"]; ok("a new order later agrees to the new reward", r.enter("z") == 0.95); r.leave("z"); RW["v"] = 1.0
 # execute without an answer: never sends another
-ch = Chain(others=False); ch.err = "timeout"; g = engine(ch); x = g["mint_fast"]("s", "t"); ok("no answer: not sent again", x.get("stranded") and ch.n <= 6, x)
+ch = Chain(others=False); ch.err = "timeout"; g = engine(ch); x = g["mint_fast"]("s", "t"); ok("no answer: not sent again", x.get("stranded") and ch.ex_n == 1, (x, ch.ex_n))
+r = g["_race"]; ok("keeps watching after a try, so a retry is not blind", r.reading and r.until > time.time() + 50)
+r = R.Race(dict(SHARES=10, _tune=lambda k, d: d), "o"); r.feed(0, 100); ok("blind until a change is seen", r.blind(101) and not r.blind(104))
+r.feed(10, 101); r.feed(20, 102.5); ok("one change is enough", not r.blind(102.6) and r.busy() and not r.gone(102.7) and r.gone(103))
 ch = Chain(others=False); g = engine(ch, {"race": 0}); ok("switch off", g["mint"]("s", "a") == {"old": 1})
 ch = Chain(others=False); g = engine(ch); g["jager"] = types.SimpleNamespace(rpc=lambda m, p: {"code": 3, "data": "0xb7920101"})
 x = g["mint"]("s", "used"); ok("a wallet that already minted is told at once", "quota" in x["err"] and ch.n == 0, x["err"])

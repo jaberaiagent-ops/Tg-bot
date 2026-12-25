@@ -21,7 +21,8 @@ import time
 CHECKS = 6          # checks at once, all users together
 EACH = 4            # checks at once for one user
 GAP = 0.07
-LATE = 700          # ms
+LATE = 350          # ms
+WATCH = 60          # keep reading this long after the last racer: a retry must not start blind
 USED = "b7920101"   # the contract's answer for a wallet that has already minted
 TAKEN = "5fb01790"  # ... and for a serial that is already taken
 KEEP = 20           # a retry this soon after the last try is the same order
@@ -36,26 +37,28 @@ class Race:
         self.claims = {}            # start -> (address, time)
         self.tm, self.at, self.seen = None, 0.0, 0.0
         self.rounds = []            # seconds each serial stayed open
-        self.reading = False
+        self.reading, self.until, self.began = False, 0.0, 0.0
 
     # ---- one reader for all: which serial is open, and since when
     def _read(self):
         while True:
             with self.L:
-                if not self.now_in:
+                if not self.now_in and time.time() > self.until:
                     self.reading = False
                     return
             try:
                 self.feed(self.g["total_minted"]())
             except Exception:  # noqa: BLE001
                 pass
-            time.sleep(0.09)
+            time.sleep(0.05 if self.now_in else 0.25)
 
     def feed(self, tm, now=None):
         now = now or time.time()
         if tm is None:
             return
         with self.L:
+            if self.tm is None or now - self.seen >= 2:
+                self.began = now                # just started looking
             if self.tm is None or tm > self.tm:
                 if self.tm is not None and now - self.seen < 2:
                     self.rounds = (self.rounds + [now - self.at])[-12:]
@@ -70,8 +73,11 @@ class Race:
 
     def busy(self):
         """Others are minting right now: a serial stays open for about two seconds."""
-        r = sorted(self.rounds[-7:])
-        return len(r) >= 3 and r[len(r) // 2] < 6
+        return bool(self.rounds) and self.typical() < 6
+
+    def blind(self, now=None):
+        """Not one serial change seen yet: look for a few seconds before sending anything."""
+        return not self.rounds and (now or time.time()) - self.began < 3
 
     def typical(self):
         r = sorted(self.rounds[-7:])
@@ -151,6 +157,7 @@ class Race:
     def leave(self, address):
         with self.L:
             self.now_in.remove(address)
+            self.until = time.time() + WATCH
             if address in self.since:
                 self.since[address][1] = time.time()
 
@@ -194,10 +201,11 @@ class Race:
             if mc is None:
                 return {"__short": g["_short_err"](address, cw)}
             ph = self.phase()
+            t = time.time()
             pv = g["wallet"].preview(slot, address, g["MINT"], g["_mint_data"](shares, mc, tm + 1 + ph, address),
                                      str(mc), g["GAS_MINT"])
             if isinstance(pv, dict):
-                pv["_ph"], pv["_tm"] = ph, tm
+                pv["_ph"], pv["_tm"], pv["_dt"] = ph, tm, time.time() - t
             return pv
 
     def run(self, slot, address, shares):
@@ -257,6 +265,8 @@ class Race:
                     start = pv["_tm"] + 1 + pv["_ph"]
                     # the check passed, so this serial is open now even if our reader is behind
                     self.feed(start - 1)
+                    if self.blind():
+                        continue
                     if self.tm >= start or (late < 3 and self.gone()):
                         late += self.tm < start     # three times late: take the chance, never starve
                         skipped += 1
@@ -276,8 +286,8 @@ class Race:
                     h = next((v for v in (ex.get(k) or ((ex.get("data") or {}).get(k))
                                           for k in ("txHash", "hash", "transactionHash")) if v), "")
                     if h:
-                        log("fast mint sent after %d shots: %s start=%d ph=%s age=%.2f ex=%.2fs racing=%d not sent=%d"
-                            % (shots, h, start, pv["_ph"], min(age, 9), took, len(self.now_in), skipped))
+                        log("fast mint sent after %d shots: %s start=%d ph=%s age=%.2f usual=%.2f pv=%.2f ex=%.2fs racing=%d not sent=%d"
+                            % (shots, h, start, pv["_ph"], min(age, 9), self.typical(), pv.get("_dt", 0), took, len(self.now_in), skipped))
                         return {"ok": True, "hash": h, "err": None}
                     last = "no hash: %s" % str(ex)[:120]
                     self.release(start, address)
