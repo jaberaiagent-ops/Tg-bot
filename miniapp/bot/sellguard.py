@@ -42,7 +42,8 @@ def note(oid, address, h):
         h = str(h or "").lower()
         if not h.startswith("0x") or len(h) != 66:
             return
-        rw = float(_offer(oid).get("reward_usdt") or 0)
+        import payrate
+        rw = float(payrate.reward(oid, address) or 0)
         with db.conn() as c:
             _init(c)
             c.execute("INSERT OR IGNORE INTO mint_guard VALUES(?,?,?,?,?,'open')",

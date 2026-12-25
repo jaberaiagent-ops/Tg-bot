@@ -3,6 +3,18 @@
 // in : {"id":1,"args":[...]}   out: {"id":1,"out":"..."}   first line out: {"ready":1}
 import { pathToFileURL } from "node:url";
 import readline from "node:readline";
+import crypto from "node:crypto";
+import { syncBuiltinESMExports } from "node:module";
+// The wallet CLI works out the same storage key (100,000 rounds) again and again in every command.
+// One worker belongs to one wallet, so it is worked out once and kept in this process only.
+const slowKey = crypto.pbkdf2Sync, keys = new Map();
+crypto.pbkdf2Sync = (...a) => {
+  if (!a.every((x) => typeof x === "string" || typeof x === "number")) return slowKey(...a);
+  const k = JSON.stringify(a);
+  if (!keys.has(k)) keys.set(k, slowKey(...a));
+  return Buffer.from(keys.get(k));
+};
+syncBuiltinESMExports();
 const D = pathToFileURL(process.argv[2]).href, node = process.argv[0], file = process.argv[2];
 const ORIG = process.stdout.write.bind(process.stdout), realExit = process.reallyExit.bind(process);
 const STOP = Symbol("stop");

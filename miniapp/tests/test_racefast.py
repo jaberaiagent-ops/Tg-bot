@@ -7,6 +7,7 @@ def ok(n, c, x=""):
     global bad; bad += not c; print("OK " if c else "BAD", n, x)
 RW = {"v": 1.0}; NOTES = []
 sys.modules["offerreg"] = types.SimpleNamespace(get=lambda o: {"reward_usdt": RW["v"]})
+sys.modules["payrate"] = types.SimpleNamespace(reward=lambda o, a: RW["v"])
 sys.modules["sellguard"] = types.SimpleNamespace(note=lambda o, a, h: NOTES.append((a, h)))
 import racefast as R
 

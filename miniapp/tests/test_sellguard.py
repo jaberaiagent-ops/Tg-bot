@@ -9,6 +9,7 @@ def co(tg,a,kind="",ref=""):
     if ref in [c[2] for c in cred]: return 0,False
     cred.append((tg,a,ref));return a,True
 db.conn=conn;db.credit_once=co;sys.modules["db"]=db
+pr=types.ModuleType("payrate");pr.reward=lambda o,a:reg.get(o)["reward_usdt"];sys.modules["payrate"]=pr
 reg=types.ModuleType("offerreg");reg.get=lambda i:{"id":"x","name":"X","stats":"eng","reward_usdt":RW[0]} if i=="x" else None;RW=[1.9];sys.modules["offerreg"]=reg
 eng=types.ModuleType("eng");RC={};BAL={};eng.jager=types.SimpleNamespace(rpc=lambda m,a:RC.get(a[0]));eng.token_balance_raw=lambda a:BAL.get(a,0);eng._find_sell_tx=lambda a,b,s:"0xsell";sys.modules["eng"]=eng
 pt=types.ModuleType("partner");pm=[];pt.record_mint=lambda *a:pm.append(a);sys.modules["partner"]=pt

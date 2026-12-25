@@ -159,14 +159,26 @@ class Race:
             if self.claims.get(start, ("",))[0] == address:
                 del self.claims[start]
 
-    def reward(self):
-        import offerreg
-        return float((offerreg.get(self.offer) or {}).get("reward_usdt") or 0)
+    def reward(self, address):
+        import payrate
+        return float(payrate.reward(self.offer, address) or 0)
+
+    def relock(self, address):
+        """The rate fixed for this wallet runs out after a while: keep knowing the current one."""
+        def go():
+            try:
+                import partner
+                f = getattr(partner, "relock", None)
+                if f:
+                    f(self.offer, address)
+            except Exception:  # noqa: BLE001
+                pass
+        threading.Thread(target=go, daemon=True).start()
 
     def enter(self, address):
         now = time.time()
         try:
-            rw = self.reward()
+            rw = self.reward(address)
         except Exception:  # noqa: BLE001
             rw = 0.0
         with self.L:
@@ -252,7 +264,7 @@ class Race:
         no = lambda err, **k: dict({"ok": False, "hash": None, "err": err}, **k)
         pool, left = cf.ThreadPoolExecutor(max_workers=EACH), set()
         shots = skipped = late = 0
-        last, next_at, next_rw = "", 0.0, 0.0
+        last, next_at, next_rw, next_lock = "", 0.0, 0.0, time.time() + 60
         try:
             if not g["_ref"]():
                 return no(g["NO_REF_ERR"])
@@ -274,10 +286,13 @@ class Race:
                 if self.lanes(address):         # standing in line does not use up the time
                     left_s -= now - mark
                 mark = now
+                if now >= next_lock:
+                    next_lock = now + 60
+                    self.relock(address)
                 if now >= next_rw:
                     next_rw = now + 1
                     try:
-                        rw = self.reward()
+                        rw = self.reward(address)
                     except Exception:  # noqa: BLE001
                         rw = rw0
                     if rw0 and rw < rw0 * 0.8 - 0.01:
