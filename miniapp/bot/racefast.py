@@ -37,7 +37,7 @@ class Race:
         self.claims = {}            # start -> (address, time)
         self.tm, self.at, self.seen = None, 0.0, 0.0
         self.rounds = []            # seconds each serial stayed open
-        self.reading, self.until, self.began = False, 0.0, 0.0
+        self.reading, self.until, self.began, self.known = False, 0.0, 0.0, False
 
     # ---- one reader for all: which serial is open, and since when
     def _read(self):
@@ -61,10 +61,11 @@ class Race:
                 self.began = now                # just started looking
             if self.tm is None or tm > self.tm:
                 if self.tm is not None and now - self.seen < 2:
-                    self.rounds = (self.rounds + [now - self.at])[-12:]
-                    self.at = now
+                    if self.known:
+                        self.rounds = (self.rounds + [now - self.at])[-12:]
+                    self.at, self.known = now, True
                 else:
-                    self.at = now - 9       # we do not know since when it is open
+                    self.at, self.known = now - 9, False    # we do not know since when it is open
                     self.rounds = []
                 self.tm = tm
                 for s in [s for s in self.claims if s <= tm]:
@@ -73,15 +74,15 @@ class Race:
 
     def busy(self):
         """Others are minting right now: a serial stays open for about two seconds."""
-        return bool(self.rounds) and self.typical() < 6
+        return self.known and self.typical() < 6
 
     def blind(self, now=None):
         """Not one serial change seen yet: look for a few seconds before sending anything."""
-        return not self.rounds and (now or time.time()) - self.began < 3
+        return not self.known and (now or time.time()) - self.began < 3
 
     def typical(self):
         r = sorted(self.rounds[-7:])
-        return r[len(r) // 2] if r else 9.0
+        return r[len(r) // 2] if r else (2.0 if self.known else 9.0)
 
     def gone(self, now=None):
         """The open serial has been open so long that somebody's mint is already on its way.
