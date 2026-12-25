@@ -14,11 +14,10 @@ import json
 import threading
 import time
 
-FAST = ["rpc-bsc.48.club", "bsc.rpc.blxrbdn.com", "0.48.club", "bsc.blockrazor.xyz"]
-REST = ["bsc-rpc.publicnode.com", "bsc-dataseed.binance.org", "bsc-dataseed1.defibit.io",
-        "bsc-dataseed1.bnbchain.org"]
+FAST = ["bsc.rpc.blxrbdn.com", "rpc-bsc.48.club", "bsc-dataseed.binance.org", "bsc.blockrazor.xyz"]
+REST = ["bsc-rpc.publicnode.com", "0.48.club", "bsc-dataseed1.defibit.io", "bsc-dataseed1.bnbchain.org"]
 LOGS = ["bsc-rpc.publicnode.com"]       # answers eth_getLogs
-RATE = 18           # reads a second for one node
+RATE = 10           # reads a second for one node (48.club says 80 in 5 s and 720 a minute)
 REFUSED = (401, 403)
 MANY = (429, 503)
 SAME = 0.04         # seconds an answer is good for the same question

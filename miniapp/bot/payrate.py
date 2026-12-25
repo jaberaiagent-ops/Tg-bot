@@ -7,7 +7,9 @@ is written down here, and the user gets that minus the usual 20 cents.
 
 The fixed rate is told BEFORE the payer's own cut (30 % for wallets like ours, then down to the
 next 5 cents): fixed 2.50 -> paid 1.75, fixed 3.20 -> paid 2.20. Every use goes through net().
-payrate-v2
+The payer uses the LOWER of the fixed rate and the public one at the mint (2026-12-25: fixed
+3.35 = 2.30, public fallen to 1.95 -> 1.95 arrived; fixed 2.50 = 1.75, public 2.20 -> 1.75).
+payrate-v3
 """
 import math
 import threading
@@ -85,7 +87,12 @@ def net(oid, u, c=None):
 def earned(oid, address):
     """What really arrives for this wallet's mint, None when not known."""
     u = fixed(oid, address)
-    return net(oid, u) if u else None
+    n = net(oid, u) if u else None
+    if n is None:
+        return None
+    import partner
+    pub = float(partner.unit(oid) or 0)
+    return min(n, pub) if pub > 0 else n
 
 
 def _auto(oid, rw):
