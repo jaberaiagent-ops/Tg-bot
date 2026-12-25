@@ -1,0 +1,91 @@
+"""The shared mint race against a make-believe chain: others mint every ~1.6 s, a check sees the
+chain 0.15 s after it is asked, a sent mint arrives 0.9 s later. No network."""
+import os, random, sys, threading, time, types
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bot"))
+random.seed(5); bad = 0
+def ok(n, c, x=""):
+    global bad; bad += not c; print("OK " if c else "BAD", n, x)
+RW = {"v": 1.0}; NOTES = []
+sys.modules["offerreg"] = types.SimpleNamespace(get=lambda o: {"reward_usdt": RW["v"]})
+sys.modules["sellguard"] = types.SimpleNamespace(note=lambda o, a, h: NOTES.append((a, h)))
+import racefast as R
+
+class Chain:
+    def __init__(self, others=True, ex=0.45, round_=(1.2, 2.3)):
+        self.L = threading.Lock(); self.tm = 1000; self.sent = []; self.ok = {}; self.fail = {}; self.n = 0; self.ex = ex
+        self.stop = False; self.reqs = {}; self.maxp = self.p = 0; self.err = None; self.round = round_; self.took = threading.Event()
+        if others: threading.Thread(target=self.others, daemon=True).start()
+    def others(self):
+        while not self.stop:
+            t = self.tm; end = time.time() + random.uniform(*self.round)
+            while time.time() < end and self.tm == t: time.sleep(0.01)
+            with self.L:
+                if self.tm == t: self.tm += 10
+    def preview(self, slot, a, to, data, v, gas):
+        with self.L: self.p += 1; self.maxp = max(self.maxp, self.p)
+        time.sleep(0.15); seen = self.tm; time.sleep(0.13)
+        with self.L:
+            self.p -= 1; self.n += 1
+            if data != seen + 1: return {"__error": "Invalid contract-call parameters."}
+            self.reqs[self.n] = (a, data); return {"requestId": self.n}
+    def execute(self, slot, rid):
+        a, start = self.reqs.pop(rid); time.sleep(self.ex)
+        if self.err: return {"__error": self.err}
+        h = "0x%s%d" % (a, rid)
+        def land():
+            time.sleep(0.4)
+            with self.L:
+                if self.tm == start - 1: self.tm += 10; self.ok[h] = a
+                else: self.fail[h] = a
+        with self.L: self.sent.append((a, start, time.time()))
+        threading.Thread(target=land, daemon=True).start(); return {"txHash": h}
+def engine(ch, tune=None):
+    tune = tune or {}
+    g = dict(SHARES=10, MINT="m", GAS_MINT=1, FAST_WINDOW=60, NO_REF_ERR="noref", _BAW_SEM=threading.BoundedSemaphore(6),
+             total_minted=lambda: ch.tm, _chain_state=lambda s: (ch.tm, 0.02), _cap_mc=lambda *a: 1, _short_err=lambda *a: "short",
+             _mint_data=lambda s, mc, st, a: st, _precheck=lambda a, s: None, bnb_of=lambda a: 1, _ref=lambda: "r", log=lambda m: None,
+             _tune=lambda k, d: type(d)(tune.get(k, d)), _rid_of=lambda p: p.get("requestId"),
+             wallet=types.SimpleNamespace(preview=ch.preview, execute=ch.execute, warm=lambda *a: None),
+             mint=lambda *a: {"old": 1}, mint_fast=lambda *a: {"old": 1})
+    R.install(g, "o"); return g
+def user(g, ch, a, out, tries=60):
+    t = time.time(); n = 0
+    while n < tries:
+        r = g["mint"]("slot", a)
+        if not r["ok"]: out[a] = (None, n, r); return
+        n += 1
+        while r["hash"] not in ch.ok and r["hash"] not in ch.fail: time.sleep(0.02)
+        if r["hash"] in ch.ok: out[a] = (round(time.time() - t, 1), n, r); return
+def go(n, **k):
+    ch = Chain(**k); g = engine(ch); out = {}; T = []
+    time.sleep(0.3)
+    for i in range(n): T.append(threading.Thread(target=user, args=(g, ch, "u%d" % i, out))); T[-1].start(); time.sleep(0.05)
+    for t in T: t.join(50)
+    ch.stop = True; return ch, g, out
+
+res = {}
+def bg(key, f): res[key] = f()
+J = [threading.Thread(target=bg, args=x) for x in (("one", lambda: go(1)), ("five", lambda: go(5)), ("quiet", lambda: go(3, others=False)))]
+[j.start() for j in J]; [j.join() for j in J]
+for key, n in (("one", 1), ("five", 5), ("quiet", 3)):
+    ch, g, out = res[key]
+    ok(key + ": everybody minted", len(out) == n and all(v[0] for v in out.values()), {a: v[:2] for a, v in out.items()})
+    s = [x[1] for x in ch.sent]
+    ok(key + ": never two of ours for one serial", len(s) == len(set(s)), "sent %d ok %d failed %d" % (len(s), len(ch.ok), len(ch.fail)))
+    ok(key + ": each user minted once", sorted(ch.ok.values()) == sorted(out)); ok(key + ": at most 6 checks at once", ch.maxp <= 6, ch.maxp)
+ok("quiet: nothing failed", not res["quiet"][0].fail)
+ok("every sent mint written down", len(NOTES) >= sum(len(r[0].sent) for r in res.values()))
+# reward falls while racing: nothing is sent
+ch = Chain(others=False); ch.preview = lambda *a: (time.sleep(0.1), {"__error": "x"})[1]; g = engine(ch); o = {}
+t = threading.Thread(target=user, args=(g, ch, "r", o)); t.start(); time.sleep(0.5); RW["v"] = 0.5; t.join(5)
+ok("reward fell: stops, nothing sent", "reward changed" in str(o.get("r")) and not ch.sent, o.get("r"))
+RW["v"] = 0.95; r = g["_race"]; ok("a new order later agrees to the new reward", r.enter("z") == 0.95); r.leave("z"); RW["v"] = 1.0
+# execute without an answer: never sends another
+ch = Chain(others=False); ch.err = "timeout"; g = engine(ch); x = g["mint_fast"]("s", "t"); ok("no answer: not sent again", x.get("stranded") and ch.n <= 6, x)
+ch = Chain(others=False); g = engine(ch, {"race": 0}); ok("switch off", g["mint"]("s", "a") == {"old": 1})
+r = R.Race(dict(SHARES=10, _tune=lambda k, d: d), "o")
+r.since = {a: [i, 0, 0] for i, a in enumerate("abcdefg")}
+def L(s): r.now_in = list(s); return [r.lanes(a) for a in s]
+ok("shares of the checks", (L("a"), L("ab"), L("abc"), L("abcd"), L("abcdefg")) == ([4], [3, 3], [2, 2, 2], [2, 2, 1, 1], [1] * 7), (L("a"), L("ab"), L("abcd")))
+print("RESULT", "PASS" if not bad else "FAIL")
+os._exit(0)

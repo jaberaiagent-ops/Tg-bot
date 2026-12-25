@@ -1,0 +1,281 @@
+"""The mint race, shared by every user of one offer (2026-12-25).
+
+The contract accepts a mint only when its start is exactly totalMinted + 1, so there is one
+winner per serial and everybody else's transaction fails. What this adds:
+
+  * our own users never race each other: a serial is claimed by the first of them whose check
+    passes, the others go for the next one;
+  * the user who has waited longest gets the most checks, everybody racing keeps at least one;
+  * a check asks for the serial that will be open when its answer arrives, and a mint that
+    would arrive after the serial is taken is not sent (it would only burn gas);
+  * nobody is minted at a reward much lower than the one they agreed to.
+
+install(names, offer) replaces mint / mint_fast of an offer's engine. tune.json, no restart:
+{"race": 0} old way, "race_checks" checks at once in all, "race_late" ms after which an open
+serial counts as gone while others are minting.
+"""
+import concurrent.futures as cf
+import threading
+import time
+
+CHECKS = 6          # checks at once, all users together
+EACH = 4            # checks at once for one user
+GAP = 0.07
+LATE = 700          # ms
+KEEP = 20           # a retry this soon after the last try is the same order
+
+
+class Race:
+    def __init__(self, g, offer):
+        self.g, self.offer = g, offer
+        self.L = threading.Lock()
+        self.now_in = []            # addresses racing now
+        self.since = {}             # address -> [first try, last seen, reward then]
+        self.claims = {}            # start -> (address, time)
+        self.tm, self.at, self.seen = None, 0.0, 0.0
+        self.rounds = []            # seconds each serial stayed open
+        self.reading = False
+
+    # ---- one reader for all: which serial is open, and since when
+    def _read(self):
+        while True:
+            with self.L:
+                if not self.now_in:
+                    self.reading = False
+                    return
+            try:
+                self.feed(self.g["total_minted"]())
+            except Exception:  # noqa: BLE001
+                pass
+            time.sleep(0.09)
+
+    def feed(self, tm, now=None):
+        now = now or time.time()
+        if tm is None:
+            return
+        with self.L:
+            if self.tm is None or tm > self.tm:
+                if self.tm is not None and now - self.seen < 2:
+                    self.rounds = (self.rounds + [now - self.at])[-12:]
+                    self.at = now
+                else:
+                    self.at = now - 9       # we do not know since when it is open
+                    self.rounds = []
+                self.tm = tm
+                for s in [s for s in self.claims if s <= tm]:
+                    del self.claims[s]
+            self.seen = now
+
+    def busy(self):
+        """Others are minting right now: a serial stays open for about two seconds."""
+        r = sorted(self.rounds[-7:])
+        return len(r) >= 3 and r[len(r) // 2] < 6
+
+    def typical(self):
+        r = sorted(self.rounds[-7:])
+        return r[len(r) // 2] if r else 9.0
+
+    def gone(self, now=None):
+        """The open serial has been open so long that somebody's mint is already on its way.
+        Far beyond the usual time nobody is coming, so it is worth taking again."""
+        now = now or time.time()
+        if self.tm is None or not self.busy():
+            return False
+        age, t = now - self.at, self.typical()
+        late = max(self.g["_tune"]("race_late", LATE) / 1000.0, t - 1.2)
+        return late < age < 2.5 * t
+
+    def phase(self, now=None):
+        """How far ahead of the open serial to ask."""
+        now = now or time.time()
+        if not self.busy():
+            return 0
+        return self.g["SHARES"] if self.gone(now + 0.25) else 0
+
+    # ---- who gets how much
+    def lanes(self, address):
+        with self.L:
+            l = sorted(set(self.now_in), key=lambda a: self.since.get(a, [9e18])[0])
+        if address not in l:
+            return 1
+        total = max(1, self.g["_tune"]("race_checks", CHECKS))
+        n = [1] * len(l)
+        left = total - len(l)
+        while left > 0:
+            k = min((i for i in range(len(n)) if n[i] < EACH), key=lambda i: (n[i], i), default=None)
+            if k is None:
+                break
+            n[k] += 1
+            left -= 1
+        return n[l.index(address)]
+
+    def claim(self, start, address):
+        with self.L:
+            c = self.claims.get(start)
+            if c and c[0] != address and time.time() - c[1] < 5:
+                return False
+            self.claims[start] = (address, time.time())
+            return True
+
+    def release(self, start, address):
+        with self.L:
+            if self.claims.get(start, ("",))[0] == address:
+                del self.claims[start]
+
+    def reward(self):
+        import offerreg
+        return float((offerreg.get(self.offer) or {}).get("reward_usdt") or 0)
+
+    def enter(self, address):
+        now = time.time()
+        try:
+            rw = self.reward()
+        except Exception:  # noqa: BLE001
+            rw = 0.0
+        with self.L:
+            s = self.since.get(address)
+            if not s or now - s[1] > KEEP:
+                s = self.since[address] = [now, now, rw]
+            s[1] = now
+            for a in [a for a, v in self.since.items() if now - v[1] > 900]:
+                del self.since[a]
+            self.now_in.append(address)
+            go = not self.reading
+            self.reading = True
+        if go:
+            threading.Thread(target=self._read, daemon=True).start()
+        return s[2]
+
+    def leave(self, address):
+        with self.L:
+            self.now_in.remove(address)
+            if address in self.since:
+                self.since[address][1] = time.time()
+
+    # ---- one user's race
+    def shot(self, slot, address, shares, bal):
+        g = self.g
+        with g["_BAW_SEM"]:
+            st = g["_chain_state"](shares)
+            if not st:
+                return {"__error": "chain read failed"}
+            tm, cost = st
+            with self.L:
+                if self.tm is not None:
+                    tm = max(tm, self.tm)
+            cw = int(round(cost * 10 ** 18))
+            mc = g["_cap_mc"](address, cw, 101, bal)
+            if mc is None:
+                mc = g["_cap_mc"](address, cw, 101)
+            if mc is None:
+                return {"__short": g["_short_err"](address, cw)}
+            ph = self.phase()
+            pv = g["wallet"].preview(slot, address, g["MINT"], g["_mint_data"](shares, mc, tm + 1 + ph, address),
+                                     str(mc), g["GAS_MINT"])
+            if isinstance(pv, dict):
+                pv["_ph"], pv["_tm"] = ph, tm
+            return pv
+
+    def run(self, slot, address, shares):
+        g, log = self.g, self.g["log"]
+        rw0 = self.enter(address)
+        no = lambda err, **k: dict({"ok": False, "hash": None, "err": err}, **k)
+        pool, left = cf.ThreadPoolExecutor(max_workers=EACH), set()
+        shots = skipped = late = 0
+        last, next_at, next_rw = "", 0.0, 0.0
+        try:
+            g["wallet"].warm(slot, self.lanes(address) + 1)
+            if not g["_ref"]():
+                return no(g["NO_REF_ERR"])
+            bad = g["_precheck"](address, shares)
+            if bad:
+                log("precheck: %s" % bad)
+                return no(bad, soldout="SoldOut" in bad)
+            try:
+                bal = int(float(g["bnb_of"](address)) * 10 ** 18)
+            except Exception:  # noqa: BLE001
+                bal = None
+            end = time.time() + g["FAST_WINDOW"]
+            while time.time() < end:
+                now = time.time()
+                if now >= next_rw:
+                    next_rw = now + 1
+                    try:
+                        rw = self.reward()
+                    except Exception:  # noqa: BLE001
+                        rw = rw0
+                    if rw0 and rw < rw0 * 0.8 - 0.01:
+                        return no("reward changed from $%.2f to $%.2f, nothing was minted" % (rw0, rw))
+                if len(left) < self.lanes(address) and now >= next_at:
+                    left.add(pool.submit(self.shot, slot, address, shares, bal))
+                    shots += 1
+                    next_at = now + GAP
+                    if shots % 60 == 0:
+                        bad = g["_precheck"](address, shares)
+                        if bad:
+                            return no(bad, soldout="SoldOut" in bad)
+                        bal = None
+                done, _ = cf.wait(left, timeout=0.03, return_when=cf.FIRST_COMPLETED)
+                for f in done:
+                    left.discard(f)
+                    try:
+                        pv = f.result()
+                    except Exception as e:  # noqa: BLE001
+                        last = str(e)[:120]
+                        continue
+                    if isinstance(pv, dict) and pv.get("__short"):
+                        log("mint stopped: %s" % pv["__short"])
+                        return no(pv["__short"])
+                    rid = g["_rid_of"](pv)
+                    if not rid:
+                        last = str((pv or {}).get("__error") if isinstance(pv, dict) else pv)[:120]
+                        continue
+                    start = pv["_tm"] + 1 + pv["_ph"]
+                    # the check passed, so this serial is open now even if our reader is behind
+                    self.feed(start - 1)
+                    if self.tm >= start or (late < 3 and self.gone()):
+                        late += self.tm < start     # three times late: take the chance, never starve
+                        skipped += 1
+                        continue
+                    if not self.claim(start, address):
+                        skipped += 1
+                        continue
+                    age, t0 = time.time() - self.at, time.time()
+                    ex = g["wallet"].execute(slot, rid)
+                    took = time.time() - t0
+                    if not ex or (isinstance(ex, dict) and ex.get("__error")):
+                        last = "execute: " + str((ex or {}).get("__error"))[:120]
+                        self.release(start, address)
+                        if "timeout" in last:       # it may have gone out: never send another
+                            return no("mint not confirmed", stranded=True)
+                        continue
+                    h = next((v for v in (ex.get(k) or ((ex.get("data") or {}).get(k))
+                                          for k in ("txHash", "hash", "transactionHash")) if v), "")
+                    if h:
+                        log("fast mint sent after %d shots: %s start=%d ph=%s age=%.2f ex=%.2fs racing=%d not sent=%d"
+                            % (shots, h, start, pv["_ph"], min(age, 9), took, len(self.now_in), skipped))
+                        return {"ok": True, "hash": h, "err": None}
+                    last = "no hash: %s" % str(ex)[:120]
+                    self.release(start, address)
+            return no("mint race lost for %ds (%d tries): %s" % (g["FAST_WINDOW"], shots, last))
+        finally:
+            self.leave(address)
+            pool.shutdown(wait=False, cancel_futures=True)
+
+
+def install(names, offer):
+    r = Race(names, offer)
+    old = {"mint": names["mint"], "mint_fast": names["mint_fast"]}
+
+    def wrap(which):
+        def mint(slot, address, shares=names["SHARES"]):
+            if not names["_tune"]("race", 1):
+                return old[which](slot, address, shares)
+            out = r.run(slot, address, shares)
+            if out.get("hash"):
+                import sellguard
+                sellguard.note(offer, address, out["hash"])
+            return out
+        return mint
+    names["mint"], names["mint_fast"], names["_race"] = wrap("mint"), wrap("mint_fast"), r
+    return r
