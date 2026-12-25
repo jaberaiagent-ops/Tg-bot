@@ -79,7 +79,7 @@ with conn() as c:
     c.execute("DELETE FROM orders")
     c.execute("INSERT INTO mint_guard VALUES('a','0x205','0xh',?)", (time.time(),))
 new(201); new(202, "queued"); new(203, h="0xmint"); new(204, age=9999); new(205); new(206, offer="closed"); new(207); new(208); new(209, "done")
-BAL["0x207"] = 5; told = []; META["resumed:208"] = "3"
+BAL["0x207"] = 5; told = []; META["resumed:208"] = "6"
 rows = F.boot(lambda o: o == "a", told.append)
 ok("only those before their mint go on", [r["id"] for r in rows] == [201, 202, 207], [r["id"] for r in rows])
 ok("the others are closed, a done one untouched", all(st(i)[0] == "failed" and st(i)[1].startswith("interrupted") for i in (203, 204, 205, 206, 208)) and st(209)[0] == "done")
