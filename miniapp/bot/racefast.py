@@ -295,6 +295,9 @@ class Race:
                         if bad:
                             return no(bad, soldout="SoldOut" in bad)
                         bal = None
+                if not left:        # in line, or a mint is being sent (cf.wait would not wait at all)
+                    time.sleep(0.03 if self.lanes(address) else 0.1)
+                    continue
                 done, _ = cf.wait(left, timeout=0.03, return_when=cf.FIRST_COMPLETED)
                 for f in done:
                     left.discard(f)

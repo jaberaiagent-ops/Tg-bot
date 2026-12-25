@@ -103,5 +103,11 @@ ok("a slow server sends only what can still win", q == [False, True, False, True
 F = [(0, 2)]; sys.modules["bawfast"] = types.SimpleNamespace(free=lambda s: F[0])
 q = [R.Race.quick("s")]; F[0] = (1, 2); q.append(R.Race.quick("s")); F[0] = (0, 0); q.append(R.Race.quick("s")); del sys.modules["bawfast"]
 ok("no check while every worker is busy", q == [False, True, True], q)
+ch = Chain(others=False); g = engine(ch); rr = g["_race"]; rr.quick = lambda s: True
+for i in range(3): rr.since["old%d" % i] = [i, time.time(), 1.0]; rr.now_in.append("old%d" % i)
+rr.since["w"] = [time.time(), time.time(), 1.0]
+th = threading.Thread(target=lambda: g["mint"]("s", "w"), daemon=True); th.start(); time.sleep(0.5)
+c0 = time.thread_time(), time.process_time(); time.sleep(2); used = time.process_time() - c0[1]
+ok("standing in line costs almost no CPU", used < 0.35 and th.is_alive(), round(used, 2)); rr.now_in.clear(); rr.now_in.append("w")
 print("RESULT", "PASS" if not bad else "FAIL")
 os._exit(0)
