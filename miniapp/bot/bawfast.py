@@ -1,0 +1,267 @@
+"""Wallet commands without a new node process each time (2026-12-25).
+
+Measured: a preview or an execute through a fresh (even pre-warmed) node process takes
+0.65-0.85 s, through a worker that stays open 0.30-0.37 s, with a quarter of the CPU. In the
+mint race that is one to two blocks, which is what decides it.
+
+Each worker belongs to one wallet HOME. Anything unexpected falls back to the old way.
+tune.json {"bawfast": 0} switches back to the old way without a restart.
+"""
+import json
+import os
+import queue
+import subprocess
+import threading
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+MAX = 14            # workers in all
+MAX_USES = 120      # a worker is replaced after this many commands (memory)
+IDLE = 100          # seconds a worker nobody asked for stays open
+CMDS = ("contract-call", "wallet", "tracker")
+
+_L = threading.Lock()
+_P = {}             # slot -> [worker]
+_W = {}             # slot -> (count, time)
+g = None            # wallet module's names
+OLD = {}
+
+
+class Dead(Exception):
+    """args[0]: the command had already reached the worker."""
+
+
+class Worker:
+    def __init__(self, slot):
+        self.busy = False
+        self.ready = threading.Event()
+        self.dead = False
+        self.uses = 0
+        self.last = self.born = time.time()
+        self.q = queue.Queue()
+        e = g["_wenv"](slot)
+        node = g["_wsh"].which("node", path=e["PATH"]) or "node"
+        d = os.path.dirname(g["WARM_JS"])
+        self.p = subprocess.Popen([node, os.path.join(HERE, "_bawd.mjs"), os.path.join(d, "index.js")],
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                  stderr=subprocess.DEVNULL, text=True, env=e, cwd=d)
+        threading.Thread(target=self._read, daemon=True).start()
+
+    def _read(self):
+        try:
+            for line in self.p.stdout:
+                try:
+                    m = json.loads(line)
+                except ValueError:
+                    continue
+                if m.get("ready"):
+                    self.ready.set()
+                else:
+                    self.q.put(m)
+        except Exception:  # noqa: BLE001
+            pass
+        self.dead = True
+        self.ready.set()
+        self.q.put(None)
+
+    def call(self, args, timeout):
+        """The command's output. Dead = the worker is gone; None = no answer in time."""
+        self.uses += 1
+        i = self.uses
+        try:
+            self.p.stdin.write(json.dumps({"id": i, "args": list(args) + ["--json"]}) + "\n")
+            self.p.stdin.flush()
+        except (OSError, ValueError):
+            raise Dead(False)
+        end = time.time() + timeout
+        while True:
+            try:
+                m = self.q.get(timeout=max(0.01, end - time.time()))
+            except queue.Empty:
+                return None
+            if m is None:
+                raise Dead(True)
+            if m.get("id") == i:
+                self.last = time.time()
+                return m.get("out") or ""
+
+    def kill(self):
+        self.dead = True
+        try:
+            self.p.kill()
+            self.p.wait(timeout=3)
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def on():
+    try:
+        with open(os.path.join(HERE, "tune.json")) as f:
+            return int(json.load(f).get("bawfast", 1)) != 0
+    except Exception:  # noqa: BLE001
+        return True
+
+
+def _alive(slot):
+    l = [w for w in _P.get(slot, []) if not w.dead]
+    _P[slot] = l
+    return l
+
+
+def _total():
+    return sum(1 for l in _P.values() for w in l if not w.dead)
+
+
+def _want(slot, n):
+    with _L:
+        old = _W.get(slot)
+        if old and time.time() - old[1] < 60:
+            n = max(n, old[0])
+        _W[slot] = (n, time.time())
+    _fill(slot)
+
+
+def _fill(slot):
+    out = []
+    with _L:
+        w = _W.get(slot)
+        if not w or time.time() - w[1] > 60:
+            return
+        need = w[0] - len(_alive(slot))
+        spare = [(x.last, s, x) for s, l in _P.items() if s != slot
+                 for x in l if not x.busy and not x.dead
+                 and (s not in _W or time.time() - _W[s][1] > 60)]
+        spare.sort(key=lambda t: t[0])
+        for _ in range(max(0, need)):
+            if _total() >= MAX:
+                if not spare:
+                    break
+                x = spare.pop(0)[2]
+                x.dead = True
+                out.append(x)
+            try:
+                _P[slot].append(Worker(slot))
+            except Exception:  # noqa: BLE001
+                break
+    for x in out:
+        x.kill()
+
+
+def _take(slot, newest=False, wait=3.0):
+    """A free worker. The race rotates through all of them so every one stays quick; execute
+    takes the one used last, which is the quickest."""
+    end = time.time() + wait
+    while True:
+        with _L:
+            l = _alive(slot)
+            free = [w for w in l if w.ready.is_set() and not w.busy and not w.dead]
+            if free:
+                w = (max if newest else min)(free, key=lambda x: x.last)
+                w.busy = True
+                return w
+            if not l:
+                return None
+        if time.time() > end:
+            return None
+        time.sleep(0.01)
+
+
+def _give(slot, w):
+    w.busy = False
+    if w.uses >= MAX_USES or w.dead:
+        w.dead = True
+        threading.Thread(target=lambda: (w.kill(), _fill(slot)), daemon=True).start()
+
+
+def run(slot, *args, timeout=180):
+    if not args or args[0] not in CMDS or not on():
+        return OLD["run"](slot, *args, timeout=timeout)
+    w = _take(slot)
+    if w is None:
+        if args[0] == "contract-call":
+            threading.Thread(target=_want, args=(slot, 1), daemon=True).start()
+        return g["_run_cold"](slot, *args, timeout=timeout)
+    try:
+        out = w.call(args, timeout)
+    except Dead as e:
+        w.dead = True
+        if e.args[0] and args[1:2] not in (("preview",), ("status",)):
+            # it may have gone through (a transfer): never ask twice
+            return {"success": False, "error": {"message": "timeout"}}
+        return g["_run_cold"](slot, *args, timeout=timeout)
+    finally:
+        _give(slot, w)
+    if out is None:
+        w.dead = True
+        w.kill()
+        return {"success": False, "error": {"message": "timeout"}}
+    return g["_wparse"](out, "")
+
+
+def execute(slot, request_id):
+    if not on():
+        return OLD["execute"](slot, request_id)
+    args = ("contract-call", "execute", "--requestId", request_id)
+    w = _take(slot, newest=True, wait=0.5)
+    if w is None:
+        d = g["_run_cold"](slot, *args, timeout=240)
+    else:
+        try:
+            out = w.call(args, 240)
+            if out is None:
+                w.dead = True
+                w.kill()
+                d = {"success": False, "error": {"message": "timeout"}}
+            else:
+                d = g["_wparse"](out, "")
+        except Dead:      # a request id works once, so asking again cannot send twice
+            w.dead = True
+            d = g["_run_cold"](slot, *args, timeout=240)
+        finally:
+            _give(slot, w)
+    return g["data"](d) if g["ok"](d) else {"__error": g["err_msg"](d)}
+
+
+def warm(key, n=2):
+    if not on():
+        return OLD["warm"](key, n)
+    try:
+        _want(key[2:] if key.startswith("\x00x") else key, n)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def warm_exec(slot, n=2):
+    if not on():
+        return OLD["warm_exec"](slot, n)
+    warm(slot, 2)
+
+
+def _reap():
+    while True:
+        time.sleep(10)
+        try:
+            now, out = time.time(), []
+            with _L:
+                for s in list(_P):
+                    for w in list(_P[s]):
+                        wanted = s in _W and now - _W[s][1] < IDLE
+                        if not w.busy and not wanted and now - w.last > IDLE:
+                            w.dead = True
+                            out.append(w)
+                    if not _alive(s):
+                        _P.pop(s, None)
+                        _W.pop(s, None)
+            for w in out:
+                w.kill()
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def install(names):
+    global g
+    g = names
+    for k in ("run", "execute", "warm", "warm_exec"):
+        OLD[k] = names[k]
+    names.update(run=run, execute=execute, warm=warm, warm_exec=warm_exec)
+    threading.Thread(target=_reap, daemon=True).start()
