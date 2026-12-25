@@ -1,6 +1,8 @@
 # Offer agent
 
-A small team of workers with one job: the offers of the Vondo Pay bot. **Not connected to the live bot yet.**
+A small team of workers with one job: the offers of the Vondo Pay bot. It runs watch-only on the server in its
+own container (`offer-agent`): 128 MB, no key, no access to the bot's files. **The bot itself still adds the offers;
+the agent adds nothing.** Only one of the two may ever do the adding.
 
 | Who | Job |
 |---|---|
@@ -13,6 +15,8 @@ A small team of workers with one job: the offers of the Vondo Pay bot. **Not con
 | `net.py` | read only: one offer site, one chain node, no sending |
 
 Run: `AGENT_FEED=https://... python3 run.py` (add `--once` for one look). Status: `http://127.0.0.1:8791`.
+On the server `start.py` fetches only these files at the commit in `CODE` (the whole repository is too big for the
+container's memory) and starts `run.py`.
 Tests: `python3 tests/test_line.py`, `python3 tests/test_team.py`.
 
 ## Still to do before it is applied
