@@ -156,6 +156,8 @@ def offers_meta():
                 if isinstance(v, list):
                     rows += v
     out = {}
+    over = _feed().get("closed")
+    over = {str(x) for x in over} if isinstance(over, list) else set()
     for o in rows:
         if not isinstance(o, dict) or not o.get("id"):
             continue
@@ -164,13 +166,44 @@ def offers_meta():
             "id": o["id"], "name": o.get("name") or o["id"].upper(),
             "reward": float(o.get("reward_usdt") or 0),
             "cost_bnb": o.get("cost_bnb"),
-            "live": bool(o.get("live")) and not o.get("hidden") and not o.get("ended"),
+            "live": bool(o.get("live")) and not o.get("hidden") and not o.get("ended")
+                    and str(o["id"]) not in over,
             "slots_total": o.get("slots_total"),
             "minted": st.get("minted") if isinstance(st, dict) else None,
         }
         out[o["id"]]["_on"] = bool(o.get("live")) and not o.get("hidden")
         out[o["id"]]["_ended"] = bool(o.get("ended"))
+        # staged by hand and not switched off: "coming soon" (opens_at = unix time, optional)
+        out[o["id"]]["_soon"] = not (o.get("live") or o.get("hidden") or o.get("ended") or o.get("removed"))
+        out[o["id"]]["_at"] = o.get("opens_at")
     return out
+
+
+def _feed():
+    """The bot's list of announced offers; ignored when the bot stopped refreshing it."""
+    d = _jread("upcoming.json")
+    try:
+        return d if time.time() - float(d.get("at") or 0) < 6 * 3600 else {}
+    except (TypeError, ValueError):
+        return {}
+
+
+def upcoming(om):
+    """Offers that are announced but not open yet: name, logo and opening time (or None)."""
+    rows = [{"id": k, "name": o["name"], "at": o["_at"]} for k, o in om.items() if o["_soon"]]
+    fr = _feed().get("rows")
+    rows += [r for r in (fr if isinstance(fr, list) else []) if isinstance(r, dict) and str(r.get("id")) not in om]
+    out, now = [], time.time()
+    for r in rows:
+        try:
+            at = int(float(r.get("at") or 0))
+        except (TypeError, ValueError):
+            at = 0
+        oid = str(r.get("id") or "")
+        if re.match(r"^[a-z0-9_]{1,40}$", oid):
+            out.append({"id": oid, "name": str(r.get("name") or oid.upper())[:24], "logo": logo_url(oid),
+                        "at": at if at > now else None})
+    return sorted(out, key=lambda r: (r["at"] is None, r["at"] or 0))[:12]
 
 
 _VAULT = {"at": 0, "d": None}
@@ -827,6 +860,7 @@ def me(user):
                    for k, o in om.items() if o["live"]],
         "ended": [{"id": k, "name": oname(k), "logo": logo_url(k), "done_all": s["n"], "workers": s["w"], "last": s["last"]}
                   for k, s in stats.items() if not (om.get(k) or {}).get("live")],
+        "upcoming": upcoming(om),
         "board": {"a": lb_a, "d": lb_d, "w": lb_w,
                   "me": {k: mine(full[k]) for k in "dwa"}},
         "oboards": oboards,

@@ -1,0 +1,180 @@
+"""Offers that are announced but not open yet, for the app's "Coming soon" cards.
+
+classify() decides what a listed project is right now:
+  "open" - its sale is open: the bot may build it and put it live
+  "soon" - announced, not open yet: shown as coming soon (with the time if one is given)
+  "skip" - ended, sold out, paused for good, or not approved: never shown, never built
+
+publish() writes the short public list the app server reads. It holds only an id, a
+name and a time; nothing in it says where the offer was found.
+"""
+import calendar
+import json
+import os
+import re
+import time
+import urllib.parse
+import urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SPOOL = os.environ.get("APP_SPOOL", "/opt/data/vondoapp/spool")
+LOGOS = os.environ.get("APP_LOGOS", "/opt/data/vondoapp/logos")
+OPENISH = {"", "live", "active", "open", "opened", "running", "online", "started", "ongoing"}
+SOONISH = {"soon", "upcoming", "coming", "coming_soon", "coming-soon", "scheduled", "preview",
+           "prelaunch", "pre-launch", "pre_launch", "presale", "preparing", "announced", "not_started"}
+DEAD_FLAGS = ("archived", "supply_sold_out", "pool_stopped")
+_TKEY = re.compile(r"^(sale_|mint_)?(open|opens|start|starts|launch|begin)(s|ing)?_?(at|ts|time|unix)?(_?ms)?$")
+_RX = re.compile(r"(20\d\d)-(\d\d?)-(\d\d?)[ T]+(\d{1,2}):(\d\d)(?::\d\d)?\s*(Z\b|\(?\s*UTC\s*(?:([+-]\d{1,2}))?)?")
+_LOGO_TRY = {}
+
+
+def _num_ts(v):
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    if f > 1e11:
+        f /= 1000.0
+    return int(f) if 1.7e9 < f < 4e9 else None
+
+
+def _text_ts(s):
+    """'2026-12-28 20:00 (UTC+8)' -> unix time. Without a zone it is China time."""
+    m = _RX.search(str(s or ""))
+    if not m:
+        return None
+    if m.group(6):
+        tz = int(m.group(7)) if m.group(7) else 0
+    else:
+        tz = 8
+    try:
+        t = time.strptime("%s-%s-%s %s:%s" % m.group(1, 2, 3, 4, 5), "%Y-%m-%d %H:%M")
+    except ValueError:
+        return None
+    return calendar.timegm(t) - tz * 3600
+
+
+def open_time(p, c=None, now=None):
+    """The announced opening time if it is still ahead, else None."""
+    now = now or time.time()
+    found = []
+    for src in (p, c or {}):
+        for k, v in src.items():
+            if isinstance(v, (int, float, str)) and not isinstance(v, bool) and _TKEY.match(str(k)):
+                t = _num_ts(v) or _text_ts(v)
+                if t:
+                    found.append(t)
+    for k in ("desc_en", "desc"):
+        t = _text_ts(p.get(k))
+        if t:
+            found.append(t)
+            break
+    ahead = [t for t in found if t > now and t < now + 120 * 86400]
+    return min(ahead) if ahead else None
+
+
+def _never_started(p, c):
+    def n(v):
+        try:
+            return float(v or 0)
+        except (TypeError, ValueError):
+            return 0.0
+    st = p.get("stats") if isinstance(p.get("stats"), dict) else {}
+    lv = p.get("live") if isinstance(p.get("live"), dict) else {}
+    return not (n(c.get("total_minted")) or n(lv.get("total_minted")) or n(st.get("payouts")))
+
+
+def classify(p, c, now=None):
+    """-> (kind, opening time or None)"""
+    now = now or time.time()
+    c = c if isinstance(c, dict) else {}
+    s = str(p.get("status") or "").strip().lower()
+    if s not in OPENISH and s not in SOONISH:
+        return "skip", None
+    if any(c.get(k) is True for k in DEAD_FLAGS):
+        return "skip", None
+    t = open_time(p, c, now)
+    if s in SOONISH or t:
+        return "soon", t
+    if not c:
+        return "soon", None
+    if c.get("orders_closed") is True or c.get("sale_paused") is True:
+        return ("soon", None) if _never_started(p, c) else ("skip", None)
+    if c.get("sale_opened") is False:
+        return "soon", None
+    if not (c.get("sale_contract") and c.get("token_contract") and c.get("token_max_supply")):
+        return "soon", None
+    return "open", None
+
+
+def _slug(pid):
+    return re.sub(r"[^a-z0-9_]", "", str(pid).lower())[:40]
+
+
+def _name(p, hide=()):
+    n = re.sub(r"[^\w .$+\-]", "", str(p.get("name") or p.get("id") or ""), flags=re.U).strip()[:24]
+    if not n or any(w in n.lower() for w in hide):
+        return ""
+    return n.upper()
+
+
+def _logo(base, p, oid):
+    """Keep our own copy of the logo, so the app never loads anything from another site."""
+    f = os.path.join(LOGOS, oid + ".png")
+    if os.path.exists(f) or time.time() - _LOGO_TRY.get(oid, 0) < 1800:
+        return
+    _LOGO_TRY[oid] = time.time()
+    try:
+        u = urllib.parse.urljoin(base, str(p.get("logo_url") or ""))
+        if urllib.parse.urlsplit(u)[:2] != urllib.parse.urlsplit(base)[:2] or not p.get("logo_url"):
+            return
+        r = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(r, timeout=12) as h:
+            b = h.read(1000001)
+        if len(b) <= 1000000 and (b[:8] == b"\x89PNG\r\n\x1a\n" or b[:3] == b"\xff\xd8\xff"):
+            with open(f + ".tmp", "wb") as h:
+                h.write(b)
+            os.replace(f + ".tmp", f)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _known():
+    """Every offer the bot ever had (live, off or removed) - none of those is 'coming'."""
+    with open(os.path.join(HERE, "offers.json"), encoding="utf-8") as h:
+        raw = json.load(h)
+    rows = raw.get("offers") if isinstance(raw, dict) else raw
+    return {str(o.get("id")) for o in rows if isinstance(o, dict)}
+
+
+def _old():
+    """Projects that were already listed (and over) before the bot followed the list."""
+    try:
+        with open(os.path.join(HERE, "offeralert.json"), encoding="utf-8") as h:
+            return {str(x) for x in (json.load(h).get("_base") or [])}
+    except Exception:  # noqa: BLE001
+        return set()
+
+
+def publish(base, projects, kinds, closed=(), hide=()):
+    """kinds: {project id: (kind, time)} from classify(). closed: live offers whose sale is
+    over. hide: words that must never reach the app. Returns the list written."""
+    skip = _known() | _old()
+    out = []
+    for p in projects:
+        pid = str(p.get("id") or "")
+        kind, t = kinds.get(pid) or ("skip", None)
+        oid, name = _slug(pid), _name(p, hide)
+        if kind not in ("soon", "open") or pid in skip or not oid or not name:
+            continue
+        _logo(base, p, oid)
+        out.append({"id": oid, "name": name, "at": t})
+    f = os.path.join(SPOOL, "upcoming.json")
+    with open(f + ".tmp", "w", encoding="utf-8") as h:
+        json.dump({"at": int(time.time()), "rows": out[:12], "closed": list(closed)}, h)
+    try:
+        os.chmod(f + ".tmp", 0o664)
+    except Exception:  # noqa: BLE001
+        pass
+    os.replace(f + ".tmp", f)
+    return out
