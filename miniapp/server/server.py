@@ -39,6 +39,22 @@ WD_MIN = float(os.environ.get("WD_MIN", "0.20"))  # same as the bot's MIN_WD
 WD_CAP = 20.0  # max per withdrawal once auto-withdraw (vault) is on
 
 
+def vault_since():
+    try:
+        return os.path.getmtime(os.path.join(BOT_DIR, "vault.json"))
+    except OSError:
+        return None
+
+
+def wd_fee(w):
+    """The vault path keeps $0.01 on withdrawals under $1 (vaultwd.fee_for)."""
+    since = vault_since()
+    amt = float(w["amount"] or 0)
+    if since and (w["created"] or 0) >= since - 120 and 0 < amt < 1.0:
+        return 0.01
+    return 0.0
+
+
 def vault_on():
     return os.path.exists(os.path.join(BOT_DIR, "vault.json"))
 MAX_OPEN_WD = 3                                    # same as the bot's db.MAX_OPEN_WD
@@ -777,7 +793,8 @@ def me(user):
                    "wallet": t["handle"] or hmap.get((t["address"] or "").lower()) or short(t["address"]),
                    "mint": t["mint_hash"], "sell": t["sell_hash"]} for t in tasks],
         "withdrawals": [{"id": w["id"], "amount": float(w["amount"] or 0), "status": w["status"],
-                         "at": w["created"], "tx": w["tx_hash"], "to": short(w["address"])} for w in wds],
+                         "at": w["created"], "tx": w["tx_hash"], "to": short(w["address"]),
+                         "full": w["address"] or "", "fee": wd_fee(w)} for w in wds],
         # task credits whose order is not in the done list (e.g. recovered) still show as rewards
         "ledger": ledger + [{"kind": "reward", "delta": v, "status": "done", "created": paid_at.get(k, 0)}
                             for k, v in paid.items() if k not in done_hashes],

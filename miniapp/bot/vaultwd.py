@@ -178,6 +178,71 @@ def owner_alert(why, wid, amt, open_n=None, open_sum=None):
          "\u2022 #%s  *$%.2f*\n" % (why_bn(why), wid, float(amt)))
     if open_n:
         t += "\u2022 মোট পেন্ডিং: %d টা · $%.2f\n" % (open_n, float(open_sum or 0))
-    t += ("\nকন্ট্রাক্টে USDT জমা দিন (vault পেজ), তারপর কার্ডে *APPROVE + PAY* চাপুন "
-          "বা মিনি অ্যাপ → অ্যাডমিন → উইথড্র → পাঠান।")
+    t += ("\nসমস্যা ঠিক হলেই (USDT জমা / BNB গ্যাস / চালু) পেন্ডিং উইথড্র "
+          "নিজে থেকেই ইউজারের কাছে চলে যাবে। চাইলে কার্ডে *APPROVE + PAY* চাপতে পারেন।")
     return t
+
+
+def health_alert(why):
+    return ("\u26A0\uFE0F *Vondo Pay: কন্ট্রাক্টে সমস্যা*\n%s\n\n"
+            "এখন কেউ উইথড্র দিলে সেটা পেন্ডিং থাকবে। ঠিক করলে নিজে থেকেই পাঠানো হবে।\n"
+            "মিনি অ্যাপ → অ্যাডমিন → পেমেন্ট দেখুন।" % why_bn(why))
+
+
+_AR = {"t": 0, "sent": {}}
+
+
+def _once(key, every):
+    now = time.time()
+    if now - _AR["sent"].get(key, 0) < every:
+        return False
+    _AR["sent"][key] = now
+    return True
+
+
+def auto_retry(db, notify, enqueue, every=20):
+    """Send queued withdrawals by themselves once the vault can pay them.
+
+    Oldest first. Each one is claimed atomically (queued -> sending) before it is
+    handed to the payout worker, and the contract refuses a withdrawal id it has
+    already paid, so nothing can go out twice. Returns the ids handed over.
+    """
+    if not on() or time.time() - _AR["t"] < every:
+        return []
+    _AR["t"] = time.time()
+    try:
+        if db.bot_paused():
+            return []
+    except Exception:  # noqa: BLE001
+        pass
+    cap = auto_max()
+    rows = sorted((w for w in db.queued_withdrawals()
+                   if 0 < float(w["amount"]) <= cap + 1e-9), key=lambda w: w["id"])
+    ok, why = ready(0)
+    if not ok:
+        key = "h:" + str(why).split(":")[0]
+        if _once(key, 1800 if rows else 6 * 3600):
+            notify(health_alert(why).replace("*", ""))
+        return []
+    try:  # money already handed to the worker but not yet paid out
+        with db.conn() as c:
+            need = float(c.execute("SELECT COALESCE(SUM(amount),0) FROM withdrawals"
+                                   " WHERE status='sending'").fetchone()[0] or 0)
+    except Exception:  # noqa: BLE001
+        return []
+    out = []
+    for w in rows:
+        amt = float(w["amount"])
+        ok, why = ready(need + amt)
+        if not ok:
+            if _once("s:" + str(why).split(":")[0], 1800):
+                tot = sum(float(x["amount"]) for x in rows)
+                notify(owner_alert(why, w["id"], amt, len(rows), tot).replace("*", ""))
+            break
+        row = db.claim_withdrawal(w["id"])
+        if not row:
+            continue
+        need += amt
+        enqueue(w)
+        out.append(w["id"])
+    return out
