@@ -59,8 +59,8 @@ class Boss:
         n, now = 0, self.mem.clock()
         for w in self.workers:
             if w.every is not None and now >= self.next.get(w.name, 0):
-                self.next[w.name] = now + w.every
                 self._safe(w, w.tick)
+                self.next[w.name] = now + w.every
         for w in self.workers:
             for e, wanted in self.mem.unread(w.name, w.hears):
                 if wanted:

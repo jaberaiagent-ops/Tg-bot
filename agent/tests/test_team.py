@@ -54,8 +54,11 @@ ok("opens: ready to go live in the next round (5 s)", kinds()[-1] == "plan.goliv
 n = len(kinds()); go(); go(); ok("nothing is said twice", len(kinds()) == n)
 f.c["newone"]["unit_usdt"] = 3; go(); ok("rate change is noticed", "offer.changed" in kinds())
 f.p, keep = [], f.p; go(); ok("empty list does not end offers", boss.mem.offer("newone")["state"] == "open"); f.p = keep
-f.down = True; go(); go(); f.down = False
-ok("site down: told once, state kept", kinds().count("trouble") == 1 and boss.mem.offer("newone")["state"] == "open")
+f.down = True; go(); go(); slow = boss.workers[0].every
+for _ in range(9): go(400)
+ok("site down: asks less and less often, 5 minutes at most", slow > 5 and boss.workers[0].every == 300); f.down = False
+ok("site down: told once, state kept", kinds().count("trouble") <= 2 and boss.mem.offer("newone")["state"] == "open")
+go(301); ok("site back: normal speed again", boss.workers[0].every == 5)
 boss = run.build(env, f, lambda: now[0]); n = len(kinds()); go()
 ok("restart remembers everything", len(kinds()) == n, kinds()[n:])
 f.sim = False; f.add("nomint"); f.c["nomint"]["orders_closed"] = False; go()

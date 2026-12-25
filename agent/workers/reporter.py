@@ -20,4 +20,6 @@ class Reporter(Worker):
                  **{k: v for k, v in e["data"].items() if v is not None})
         if d["name"] == "-":
             d["name"] = e["offer"].upper()
-        self.box.append("outbox.jsonl", {"at": e["at"], "kind": e["kind"], "text": T[e["kind"]].format(**d)})
+        text = T[e["kind"]].format(**d)
+        self.box.append("outbox.jsonl", {"at": e["at"], "kind": e["kind"], "text": text})
+        print(text, flush=True)

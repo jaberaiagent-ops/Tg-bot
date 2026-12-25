@@ -3,6 +3,7 @@
 Settings come from the environment, never from the code:
   AGENT_FEED  the offer site (https)      AGENT_RPC   a chain node
   AGENT_HOME  the agent's own folder      AGENT_HIDE  words never shown, comma separated
+  AGENT_EVERY seconds between looks (default 5)
   AGENT_PORT  status page, this machine only (default 8791)
 
 It watches, prepares, remembers and reports. It has no key and no wallet, so it cannot
@@ -31,7 +32,8 @@ def build(env=os.environ, net=None, clock=time.time):
     box = Box(env.get("AGENT_HOME", os.path.join(HERE, "data")))
     mem = Memory(box.path("memory.db"), clock)
     net = net or Net(env["AGENT_FEED"], env.get("AGENT_RPC", "https://bsc-dataseed.binance.org/"))
-    cfg = {"hide": [w for w in env.get("AGENT_HIDE", "").split(",") if w], "test_wallet": env.get("AGENT_TEST_WALLET")}
+    cfg = {"hide": [w for w in env.get("AGENT_HIDE", "").split(",") if w], "test_wallet": env.get("AGENT_TEST_WALLET"),
+           "every": env.get("AGENT_EVERY")}
     return Boss(mem, [w(mem, box, net, cfg) for w in TEAM])
 
 
@@ -66,4 +68,14 @@ if __name__ == "__main__":
         print(json.dumps(status(boss.mem), ensure_ascii=False, indent=1))
     else:
         serve(boss.mem, int(os.environ.get("AGENT_PORT", "8791")))
-        boss.run()
+        print("agent started", flush=True)
+        last = [0.0]
+
+        def beat():
+            if time.time() - last[0] > 600:
+                last[0] = time.time()
+                s = status(boss.mem)
+                print("alive", time.strftime("%H:%M:%S"), json.dumps(s["offers"], ensure_ascii=False),
+                      "trouble", len(s["trouble"]), flush=True)
+            return False
+        boss.run(beat)

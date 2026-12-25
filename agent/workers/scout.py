@@ -4,6 +4,8 @@ It reads the same list the owner's Telegram notice comes from, but every few sec
 instead of once a minute. What counts as open, coming or finished is decided by the
 bot's own rule (miniapp/bot/upcoming.py), so the two can never disagree.
 """
+import urllib.error
+
 import upcoming
 from boss import Worker
 
@@ -15,7 +17,21 @@ WATCH = ("sale_contract", "token_contract", "unit_usdt", "required_ref_addr", "s
 class Scout(Worker):
     name, every = "scout", 5
 
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        self.base = self.every = float(self.cfg.get("every") or 5)
+
     def tick(self):
+        """Look; when the site fails or says "too many", ask less and less often (up to 5
+        minutes). The live bot uses the same site from the same machine and comes first."""
+        try:
+            self._look()
+            self.every = self.base
+        except Exception:
+            self.every = min(self.every * 2, 300)
+            raise
+
+    def _look(self):
         ps = [p for p in (self.net.feed("/api/projects").get("projects") or []) if isinstance(p, dict) and p.get("id")]
         listed = set()
         for p in ps:
@@ -28,6 +44,10 @@ class Scout(Worker):
                 continue
             try:
                 c = self.net.feed("/x/%s/api/config" % p["id"])
+            except urllib.error.HTTPError as x:
+                if x.code in (403, 429):
+                    raise
+                continue
             except Exception:  # noqa: BLE001
                 continue          # unreadable now: change nothing, look again in a few seconds
             c = c.get("data") if isinstance(c.get("data"), dict) else c
