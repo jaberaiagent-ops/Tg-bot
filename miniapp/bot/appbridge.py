@@ -730,10 +730,15 @@ def _loop(bot):
 # ---- owner switch: tasks from the bot on/off (the mini app always works) ----
 _BM = {"t": 0.0, "off": False}
 BM_TXT = {
-    "en": "\U0001F4F2 Tasks now run in the Vondo Pay mini app. Open the app to start this task \u2014 your wallets, balance and history are the same there.",
-    "bn": "\U0001F4F2 \u098f\u0996\u09a8 \u0995\u09be\u099c \u09b9\u09ac\u09c7 Vondo Pay \u09ae\u09bf\u09a8\u09bf \u0985\u09cd\u09af\u09be\u09aa\u09c7\u0964 \u0985\u09cd\u09af\u09be\u09aa \u0996\u09c1\u09b2\u09c7 \u0995\u09be\u099c\u099f\u09be \u09b6\u09c1\u09b0\u09c1 \u0995\u09b0\u09c1\u09a8 \u2014 \u0993\u09af\u09bc\u09be\u09b2\u09c7\u099f, \u09ac\u09cd\u09af\u09be\u09b2\u09c7\u09a8\u09cd\u09b8 \u0986\u09b0 \u09b9\u09bf\u09b8\u09cd\u099f\u09cb\u09b0\u09bf \u09b8\u09c7\u0996\u09be\u09a8\u09c7\u0993 \u098f\u0995\u0987\u0964",
+    "en": "\U0001F4F2 Everything is now in the Vondo Pay app: offers, wallets, balance and withdrawals. Tap below to open it.",
+    "bn": "\U0001F4F2 এখন সব কাজ Vondo Pay অ্যাপে: অফার, ওয়ালেট, ব্যালেন্স আর উইথড্র। নিচের বাটনে চাপ দিয়ে অ্যাপ খুলুন।",
+    "zh": "\U0001F4F2 现在所有功能都在 Vondo Pay 应用中：任务、钱包、余额和提现。点击下方按钮打开。",
 }
-BM_BTN = {"en": "Open Vondo Pay", "bn": "Vondo Pay \u0996\u09c1\u09b2\u09c1\u09a8"}
+BM_BTN = {"en": "Open Vondo Pay", "bn": "Vondo Pay খুলুন", "zh": "打开 Vondo Pay"}
+APP_URL = "https://srv2159311.hstgr.cloud/vondopay/"
+_HUSH = {}    # chat id -> until: the bot's own first-start cards are held back for a new user
+_OWN = threading.local()
+_CARD = {}    # tg id -> when the "open the app" card was last sent
 
 
 def bot_tasks_off(bot):
@@ -776,9 +781,68 @@ def _guard(bot):
     o_muted, o_api, o_photo = bot._muted, bot.api, bot.send_photo
     RAW_PHOTO = o_photo
 
+    def hushed(chat_id):
+        until = None if getattr(_OWN, "on", False) else _HUSH.get(int(chat_id or 0))
+        if until and until < time.time():
+            _HUSH.pop(int(chat_id), None)
+            until = None
+        return int(chat_id or 0) >= QUIET or bool(until)
+
+    def answered(cq):
+        try:
+            bot.answer_cb(cq.get("id"))
+        except Exception:  # noqa: BLE001
+            pass
+
+    def open_app(tid):
+        """The only thing the bot chat shows while its work is off."""
+        if time.time() - _CARD.get(tid, 0) < 2:   # a burst of taps gets one card
+            return
+        if len(_CARD) > 5000:
+            _CARD.clear()
+        _CARD[tid] = time.time()
+        lg = (bot.db.get_user(tid) or {}).get("lang") or "en"
+        lg = lg if lg in BM_TXT else "en"
+        _OWN.on = True          # this one card is never held back
+        try:
+            bot.send(tid, BM_TXT[lg], {"inline_keyboard": [[{"text": BM_BTN[lg], "web_app": {"url": APP_URL}}]]})
+        except Exception:  # noqa: BLE001
+            traceback.print_exc()
+        finally:
+            _OWN.on = False
+
+    def app_only(u, cq, msg, tid):
+        """True when this update was answered with the app card instead of the bot's own work.
+        The owner keeps the bot (admin panel, approvals); groups are left alone."""
+        m = msg or cq.get("message") or {}
+        chat = m.get("chat") or {}
+        if not (cq or msg) or tid == int(bot.OWNER) or chat.get("id") != tid or chat.get("type", "private") != "private":
+            return False
+        if msg and not (msg.get("text") or msg.get("photo") or msg.get("document") or msg.get("contact")):
+            return False        # service messages
+        data = str(cq.get("data") or "")
+        if data == "lang" or data.startswith("lang_"):
+            return False
+        try:
+            if bot.db.is_banned(tid)[0]:
+                return False
+        except Exception:  # noqa: BLE001
+            pass
+        if cq:
+            answered(cq)
+        elif not bot.db.get_user(tid):
+            # first /start: the bot registers the user as always, only its cards are held back
+            _HUSH[tid] = time.time() + 4
+            try:
+                orig(u)
+            except Exception:  # noqa: BLE001
+                traceback.print_exc()
+        open_app(tid)
+        return True
+
     def _muted(chat_id):
         try:
-            if int(chat_id) >= QUIET:
+            if hushed(chat_id):
                 return True
         except Exception:  # noqa: BLE001
             pass
@@ -786,7 +850,7 @@ def _guard(bot):
 
     def api(method, *a, **kw):
         try:
-            if int(kw.get("chat_id") or 0) >= QUIET:
+            if hushed(kw.get("chat_id")):
                 return {"ok": True, "muted": True, "result": {}}
         except Exception:  # noqa: BLE001
             pass
@@ -794,7 +858,7 @@ def _guard(bot):
 
     def send_photo(chat_id, *a, **kw):
         try:
-            if int(chat_id) >= QUIET:
+            if hushed(chat_id):
                 return {"ok": True, "muted": True, "result": {}}
         except Exception:  # noqa: BLE001
             pass
@@ -816,17 +880,13 @@ def _guard(bot):
                 _set_bot_tasks(bot, off)
                 bot.send(tid, "\u2705 Bot tasks: %s (mini app always works)" % ("OFF" if off else "ON"))
                 return
-            if cq and not str(cq.get("id") or "").startswith("app") and bot_tasks_off(bot) \
-                    and _is_task_start(str(cq.get("data") or "")):
-                lang = (bot.db.get_user(tid) or {}).get("lang") or "en"
-                lg = "bn" if lang == "bn" else "en"
-                try:
-                    bot.answer_cb(cq.get("id"))
-                except Exception:  # noqa: BLE001
-                    pass
-                bot.send(tid, BM_TXT[lg], {"inline_keyboard": [[{"text": BM_BTN[lg],
-                         "web_app": {"url": "https://srv2159311.hstgr.cloud/vondopay/"}}]]})
-                return
+            if not str(cq.get("id") or "").startswith("app") and tid and bot_tasks_off(bot):
+                if cq and _is_task_start(str(cq.get("data") or "")):    # the owner's too
+                    answered(cq)
+                    open_app(tid)
+                    return
+                if app_only(u, cq, msg, tid):
+                    return
         except Exception:  # noqa: BLE001
             traceback.print_exc()
         return orig(u)
