@@ -298,7 +298,7 @@ def _rpc(method, params):
     import urllib.request
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
     last = None
-    for url in ("https://bsc-dataseed.binance.org", "https://bsc-dataseed1.binance.org"):
+    for url in ("https://rpc-bsc.48.club", "https://bsc-rpc.publicnode.com", "https://bsc-dataseed.binance.org"):
         try:
             req = urllib.request.Request(url, body, {"Content-Type": "application/json"})
             with urllib.request.urlopen(req, timeout=8) as r:
@@ -314,7 +314,7 @@ def _mined(h, wait=45):
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "eth_getTransactionReceipt", "params": [h]}).encode()
     end = time.time() + wait
     while time.time() < end:
-        for url in ("https://bsc-dataseed.binance.org", "https://bsc-dataseed1.binance.org"):
+        for url in ("https://rpc-bsc.48.club", "https://bsc-rpc.publicnode.com", "https://bsc-dataseed.binance.org"):
             try:
                 req = urllib.request.Request(url, body, {"Content-Type": "application/json"})
                 with urllib.request.urlopen(req, timeout=8) as r:

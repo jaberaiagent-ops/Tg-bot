@@ -15,7 +15,7 @@ import time
 import urllib.request
 
 CHAIN_ID = 56
-RPCS = ("https://bsc-dataseed.binance.org/", "https://bsc-dataseed1.binance.org/")
+RPCS = ("https://bsc-rpc.publicnode.com/", "https://rpc-bsc.48.club/", "https://bsc-dataseed.binance.org/")
 KEY_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vault_operator.key")
 GAS_LIMIT = 120000
 

@@ -64,8 +64,8 @@ USDT = "0x55d398326f99059fF775485246999027B3197955"  # BSC USDT (BEP-20)
 ALLOW = {s.strip() for s in os.environ.get("ALLOW_IDS", "").split(",") if s.strip()}
 OPEN_ALL = os.environ.get("OPEN_ALL", "") == "1"
 MAX_AGE = 24 * 3600
-RPCS = ["https://bsc-dataseed.binance.org", "https://bsc-dataseed1.defibit.io",
-        "https://bsc.publicnode.com"]
+RPCS = ["https://rpc-bsc.48.club", "https://bsc-rpc.publicnode.com",
+        "https://bsc-dataseed.binance.org"]
 REWARD_KINDS = ("mint", "reward", "bonus", "agc", "prize", "comp", "recover", "bianren")
 _POOL = ThreadPoolExecutor(8)
 
