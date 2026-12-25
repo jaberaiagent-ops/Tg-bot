@@ -24,7 +24,7 @@ def rep(a, b, n=1):
 
 # Telegram WebApp SDK
 rep("<title>Vondo Pay mini app</title>",
-    '<meta charset="utf-8">\n<title>Vondo Pay</title>\n<script src="https://telegram.org/js/telegram-web-app.js"></script>')
+    '<meta charset="utf-8">\n<title>Vondo Pay</title>\n<script src="/vondopay/tg.js"></script>\n<script>window.Telegram||document.write(\'<script src="https://telegram.org/js/telegram-web-app.js"><\\/script>\')</script>')
 
 # history rows: show a date for anything older than a day; cap the home list
 rep('function histList(f){return S.hist.filter(h=>!f||h[0]===f).map(',

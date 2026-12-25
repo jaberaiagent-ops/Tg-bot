@@ -525,6 +525,10 @@ def _less(oid, x):
 def _uerr(e):
     """A short reason a user can act on, never the raw error."""
     e = str(e or "").lower()
+    if "settled" in e or "partner: rejected" in e:   # this wallet already did the offer, here or elsewhere
+        return "used"
+    if "locked_other" in e:
+        return "other"
     if "bnb" in e:
         return "bnb"
     if "session" in e or "expired" in e or "not logged in" in e:
@@ -990,6 +994,9 @@ def me(user):
     }
 
 
+_TGJS = None  # (plain, gzip) of tg.js, read once
+
+
 class H(BaseHTTPRequestHandler):
     server_version = "vondo"
     sys_version = ""
@@ -1044,8 +1051,37 @@ class H(BaseHTTPRequestHandler):
         m = re.match(r"^%s/qr/([0-9a-f]{16})\.png$" % re.escape(PREFIX), urllib.parse.urlparse(self.path).path)
         return self._qr(m.group(1), head=True) if m else self._send(404, b"")
 
+    def _tgjs(self):
+        """Telegram's script from our own address: where telegram.org is blocked the page
+        waited for it and stayed white."""
+        global _TGJS
+        try:
+            if _TGJS is None:
+                with open(os.path.join(APP_DIR, "tg.js"), "rb") as f:
+                    b = f.read()
+                _TGJS = (b, gzip.compress(b, 9))
+        except OSError:
+            self.send_response(302)
+            self.send_header("Location", "https://telegram.org/js/telegram-web-app.js")
+            self.send_header("Content-Length", "0")
+            return self.end_headers()
+        gz = "gzip" in (self.headers.get("Accept-Encoding") or "")
+        b = _TGJS[1 if gz else 0]
+        self.send_response(200)
+        self.send_header("Content-Type", "text/javascript; charset=utf-8")
+        if gz:
+            self.send_header("Content-Encoding", "gzip")
+        self.send_header("Vary", "Accept-Encoding")
+        self.send_header("Content-Length", str(len(b)))
+        self.send_header("Cache-Control", "public, max-age=86400")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(b)
+
     def do_GET(self):
         p = urllib.parse.urlparse(self.path).path
+        if p == PREFIX + "/tg.js":
+            return self._tgjs()
         if p == PREFIX + "/vault":
             self.csp = "frame-ancestors 'none'; object-src 'none'; base-uri 'none'"
             with open(os.path.join(APP_DIR, "vault.html"), "rb") as f:
