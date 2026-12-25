@@ -8,6 +8,7 @@ def post(host, body, timeout):
     if isinstance(a, Exception): raise a
     return a(json.loads(body)) if callable(a) else a
 P._post = post
+P.SHARED = ()
 def reset(**k):
     asked.clear(); ans.clear(); P._rest.clear(); P._used.clear(); now[0] += 5
 ok = {"result": "0x1"}
@@ -34,11 +35,30 @@ reset(); ans["*"] = {"error": {"message": "execution reverted", "data": "0x5fb01
 assert "0x5fb01790" in P.rpc("eth_call", [])["__error"] and len(asked) == 1
 reset(); ans["*"] = ok; ans[P.FAST[1]] = {"error": {"message": "limit exceeded"}}
 for _ in range(8): assert P.rpc("eth_call", []) == "0x1"
-assert asked.count(P.FAST[1]) == 1
+assert asked.count(P.FAST[1]) == 1 and P._rest[P.FAST[1]][1] == 3
 # receipts: one node behind does not hide it; nobody has it: None after two
 reset(); ans["*"] = {"result": {"status": "0x1"}}; ans[P.FAST[2]] = {"result": None}
 for _ in range(4): assert P.rpc("eth_getTransactionReceipt", ["0x1"])["status"] == "0x1"
 reset(); ans["*"] = {"result": None}
 assert P.rpc("eth_getTransactionReceipt", ["0x1"]) is None and len(asked) == 2
 reset(); ans["*"] = {"result": []}; P.rpc("eth_getLogs", [{}]); assert asked == P.LOGS
+# the same question at the same moment is asked once; later, or another one, again
+import threading, time as T
+P.SHARED = ("eth_call",); reset(); hold = threading.Event()
+def slow(b): hold.wait(3); return ok
+ans["*"] = slow; out = []
+th = [threading.Thread(target=lambda: out.append(P.rpc("eth_call", ["a"]))) for _ in range(12)]
+[t.start() for t in th]; T.sleep(0.2); hold.set(); [t.join() for t in th]
+assert out == ["0x1"] * 12 and len(asked) == 1
+P.rpc("eth_call", ["a"]); assert len(asked) == 1
+P.rpc("eth_call", ["b"]); assert len(asked) == 2
+now[0] += 0.05; P.rpc("eth_call", ["a"]); assert len(asked) == 3
+# too many: short rest, growing, forgotten after a quiet time
+reset(); ans["*"] = ok; ans[P.FAST[0]] = P.Many("HTTP 429"); P.SHARED = ()
+for want in (3, 6, 12):
+    for _ in range(4): P.rpc("eth_call", [])
+    assert P._rest[P.FAST[0]][1] == want; now[0] += want + 0.1
+now[0] += 200
+for _ in range(4): P.rpc("eth_call", [])
+assert P._rest[P.FAST[0]][1] == 3
 print("rpcpool PASS")

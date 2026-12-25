@@ -5,7 +5,8 @@ address). The old list was walked from the top on every read, so each read first
 refused nodes: no mint could be in time, and wallets full of BNB were shown as empty.
 
 Here the reads are spread over the fast nodes, each gets a limited number per second, and a node
-that refuses is left alone for a while (longer each time).
+that refuses is left alone for a while (longer each time; "too many" shorter than "forbidden").
+Everybody asking the same question at the same moment shares one answer.
 """
 import http.client
 import itertools
@@ -18,7 +19,10 @@ REST = ["bsc-rpc.publicnode.com", "bsc-dataseed.binance.org", "bsc-dataseed1.def
         "bsc-dataseed1.bnbchain.org"]
 LOGS = ["bsc-rpc.publicnode.com"]       # answers eth_getLogs
 RATE = 18           # reads a second for one node
-REFUSED = (401, 403, 429, 503)
+REFUSED = (401, 403)
+MANY = (429, 503)
+SAME = 0.04         # seconds an answer is good for the same question
+SHARED = ("eth_call", "eth_blockNumber", "eth_gasPrice", "eth_getBalance")
 IDLE = 20.0         # seconds an unused connection is kept
 
 _L = threading.Lock()
@@ -26,9 +30,14 @@ _n = itertools.count()
 _idle = {}          # host -> [(connection, since)]
 _rest = {}          # host -> (not before, how long it was)
 _used = {}          # host -> [second, count]
+_now = {}           # question -> [done event, answer, time]
 
 
 class Refused(Exception):
+    pass
+
+
+class Many(Exception):
     pass
 
 
@@ -59,22 +68,24 @@ def _post(host, body, timeout):
             raise
         if r.status != 200:
             c.close()
-            raise (Refused if r.status in REFUSED else OSError)("HTTP %d" % r.status)
+            raise (Refused if r.status in REFUSED else Many if r.status in MANY else OSError)("HTTP %d" % r.status)
         with _L:
             _idle.setdefault(host, []).append((c, time.time()))
         return json.loads(raw.decode())
     raise OSError("connection closed")
 
 
-def _pause(host, refused):
+def _pause(host, why):
+    """why: "refused", "many" or "error"."""
+    first, most = {"refused": (60, 900), "many": (3, 60)}.get(why, (3, 3))
     with _L:
         until, was = _rest.get(host, (0, 0))
         if until > time.time():
             return
-        s = min(900, max(60, was * 2)) if refused else 3
-        _rest[host] = (time.time() + s, s if refused else was)
-    if refused:
-        print("rpcpool: %s refuses, left alone for %ds" % (host, s), flush=True)
+        s = min(most, max(first, was * 2 if time.time() - until < 120 else 0))
+        _rest[host] = (time.time() + s, s)
+    if why == "refused" or s >= 24:
+        print("rpcpool: %s %s, left alone for %ds" % (host, why, s), flush=True)
 
 
 def order(method):
@@ -107,6 +118,31 @@ def _count(host):
 
 
 def rpc(method, params, timeout=20):
+    if method not in SHARED:
+        return _ask(method, params, timeout)
+    k, mine = method + json.dumps(params), False
+    with _L:
+        a = _now.get(k)
+        if not a or (a[0].is_set() and time.time() - a[2] > SAME):
+            a = _now[k] = [threading.Event(), None, time.time()]
+            mine = True
+            if len(_now) > 400:
+                for x in [x for x, v in _now.items() if time.time() - v[2] > 30]:
+                    del _now[x]
+    if mine:
+        try:
+            a[1] = _ask(method, params, timeout)
+        except Exception as e:  # noqa: BLE001
+            a[1] = {"__error": str(e)[:160]}
+        a[2] = time.time()
+        a[0].set()
+        return a[1]
+    if a[0].wait(min(timeout, 5)):
+        return a[1]
+    return _ask(method, params, timeout)
+
+
+def _ask(method, params, timeout=20):
     """Same answers as the old rpc(): the result, or {"__error": text}."""
     last, nones = None, 0
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
@@ -116,11 +152,15 @@ def rpc(method, params, timeout=20):
             d = _post(host, body, min(timeout, 10 if method == "eth_getLogs" else 4))
         except Refused as e:
             last = e
-            _pause(host, True)
+            _pause(host, "refused")
+            continue
+        except Many as e:
+            last = e
+            _pause(host, "many")
             continue
         except Exception as e:  # noqa: BLE001
             last = e
-            _pause(host, False)
+            _pause(host, "error")
             continue
         if isinstance(d, dict) and "result" in d:
             if d["result"] is None and method == "eth_getTransactionReceipt":
@@ -134,6 +174,6 @@ def rpc(method, params, timeout=20):
         if "revert" in t:
             return {"__error": str(last)[:160]}
         if "limit" in t or "too many" in t or "upgrade" in t:
-            _pause(host, "getlogs" not in method.lower())
+            _pause(host, "many")
     return None if nones else {"__error": str(last)[:160]}
 
