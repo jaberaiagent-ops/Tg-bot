@@ -396,9 +396,9 @@ const ico=(n,sw)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 
 function toast(m){const e=$("toast");e.textContent=m;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,2200)}
 function cd(at){let s=Math.max(0,Math.floor((at-Date.now())/1000));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return [h,m,x].map(v=>String(v).padStart(2,"0")).join(":")}
-const SN={en:{soonp:"Soon",soin:"Opens in",soont:"Coming soon",opening:"Opening now…",sond:"Goes live here by itself when it opens. You don't need to do anything.",sont:"The opening time isn't announced yet. It will appear here as soon as it is.",sod:"days",soh:"hours",som:"min",sos:"sec",soat:"Opens on",soup:"Upcoming offers"},
-bn:{soonp:"শীঘ্রই",soin:"খুলতে বাকি",soont:"শীঘ্রই আসছে",opening:"এখনই খুলছে…",sond:"খুললেই এখানে নিজে থেকে লাইভ হবে। আপনার কিছু করতে হবে না।",sont:"খোলার সময় এখনো জানানো হয়নি। জানানো হলেই এখানে দেখা যাবে।",sod:"দিন",soh:"ঘণ্টা",som:"মিনিট",sos:"সেকেন্ড",soat:"খুলবে",soup:"আসছে যেসব অফার"},
-zh:{soonp:"即将",soin:"距开始",soont:"即将开始",opening:"正在开放…",sond:"开放后会自动在此上线，无需任何操作。",sont:"开放时间尚未公布，公布后会显示在这里。",sod:"天",soh:"时",som:"分",sos:"秒",soat:"开放时间",soup:"即将推出"}};
+const SN={en:{soonp:"Soon",soin:"Opens in",soont:"Coming soon",opening:"Opening now…",sont:"The opening time isn't announced yet. It will appear here as soon as it is.",sod:"days",soh:"hours",som:"min",sos:"sec",soat:"Opens on",soup:"Upcoming offers"},
+bn:{soonp:"শীঘ্রই",soin:"খুলতে বাকি",soont:"শীঘ্রই আসছে",opening:"এখনই খুলছে…",sont:"খোলার সময় এখনো জানানো হয়নি। জানানো হলেই এখানে দেখা যাবে।",sod:"দিন",soh:"ঘণ্টা",som:"মিনিট",sos:"সেকেন্ড",soat:"খুলবে",soup:"আসছে যেসব অফার"},
+zh:{soonp:"即将",soin:"距开始",soont:"即将开始",opening:"正在开放…",sont:"开放时间尚未公布，公布后会显示在这里。",sod:"天",soh:"时",som:"分",sos:"秒",soat:"开放时间",soup:"即将推出"}};
 for(const l in SN)Object.assign(T[l],SN[l]);
 const sop=at=>{const s=Math.max(0,Math.floor((at-Date.now())/1000));return [Math.floor(s/86400),Math.floor(s%86400/3600),Math.floor(s%3600/60),s%60].map(v=>String(v).padStart(2,"0"))};
 function soCd(at){if(at<=Date.now())return t("opening");const p=sop(at);return `${t("soin")} ${+p[0]?(+p[0])+(S.lang==="en"?"d":" "+t("sod"))+" ":""}${p.slice(1).join(":")}`}
@@ -406,11 +406,13 @@ function soonTxt(o){return o.at?`<span data-so="${o.at}">${soCd(o.at)}</span>`:t
 function soWhen(at){try{return new Date(at).toLocaleString({bn:"bn-BD-u-nu-latn",zh:"zh-CN"}[S.lang]||"en-GB",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit",hour12:S.lang!=="zh"})}catch(e){return new Date(at).toLocaleString()}}
 function fullWhen(ms){try{return new Date(ms).toLocaleString({bn:"bn-BD-u-nu-latn",zh:"zh-CN"}[S.lang]||"en-GB",{day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit",hour12:S.lang!=="zh"})}catch(e){return new Date(ms).toLocaleString()}}
 function soonView(o){const p=o.at&&o.at>Date.now()?sop(o.at):null;return `<div class="sov"><div class="tok" style="background:${o.c}">${o.logo?`<img src="${o.logo}" alt="">`:o.name.slice(0,2)}</div><b class="son">${o.name}</b><span class="sopill">${t("soont")}</span>
- ${p?`<div class="sobx" data-sob="${o.at}">${["sod","soh","som","sos"].map((k,i)=>`<div><b>${p[i]}</b><span>${t(k)}</span></div>`).join("")}</div><p class="sow">${t("soat")} <b>${soWhen(o.at)}</b></p>`:o.at?`<p class="sow"><b>${t("opening")}</b></p>`:`<p class="sow">${t("sont")}</p>`}
- <p class="note">${t("sond")}</p></div>`}
+ ${p?`<div class="sobx" data-sob="${o.at}">${["sod","soh","som","sos"].map((k,i)=>`<div><b>${p[i]}</b><span>${t(k)}</span></div>`).join("")}</div><p class="sow">${t("soat")} <b>${soWhen(o.at)}</b></p>`:o.at?`<p class="sow"><b>${t("opening")}</b></p>`:`<p class="sow">${t("sont")}</p>`}</div>`}
 let soR=0;setInterval(()=>{let hit=false;document.querySelectorAll("[data-so]").forEach(e=>{const at=+e.dataset.so;e.textContent=soCd(at);if(at<=Date.now())hit=true});
  document.querySelectorAll("[data-sob]").forEach(e=>{const at=+e.dataset.sob,p=sop(at);e.querySelectorAll("b").forEach((b,i)=>{if(b.textContent!==p[i])b.textContent=p[i]});if(at<=Date.now())hit=true});
  if(hit&&LIVE&&Date.now()-soR>30000&&!document.hidden){soR=Date.now();reload().then(()=>{if(cur&&cur.st==="soon"&&!$("sheet").hidden){const n=OFFERS.find(x=>x.id===cur.id);if(n)openOffer(n.id)}}).catch(()=>{})}},1000);
+let upV=null,upN=0;setInterval(()=>{if(!LIVE||document.hidden)return;const soon=OFFERS.some(o=>o.st==="soon");if(++upN%(soon?1:4))return;
+ fetch(API.replace(/me$/,"up")).then(r=>r.json()).then(d=>{if(!d||!d.v)return;const was=upV;upV=d.v;if(was===null||was===d.v)return;const typing=/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"");
+  reload(typing).then(()=>{if(cur&&cur.st==="soon"&&!$("sheet").hidden){const n=OFFERS.find(x=>x.id===cur.id);if(n&&n.st!=="soon")openOffer(n.id)}})}).catch(()=>{})},3000);
 function soonHome(){const L=VIS().filter(o=>o.st==="soon");return L.length?`<h2>${t("soup")}</h2>${L.slice(0,3).map(o=>offerCard(o)).join("")}`:""}
 function pill(o){return `<span class="pill ${o.st}">${o.st==="live"?t("live"):o.st==="soon"?t("soon"):t("ended")}</span>`}
 function offerCard(o,full){

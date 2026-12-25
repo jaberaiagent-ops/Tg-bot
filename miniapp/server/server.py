@@ -206,6 +206,19 @@ def upcoming(om):
     return sorted(out, key=lambda r: (r["at"] is None, r["at"] or 0))[:12]
 
 
+_UPV = {"at": 0.0, "v": ""}
+
+
+def offers_version():
+    """A short mark for the public offer list: the open app asks for it every few seconds."""
+    if time.time() - _UPV["at"] > 1:
+        om = offers_meta()
+        rows = sorted((k, o["live"], o["reward"]) for k, o in om.items() if o["_on"] or o["_soon"])
+        soon = [(r["id"], r["at"]) for r in upcoming(om)]
+        _UPV.update(at=time.time(), v=hashlib.sha256(repr((rows, soon)).encode()).hexdigest()[:12])
+    return _UPV["v"]
+
+
 _VAULT = {"at": 0, "d": None}
 
 
@@ -1005,6 +1018,8 @@ class H(BaseHTTPRequestHandler):
         m = re.match(r"^%s/qr/([0-9a-f]{16})\.png$" % re.escape(PREFIX), p)
         if m:
             return self._qr(m.group(1))
+        if p == PREFIX + "/api/up":     # changes when an offer opens, closes or gets a new reward
+            return self._send(200, json.dumps({"v": offers_version()}))
         if p == PREFIX + "/health":
             return self._send(200, '{"ok":true}')
         return self._send(404, '{"ok":false}')
