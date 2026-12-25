@@ -241,6 +241,7 @@ def verify(mint, sell, address, tries=12):
                     b0 = int(_rpc("eth_getBalance", [addr, hex(mb - 1)]), 16)
                     b1 = int(_rpc("eth_getBalance", [addr, hex(sb)]), 16)
                     out["cost_bnb"] = (b0 - b1) / 1e18
+                    out["bal0"] = b0 / 1e18
                 except Exception:  # noqa: BLE001
                     pass
                 return out
@@ -266,6 +267,11 @@ def send_user(send_photo, chat_id, lang, order_id, sn, res, reward, bal, offer_n
     if nm and not nm.endswith(".ai"):
         nm += ".ai"
     cost_b = vf.get("cost_bnb")
+    try:  # a task can be many mints and mint_hash is the last one: count from the balance before the first
+        if cost_b is not None and res.get("bnb_before") is not None:
+            cost_b += max(0.0, float(res["bnb_before"]) - vf["bal0"])
+    except Exception:  # noqa: BLE001
+        pass
     if cost_b is None:  # the chain could not give the old balances: the bot's own before/after reads
         try:
             b0 = res.get("bnb_before")

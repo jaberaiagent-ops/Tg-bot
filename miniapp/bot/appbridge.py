@@ -765,14 +765,12 @@ def _loop(bot):
 # ---- owner switch: tasks from the bot on/off (the mini app always works) ----
 _BM = {"t": 0.0, "off": False}
 BM_TXT = {
-    "en": "\U0001F4F2 Everything is now in the Vondo Pay app: offers, wallets, balance and withdrawals. Tap below to open it.",
-    "bn": "\U0001F4F2 এখন সব কাজ Vondo Pay অ্যাপে: অফার, ওয়ালেট, ব্যালেন্স আর উইথড্র। নিচের বাটনে চাপ দিয়ে অ্যাপ খুলুন।",
-    "zh": "\U0001F4F2 现在所有功能都在 Vondo Pay 应用中：任务、钱包、余额和提现。点击下方按钮打开。",
+    "en": "\U0001F4F2 Mint + Sell now runs in the Vondo Pay app. Tap below to start it there. Your wallets, balance and history are the same.",
+    "bn": "\U0001F4F2 মিন্ট + সেল এখন Vondo Pay অ্যাপে হয়। নিচের বাটনে চাপ দিয়ে অ্যাপে শুরু করুন। আপনার ওয়ালেট, ব্যালেন্স আর হিস্টোরি একই আছে।",
+    "zh": "\U0001F4F2 铸造 + 卖出现在在 Vondo Pay 应用中进行。点击下方按钮打开，您的钱包、余额和历史记录都一样。",
 }
 BM_BTN = {"en": "Open Vondo Pay", "bn": "Vondo Pay খুলুন", "zh": "打开 Vondo Pay"}
 APP_URL = "https://srv2159311.hstgr.cloud/vondopay/"
-_HUSH = {}    # chat id -> until: the bot's own first-start cards are held back for a new user
-_OWN = threading.local()
 _CARD = {}    # tg id -> when the "open the app" card was last sent
 
 
@@ -817,11 +815,7 @@ def _guard(bot):
     RAW_PHOTO = o_photo
 
     def hushed(chat_id):
-        until = None if getattr(_OWN, "on", False) else _HUSH.get(int(chat_id or 0))
-        if until and until < time.time():
-            _HUSH.pop(int(chat_id), None)
-            until = None
-        return int(chat_id or 0) >= QUIET or bool(until)
+        return int(chat_id or 0) >= QUIET
 
     def answered(cq):
         try:
@@ -830,7 +824,7 @@ def _guard(bot):
             pass
 
     def open_app(tid):
-        """The only thing the bot chat shows while its work is off."""
+        """Shown when a task button is tapped in the bot chat while tasks there are off."""
         if time.time() - _CARD.get(tid, 0) < 2:   # a burst of taps gets one card
             return
         if len(_CARD) > 5000:
@@ -838,42 +832,10 @@ def _guard(bot):
         _CARD[tid] = time.time()
         lg = (bot.db.get_user(tid) or {}).get("lang") or "en"
         lg = lg if lg in BM_TXT else "en"
-        _OWN.on = True          # this one card is never held back
         try:
             bot.send(tid, BM_TXT[lg], {"inline_keyboard": [[{"text": BM_BTN[lg], "web_app": {"url": APP_URL}}]]})
         except Exception:  # noqa: BLE001
             traceback.print_exc()
-        finally:
-            _OWN.on = False
-
-    def app_only(u, cq, msg, tid):
-        """True when this update was answered with the app card instead of the bot's own work.
-        The owner keeps the bot (admin panel, approvals); groups are left alone."""
-        m = msg or cq.get("message") or {}
-        chat = m.get("chat") or {}
-        if not (cq or msg) or tid == int(bot.OWNER) or chat.get("id") != tid or chat.get("type", "private") != "private":
-            return False
-        if msg and not (msg.get("text") or msg.get("photo") or msg.get("document") or msg.get("contact")):
-            return False        # service messages
-        data = str(cq.get("data") or "")
-        if data == "lang" or data.startswith("lang_"):
-            return False
-        try:
-            if bot.db.is_banned(tid)[0]:
-                return False
-        except Exception:  # noqa: BLE001
-            pass
-        if cq:
-            answered(cq)
-        elif not bot.db.get_user(tid):
-            # first /start: the bot registers the user as always, only its cards are held back
-            _HUSH[tid] = time.time() + 4
-            try:
-                orig(u)
-            except Exception:  # noqa: BLE001
-                traceback.print_exc()
-        open_app(tid)
-        return True
 
     def _muted(chat_id):
         try:
@@ -915,13 +877,12 @@ def _guard(bot):
                 _set_bot_tasks(bot, off)
                 bot.send(tid, "\u2705 Bot tasks: %s (mini app always works)" % ("OFF" if off else "ON"))
                 return
-            if not str(cq.get("id") or "").startswith("app") and tid and bot_tasks_off(bot):
-                if cq and _is_task_start(str(cq.get("data") or "")):    # the owner's too
-                    answered(cq)
-                    open_app(tid)
-                    return
-                if app_only(u, cq, msg, tid):
-                    return
+            # everything else in the bot chat (home card, offers, wallets, balance, withdraw) works as always
+            if cq and tid and not str(cq.get("id") or "").startswith("app") and bot_tasks_off(bot) \
+                    and _is_task_start(str(cq.get("data") or "")):
+                answered(cq)
+                open_app(tid)
+                return
         except Exception:  # noqa: BLE001
             traceback.print_exc()
         return orig(u)
