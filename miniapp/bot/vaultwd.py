@@ -64,6 +64,22 @@ def ready(need=0.0):
     return True, ""
 
 
+_SENT = {}  # withdrawal id -> hashes we broadcast for it (the public nodes do not serve old logs)
+
+
+def _hash_of(wid):
+    """The transaction that paid `wid`, from what we sent ourselves, else from the chain logs."""
+    import vaultpay
+    for h in reversed(_SENT.get(int(wid), [])):
+        try:
+            rc = vaultpay.rpc("eth_getTransactionReceipt", [h])
+        except Exception:  # noqa: BLE001
+            continue
+        if rc and int(rc.get("status", "0x0"), 16) == 1:
+            return h
+    return vaultpay.payout_tx(cfg()["addr"], wid)
+
+
 def pay(wid, to, amount, out):
     """Called from pay.pay_out_user when the vault is on."""
     import guard
@@ -82,7 +98,7 @@ def pay(wid, to, amount, out):
     vault = cfg()["addr"]
     try:
         if vaultpay.is_paid(vault, wid):
-            out.update(ok=True, confirmed=True, hash=out.get("hash") or "vault-paid-%s" % wid)
+            out.update(ok=True, confirmed=True, hash=out.get("hash") or _hash_of(wid) or "vault-paid-%s" % wid)
             _pay.log("withdraw #%s already paid by vault - not sent again" % wid)
             return out
     except Exception:  # noqa: BLE001
@@ -93,6 +109,8 @@ def pay(wid, to, amount, out):
         return out
     r = vaultpay.pay(vault, wid, to, send_amt)
     out["hash"] = r.get("hash")
+    if _full(r.get("hash")):
+        _SENT.setdefault(int(wid), []).append(r["hash"])
     _cache["t"] = 0
     if r.get("ok"):
         out.update(ok=True, confirmed=True, fee=round(amount - send_amt, 6))
@@ -120,7 +138,7 @@ def verdict(wid, h=None):
     v = cfg()["addr"]
     try:
         if vaultpay.is_paid(v, wid):
-            return "paid", (h if _full(h) else vaultpay.payout_tx(v, wid))
+            return "paid", _hash_of(wid) or (h if _full(h) else None)
     except Exception:  # noqa: BLE001
         return "unknown", None
     if _full(h):
