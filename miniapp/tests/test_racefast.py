@@ -83,6 +83,9 @@ RW["v"] = 0.95; r = g["_race"]; ok("a new order later agrees to the new reward",
 # execute without an answer: never sends another
 ch = Chain(others=False); ch.err = "timeout"; g = engine(ch); x = g["mint_fast"]("s", "t"); ok("no answer: not sent again", x.get("stranded") and ch.n <= 6, x)
 ch = Chain(others=False); g = engine(ch, {"race": 0}); ok("switch off", g["mint"]("s", "a") == {"old": 1})
+ch = Chain(others=False); g = engine(ch); g["jager"] = types.SimpleNamespace(rpc=lambda m, p: {"code": 3, "data": "0xb7920101"})
+x = g["mint"]("s", "used"); ok("a wallet that already minted is told at once", "quota" in x["err"] and ch.n == 0, x["err"])
+g["jager"].rpc = lambda m, p: "0x"; ok("a fresh wallet goes on", g["mint"]("s", "new")["ok"])
 r = R.Race(dict(SHARES=10, _tune=lambda k, d: d), "o")
 r.since = {a: [i, 0, 0] for i, a in enumerate("abcdefg")}
 def L(s): r.now_in = list(s); return [r.lanes(a) for a in s]

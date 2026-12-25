@@ -22,6 +22,7 @@ CHECKS = 6          # checks at once, all users together
 EACH = 4            # checks at once for one user
 GAP = 0.07
 LATE = 700          # ms
+USED = "b7920101"   # the contract's answer for a wallet that has already minted
 KEEP = 20           # a retry this soon after the last try is the same order
 
 
@@ -152,6 +153,23 @@ class Race:
             if address in self.since:
                 self.since[address][1] = time.time()
 
+    def check(self, address, shares):
+        """The engine's own check, plus: one wallet mints once (contract rule)."""
+        g = self.g
+        bad = g["_precheck"](address, shares)
+        if bad or "jager" not in g:
+            return bad
+        try:
+            tm, cost = g["_chain_state"](shares)
+            mc = int(cost * 1.05 * 10 ** 18)
+            a = g["jager"].rpc("eth_call", [{"from": address, "to": g["MINT"], "value": hex(mc),
+                                             "data": g["_mint_data"](shares, mc, tm + 1, address)}, "latest"])
+            if not isinstance(a, str) and USED in str(a).lower():
+                return "mint refused: this wallet already used its mint quota"
+        except Exception:  # noqa: BLE001
+            pass
+        return None
+
     # ---- one user's race
     def shot(self, slot, address, shares, bal):
         g = self.g
@@ -187,7 +205,7 @@ class Race:
             g["wallet"].warm(slot, self.lanes(address) + 1)
             if not g["_ref"]():
                 return no(g["NO_REF_ERR"])
-            bad = g["_precheck"](address, shares)
+            bad = self.check(address, shares)
             if bad:
                 log("precheck: %s" % bad)
                 return no(bad, soldout="SoldOut" in bad)
@@ -211,7 +229,7 @@ class Race:
                     shots += 1
                     next_at = now + GAP
                     if shots % 60 == 0:
-                        bad = g["_precheck"](address, shares)
+                        bad = self.check(address, shares)
                         if bad:
                             return no(bad, soldout="SoldOut" in bad)
                         bal = None
