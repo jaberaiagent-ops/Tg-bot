@@ -246,8 +246,8 @@ def ingest(d):
         if k == 'reply':
             for t in items:
                 if t.get('id') and t['id'] not in seen and t['user'].lower() != ME and age(t) < 3 * 86400:
-                    seen[t['id']] = int(now); addfan(t['user'], 3)
-                    if not spam(t): pend[t['id']] = (t, now); need[t['url']] = ('reply', t['id'], now)
+                    seen[t['id']] = int(now)
+                    if not spam(t): addfan(t['user'], 3); pend[t['id']] = (t, now); need[t['url']] = ('reply', t['id'], now)
         elif k == 'mine':
             mine = sorted([t for t in items if t['user'].lower() == ME and not t.get('rep') and not t.get('repost')], key=age)[:6]
             for t in mine:
@@ -273,8 +273,10 @@ def ingest(d):
                     if a['user'].lower() == ME and pv['user'].lower() != ME: done.add(pv['user'].lower())
                 for a in items[1:]:
                     if a['user'].lower() == ME or a['id'] in seen or age(a) > 3 * 86400 or a.get('ad'): continue
-                    seen[a['id']] = int(now); addfan(a['user'], 3)
-                    if a['user'].lower() not in done and not spam(a) and n < 40 and once(items[0]['id'], a['user']):
+                    seen[a['id']] = int(now)
+                    if spam(a): continue
+                    addfan(a['user'], 3)
+                    if a['user'].lower() not in done and n < 40 and once(items[0]['id'], a['user']):
                         n += 1; enq(a, par, others(items[1:], {a['id']}))
             elif pu == 'full' and data in pool:
                 c, rs = pool[data], refs_l()
