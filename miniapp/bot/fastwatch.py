@@ -93,7 +93,8 @@ class Watch:
                 self.S.check(self.notify, self.btn, self.ps)
                 self._feed()
             return
-        key = tuple(str(c.get(k)) for k in ("sale_contract", "token_contract", "token_max_supply", "required_ref_addr"))
+        key = tuple(str(c.get(k)) for k in ("sale_contract", "token_contract", "token_max_supply", "required_ref_addr")
+                    if k != "token_max_supply" or (c.get("ui_caps") or {}).get("family") not in upcoming.SIMPLE)
         if "None" in key or self.ready.get(pid) == key or not self.due("make:" + pid, 60):
             return
         import autooffer

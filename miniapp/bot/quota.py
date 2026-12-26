@@ -21,6 +21,11 @@ def _rpc(method, params):
     return r
 
 
+def _rpc_raw(method, params):
+    import jager
+    return jager.rpc(method, params)
+
+
 def _call(to, sel, word=""):
     r = _rpc("eth_call", [{"to": to, "data": "0x" + sel + word}, "latest"])
     if len(r) < 66:
@@ -42,6 +47,12 @@ def kind(mint):
         has = lambda s: "63" + s in code  # noqa: E731
         k = ("id",) if all(map(has, BY_ID + (REGISTRAR,))) else next(
             (("addr", m, q) for m, q in BY_ADDR if has(m) and has(q)), ("none",))
+        if k[0] == "none":                      # behind a proxy the code says nothing: ask it
+            import simplemint
+            yes = simplemint.matches(_rpc_raw, mint)
+            if yes is None:
+                raise RuntimeError("no answer")
+            k = ("left", simplemint.QUOTA) if yes else k
         _KIND[mint] = k
     return k
 
@@ -72,6 +83,8 @@ def left(mint, address):
             m, q = (_call(mint, s, _w(i)) for s in BY_ID)
         elif k[0] == "addr":
             m, q = (_call(mint, s, _w(a)) for s in k[1:])
+        elif k[0] == "left":                    # the contract counts down by itself
+            return int(_call(mint, k[1], _w(a))[:64], 16)
         else:
             return None
         return max(0, int(q[:64], 16) - int(m[:64], 16))

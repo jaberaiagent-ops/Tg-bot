@@ -1,0 +1,256 @@
+"""Offers whose sale contract sells units one call at a time, without a serial number (2026-12-26).
+
+    mintAi(units, referrer, maxCost, minIssued, minBought, minLiquidity, deadline) payable
+    quoteAi(units) -> cost (USDT), issuance, bought, liquidity        quoteBnb(cost) -> BNB
+
+Nobody can take our place here, so there is no race: check, sign, send. BNB sent above the price
+comes straight back from the contract. The pool is token/USDT, so the sale goes token -> USDT ->
+BNB in one swap and the wallet gets BNB back, as with every other offer.
+
+install(globals(), offer) turns an engine made from the usual template into one for this contract.
+"""
+import re
+import threading
+import time
+
+MINT = "a9d665aa"
+QUOTE, QUOTE_BNB = "717fe139", "1d493476"
+QUOTA, AGENT, AGENTS = "cc1f7ca3", "ac3c0e30", "fd66091e"
+MINTED, OPEN, PAUSED, DONE = "db13f9cf", "1c005348", "e1a283d6", "e84f6371"
+PAIR_OF = "a8aa1b31"            # pair() of the token
+UNITS_MAX = 5_000_000           # units the sale ends at
+SLIP, MIN_OUT = 102, 90         # BNB sent: 2 % above the quote (the rest returns); accepted: 90 % of the quote
+GAS_KEEP = 0.00018              # BNB kept back for gas when the balance is tight
+GAS = 1_400_000                 # measured 640,000
+TAX = 2.0
+ERRORS = {"41aaf0fd": "mint refused: this wallet has no Binance .ai Agent ID",
+          "4f8fd3a5": "mint refused: this wallet already used its mint quota",
+          "093898ab": "event closed (SoldOut)", "93898ab": "event closed (SoldOut)",
+          "61104228": "mint refused: the referrer is not accepted"}
+AGAIN = ("risk", "preview again", "simulation", "abnormal", "slippage")      # refused: nothing was sent
+_KIND = {}
+
+
+def _word(r, i=0):
+    return int(r[2 + 64 * i:66 + 64 * i], 16)
+
+
+def matches(rpc, sale):
+    """Is this sale contract of this kind? None when the chain does not answer."""
+    k = str(sale).lower()
+    if k in _KIND:
+        return _KIND[k]
+    try:
+        r = rpc("eth_call", [{"to": sale, "data": "0x" + QUOTE + "%064x" % 10}, "latest"])
+        q = rpc("eth_call", [{"to": sale, "data": "0x" + QUOTA + "%064x" % 1}, "latest"])
+    except Exception:  # noqa: BLE001
+        return None
+    bad = [x for x in (r, q) if not isinstance(x, str)]
+    if bad:
+        if all("revert" in str(x).lower() for x in bad):
+            _KIND[k] = False
+            return False
+        return None
+    _KIND[k] = len(r) == 2 + 64 * 4 and len(q) == 66 and _word(r) > 0
+    return _KIND[k]
+
+
+def pair_of(rpc, token):
+    """The pool address from the token itself (it is not a BNB pool)."""
+    r = rpc("eth_call", [{"to": token, "data": "0x" + PAIR_OF}, "latest"])
+    a = "0x" + str(r)[-40:]
+    return a if isinstance(r, str) and re.fullmatch(r"0x[0-9a-f]{40}", a.lower()) and int(a, 16) else None
+
+
+def install(g, offer):
+    g["SELL_TAX_PCT"], g["GAS_MINT"], g["GAS_TOTAL_BNB"] = TAX, GAS, 0.00012
+    word, log = g["_w"], g["log"]
+    TOKEN, SALE, USDT, WBNB = g["TOKEN"], g["MINT"], g["USDT"], g["WBNB"]
+    path = [TOKEN, USDT, WBNB]
+    quotes, L = {}, threading.Lock()
+
+    def call(to, sel, *a, frm=None, value=None):
+        r, e = g["_call"](to, "0x" + sel + "".join(word(x) for x in a), frm, value)
+        return None if e or not r or len(r) < 66 else r
+
+    def quote(units, fresh=False):
+        """(cost in BNB wei, tokens the wallet gets, bought, liquidity); the same answer for 1.5 s."""
+        with L:
+            v = quotes.get(units)
+            if v and not fresh and time.time() - v[0] < 1.5:
+                return v[1]
+            r = call(SALE, QUOTE, int(units))
+            b = call(SALE, QUOTE_BNB, _word(r)) if r and len(r) >= 258 else None
+            if not b or not _word(b):
+                return None
+            out = (_word(b), _word(r, 1), _word(r, 2), _word(r, 3), _word(r))
+            quotes[units] = (time.time(), out)
+            return out
+
+    def cost_of(shares=g["SHARES"]):
+        q = quote(int(shares))
+        return q[0] / 1e18 if q else None
+
+    def tokens_for(shares=g["SHARES"]):
+        q = quote(int(shares))
+        return q[1] / 1e18 if q else None
+
+    def total_minted():
+        r = call(SALE, MINTED)
+        return None if r is None else _word(r)
+
+    def agent_id(address):
+        r = call(SALE, AGENT, address) if address else None
+        return _word(r, 1) if r and len(r) >= 130 else 0
+
+    def referrer_of(address):
+        r = call(SALE, AGENTS, address) if address else None
+        a = r[2 + 64:2 + 128][-40:] if r and len(r) >= 130 else ""
+        return "0x" + a if a.strip("0") else ""
+
+    def reserves():
+        r, t = call(g["PAIR"], "0902f1ac"), call(g["PAIR"], "0dfe1681")
+        if not r or not t or len(r) < 130:
+            return None
+        a, b = _word(r) / 1e18, _word(r, 1) / 1e18
+        return (a, b) if t[-40:].lower() == TOKEN[2:].lower() else (b, a)
+
+    quote_raw = g["quote_out_raw"]
+
+    def quote_out_raw(tokens_raw, p=None):
+        return quote_raw(tokens_raw, p or path)
+
+    def spot():
+        rv, px = reserves(), g["bnb_usdt"]()
+        return rv[1] / rv[0] / px if rv and rv[0] > 0 and px else None
+
+    def pool_bnb():
+        rv, px = reserves(), g["bnb_usdt"]()
+        return None if rv is None or not px else rv[1] / px if rv[0] > 0 else 0.0
+
+    def swap_data(amount_raw, min_out, to):
+        return (g["SEL_SWAP_ETH"] + word(int(amount_raw)) + word(int(min_out)) + word(0xa0) + word(to)
+                + word(int(time.time()) + 600) + word(len(path)) + "".join(word(a) for a in path))
+
+    # ---- open or not ----
+    ST = {"at": 0.0, "v": None, "busy": False}
+
+    def status_now():
+        st = {"open": True, "why": "", "pct_left": None, "shares_left": None}
+        n = total_minted()
+        if n is not None:
+            st["shares_left"] = max(0, UNITS_MAX - n)
+            st["pct_left"] = round(100.0 * st["shares_left"] / UNITS_MAX, 3)
+        yes = lambda sel: (lambda r: None if r is None else bool(_word(r)))(call(SALE, sel))  # noqa: E731
+        if st["shares_left"] == 0 or yes(DONE) or time.time() - g["_MS"].get("closed_at", 0) < 600:
+            st.update(open=False, why="supply")
+        elif yes(PAUSED) or yes(OPEN) is False:
+            st.update(open=False, why="paused")
+        try:
+            import offerreg
+            import partner
+            if (offerreg.get(offer) or {}).get("ended"):
+                st.update(open=False, why="ended")
+            elif st["open"] and partner.enabled(offer) and not partner.gate(offer)[0]:
+                st.update(open=False, why="paused")
+        except Exception:  # noqa: BLE001
+            pass
+        ST.update(at=time.time(), v=st)
+        return st
+
+    def mint_status(force=False):
+        v, age = ST["v"], time.time() - ST["at"]
+        if force or v is None or age > 300 or g["_MS"].get("closed_at", 0) > ST["at"]:
+            return status_now()
+        if age > 20 and not ST["busy"]:
+            ST["busy"] = True
+
+            def run():
+                try:
+                    status_now()
+                finally:
+                    ST["busy"] = False
+            threading.Thread(target=run, daemon=True).start()
+        return v
+
+    # ---- the mint ----
+    def data(address, units, q):
+        import partner
+        d = "0x" + MINT + word(int(units)) + word(g["_ref"]()) + word(q[4] * 102 // 100) + "".join(
+            word(x * MIN_OUT // 100) for x in q[1:4]) + word(int(time.time()) + 600)
+        return d + (partner.suffix(offer, address) if partner.enabled(offer) else "")
+
+    def why_not(address, units, q, value):
+        """The contract's own answer to this very mint, or None when it would work or is unknown."""
+        r = g["jager"].rpc("eth_call", [{"from": address, "to": SALE, "value": hex(value),
+                                         "data": data(address, units, q)}, "latest"])
+        t = "" if isinstance(r, str) else str(r).lower()
+        return next((v for k, v in ERRORS.items() if "0x" + k in t),
+                    "not enough BNB for mint + gas" if "insufficient" in t else None)
+
+    def nonce(address):
+        r = g["jager"].rpc("eth_getTransactionCount", [address, "pending"])
+        return int(r, 16) if isinstance(r, str) else None
+
+    def alive(address):
+        import orderflow
+        return orderflow.alive_wallet(offer, address)
+
+    def mint(slot, address, shares=g["SHARES"]):
+        import orderflow
+        import sellguard
+        no = lambda err: {"ok": False, "hash": None, "err": err, "soldout": "SoldOut" in str(err)}  # noqa: E731
+        if not g["_ref"]():
+            return no(g["NO_REF_ERR"])
+        end, last, n = time.time() + 90, "chain read failed", 0
+        while time.time() < end:
+            if n:
+                time.sleep(min(1.0 + 0.5 * n, 4))
+                if not alive(address):
+                    return no("order cancelled")
+            n += 1
+            q = quote(int(shares), fresh=n > 1)
+            if not q:
+                continue
+            bal = int(float(g["bnb_of"](address)) * 1e18)
+            value = min(q[0] * SLIP // 100, bal - int(GAS_KEEP * 1e18))
+            if bal and value < q[0] * 1003 // 1000:
+                return no("not enough BNB for mint + gas")
+            if not bal:
+                last = "balance read failed"
+                continue
+            bad = why_not(address, shares, q, value)
+            if bad:
+                return no(bad)
+            pv = g["wallet"].preview(slot, address, SALE, data(address, shares, q), value=str(value), gas=GAS)
+            rid = g["_rid_of"](pv)
+            if not rid:
+                last = "preview: " + str((pv or {}).get("__error") if isinstance(pv, dict) else pv)[:140]
+                if orderflow.own(last):
+                    return no(last)
+                log("%s mint try %d: %s" % (offer, n, last))
+                continue
+            if not alive(address):
+                return no("order cancelled")
+            n0 = nonce(address)
+            ex = g["wallet"].execute(slot, rid) or {}
+            d = ex.get("data") if isinstance(ex.get("data"), dict) else {}
+            h = next((v for v in (ex.get(k) or d.get(k) for k in ("txHash", "hash", "transactionHash")) if v), "")
+            if h:
+                sellguard.note(offer, address, h)
+                log("%s mint sent, try %d: %s" % (offer, n, h))
+                return {"ok": True, "hash": h, "err": None}
+            last = "execute: " + str(ex.get("__error") or ex)[:140]
+            if orderflow.own(last):
+                return no(last)
+            if not any(w in last.lower() for w in AGAIN):
+                time.sleep(3)
+                if n0 is None or nonce(address) != n0:
+                    # It may have gone out: never send another one. The sell guard looks for it on the chain.
+                    return dict(no("mint not confirmed"), stranded=True)
+            log("%s mint try %d: %s" % (offer, n, last))
+        return no(last)
+
+    g.update(cost_of=cost_of, tokens_for=tokens_for, total_minted=total_minted, agent_id=agent_id,
+             referrer_of=referrer_of, quote_out_raw=quote_out_raw, token_spot_bnb=spot, pool_bnb=pool_bnb,
+             _swap_data=swap_data, mint_status=mint_status, mint=mint, mint_fast=mint, _precheck=lambda a, s: None, OWN_LEFT=True, _simulate=why_not)

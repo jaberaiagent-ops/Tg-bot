@@ -1,0 +1,175 @@
+"""The mint and sell engine for sales without a serial number, built by the real builder from the real
+template, against a stand-in chain and wallet tool. PD = folder with the bot files. Nothing is sent."""
+import contextlib, importlib, os, random, re, sys, tempfile, threading, types
+import time as RT
+sys.dont_write_bytecode = True
+PD, FAST = os.environ["PD"], 4.0
+T0 = RT.time()
+tm = types.ModuleType("time"); tm.__dict__.update({k: getattr(RT, k) for k in dir(RT) if not k.startswith("__")})
+tm.time = lambda: T0 + (RT.time() - T0) * FAST
+tm.sleep = lambda s: RT.sleep(s / FAST)
+sys.modules["time"] = tm
+D = tempfile.mkdtemp() + "/"
+for f in os.listdir(PD):
+    if f.endswith(".py"):
+        open(D + f, "w").write(open(PD + "/" + f).read())
+sys.path.insert(0, D)
+bad = 0
+def ok(n, x, e=""):
+    global bad
+    bad += not x
+    print("PASS" if x else "FAIL", n, "" if x else e, flush=True)
+SALE, TOK, PAIR, REF, REC = ("0x" + c * 40 for c in "12345")
+W64 = lambda *a: "0x" + "".join("%064x" % (int(x, 16) if isinstance(x, str) else int(x)) for x in a)
+L = threading.RLock()
+BNB, XT, QUOTA, ALLOW, NON, RCPT, MINTS, SELLS = {}, {}, {}, {}, {}, {}, [], []
+S = dict(total=5, paused=0, done=0, price=21_460_000_000_000_000, down=False, kind=True)
+ISS, BUY, LIQ, COST = 2_829_727_895 * 10**18, 1_142_779_171 * 10**18, 108_914 * 10**18, 10 * 10**18
+rev = lambda x: {"__error": "{'code': 3, 'message': 'execution reverted: 0x%s', 'data': '0x%s'}" % (x, x)}
+def do_mint(frm, d, val, dry):
+    a = [int(d[10 + 64 * i:74 + 64 * i], 16) for i in range(7)]
+    if frm not in QUOTA: return rev("41aaf0fd")
+    if QUOTA[frm] < a[0]: return rev("4f8fd3a5")
+    if S["paused"]: return rev("93898ab0")
+    if val < S["price"] or a[2] < COST or a[3] > ISS or a[4] > BUY or a[5] > LIQ: return rev("7dd37f70")
+    if val > BNB[frm]: return {"__error": "insufficient funds"}
+    if not dry:
+        QUOTA[frm] -= 10; S["total"] += 10; BNB[frm] -= S["price"] + 10**13; XT[frm] = XT.get(frm, 0) + ISS; S["price"] += 2 * 10**12
+        MINTS.append((frm, d, val, a))
+    return "0x"
+def do_sell(frm, d, dry):
+    amt, mino = int(d[10:74], 16), int(d[74:138], 16); path = [d[-64:][24:], d[-128:-64][24:], d[-192:-128][24:]]
+    if amt > XT.get(frm, 0) or ALLOW.get(frm, 0) < amt: return rev("08c379a0")
+    out = int(amt * 98 // 100 * S["price"] * 0.985 / ISS)
+    if out < mino or [p.lower() for p in path] != ["bb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c", "55d398326f99059ff775485246999027b3197955", TOK[2:]]: return rev("08c379a0")
+    if not dry: XT[frm] -= amt; BNB[frm] += out - 10**13; SELLS.append((frm, amt))
+    return "0x"
+def rpc(m, p, timeout=20):
+    RT.sleep(0.05 / FAST)
+    if S["down"]: return {"__error": "timed out"}
+    with L:
+        if m == "eth_blockNumber": return hex(int(tm.time() / 0.45))
+        if m == "eth_getBalance": return hex(BNB.get(p[0].lower(), 0))
+        if m == "eth_getTransactionCount": return hex(NON.get(p[0].lower(), 0))
+        if m == "eth_getTransactionReceipt":
+            r = RCPT.get(p[0]); return None if not r or tm.time() < r[0] else {"status": r[1], "blockNumber": hex(int(r[0] / 0.45))}
+        if m == "eth_getBlockByNumber": return {"transactions": []}
+        if m == "eth_getCode": return "0x" + "60" * 40
+        to, d = p[0]["to"].lower(), p[0].get("data", ""); s, a = d[2:10], d[10:74]; who = "0x" + a[-40:]
+        if to == SALE:
+            if not S["kind"]: return rev("")
+            if s == "717fe139": return W64(COST, ISS, BUY, LIQ)
+            if s == "1d493476": return W64(S["price"])
+            if s == "cc1f7ca3": return W64(QUOTA.get(who, 0))
+            if s == "ac3c0e30": return W64(7, 1 if who in QUOTA else 0)
+            if s == "fd66091e": return W64(7, 0, 0, 0, 0, 0)
+            if s == "db13f9cf": return W64(S["total"])
+            if s == "1c005348": return W64(1)
+            if s == "e1a283d6": return W64(S["paused"])
+            if s == "e84f6371": return W64(S["done"])
+            if s == "a9d665aa": return do_mint(p[0]["from"].lower(), d, int(p[0]["value"], 16), True)
+            return rev("")
+        if to == TOK:
+            if s == "a8aa1b31": return W64(PAIR)
+            if s == "ec81b483": return W64(4444 * 10**12 * 10**18)
+            if s == "70a08231": return W64(XT.get(who, 0))
+            if s == "dd62ed3e": return W64(ALLOW.get(who, 0))
+            if s == "95d89b41": return "0x" + "%064x%064x" % (32, 3) + "XMF".encode().hex().ljust(64, "0")
+        if to == PAIR: return W64(18 * 10**29, 6292 * 10**18, 0) if s == "0902f1ac" else W64(TOK)
+        if s == "d06ca61f":
+            n = int(d[138:202], 16); amt = int(a, 16)
+            return W64(32, n, *([amt] * (n - 1)), int(amt * S["price"] * 0.985 / ISS) if n == 3 else amt * 466)
+    return rev("")
+j = types.ModuleType("jager"); j.rpc = rpc; sys.modules["jager"] = j
+REQ, LOG, CPU, FAIL = {}, [], threading.Semaphore(2), {}
+def preview(slot, frm, to, data, value="0", gas=None):
+    LOG.append(("pv", frm, to)); frm = frm.lower()
+    with CPU: RT.sleep(0.15 / FAST)
+    RT.sleep(random.uniform(.7, 1.1) / FAST)
+    with L:
+        f = FAIL.get(("pv", frm))
+        if f: return {"__error": f.pop(0)} if f else FAIL.pop(("pv", frm)) and None
+        r = do_mint(frm, data, int(value), True) if to == SALE else do_sell(frm, data, True) if data[2:10] == "791ac947" else "0x"
+        if not isinstance(r, str): return {"__error": "Transaction simulation failed: execution reverted"}
+        i = "r%d" % len(REQ); REQ[i] = (frm, to, data, int(value)); return {"requestId": i}
+def execute(slot, rid):
+    with CPU: RT.sleep(0.12 / FAST)
+    RT.sleep(random.uniform(.6, 1.0) / FAST)
+    frm, to, data, val = REQ[rid]
+    with L:
+        f = FAIL.pop(("ex", frm), None) if to == SALE else None
+        if f and f != "timeout after send": return {"__error": f}
+        r = do_mint(frm, data, val, False) if to == SALE else do_sell(frm, data, False) if data[2:10] == "791ac947" else "0x"
+        if data[2:10] == "095ea7b3": ALLOW[frm] = int(data[74:138], 16)
+        NON[frm] = NON.get(frm, 0) + 1; h = "0x%064x" % (len(RCPT) + 1); RCPT[h] = (tm.time() + 0.9, "0x1" if isinstance(r, str) else "0x0")
+        return {"__error": "timeout"} if f else {"txHash": h}
+w = types.ModuleType("wallet"); w.preview, w.execute = preview, execute; w.warm = w.warm_exec = lambda *a, **k: None; sys.modules["wallet"] = w
+OFF = {}
+reg = types.ModuleType("offerreg"); reg.get = OFF.get; reg.all = lambda: list(OFF.values()); reg.add = lambda e: OFF.__setitem__(e["id"], dict(e)); reg.set_field = lambda i, **k: OFF[i].update(k); sys.modules["offerreg"] = reg
+SITE = {"ok": True, "orders_closed": True, "sale_paused": True, "pool_stopped": True, "unit_usdt": 1.5, "supply_progress": 0, "total_minted": 5, "archived": False,
+        "sale_contract": SALE, "token_contract": TOK, "required_ref_addr": REF, "ui_caps": {"family": "ximflow", "no_paused_fn": False, "pre_open_check": False}}
+pt = types.ModuleType("partner"); pt.enabled = lambda o: True; pt.referrer = lambda o: REF; pt.live_referrer = lambda o, force=False: REF; pt.site_config = lambda o, force=False: SITE; pt.unit = lambda o: SITE["unit_usdt"]
+pt.suffix = lambda o, a: "41584941" + "0" * 20 + REC[2:]; pt.conf = pt.raw = lambda o: OFF[o]["partner"]; pt.gate = lambda o: (not up.shut(SITE), "closed"); sys.modules["partner"] = pt
+KV = {}
+class C:
+    def execute(self, q, a=()):
+        v = KV.get(a[0]) if a else None
+        if q.startswith("INSERT"): KV[a[0]] = a[1]
+        return types.SimpleNamespace(fetchone=lambda: (v,) if v else None, fetchall=lambda: [])
+@contextlib.contextmanager
+def conn(): yield C()
+for n in ("wallets", "db"):
+    m = types.ModuleType(n); m.conn = conn; m.meta_get = KV.get; m.meta_set = KV.__setitem__; sys.modules[n] = m
+NOTE = []; sg = types.ModuleType("sellguard"); sg.note = lambda o, a, h, **k: NOTE.append((o, a, h)); sys.modules["sellguard"] = sg
+import upcoming as up, autooffer as ao, orderflow as of, quota, simplemint
+of.alive_wallet = lambda o, a: a not in GONE; of.alive_order = lambda o: True; GONE = set()
+ao.start_threads = lambda e: None
+P = {"id": "ximflow", "name": "XimFlow", "status": "live", "site": "https://x.test", "stats": {"payouts": 0}, "desc": "10 share"}
+real = dict(SITE)
+ok("orders closed: coming soon, nothing built", up.classify(P, SITE) == ("soon", None) and up.shut(SITE))
+SITE.update(orders_closed=False, sale_paused=False, pool_stopped=False)
+ok("orders open: goes live", up.classify(P, SITE) == ("open", None), up.classify(P, SITE))
+S["down"] = True; e, why = ao.create(P, SITE, REC); S["down"] = False
+ok("chain does not answer: tries again later, not 'different'", e is None and not OFF and "যোগ করা যায়নি" in why, why)
+simplemint._KIND.clear(); e, why = ao.create(P, SITE, REC)
+ok("built and live by itself", e and e["live"] and e["reward_usdt"] == 1.3 and e["name"] == "XMF", (why, e))
+E = importlib.import_module("aoximflow")
+ok("right contracts, pool and tax", (E.MINT, E.TOKEN, E.PAIR.lower(), E.SELL_TAX_PCT) == (SALE, TOK, PAIR, 2.0) and "import racefast" not in open(D + "aoximflow.py").read())
+SITE.update(real); ok("closed on the site: no mint", not E.mint_status(True)["open"]); SITE.update(orders_closed=False, sale_paused=False, pool_stopped=False)
+st = E.mint_status(True); ok("open, % left counted, no holding", st["open"] and not st.get("hold") and 99.9 < st["pct_left"] <= 100 and st["shares_left"] == 4999995, st)
+A = lambda i: "0x%040x" % (0xabc0000 + i)
+def user(i, bnb=3 * 10**16, q=10): BNB[A(i)] = bnb; QUOTA[A(i)] = q; return A(i)
+a = user(1); sn = E.snapshot(a)
+ok("card: ready, loss about 3.5 %", sn["eligible"] and sn["safe"] and -4.2 < sn["loss_pct"] < -2.5 and not sn["no_bnb"], sn)
+ok("quota asked from the contract", quota.used(E, a) is False and quota.used(E, user(2, q=0)) is True)
+r = E.mint_then_sell("s", a); m = MINTS[-1]
+ok("mint and sale", r["ok"] and r["sell_hash"] and XT[a] == 0 and len(MINTS) == 1 and len(SELLS) == 1, r)
+ok("our tag and referrer are in the mint", m[1].endswith(REC[2:]) and m[3][1] == int(REF, 16) and len(m[1]) == 10 + 64 * 7 + 68)
+ok("price ceiling 2 %, floor 90 %", m[3][2] == COST * 102 // 100 and m[3][3] == ISS * 90 // 100 and NOTE[-1][1] == a)
+ok("second mint refused before anything is sent", "quota" in E.mint("s", a)["err"] and len(MINTS) == 1)
+BNB[A(3)] = 10**17; ok("no Agent ID: said so", "Agent ID" in E.mint("s", A(3))["err"])
+ok("too little BNB: said so", "not enough BNB" in E.mint("s", user(4, bnb=S["price"]))["err"])
+b = user(5, bnb=S["price"] + 3 * 10**14); ok("just enough BNB: still mints", E.mint("s", b)["ok"])
+c = user(6); FAIL[("pv", c)] = ["Transaction simulation failed: execution reverted", "System abnormality"]; ok("two refused previews: goes on by itself", E.mint("s", c)["ok"])
+c = user(7); FAIL[("ex", c)] = "risk check, preview again"; n = len(MINTS); ok("refused send: sent once more", E.mint("s", c)["ok"] and len(MINTS) == n + 1)
+c = user(8); FAIL[("ex", c)] = "timeout after send"; n = len(MINTS); r = E.mint("s", c); ok("no answer but it went out: never a second mint", not r["ok"] and r["stranded"] and "not confirmed" in r["err"] and len(MINTS) == n + 1, r)
+c = user(9); FAIL[("ex", c)] = "timeout"; n = len(MINTS); r = E.mint("s", c); ok("no answer and nothing went out: tries again", r["ok"] and len(MINTS) == n + 1, r)
+c = user(10); FAIL[("pv", c)] = ["Developer mode is not enabled"]; ok("Developer Mode off: ends at once", "eveloper" in E.mint("s", c)["err"])
+c = user(11); FAIL[("pv", c)] = ["simulation"] * 9; GONE.add(c); ok("cancelled order stops", E.mint("s", c)["err"] == "order cancelled")
+S["paused"] = 1; ok("contract paused: closed", E.mint_status(True)["why"] == "paused"); S["paused"] = 0; E.mint_status(True)
+# ---- fifty people at once, through the real line ----
+N = int(os.environ.get("CROWD", "50")); LANES = int(os.environ.get("LANES", "5")); line = of.Line(lambda: LANES, .3); out, start = {}, tm.time(); n0 = len(MINTS)
+def person(i):
+    a, bad_ = user(100 + i), []
+    def ap():
+        with of.APPROVE: E.pre_approve("s", a)
+    t = threading.Thread(target=ap); t.start()
+    line.enter(i, ready=lambda: not t.is_alive()); t1 = tm.time()
+    r = E.mint_then_sell("s", a); line.leave(i); out[i] = (r["ok"], tm.time() - start, tm.time() - t1, r.get("err"))
+T = [threading.Thread(target=person, args=(i,)) for i in range(N)]
+[t.start() for t in T]; [t.join() for t in T]
+R = sorted(v[1] for v in out.values()); turn = sorted(v[2] for v in out.values())
+ok("%d people at once: everyone minted and sold, once" % N, all(v[0] for v in out.values()) and len(MINTS) == n0 + N and not any(XT.get(A(100 + i)) for i in range(N)), [v for v in out.values() if not v[0]][:3])
+ok("no mint reverted", all(x[1] == "0x1" for x in RCPT.values()))
+print("%d people, %d at a time: first done %.0f s, half %.0f s, last %.0f s; one turn %.1f s" % (N, LANES, R[0], R[N // 2], R[-1], turn[N // 2]))
+print("RESULT", "FAIL" if bad else "PASS"); sys.stdout.flush(); os._exit(bad > 0)

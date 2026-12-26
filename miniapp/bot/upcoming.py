@@ -22,6 +22,7 @@ LOGOS = os.environ.get("APP_LOGOS", "/opt/data/vondoapp/logos")
 OPENISH = {"", "live", "active", "open", "opened", "running", "online", "started", "ongoing"}
 SOONISH = {"soon", "upcoming", "coming", "coming_soon", "coming-soon", "scheduled", "preview",
            "prelaunch", "pre-launch", "pre_launch", "presale", "preparing", "announced", "not_started"}
+SIMPLE = ("ximflow",)        # sold unit by unit, see simplemint.py; its supply is not in the feed
 DEAD_FLAGS = ("archived", "supply_sold_out")
 _TKEY = re.compile(r"^(sale_|mint_)?(open|opens|start|starts|launch|begin)(s|ing)?_?(at|ts|time|unix)?(_?ms)?$")
 _RX = re.compile(r"(20\d\d)-(\d\d?)-(\d\d?)[ T]+(\d{1,2}):(\d\d)(?::\d\d)?\s*(Z\b|\(?\s*UTC\s*(?:([+-]\d{1,2}))?)?")
@@ -127,7 +128,8 @@ def classify(p, c, now=None):
         return ("soon", None) if _never_started(p, c) else ("skip", None)
     if c.get("sale_opened") is False and not pre_open(c):
         return "soon", None
-    if not (c.get("sale_contract") and c.get("token_contract") and c.get("token_max_supply")):
+    if not (c.get("sale_contract") and c.get("token_contract")
+            and (c.get("token_max_supply") or (c.get("ui_caps") or {}).get("family") in SIMPLE)):
         return "soon", None
     return "open", None
 

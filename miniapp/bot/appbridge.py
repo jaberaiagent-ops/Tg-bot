@@ -159,6 +159,8 @@ def _left(oid, br):
     try:
         import partner
         v = left_pct(partner.site_config(oid))
+        if v and getattr(br, "OWN_LEFT", False):      # this contract counts its own units
+            v = br.mint_status().get("pct_left") or v
     except Exception:  # noqa: BLE001
         pass
     if v is None:      # the site does not answer: the token contract knows it too
