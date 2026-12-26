@@ -684,17 +684,24 @@ ACTIVE = ("running", "queued", "pending", "minting", "selling", "holding")
 PAID = ("done", "holding")   # the mint is on chain and the reward was added; "holding" sells when the pool opens
 
 
+# Is the mint of a running order out? NULL for the others. Until then the order only waits (for its
+# turn or for a fair price), and the app must not call that "Minting".
+SENT_SQL = ("CASE WHEN status='running' THEN EXISTS (SELECT 1 FROM mint_guard g WHERE g.offer=orders.offer"
+            " AND g.address=lower(orders.address) AND g.at>=orders.created-5) END")
+
+
 def _recent_rows(c, tid):
     """This user's orders of the last 30 minutes, so the app can follow a mint it started."""
     return [dict(r) for r in c.execute(
-        "SELECT id, offer, status, step, address, created, err, mint_hash, sell_hash, " + PRE_SQL + " pre FROM orders"
+        "SELECT id, offer, status, step, address, created, err, mint_hash, sell_hash, " + PRE_SQL + " pre, " + SENT_SQL + " sent"
+        " FROM orders"
         " WHERE tg_id=? AND (created>? OR status IN (%s)) ORDER BY status IN (%s) DESC, id DESC LIMIT 20"
         % ((",".join("?" * len(ACTIVE)),) * 2), (tid, time.time() - 1800) + ACTIVE + ACTIVE)]
 
 
 def _recent_out(rows, paid):
     return [{"id": r["id"], "offer": r["offer"], "status": r["status"], "step": r["step"] or "",
-             "addr": (r["address"] or "").lower(), "at": r["created"], "pre": bool(r["pre"]),
+             "addr": (r["address"] or "").lower(), "at": r["created"], "pre": bool(r["pre"]), "sent": r["sent"],
              "err": _uerr(r["err"]) if r["status"] == "failed" else "",
              "reward": round(paid.get(str(r["mint_hash"] or "").lower(), 0.0), 4),
              "mint": r["mint_hash"] if r["status"] in PAID else None,
@@ -1084,7 +1091,7 @@ def me(user):
         nopen = c.execute("SELECT COUNT(*) FROM withdrawals WHERE tg_id=? AND status IN ('queued','sending')",
                           (tid,)).fetchone()[0]
         running = [dict(r) for r in c.execute(
-            "SELECT offer, status, address, created FROM orders WHERE tg_id=? AND status IN (%s)"
+            "SELECT id, offer, status, address, created, " + SENT_SQL + " sent FROM orders WHERE tg_id=? AND status IN (%s)"
             " ORDER BY id DESC LIMIT 20" % ",".join("?" * len(ACTIVE)), (tid,) + ACTIVE)]
         recent = _recent_rows(c, tid)
         stats = {}
@@ -1174,6 +1181,7 @@ def me(user):
         "offx": {k: dict(v, extra=_less(k, v.get("extra"), v.get("xv"))) for k, v in _jread("offerx.json").items()
                  if (om.get(k) or {}).get("live") or (om.get(k) or {}).get("paused")},
         "running": [{"offer": r["offer"], "name": oname(r["offer"]), "status": r["status"],
+                     "id": r["id"], "sent": r["sent"],
                      "wallet": hmap.get((r["address"] or "").lower()) or short(r["address"]),
                      "at": r["created"]} for r in running],
         "recent": _recent_out(recent, paid),

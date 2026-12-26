@@ -752,13 +752,15 @@ const DAGO={en:{dago:"d ago"},bn:{dago:"দিন আগে"},zh:{dago:"天前"}
 function dstr(ts){try{return new Date(ts*1000).toLocaleDateString(S.lang==="zh"?"zh-CN":S.lang==="bn"?"bn-BD-u-nu-latn":"en-GB",{day:"numeric",month:"short"})}catch(e){return ""}}
 const minAgo=ts=>Math.max(0,Math.round((Date.now()/1000-ts)/60));
 function toBot(){toast(t("usebot"));setTimeout(()=>{try{TG.openTelegramLink(BOT)}catch(e){location.href=BOT}},700)}
-let RUN=[];const RNT={en:{t:"Running now",holding:"Minted · sells when the pool opens",queued:"In line",pending:"In line",running:"Minting",minting:"Minting",selling:"Selling"},bn:{t:"এখন চলছে",holding:"মিন্ট হয়েছে · পুল খুললেই সেল হবে",queued:"লাইনে আছে",pending:"লাইনে আছে",running:"মিন্ট হচ্ছে",minting:"মিন্ট হচ্ছে",selling:"সেল হচ্ছে"},zh:{t:"进行中",holding:"已铸造 · 池子开放后自动卖出",queued:"排队中",pending:"排队中",running:"铸造中",minting:"铸造中",selling:"卖出中"}};
+let RUN=[];const RNT={en:{t:"Running now",holding:"Minted · sells when the pool opens",queued:"In line",pending:"In line",running:"Minting",minting:"Minting",selling:"Selling",wait:"Waiting for your turn · not minted yet"},bn:{t:"এখন চলছে",holding:"মিন্ট হয়েছে · পুল খুললেই সেল হবে",queued:"লাইনে আছে",pending:"লাইনে আছে",running:"মিন্ট হচ্ছে",minting:"মিন্ট হচ্ছে",selling:"সেল হচ্ছে",wait:"পালার অপেক্ষায় · এখনো মিন্ট হয়নি"},zh:{t:"进行中",holding:"已铸造 · 池子开放后自动卖出",queued:"排队中",pending:"排队中",running:"铸造中",minting:"铸造中",selling:"卖出中",wait:"排队等待 · 尚未铸造"}};
+/* a running order whose mint is not out yet only waits; a newer answer of the quick poll wins */
+const waits=r=>r.status==="running"&&((REC.find(x=>x.id===r.id)||r).sent??r.sent)===0;
 const NFT={en:["Not finished","tap to order again"],bn:["শেষ হয়নি","আবার অর্ডার দিতে চাপুন"],zh:["未完成","点此重新下单"]};
 /* orders of the last 30 minutes that ended without a mint, unless that wallet has a newer one */
 function lostOrders(){return REC.filter(r=>r.status==="failed"&&!REC.some(x=>x.id>r.id&&x.offer===r.offer&&x.addr===r.addr)&&OFFERS.some(o=>o.id===r.offer&&o.st==="live")&&WAL.some(w=>(w.full||"").toLowerCase()===r.addr)).slice(0,3)}
 function lostCard(){if(!LIVE)return"";const l=lostOrders();if(!l.length)return"";const n=NFT[S.lang]||NFT.en,L=TKL[S.lang]||TKL.en;return `<h2>${n[0]}</h2><div class="list">${l.map(r=>{const o=OFFERS.find(x=>x.id===r.offer),w=WAL.find(x=>(x.full||"").toLowerCase()===r.addr);return `<button class="item" data-open="${esc(r.offer)}" style="width:100%;text-align:left;font:inherit;color:inherit"><div class="ic">⚠️</div><div class="t">${o.name} · ${w.aid}<small>${L["e_"+(r.err||"x")]||L.e_x} — ${n[1]}</small></div></button>`}).join("")}</div>`}
 function runCard(){return lostCard()+runList()}
-function runList(){if(!LIVE||!RUN.length)return"";const L=RNT[S.lang]||RNT.en;return `<h2>${L.t}</h2><div class="list">${RUN.map(r=>`<div class="item"><div class="ic">⏳</div><div class="t">${esc(r.name)} · ${esc(r.wallet)}<small>${L[r.status]||esc(r.status)}</small></div></div>`).join("")}</div>`}
+function runList(){if(!LIVE||!RUN.length)return"";const L=RNT[S.lang]||RNT.en;return `<h2>${L.t}</h2><div class="list">${RUN.map(r=>`<div class="item"><div class="ic">⏳</div><div class="t">${esc(r.name)} · ${esc(r.wallet)}<small data-run="${+r.id||0}">${waits(r)?L.wait:L[r.status]||esc(r.status)}</small></div></div>`).join("")}</div>`}
 let ELC={},OFX={},REC=[],TRK=null;
 T.en.ws_run="In progress";T.bn.ws_run="চলছে";T.zh.ws_run="进行中";
 function eligC(id){const c=ELC[id],x=OFX[id];if(!c||!x)return null;const ck=c.checked||[];if(!WAL.every(w=>!w.full||ck.includes(w.full.toLowerCase())))return null;
@@ -799,7 +801,7 @@ function trkPaper(r,ph){const L=TKL[S.lang]||TKL.en,m=trkMode(r,ph),row=(k,id,c)
  if(m==="hold")return head+row(L.s0,"ts0")+row(RC().mi,"ts1")+`<div class="rr" style="white-space:normal">${L.hold}</div><hr>`+row(RC().rw,"tv5","tt")+row(RC().bal,"tv6");
  return head+row(L.s0,"ts0")+row(RC().mi,"ts1")+row(RC().se,"ts2")+row(RC().ti,"tv3")+row(RC().co,"tv4")+`<hr>`+row(RC().rw,"tv5","tt")+row(RC().bal,"tv6")+`<div class="bc"></div><div class="rr sm ft">${RC().foot}</div>`}
 function trkFoot(r,ph){const L=TKL[S.lang]||TKL.en;return `${ph===4&&r.status!=="holding"?`<div style="display:flex;gap:8px;margin-bottom:8px"><button class="btn" style="flex:1;background:#26262c;color:#fff" data-act="rcsave">⬇ ${L.save}</button><button class="btn" style="flex:1;background:#26262c;color:#fff" data-act="rcshare">↗ ${L.share}</button></div>`:""}${ph===4||ph===-1?`<button class="btn y" data-act="trkclose">${ph===4?L.close:L.again}</button>`:`<p class="note">${L.wait}</p>`}`}
-const trkLbl=ph=>{const L=TKL[S.lang]||TKL.en;return ph===-1?"":ph===4?"✓ "+L.s4:[L.s0,L.s1,L.s2,L.s3][ph]+"…"};
+const trkLbl=ph=>{const L=TKL[S.lang]||TKL.en,r=trkOrder();return ph===-1?"":ph===2&&r&&waits(r)?(RNT[S.lang]||RNT.en).wait:ph===4?"✓ "+L.s4:[L.s0,L.s1,L.s2,L.s3][ph]+"…"};
 function trkView(){const r=trkOrder(),ph=trkPh(r),pc=trkPct(ph);TRK.md=trkMode(r,ph);TRK.geo=0;TRK.ty={};TRK.old=TRK.tx||{};TRK.tx={};Promise.resolve().then(trkUpd);
  return `<div class="prt${ph===4?" fin":""}" id="prt"><div class="mach"><b>VONDO</b><button type="button" id="snd" class="snd${SND.on?"":" off"}" data-act="trksnd" aria-label="Sound">${SVI(SND.on)}</button><span class="led"></span><span class="led2"></span><div class="mslot"></div></div><div class="feed" id="feed" style="min-height:${TRK.fh||236}px"><div class="pw" id="pw" style="height:${TRK.h||0}px"><div class="paper" id="ppr">${trkPaper(r,ph)}</div></div></div><div class="pbar"><i id="pbr" style="width:${pc}%"></i></div><div class="pst" id="pst">${trkLbl(ph)}</div><div class="pp" id="ppc">${ph===-1?"!":pc+"%"}</div></div><div id="prx">${trkFoot(r,ph)}</div>`}
 function trkUpd(){if(!TRK)return;const r=trkOrder(),ph=trkPh(r);trkPct(ph);if(!trkOn())return;const m=trkMode(r,ph);
@@ -856,6 +858,7 @@ let trkT=0;function trkPoll(){clearTimeout(trkT);if(!TRK)return;const T0=TRK;act
 const isAct=r=>RUNS.includes(r.status)||r.status==="holding",actKey=l=>l.filter(isAct).map(r=>r.id+":"+r.status).sort().join();
 let runAt=0,runLd=0,runWas=null;function runPoll(){if(!LIVE||document.hidden||TRK&&!["-1","4"].includes(""+trkPh(trkOrder()))||!(RUN.length||REC.some(isAct))||Date.now()-runAt<6000)return;runAt=Date.now();
  actPost({kind:"track"}).then(d=>{if(!d||!d.ok||!d.recent)return;const k=actKey(d.recent),ch=runWas!==null&&k!==runWas||RUN.length!==d.recent.filter(isAct).length||actKey(REC)!==k;runWas=k;REC=d.recent;S.bal=d.balance;
+  document.querySelectorAll("[data-run]").forEach(e=>{const x=REC.find(q=>q.id==e.dataset.run),L=RNT[S.lang]||RNT.en;if(x&&L[x.status])e.textContent=waits(x)?L.wait:L[x.status]});
   if(!ch||Date.now()-runLd<12000)return;runLd=Date.now();const typing=/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"");
   reload(typing).then(()=>{if(!$("sheet").hidden&&cur&&pick==="ask")drawSheet()}).catch(()=>{})}).catch(()=>{})}
 setInterval(runPoll,2000);
