@@ -87,7 +87,7 @@ def send(kind, who, url, sugg, bd=''):
     if not sugg or (url in sentu and kind != 'post'): return
     sentu.add(url)
     body = card(kind, who, sugg, bd, st.get('card', 'a'))
-    kb = [[{'text': '📋 %d' % (i + 1), 'copy_text': {'text': e}} for i, (e, b) in enumerate(sugg) if len(e) <= 256] + [{'text': '↗️ খুলুন', 'url': url}]]
+    kb = [[{'text': '📋 %d' % (i + 1), 'copy_text': {'text': e}} for i, (e, b) in enumerate(sugg) if len(e) <= 256] + [{'text': '↗️ পোস্ট খুলুন', 'url': url}]]
     r = tg('sendMessage', {'chat_id': CHAN, 'text': body, 'parse_mode': 'HTML', 'reply_markup': json.dumps({'inline_keyboard': kb}), 'disable_web_page_preview': 'true'})
     recent.extend(e for e, b in sugg); del recent[:-150]; jsave('recent.json', recent)
     with open(D + '/sent.jsonl', 'a') as f:
