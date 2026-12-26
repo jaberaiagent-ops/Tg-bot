@@ -30,7 +30,9 @@ ERRORS = {"41aaf0fd": "mint refused: this wallet has no Binance .ai Agent ID",
 AGAIN = ("risk", "preview again", "simulation", "abnormal", "slippage")      # refused: nothing was sent
 SELL_SLIPS = (5, 8, 11, 15)     # % a sale may bring less than its price right now, one step per refusal
 WAIT = 600                      # a turn waits this long for a sale that takes mints at a fair price
-CALM, CALM_S, TOP = 0.60, 120, 0.85     # allowed loss, as a part of the reward: first CALM_S seconds, later
+CALM, CALM_S, TOP = 0.50, 120, 0.70     # allowed loss, as a part of the reward: first CALM_S seconds, later
+BASE = 0.058                    # mint fee + sale tax + swap fees, as a part of the price: never asked to be less
+HOLD = 12                       # one wallet keeps the pool for itself at most this long
 LATER = ("chain read failed", "balance read failed", "price moved", "reverted") + AGAIN  # worth another turn
 _KIND = {}
 
@@ -59,6 +61,40 @@ def matches(rpc, sale):
     return _KIND[k]
 
 
+class Gate:
+    """Wallets go through mint + sale one after another when the pool is small (2026-12-26).
+
+    Five at a time meant that every sale (1.6 % of a 2,300 USDT pool) lowered the price for the
+    ones that had minted but not sold yet: 0.5 to 1.2 USDT of their loss came from our own line."""
+
+    def __init__(self):
+        self.lock, self.line, self.inside = threading.Lock(), [], {}
+
+    def enter(self, who, width, alive, secs=60):
+        end = time.time() + secs
+        with self.lock:
+            self.line.append(who)
+        try:
+            while time.time() < end and alive():
+                n = width()
+                with self.lock:
+                    now = time.time()
+                    for k in [k for k, t in self.inside.items() if t < now]:
+                        del self.inside[k]
+                    if self.line.index(who) < n - len(self.inside):
+                        self.inside[who] = now + HOLD
+                        return True
+                time.sleep(0.1)
+            return False
+        finally:
+            with self.lock:
+                self.line.remove(who)
+
+    def leave(self, who):
+        with self.lock:
+            self.inside.pop(who, None)
+
+
 def pair_of(rpc, token):
     """The pool address from the token itself (it is not a BNB pool)."""
     r = rpc("eth_call", [{"to": token, "data": "0x" + PAIR_OF}, "latest"])
@@ -72,6 +108,7 @@ def install(g, offer):
     TOKEN, SALE, USDT, WBNB = g["TOKEN"], g["MINT"], g["USDT"], g["WBNB"]
     path = [TOKEN, USDT, WBNB]
     quotes, L = {}, threading.Lock()
+    gate, turn, wide = Gate(), {}, [1, 0.0]      # turn: wallet -> the loss it may take, while its order runs
 
     def call(to, sel, *a, frm=None, value=None):
         r, e = g["_call"](to, "0x" + sel + "".join(word(x) for x in a), frm, value)
@@ -195,6 +232,17 @@ def install(g, offer):
             return None
         return (q[0] / 1e18 - out * (1 - TAX / 100) + g["GAS_TOTAL_BNB"]) * px
 
+    def limit(q, pay, took):
+        """The loss in USDT an order may take now: half the reward, more after two minutes of waiting."""
+        return max(pay * (CALM if took < CALM_S else TOP), min(BASE * q[4] / 1e18, pay * 0.85))
+
+    def width():
+        """How many wallets may be between mint and sale: together they move the price 1 % at most."""
+        if time.time() - wide[1] > 3:
+            rv, q = reserves(), quote(int(g["SHARES"]))
+            wide[:] = max(1, min(5, int(0.01 * rv[1] / (2 * q[4] / 1e18)))) if rv and q else 1, time.time()
+        return wide[0]
+
     def data(address, units, q):
         import partner
         d = "0x" + MINT + word(int(units)) + word(g["_ref"]()) + word(q[4] * 102 // 100) + "".join(
@@ -223,6 +271,8 @@ def install(g, offer):
         no = lambda err: {"ok": False, "hash": None, "err": err, "soldout": "SoldOut" in str(err)}  # noqa: E731
         if not g["_ref"]():
             return no(g["NO_REF_ERR"])
+        if address in turn and address not in gate.inside and not gate.enter(address, width, lambda: alive(address)):
+            return no("price moved" if alive(address) else "order cancelled")
         end, last, n = time.time() + 90, "chain read failed", 0
         while time.time() < end:
             if n:
@@ -233,7 +283,7 @@ def install(g, offer):
             q = quote(int(shares), fresh=n > 1)
             if not q:
                 continue
-            if n > 1 and (loss_of(q) or 0) > TOP * pay_of(address):
+            if n > 1 and address in turn and (loss_of(q) or 0) > turn[address]:
                 return no("price moved")       # back to waiting, nothing was sent
             bal = int(float(g["bnb_of"](address)) * 1e18)
             value = min(q[0] * SLIP // 100, bal - int(GAS_KEEP * 1e18))
@@ -256,6 +306,12 @@ def install(g, offer):
             if not alive(address):
                 return no("order cancelled")
             n0 = nonce(address)
+            if address in turn:                # the last look: seconds have passed since the price was checked
+                q = quote(int(shares), fresh=True)
+                now = loss_of(q) if q else None
+                if now is None or now > turn[address]:
+                    log("%s price moved before the mint: %s USDT, nothing sent" % (offer, now and round(now, 2)))
+                    return no("price moved")
             ex = g["wallet"].execute(slot, rid) or {}
             d = ex.get("data") if isinstance(ex.get("data"), dict) else {}
             h = next((v for v in (ex.get(k) or d.get(k) for k in ("txHash", "hash", "transactionHash")) if v), "")
@@ -297,14 +353,19 @@ def install(g, offer):
             loss, pay = loss_of(q) if q else None, pay_of(address)
             if loss is None:
                 why, step = "the sale contract takes no mints right now - nothing sent", "no_read"
-            elif loss > pay * (CALM if took < CALM_S else TOP):
+            elif loss > limit(q, pay, took):
                 why, step = "reward %s USDT does not cover the %.4f USDT swap fee" % (pay, loss), "reward_too_low"
             else:
                 ok, err = partner.prepare(offer, address) if partner.enabled(offer) else (True, "")
                 if not ok and ("settled" in str(err) or "locked_other" in str(err)):
                     return end("partner prepare: %s" % err, None)
                 if ok:                 # renewed when it is older than 10 minutes: the partner keeps it for 15
-                    res = base_run(slot, address, shares, on_step=on_step, wait_s=5.0, on_wait=None)
+                    turn[address] = limit(q, pay, took)
+                    try:
+                        res = base_run(slot, address, shares, on_step=on_step, wait_s=5.0, on_wait=None)
+                    finally:
+                        turn.pop(address, None)
+                        gate.leave(address)
                     err = str(res.get("err") or "")
                     if (res.get("ok") or res.get("mint_ok") or res.get("stranded") or orderflow.own(err)
                             or "not confirmed" in err or "SoldOut" in err
@@ -335,12 +396,16 @@ def install(g, offer):
         about 1 % in between, every try was refused for 12 to 20 s while the price kept falling
         (2026-12-26: 0.0038 BNB instead of 0.0016). Every try asks for the price again now."""
         no = lambda err: {"ok": False, "hash": None, "err": err, "armed_ms": None, "tries": n}  # noqa: E731
-        t0, n, last = time.time(), 0, "no tokens yet"
+        t0, n, last, seen = time.time(), 0, "no tokens yet", (0, 0)
         while time.time() - t0 < arm_timeout and not (cancel is not None and cancel.is_set()):
             have = g["token_balance_raw"](address)
-            price = quote_out_raw(have) if have else None
+            if not have:                       # the price is kept ready while the mint is on its way
+                seen = (quote_out_raw(tokens_raw) or 0, time.time()) if tokens_raw else seen
+                time.sleep(0.05)
+                continue
+            price = seen[0] * have / tokens_raw if not n and seen[0] and time.time() - seen[1] < 0.6 else quote_out_raw(have)
             if not price:
-                time.sleep(0.25)
+                time.sleep(0.1)
                 continue
             low = price * (1 - TAX / 100) * (1 - SELL_SLIPS[min(n, len(SELL_SLIPS) - 1)] / 100)
             n += 1
@@ -355,6 +420,7 @@ def install(g, offer):
             d = ex.get("data") if isinstance(ex.get("data"), dict) else {}
             h = next((v for v in (ex.get(k) or d.get(k) for k in ("txHash", "hash", "transactionHash")) if v), "")
             if h:
+                gate.leave(address)
                 return {"ok": True, "hash": h, "err": None, "armed_ms": ms, "amount_raw": have, "tries": n}
             last = "execute: " + str(ex.get("__error") or ex)[:140]
             log("%s sell try %d: %s" % (offer, n, last))

@@ -80,7 +80,7 @@ def rpc(m, p, timeout=20):
             if s == "70a08231": return W64(XT.get(who, 0))
             if s == "dd62ed3e": return W64(ALLOW.get(who, 0))
             if s == "95d89b41": return "0x" + "%064x%064x" % (32, 3) + "XMF".encode().hex().ljust(64, "0")
-        if to == PAIR: return W64(18 * 10**29, 6292 * 10**18, 0) if s == "0902f1ac" else W64(TOK)
+        if to == PAIR: return W64(18 * 10**29, S.get("pool", 6292) * 10**18, 0) if s == "0902f1ac" else W64(TOK)
         if s == "d06ca61f":
             n = int(d[138:202], 16); amt = int(a, 16)
             return W64(32, n, *([amt] * (n - 1)), int(amt * S["price"] * 0.985 * (now_(S["who"]) if S.get("who") else S["mkt"]) / ISS) if n == 3 else amt * 466)
@@ -162,7 +162,10 @@ c = user(9); FAIL[("ex", c)] = "timeout"; n = len(MINTS); r = E.mint("s", c); ok
 c = user(10); FAIL[("pv", c)] = ["Developer mode is not enabled"]; ok("Developer Mode off: ends at once", "eveloper" in E.mint("s", c)["err"])
 c = user(11); FAIL[("pv", c)] = ["simulation"] * 9; GONE.add(c); ok("cancelled order stops", E.mint("s", c)["err"] == "order cancelled")
 S["paused"] = 1; ok("contract paused: closed", E.mint_status(True)["why"] == "paused"); S["paused"] = 0; E.mint_status(True)
-# ---- the price falls between the mint and the sale: the sale must still go at once ----
+PART = os.environ.get("PART", "acb")
+keep = w.preview
+if "a" in PART:
+    exec(compile(r'''# ---- the price falls between the mint and the sale: the sale must still go at once ----
 def gap(i, **k):
     a = S["who"] = user(i); S.update(k); r = E.mint_then_sell("s", a); S.update(drop=1.0, fall=0, who=None)
     return r, SOLD.get(a, 1e12) - LAND[a], a
@@ -177,7 +180,9 @@ a = user(66); XT[a] = ISS; ALLOW[a] = 0; q = E.quote_out_raw(ISS); w.preview = s
 ok("refused every time: gives up in time, nothing sent", not r["ok"] and not r["hash"], r)
 ok("floor starts 5 % under what the sale pays, never more than 15 %", abs(mins[0] / (q * .98) - .95) < 1e-6 and min(mins) > q * .98 * .849 and mins == sorted(mins, reverse=True), [m / q for m in mins])
 ev = threading.Event(); ev.set(); ok("mint reverted: stops at once", not E.sell_fast("s", user(67), ISS, q, cancel=ev)["ok"])
-# ---- the contract refuses, or the price is bad: wait in the turn, do not fail ----
+''', "part a", "exec"))
+if "c" in PART:
+    exec(compile(r'''# ---- the contract refuses, or the price is bad: wait in the turn, do not fail ----
 def later(i, secs, on, off, **k):
     a, said = user(i), []; S.update(on); n = len(MINTS); t = threading.Timer(secs / FAST, lambda: S.update(off)); t.start(); t0 = tm.time()
     if k.get("gone"): threading.Timer(5 / FAST, lambda: GONE.add(a)).start()
@@ -191,7 +196,19 @@ ok("never gets better: ends with the reason, nothing sent", not r["ok"] and r["s
 a = user(75); SHUT.add(a); n = len(MINTS); r = E.mint_then_sell("s", a); ok("partner already paid this wallet: refused", "settled" in r["err"] and len(MINTS) == n)
 a = user(76); FAIL[("ex", a)] = "timeout after send"; n = len(MINTS); r = E.mint_then_sell("s", a); ok("a mint that may have gone out is never sent again", "not confirmed" in r["err"] and len(MINTS) == n + 1, r)
 a = user(77); FAIL[("pv", a)] = ["Developer mode is not enabled"] * 9; t0 = tm.time(); r = E.mint_then_sell("s", a); ok("Developer Mode off: no waiting", not r["ok"] and tm.time() - t0 < 15, r)
+''', "part c", "exec"))
+# ---- the last look before the mint, and one wallet at a time in a small pool ----
+def moving(*a, **k):
+    x = keep(*a, **k)
+    if a[2] == SALE and S.pop("hit", None): S["mkt"] = .85; threading.Timer(20 / FAST, lambda: S.update(mkt=1.0)).start()
+    return x
+S["hit"] = 1; w.preview = moving; a = user(78); n = len(MINTS); t0 = tm.time(); r = E.mint_then_sell("s", a); w.preview = keep; dt = tm.time() - t0
+ok("price falls between the check and the mint: not sent, minted when it is back", r["ok"] and len(MINTS) == n + 1 and dt > 18, (dt, r))
+g_ = simplemint.Gate(); al = lambda: True; g_.enter("x", lambda: 1, al); t0 = tm.time()
+ok("a stuck wallet does not hold the pool for ever", g_.enter("y", lambda: 1, al) and 11 < tm.time() - t0 < 14); t0 = tm.time()
+ok("a cancelled one leaves the line", not g_.enter("z", lambda: 1, lambda: False) and g_.line == [] and g_.enter("z", lambda: 2, al) and tm.time() - t0 < 2)
 # ---- fifty people at once, through the real line ----
+S["pool"] = int(os.environ.get("POOL", "1800"))
 N = int(os.environ.get("CROWD", "50")); LANES = int(os.environ.get("LANES", "5")); line = of.Line(lambda: LANES, .3); out, start = {}, tm.time(); n0 = len(MINTS)
 def person(i):
     a, bad_ = user(100 + i), []
@@ -204,6 +221,7 @@ T = [threading.Thread(target=person, args=(i,)) for i in range(N)]
 [t.start() for t in T]; [t.join() for t in T]
 R = sorted(v[1] for v in out.values()); turn = sorted(v[2] for v in out.values())
 ok("%d people at once: everyone minted and sold, once" % N, all(v[0] for v in out.values()) and len(MINTS) == n0 + N and not any(XT.get(A(100 + i)) for i in range(N)), [v for v in out.values() if not v[0]][:3])
+ev_ = sorted((LAND[A(100 + i)], SOLD[A(100 + i)]) for i in range(N)); most = max(sum(x[0] <= y[0] < x[1] for x in ev_) for y in ev_); ok("pool of %d USDT: never more between mint and sale than it bears" % S["pool"], most <= (1 if S["pool"] < 4000 else 3), most)
 rv = [KINDS[h] for h, x in RCPT.items() if x[1] != "0x1"]
 ok("no mint reverted; a sale only when the price fell while it was being sent", all(k == "sale" and f == A(64) for k, f in rv), rv); print("   reverted:", rv)
 print("%d people, %d at a time: first done %.0f s, half %.0f s, last %.0f s; one turn %.1f s" % (N, LANES, R[0], R[N // 2], R[-1], turn[N // 2]))
