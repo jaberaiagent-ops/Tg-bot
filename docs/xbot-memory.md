@@ -64,3 +64,4 @@ F. Reply rule confirmed: once per person per post (10 posts = 10 replies; 10 com
 - Notifications (likes/reposts points) still use the DOM and returned 0 items live; unresolved.
 - Server v7 DEPLOYED 12-26 14:19 BD ("server up v7"), runs fine with the user's old ext 1.3 (reply 18, notif 0, post 4, no errors). Ext 1.5 zip was sent to the user 14:19; not yet installed. After install check: "in ctx N" with N > 1, reply cards, /queue.
 - 12-26 16:40 BD: user installed ext 1.5. VERIFIED on real X: API capture works (in home 36, in ctx 29/7/6/8/10 instead of 1), reply queue filled (rq 13) and reply cards sent, comment cards sent, crypto skip works. Seen once: "reply not sent" (JoyJoy96979729, AI gave nothing after retries) and "in post 0" once. notif still 0 (unresolved).
+- 12-26 16:55 BD: server v7.1 deployed — card header now "💬 রিপ্লাই → @user" / "🎯 কমেন্ট → @user" (user request). Button labels (double icon, cut text) proposed, not yet approved.
