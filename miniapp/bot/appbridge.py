@@ -842,6 +842,8 @@ def _loop(bot):
     import sesswatch
     pairfast.start()
     import vaultguard
+    import moneylock
+    moneylock.start(bot)
     _HOLD.append(bot.db.conn())     # one connection stays open: the app reads the database without write access,
     _HOLD[0].execute("SELECT 1 FROM users LIMIT 1").fetchone()      # which needs its side files to exist
     threading.Thread(target=vaultguard.run, args=(bot.db, bot.notify_owner), daemon=True).start()

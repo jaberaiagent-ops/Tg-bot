@@ -121,6 +121,13 @@ def pay(wid, to, amount, out):
             return out
     except Exception:  # noqa: BLE001
         pass
+    import db
+    import moneylock
+    w = db.withdrawal(wid)
+    held = moneylock.may_pay(db, w["tg_id"], wid) if w else (False, "no such withdrawal")
+    if not held[0]:                 # money nobody earned: waits for the owner (moneylock.py)
+        out["err"] = "lock: %s" % held[1]
+        return out
     send_amt = round(float(amount) - fee_for(amount), 6)
     if send_amt <= 0:
         out["err"] = "security: amount below fee"
@@ -307,6 +314,9 @@ def auto_retry(db, notify, enqueue, every=20):
     out = []
     for w in rows:
         amt = float(w["amount"])
+        import moneylock
+        if not moneylock.may_pay(db, w["tg_id"], w["id"])[0]:
+            continue                # only this one waits, the others are paid
         ok, why = ready(need + amt, amt)
         if not ok:
             if _once("s:" + str(why).split(":")[0], 1800):
