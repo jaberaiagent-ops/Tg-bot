@@ -205,46 +205,42 @@ GREEN, INK, MUTE, LINE = (38, 208, 112), (245, 247, 246), (140, 152, 147), (44, 
 def render(path, d):
     """d: amount, name, wallet, time."""
     from PIL import Image, ImageDraw, ImageFilter, ImageFont
-    S, W, H = 2, 1080, 1080
+    S, W, H = 2, 1080, 480       # low and wide: a small card in the chat
 
     def F(n, s):
         return ImageFont.truetype(os.path.join(HERE, "fonts", n + ".otf"), s)
     im = Image.new("RGB", (W * S, H * S), (8, 13, 11))
     gl = Image.new("L", (W // 4, H // 4), 0)      # one soft green light behind the amount
-    ImageDraw.Draw(gl).ellipse((25, 0, 245, 165), fill=120)
-    gl = gl.filter(ImageFilter.GaussianBlur(42)).resize(im.size, Image.BICUBIC)
+    ImageDraw.Draw(gl).ellipse((-40, -20, 190, 95), fill=120)
+    gl = gl.filter(ImageFilter.GaussianBlur(34)).resize(im.size, Image.BICUBIC)
     im.paste(Image.new("RGB", im.size, (16, 122, 66)), (0, 0), gl)
     g = ImageDraw.Draw(im)
 
     def T(x, y, t, f, c, a="lm"):
         g.text((x * S, y * S), t, font=f, fill=c, anchor=a)
-    L, R = 84, W - 84
-    T(L, 104, "Vondo Pay", F("InterDisplay-Bold", 44 * S), INK)
+    L, R = 60, W - 60
+    T(L, 74, "Vondo Pay", F("InterDisplay-Bold", 42 * S), INK)
     f = F("Inter-SemiBold", 28 * S)
     w = g.textlength("Paid", font=f) / S
-    g.rounded_rectangle(((R - w - 84) * S, 74 * S, R * S, 134 * S), 30 * S, fill=GREEN)
+    g.rounded_rectangle(((R - w - 84) * S, 44 * S, R * S, 104 * S), 30 * S, fill=GREEN)
     cx = R - w - 54
-    g.line([(p * S, q * S) for p, q in ((cx, 105), (cx + 8, 113), (cx + 23, 96))], fill=(4, 28, 14), width=5 * S, joint="curve")
-    T(R - 24, 104, "Paid", f, (4, 28, 14), "rm")
-    T(L, 236, "Withdrawal sent", F("Inter-Medium", 36 * S), MUTE)
-    amt, size = "$%.2f" % float(d["amount"]), 232
-    while size > 60 and g.textlength(amt, font=F("InterDisplay-ExtraBold", size * S)) > (R - L) * S:
-        size -= 8
-    T(L - 8, 474, amt, F("InterDisplay-ExtraBold", size * S), INK, "ls")
-    T(L, 554, "USDT on BNB Chain", F("Inter-SemiBold", 34 * S), GREEN)
-    for x in range(L, R, 26):
-        g.line((x * S, 640 * S, min(x + 13, R) * S, 640 * S), fill=LINE, width=3 * S)
-    y = 716
-    for k, v in (("User", d["name"]), ("Wallet", d["wallet"]), ("Time", d["time"])):
-        T(L, y, k, F("Inter-Medium", 34 * S), MUTE)
-        z = 34
-        while z > 18 and g.textlength(v, font=F("Inter-SemiBold", z * S)) > 700 * S:
-            z -= 1
-        T(R, y, v, F("Inter-SemiBold", z * S), INK, "rm")
-        y += 74
-    g.line((L * S, 926 * S, R * S, 926 * S), fill=LINE, width=2 * S)
-    T(L, 988, "Earn with your Agent ID", F("Inter-Medium", 32 * S), MUTE)
-    T(R, 988, "@VondoPaybot", F("InterDisplay-Bold", 38 * S), GREEN, "rm")
+    g.line([(p * S, q * S) for p, q in ((cx, 75), (cx + 8, 83), (cx + 23, 66))], fill=(4, 28, 14), width=5 * S, joint="curve")
+    T(R - 24, 74, "Paid", f, (4, 28, 14), "rm")
+    amt, size = "$%.2f" % float(d["amount"]), 168
+    while size > 60 and g.textlength(amt, font=F("InterDisplay-ExtraBold", size * S)) > 640 * S:
+        size -= 6
+    T(L - 6, 292, amt, F("InterDisplay-ExtraBold", size * S), INK, "ls")
+    T(R, 222, "Withdrawal sent", F("Inter-Medium", 32 * S), MUTE, "rm")
+    T(R, 270, "USDT \u00b7 BNB Chain", F("Inter-SemiBold", 32 * S), GREEN, "rm")
+    g.line((L * S, 352 * S, R * S, 352 * S), fill=LINE, width=2 * S)
+    f, z = F("Inter-Medium", 30 * S), 36
+    room = (R - L) * S - g.textlength(d["wallet"], font=f) - g.textlength(d["time"], font=f) - 100 * S
+    while z > 16 and g.textlength(d["name"], font=F("InterDisplay-Bold", z * S)) > room:
+        z -= 1
+    T(L, 414, d["name"], F("InterDisplay-Bold", z * S), INK)
+    T(R, 414, d["time"], f, MUTE, "rm")
+    x = R - g.textlength(d["time"], font=f) / S - 40
+    T(x, 414, d["wallet"], f, MUTE, "rm")
     im.resize((W, H), Image.LANCZOS).save(path, "PNG", optimize=True)
     return path
 
