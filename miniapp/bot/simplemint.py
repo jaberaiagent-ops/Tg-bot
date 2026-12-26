@@ -342,6 +342,7 @@ def install(g, offer):
         import orderflow
         import partner
         t0, why, step, loss, said, res = time.time(), "", "no_read", None, 0.0, None
+        ask = 0.0        # the partner refused: ask again after 10 s, not at every look (it answered "too many")
 
         def end(err, stp):
             return {"ok": False, "mint_hash": None, "sell_hash": None, "cost_bnb": None, "got_bnb": None,
@@ -355,7 +356,7 @@ def install(g, offer):
                 why, step = "the sale contract takes no mints right now - nothing sent", "no_read"
             elif loss > limit(q, pay, took):
                 why, step = "reward %s USDT does not cover the %.4f USDT swap fee" % (pay, loss), "reward_too_low"
-            else:
+            elif time.time() >= ask:
                 ok, err = partner.prepare(offer, address) if partner.enabled(offer) else (True, "")
                 if not ok and ("settled" in str(err) or "locked_other" in str(err)):
                     return end("partner prepare: %s" % err, None)
@@ -375,7 +376,7 @@ def install(g, offer):
                         return res
                     log("%s waits again: %s" % (offer, err[:100]))
                 else:
-                    why, step = "partner prepare: %s" % err, None
+                    why, step, ask = "partner prepare: %s" % err, None, time.time() + 10
             if time.time() - t0 >= WAIT:
                 return end(why, step)
             if not alive(address):

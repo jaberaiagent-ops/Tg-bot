@@ -11,10 +11,10 @@ class C(sqlite3.Connection):
 def conn():
     c = sqlite3.connect(DBF, timeout=10, factory=C); c.row_factory = sqlite3.Row; return c
 META = {}
-sys.modules["db"] = types.SimpleNamespace(conn=conn, meta_get=lambda k, d=None: META.get(k, d), meta_set=lambda k, v: META.__setitem__(k, str(v)))
+sys.modules["db"] = types.SimpleNamespace(conn=conn, meta_get=lambda k, d=None: META.get(k, d), meta_set=lambda k, v: META.__setitem__(k, str(v)), get_user=lambda t: {"lang": "bn" if t == 302 else "en"})
 BAL = {}
 sys.modules["eng"] = types.SimpleNamespace(token_balance_raw=lambda a: BAL.get(a, 0))
-sys.modules["offerreg"] = types.SimpleNamespace(get=lambda o: {"stats": "eng"})
+sys.modules["offerreg"] = types.SimpleNamespace(get=lambda o: {"stats": "eng", "name": "Xmf"})
 import orderflow as F
 F.HERE = T
 with conn() as c:
@@ -104,4 +104,11 @@ see(14, paused=True); ok("bot switched off: at once, every offer", not F.alive_w
 new(306); rows = F.boot(lambda o: True, None); got = []; F.look(O, lambda o: "off", now=time.time() + 30, paused=True)
 F.resume([r for r in rows if r["id"] == 306], lambda r: got.append(r), wait=0.05, grace=0.1).join(5)
 ok("restart while closed: not picked up", not got and st(306) == ("failed", F.SHUT), st(306))
+with conn() as c:
+    c.execute("DELETE FROM mint_guard"); c.execute("INSERT INTO mint_guard VALUES('a','0x303','0xh',?)", (time.time(),))
+    c.execute("UPDATE orders SET updated=? WHERE status='failed'", (time.time() - 10,)); c.execute("INSERT INTO orders VALUES(310,310,'0x310','a','failed','mint: '||?,1,?,NULL)", (F.SHUT, time.time() - 10))
+    c.execute("INSERT INTO orders VALUES(311,311,'0x311','a','failed','not enough bnb',1,?,NULL)", (time.time() - 10,)); c.execute("INSERT INTO orders VALUES(312,312,'0x312','a','failed',?,1,?,NULL)", (F.SHUT, time.time()))
+out = []; n = F.tell(lambda t, m: out.append((t, m))); F.tell(lambda t, m: out.append((t, m)))
+ok("each cancelled user is told once, nobody else", [t for t, _ in out] == [302, 304, 306, 310] and n == 4, [t for t, _ in out])
+ok("in their language, with number and name", "অর্ডার #302 ক্যান্সেল" in out[0][1] and "XMF" in out[0][1] and "Order #304 cancelled" in out[1][1], out[:2])
 print("FAILED" if bad else "ALL GOOD", bad); sys.exit(bool(bad))

@@ -65,7 +65,39 @@ def look(offers, state, paused=False, now=None):
             _SINCE.pop(oid, None)
 
 
-def watch(every=2.0):
+TOLD = "shutmsg:%d"
+MSG = {"en": "\u274C *Order #%d cancelled*\n\n%s minting closed before your turn came. Nothing was spent.\n"
+             "When it opens again, please place a new order.",
+       "bn": "\u274C *অর্ডার #%d ক্যান্সেল হয়েছে*\n\nআপনার পালা আসার আগেই %s মিন্ট বন্ধ হয়ে গেছে। কোনো টাকা কাটেনি।\n"
+             "আবার চালু হলে নতুন করে অর্ডার দিন।"}
+
+
+def tell(send, now=None):
+    """Every user whose order ended because the offer closed gets one message in the bot, once."""
+    import offerreg
+    now = now or time.time()
+    with db.conn() as c:
+        rows = [dict(r) for r in c.execute(
+            "SELECT id, tg_id, address, offer, created FROM orders WHERE status='failed' AND mint_hash IS NULL"
+            " AND err LIKE '%offer closed%' AND updated BETWEEN ? AND ? ORDER BY id", (now - 900, now - 6))]
+        rows = [r for r in rows if not _sent(c, r)]
+    n = 0
+    for r in rows:
+        if db.meta_get(TOLD % r["id"]):
+            continue
+        db.meta_set(TOLD % r["id"], int(now))         # first, so a failed send is never repeated for ever
+        name = str((offerreg.get(r["offer"]) or {}).get("name") or r["offer"]).upper()
+        lang = (db.get_user(r["tg_id"]) or {}).get("lang")
+        try:
+            send(r["tg_id"], MSG.get(lang, MSG["en"]) % (r["id"], name))
+            n += 1
+        except Exception as e:  # noqa: BLE001
+            print("orderflow tell", r["id"], str(e)[:100], flush=True)
+        time.sleep(0.05)
+    return n
+
+
+def watch(bot, every=2.0):
     """One thread for all offers, also for those that come later."""
     def run():
         import offerpost
@@ -73,6 +105,7 @@ def watch(every=2.0):
         while True:
             try:
                 look(offerreg.all(), offerpost.state, db.bot_paused())
+                tell(bot.send)
             except Exception as e:  # noqa: BLE001
                 print("orderflow watch", str(e)[:120], flush=True)
             time.sleep(every)

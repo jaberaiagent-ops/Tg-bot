@@ -201,6 +201,9 @@ a, r, dt, n, said = later(73, 30, {"unsafe": True}, {"unsafe": False}, gone=True
 w0, simplemint.WAIT = simplemint.WAIT, 20; a, r, dt, n, said = later(74, 30, {"mkt": .8}, {"mkt": 1.0}); simplemint.WAIT = w0
 ok("never gets better: ends with the reason, nothing sent", not r["ok"] and r["step"] == "reward_too_low" and n == 0 and "does not cover" in r["err"], r)
 a = user(75); SHUT.add(a); n = len(MINTS); r = E.mint_then_sell("s", a); ok("partner already paid this wallet: refused", "settled" in r["err"] and len(MINTS) == n)
+a, asked, t0, was_ = user(79), [], tm.time(), pt.prepare
+pt.prepare = lambda o, w_: (asked.append(tm.time()) or (tm.time() - t0 > 35, "prereg unreachable: 403")); r = E.mint_then_sell("s", a); pt.prepare = was_
+ok("partner does not answer for 35 s: asked every 10 s only, then minted", r["ok"] and 4 <= len(asked) <= 6 and tm.time() - t0 < 60, (len(asked), tm.time() - t0, r))
 a = user(76); FAIL[("ex", a)] = "timeout after send"; n = len(MINTS); r = E.mint_then_sell("s", a); ok("a mint that may have gone out is never sent again", "not confirmed" in r["err"] and len(MINTS) == n + 1, r)
 a = user(77); FAIL[("pv", a)] = ["Developer mode is not enabled"] * 9; t0 = tm.time(); r = E.mint_then_sell("s", a); ok("Developer Mode off: no waiting", not r["ok"] and tm.time() - t0 < 15, r)
 ''', "part c", "exec"))

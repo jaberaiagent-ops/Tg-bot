@@ -132,5 +132,5 @@ def _run(bot):
 
 def start(bot):
     import orderflow
-    orderflow.watch()        # the same look also ends the orders still waiting when an offer closes
+    orderflow.watch(bot)        # the same look also ends the orders still waiting when an offer closes
     threading.Thread(target=_run, args=(bot,), daemon=True, name="offerpost").start()
