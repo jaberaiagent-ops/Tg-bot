@@ -181,7 +181,7 @@ ev = threading.Event(); ev.set(); ok("mint reverted: stops at once", not E.sell_
 def later(i, secs, on, off, **k):
     a, said = user(i), []; S.update(on); n = len(MINTS); t = threading.Timer(secs / FAST, lambda: S.update(off)); t.start(); t0 = tm.time()
     if k.get("gone"): threading.Timer(5 / FAST, lambda: GONE.add(a)).start()
-    r = E.mint_then_sell("s", a, on_wait=lambda n_, w_: said.append(w_)); t.join(); return a, r, tm.time() - t0, len(MINTS) - n, said
+    r = E.mint_then_sell("s", a, on_wait=lambda n_, w_: said.append(w_)); dt = tm.time() - t0; t.join(); return a, r, dt, len(MINTS) - n, said
 a, r, dt, n, said = later(70, 100, {"unsafe": True}, {"unsafe": False}); ok("pool refused for 100 s: waited, then minted and sold once", r["ok"] and n == 1 and 95 < dt < 125 and len(said) > 5, (dt, n, r)); print("   done %.1f s after it opened" % (dt - 100))
 a, r, dt, n, said = later(71, 40, {"mkt": .85}, {"mkt": 1.0}); ok("price down 15 %: waited 40 s, then cheap", r["ok"] and n == 1 and 38 < dt < 60, (dt, n, r))
 a, r, dt, n, said = later(72, 200, {"mkt": .95}, {"mkt": 1.0}); ok("a middling price: taken after two minutes", r["ok"] and n == 1 and 115 < dt < 200, (dt, n, r))
