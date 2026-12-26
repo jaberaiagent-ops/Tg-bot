@@ -84,7 +84,7 @@ def card(kind, who, sugg, bd='', style='a'):
 
 def send(kind, who, url, sugg, bd=''):
     sugg = [x for x in sugg if x[0]][:3 if kind == 'post' else 2]
-    if not sugg or (url in sentu and kind != 'post'): return
+    if not sugg or (url in sentu and kind != 'post'): return False
     sentu.add(url)
     body = card(kind, who, sugg, bd, st.get('card', 'a'))
     kb = [[{'text': '📋 %d' % (i + 1), 'copy_text': {'text': e}} for i, (e, b) in enumerate(sugg) if len(e) <= 256] + [{'text': '↗️ পোস্ট খুলুন', 'url': url}]]
@@ -92,6 +92,7 @@ def send(kind, who, url, sugg, bd=''):
     recent.extend(e for e, b in sugg); del recent[:-150]; jsave('recent.json', recent)
     with open(D + '/sent.jsonl', 'a') as f:
         f.write(json.dumps({'t': int(time.time()), 'kind': kind, 'who': who, 'url': url, 'sugg': sugg, 'ok': bool(r and r.get('ok'))}) + '\n')
+    return bool(r and r.get('ok'))
 
 def rd(p):
     try: return open(D + '/' + p).read()[:3000]
@@ -148,14 +149,15 @@ def addfan(u, p):
     fans[k]['p'] += p; fans[k]['t'] = time.time()
 
 def others(items, skip=()):
-    return ['@%s: %s' % (a['user'], a['text'][:200]) for a in items if a['user'].lower() != ME and a['id'] not in skip and a.get('text')][:10]
+    return ['@%s: %s' % (a['user'], a['text'][:200]) for a in items if a['user'].lower() != ME and a['id'] not in skip and a.get('text') and not a.get('ad')][:10]
 
 def reply_job(t, parent='', oth=()):
     try:
         ctx = ('My post: """%s"""\n\n' % parent[:600]) if parent else ''
         if oth: ctx += 'Other replies under my post (only to understand the context):\n%s\n\n' % '\n'.join(oth[:6])
         s = llm(ctx + '@%s replied to me: """%s"""\n\nWrite 2 short replies back as me, like crypto X people do (e.g. "yes boss", "still cooking 🔥", "appreciate it fam"). 1) short: 1-4 words (may be with 1-2 emojis) 2) medium: 5-12 words, responds to what they actually said.' % (t['user'], t['text']))
-        send('reply', t['user'], t['url'], s, badge(t['user'], t.get('ver'))); st['rep'] = st.get('rep', 0) + 1; log('reply sent', t['url'])
+        if send('reply', t['user'], t['url'], s, badge(t['user'], t.get('ver'))): st['rep'] = st.get('rep', 0) + 1; log('reply sent', t['url'])
+        else: log('reply not sent', t['url'])
     except Exception as e: log('reply err', e)
 
 def comment(t):
@@ -168,7 +170,8 @@ def comment(t):
     if t.get('others'): ctx += '\nWhat other people commented under it (ONLY to understand the post, do NOT copy them or sound like them):\n' + '\n'.join(t['others'])
     if t.get('refc'): ctx += '\nPeople whose style I copy also commented here, match their tone but do not copy:\n' + '\n'.join(t['refc'])
     s = llm('Post by @%s:\n"""%s"""\n%s%s\n\nWrite 2 different replies I could post under it, SHORT like real X replies:\n1) short: 2-6 words\n2) medium: 7-15 words, a small take or reaction\nReact like a human to what fits this post (gm -> casual, alpha/news -> sharp take, win -> hype, project update -> relevant take). Write like the example replies of the people I copy.' % (t['user'], t['text'][:1500], rel, ctx))
-    send('comment', t['user'], t['url'], s, '\n'.join(x for x in (badge(t['user'], t.get('ver')), extra(t), ago(t)) if x)); st['com'] = st.get('com', 0) + 1; log('comment sent', t['url'])
+    if send('comment', t['user'], t['url'], s, '\n'.join(x for x in (badge(t['user'], t.get('ver')), extra(t), ago(t)) if x)): st['com'] = st.get('com', 0) + 1; log('comment sent', t['url'])
+    else: log('comment not sent', t['url'])
 
 def learn():
     smp = [x for v in mem['r'].values() for x in v]
@@ -250,7 +253,8 @@ def ingest(d):
             if pu == 'reply':
                 ids = [a['id'] for a in items]; i = ids.index(data) if data in ids else -1
                 t = pend.pop(data, (items[i] if i >= 0 else None, 0))[0]
-                if t and i > 0 and items[0]['user'].lower() == ME and once(items[0]['id'], t['user']):
+                ans = 0 <= i < len(items) - 1 and items[i + 1]['user'].lower() == ME
+                if t and i > 0 and items[0]['user'].lower() == ME and not ans and once(items[0]['id'], t['user']):
                     par = next((a['text'] for a in reversed(items[:i]) if a['user'].lower() == ME), '')
                     enq(t, par, others(items[1:], {data}))
                 elif t: log('skip reply (not my post or already done)', t['url'])
@@ -258,17 +262,23 @@ def ingest(d):
                 par, done, n = items[0]['text'], set(), 0
                 for a in items[1:]:
                     if a['user'].lower() == ME: done |= {h.lower() for h in re.findall(r'@(\w+)', a.get('rep', ''))}
+                for pv, a in zip(items[1:], items[2:]):
+                    if a['user'].lower() == ME and pv['user'].lower() != ME: done.add(pv['user'].lower())
                 for a in items[1:]:
-                    if a['user'].lower() == ME or a['id'] in seen or age(a) > 3 * 86400: continue
+                    if a['user'].lower() == ME or a['id'] in seen or age(a) > 3 * 86400 or a.get('ad'): continue
                     seen[a['id']] = int(now); addfan(a['user'], 3)
                     if a['user'].lower() not in done and not spam(a) and n < 40 and once(items[0]['id'], a['user']):
                         n += 1; enq(a, par, others(items[1:], {a['id']}))
             elif pu == 'full' and data in pool:
                 c, rs = pool[data], refs_l()
+                if not any(a['id'] == data for a in items):
+                    c['tries'] = c.get('tries', 0) + 1; c.pop('asked', None)
+                    if c['tries'] >= 2: pool.pop(data); seen[data] = int(now)
+                    items = []
                 for a in items:
                     if a['id'] == data: c['text'], c['vid'], c['alt'] = a['text'], a.get('vid'), a.get('alt', '')
                 rest = [a for a in items if a['id'] != data and a['user'].lower() != c['user'].lower()]
-                c['others'] = others(rest); c['read'] = True
+                c['others'] = others(rest); c['read'] = bool(items)
                 if any(a['user'].lower() == ME for a in rest): pool.pop(data); seen[data] = int(now); log('skip, already commented', c['url'])
                 c['refhit'] = list(dict.fromkeys(a['user'] for a in rest if a['user'].lower() in rs))
                 c['refc'] = ['@%s: %s' % (a['user'], a['text'][:200]) for a in rest if a['user'].lower() in rs][:3]
@@ -335,11 +345,8 @@ def loop():
             with L:
                 if st.get('day') != day: st = {'day': day, 'authors': {}, 'off': st.get('off', 0), 'card': st.get('card', 'a'), 'paused': st.get('paused', False)}; jsave('state.json', st)
                 for k in [k for k, v in pool.items() if age(v) > 12 * 3600]: pool.pop(k)
-                for k in [k for k, v in need.items() if now - v[2] > 1800]: need.pop(k)
-                old = [i for i, (t, ts) in pend.items() if now - ts > 720]
-                for i in old:
-                    t0 = pend.pop(i)[0]
-                    if [h.lower() for h in re.findall(r'@(\w+)', t0.get('rep', ''))] == [ME]: enq(t0)
+                for k in [k for k, v in need.items() if now - v[2] > (86400 if v[0] == 'reply' else 1800)]: need.pop(k)
+                for i in [i for i, (t, ts) in pend.items() if now - ts > 86400]: pend.pop(i)
                 on, t, r = now - ping[0] < 600, None, None
                 if rq and now >= nextr and not st.get('paused'):
                     r = rq.pop(0); jsave('rq.json', rq); nextr = now + random.randint(50, 110)

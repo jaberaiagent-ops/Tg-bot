@@ -73,8 +73,9 @@ async function scrape(kind) {
     if (tab && tab.getAttribute('aria-selected') !== 'true') { tab.click(); await sl(3500); }
   }
   const out = {};
-  const rounds = kind === 'ctx' ? 4 : kind === 'home' ? 5 : 3;
+  const rounds = kind === 'ctx' ? 6 : kind === 'home' ? 5 : 3;
   for (let i = 0; i < rounds; i++) {
+    let dm = null;
     if (kind === 'notif') {
       for (const c of document.querySelectorAll('[data-testid="cellInnerDiv"]')) {
         if (c.querySelector('article')) continue;
@@ -85,7 +86,10 @@ async function scrape(kind) {
         out[tx.slice(0, 140)] = {type, users, key: tx.slice(0, 140)};
       }
     } else {
+      // on a post page, everything after "Discover more" is unrelated posts, not replies
+      dm = kind === 'ctx' && [...document.querySelectorAll('[data-testid="cellInnerDiv"]')].find(c => !c.querySelector('article') && /^(Discover more|More posts)/i.test(c.innerText.trim()));
       for (const a of document.querySelectorAll('article[data-testid="tweet"]')) {
+        if (dm && (dm.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
         const t = a.querySelector('time'), l = t && t.closest('a');
         const m = l && (l.getAttribute('href') || '').match(/^\/([^/]+)\/status\/(\d+)/);
         if (!m || out[m[2]]) continue;
@@ -99,6 +103,7 @@ async function scrape(kind) {
           alt: [...a.querySelectorAll('[data-testid="tweetPhoto"] img[alt], [data-testid="videoPlayer"] [aria-label]')].map(e => e.getAttribute('alt') || e.getAttribute('aria-label')).filter(x => x && !/^(Image|Embedded video|Play)$/i.test(x)).join(' | ').slice(0, 400)};
       }
     }
+    if (dm) break;
     window.scrollBy(0, 900); await sl(1500);
   }
   return {items: Object.values(out)};
