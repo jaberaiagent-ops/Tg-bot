@@ -513,21 +513,6 @@ def _cancelled(rid, tid):
         return False
 
 
-def _kill_qr(qr_id):
-    """Stop the wallet CLI that is still waiting for this QR, so it does not linger."""
-    import signal
-    for pid in os.listdir("/proc"):
-        if not pid.isdigit():
-            continue
-        try:
-            with open("/proc/%s/cmdline" % pid, "rb") as fh:
-                cmd = fh.read()
-            if qr_id.encode() in cmd and b"verify" in cmd:
-                os.kill(int(pid), signal.SIGTERM)
-        except Exception:  # noqa: BLE001
-            pass
-
-
 def _wait_code(rid, tid, deadline):
     """A pairing code the user typed in the app (server drops code_<rid>.json)."""
     p = os.path.join(SPOOL, "code_%s.json" % rid)
@@ -543,7 +528,7 @@ def _wait_code(rid, tid, deadline):
                 j = {}
             if int(j.get("tg_id") or 0) == tid and j.get("code"):
                 return str(j["code"])
-        time.sleep(1.5)
+        time.sleep(0.25)
     return None
 
 
@@ -559,7 +544,6 @@ def _qr_end(ms):
 
 def _connect_app(bot, j):
     """The bot's own connect flow, but the QR, link and code box live in the app."""
-    import wallet
     import wallets as _w
     tid = int(j["tg_id"])
     rid = j.get("rid")
@@ -576,103 +560,102 @@ def _connect_app(bot, j):
         okq, wait, why = db.claim_qr_slot(tid)
     if not okq:
         return _cstat(rid, tid, stage="fail", err="wait", secs=wait)
-    slot = None
-    linked = False
+    import devmode
+    import pairfast
+    t0, p = time.time(), None
     try:
-        slot = bot.new_slot_for(tid)
-        addr = None
-        fresh = not os.path.isdir(os.path.join(slot, ".baw"))
-        if not fresh and wallet.status(slot) == "CONNECTED":
-            addr = wallet.bsc_address(slot)
-        if not addr:
-            if not fresh:  # a brand-new slot has no session to sign out of
-                wallet.run(slot, "auth", "signout", timeout=60)
-            s = wallet.signin(slot)
-            if not s.get("qrCodeId"):
-                return _cstat(rid, tid, stage="fail", err="noqr")
-            qr = os.path.join(SPOOL, "qr_%s.png" % rid)
-            try:
-                bot.make_qr(s["urlForWeb"], qr)
-                os.chmod(qr, 0o664)
-            except Exception:  # noqa: BLE001
-                traceback.print_exc()
-            _cstat(rid, tid, stage="qr", url=s["urlForWeb"], pair=s.get("pairingCode", ""),
-                   exp=_qr_end(s.get("expireAt")))
-            gate = getattr(bot.limits, "qr_gate", None)
-            if gate is not None:
-                gate.acquire()
-            box = {}
+        p = pairfast.take(tid)
+        s = p.signin()
+        if not s:
+            return _cstat(rid, tid, stage="fail", err="cancel" if p.closed else "noqr")
+        t1, end = time.time(), _qr_end(s.get("expireAt"))
+        qr = os.path.join(SPOOL, "qr_%s.png" % rid)
+        # the link works at once, the picture follows
+        _cstat(rid, tid, stage="qr", url=s["urlForWeb"], pair=s.get("pairingCode", ""), exp=end)
+        try:
+            bot.make_qr(s["urlForWeb"], qr + ".tmp.png")
+            os.chmod(qr + ".tmp.png", 0o664)
+            os.replace(qr + ".tmp.png", qr)
+        except Exception:  # noqa: BLE001
+            traceback.print_exc()
+        print("appbridge: qr ready %d in %.1fs" % (tid, t1 - t0), flush=True)
+        box = {}
 
-            def _vw():
-                try:
-                    box["r"] = wallet.verify_wait(slot, s["qrCodeId"], timeout=330)
-                except Exception as e:  # noqa: BLE001
-                    box["r"] = ("FAIL", {"e": str(e)[:100]})
-            th = threading.Thread(target=_vw, daemon=True)
-            th.start()
+        def _vw():
             try:
-                while th.is_alive():
-                    th.join(0.5)
-                    if _cancelled(rid, tid):
-                        _kill_qr(s["qrCodeId"])
-                        return _cstat(rid, tid, stage="fail", err="cancel")
-                st, d = box.get("r") or ("FAIL", {})
-            finally:
-                if gate is not None:
-                    gate.release()
-            if st == "NEED_CODE":
-                try:
-                    deadline = int((d or {}).get("expireAt")) / 1000.0
-                except Exception:  # noqa: BLE001
-                    deadline = 0
-                if deadline < time.time() + 30 or deadline > time.time() + 900:
-                    deadline = time.time() + 300
-                wrong, note = 0, ""
-                st = "FAIL"
-                while time.time() < deadline and wrong < 3 and not _cancelled(rid, tid):
-                    _cstat(rid, tid, stage="code", err=note, exp=deadline)
-                    code = _wait_code(rid, tid, deadline)
-                    if not code:
-                        break
-                    _cstat(rid, tid, stage="checking")
-                    okc, msg = wallet.submit_code(slot, s["qrCodeId"], code)
-                    if okc:
-                        st = "PAIRED"
-                        break
-                    msg = str(msg or "")
-                    if "Incorrect code" in msg:
-                        wrong += 1
-                        note = "badcode"
-                        continue
-                    if "Not confirmed" in msg:
-                        note = "confirm"
-                        continue
-                    print("appbridge: pair code failed", tid, msg[:200], flush=True)
+                box["r"] = p.wait(330)
+            except Exception as e:  # noqa: BLE001
+                box["r"] = ("FAIL", {"message": str(e)[:100]})
+        th = threading.Thread(target=_vw, daemon=True)
+        th.start()
+        gate = getattr(bot.limits, "qr_gate", None)
+        if gate is not None:
+            gate.acquire()
+        try:
+            while th.is_alive():
+                th.join(0.4)
+                if p.closed or _cancelled(rid, tid):
+                    p.close()
+                    return _cstat(rid, tid, stage="fail", err="cancel")
+        finally:
+            if gate is not None:
+                gate.release()
+        st, d = box.get("r") or ("FAIL", {})
+        err = "" if st != "FAIL" else pairfast.why((d or {}).get("message")) or "expired"
+        t2 = time.time()
+        if st == "NEED_CODE":
+            deadline = _qr_end((d or {}).get("expireAt"))
+            wrong, tries, note = 0, 0, ""
+            while st == "NEED_CODE":
+                _cstat(rid, tid, stage="code", err=note, exp=deadline, tn=tries)
+                code = _wait_code(rid, tid, deadline)
+                if not code:
+                    err = "cancel" if p.closed or _cancelled(rid, tid) else "expired"
                     break
-            if st != "PAIRED":
-                return _cstat(rid, tid, stage="fail", err="expired")
-            addr = wallet.bsc_address(slot)
-            if not addr:
-                return _cstat(rid, tid, stage="fail", err="noaddr")
+                tries += 1
+                t2 = time.time()
+                _cstat(rid, tid, stage="checking")
+                okc, msg = p.code(code)
+                if okc:
+                    st = "PAIRED"
+                    break
+                note = pairfast.why(msg) or ("again" if time.time() < deadline and tries < 8 else "expired")
+                if note == "badcode" and "should be" not in str(msg):
+                    wrong += 1
+                    if wrong >= 3:
+                        note = "locked"
+                if note not in ("badcode", "confirm", "again"):
+                    err = note
+                    print("appbridge: pair code failed", tid, str(msg)[:200], flush=True)
+                    break
+        if st != "PAIRED":
+            if err != "cancel":
+                print("appbridge: not connected", tid, err, str((d or {}).get("message") or "")[:120], flush=True)
+            return _cstat(rid, tid, stage="fail", err=err or "expired")
+        addr = p.address()
+        if not addr:
+            return _cstat(rid, tid, stage="fail", err="cancel" if p.closed else "noaddr")
+        dev, exp = devmode.said(p.settings())
+        slot = bot.new_slot_for(tid)
+        p.move(slot)
         # the same bookkeeping as the bot's show_connected, without chat cards
         db.upsert_user(tid, address=addr, state="connected")
         _w.init()
         _w.add(tid, slot, addr)
-        linked = True
-        dev = None
-        try:
-            import devmode
-            dev = devmode.ask(tid, slot, addr) != 0
-        except Exception:  # noqa: BLE001
-            pass
-        print("appbridge: wallet connected in app", tid, addr[:8], flush=True)
-        _cstat(rid, tid, stage="done", addr=addr, dev=(dev is not False))
+        devmode.put(tid, addr, dev, max(0, exp))
+        print("appbridge: wallet connected in app %s %s code->done %.1fs" % (tid, addr[:8], time.time() - t2), flush=True)
+        _cstat(rid, tid, stage="done", addr=addr, dev=(dev != 0))
         threading.Thread(target=_fill_names, args=(bot, tid, 5), daemon=True).start()
         threading.Thread(target=_warm, args=(bot, tid), daemon=True).start()
     except Exception:  # noqa: BLE001
         traceback.print_exc()
-        _cstat(rid, tid, stage="fail", err="x")
+        _cstat(rid, tid, stage="fail", err="cancel" if p is not None and p.closed else "x")
     finally:
+        try:
+            if p is not None:
+                pairfast.done(tid, p)
+        except Exception:  # noqa: BLE001
+            traceback.print_exc()
         try:
             db.clear_qr(tid)
         except Exception:  # noqa: BLE001
@@ -682,13 +665,6 @@ def _connect_app(bot, j):
                 os.remove(os.path.join(SPOOL, f % rid))
             except Exception:  # noqa: BLE001
                 pass
-        # a QR that was left or expired: free its slot so new QRs never run out of slots
-        try:
-            if slot and not linked and slot not in {(r.get("slot") or "") for r in _w.all_for(tid)}:
-                import shutil
-                shutil.rmtree(os.path.join(slot, ".baw"), ignore_errors=True)
-        except Exception:  # noqa: BLE001
-            pass
 
 
 def _payaddr(bot, j):
@@ -815,9 +791,11 @@ def _watch(bot):
 def _loop(bot):
     os.makedirs(SPOOL, exist_ok=True)
     import devmode
+    import pairfast
+    pairfast.start()
     threading.Thread(target=devmode.scan, args=(bot,), daemon=True).start()
     while True:
-        time.sleep(0.5)
+        time.sleep(0.25)
         try:
             allf = os.listdir(SPOOL)
             names = sorted(f for f in allf if f.endswith(".req"))

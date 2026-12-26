@@ -70,6 +70,15 @@ def _until(v):
         return 0
 
 
+def said(s):
+    """(1 on | 0 off | -1 not said, on until) from the wallet's settings."""
+    d = (s or {}).get("devMode")
+    if not isinstance(d, dict) or "enabled" not in d:
+        return -1, -1
+    exp = _until(d.get("expiresAt")) if d.get("expiresAt") else 0
+    return (1 if d["enabled"] and not (exp and exp < time.time()) else 0), exp
+
+
 def ask(tid, slot, addr, wait=45):
     """Ask the wallet itself (3-5 s) and remember the answer. Three at a time: the server is small.
     No turn within `wait` seconds: -1, and nothing is remembered."""
@@ -79,10 +88,7 @@ def ask(tid, slot, addr, wait=45):
     try:
         import wallet
         s = wallet.settings(slot) or {}
-        d = s.get("devMode")
-        if isinstance(d, dict) and "enabled" in d:
-            exp = _until(d.get("expiresAt")) if d.get("expiresAt") else 0
-            st = 1 if d["enabled"] and not (exp and exp < time.time()) else 0
+        st, exp = said(s)
     except Exception as e:  # noqa: BLE001
         print("devmode ask", str(e)[:100], flush=True)
     finally:

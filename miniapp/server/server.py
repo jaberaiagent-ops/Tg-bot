@@ -711,7 +711,7 @@ def act(user, body):
             os.replace(tmp, os.path.join(SPOOL, "code_%s.json" % rid))
             return {"ok": True}
         out = {"ok": True}
-        out.update({k: r.get(k) for k in ("stage", "url", "pair", "err", "exp", "secs", "dev") if k in r})
+        out.update({k: r.get(k) for k in ("stage", "url", "pair", "err", "exp", "secs", "dev", "tn") if k in r})
         out["at"] = now  # the phone counts down from this, its own clock may be wrong
         if r.get("addr"):
             out["addr"] = short(r["addr"])
