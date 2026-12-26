@@ -28,7 +28,10 @@ ERRORS = {"41aaf0fd": "mint refused: this wallet has no Binance .ai Agent ID",
           "093898ab": "event closed (SoldOut)", "93898ab": "event closed (SoldOut)",
           "61104228": "mint refused: the referrer is not accepted"}
 AGAIN = ("risk", "preview again", "simulation", "abnormal", "slippage")      # refused: nothing was sent
-SELL_SLIPS = (2, 4, 7, 10, 15)  # % a sale may bring less than its price right now, one step per refusal
+SELL_SLIPS = (5, 8, 11, 15)     # % a sale may bring less than its price right now, one step per refusal
+WAIT = 600                      # a turn waits this long for a sale that takes mints at a fair price
+CALM, CALM_S, TOP = 0.60, 120, 0.85     # allowed loss, as a part of the reward: first CALM_S seconds, later
+LATER = ("chain read failed", "balance read failed", "price moved", "reverted") + AGAIN  # worth another turn
 _KIND = {}
 
 
@@ -175,6 +178,23 @@ def install(g, offer):
         return v
 
     # ---- the mint ----
+    def pay_of(address):
+        """What this wallet will get in USDT: the rate fixed for it, never more than the offer shows."""
+        import offerreg
+        rw = float((offerreg.get(offer) or {}).get("reward_usdt") or 0)
+        try:
+            import payrate
+            return min(rw, float(payrate.reward(offer, address)) or rw)
+        except Exception:  # noqa: BLE001
+            return rw
+
+    def loss_of(q):
+        """USDT that mint + sale would cost at the prices of this moment, or None."""
+        out, px = quote_out_raw(q[1]), g["bnb_usdt"]()
+        if not out or not px:
+            return None
+        return (q[0] / 1e18 - out * (1 - TAX / 100) + g["GAS_TOTAL_BNB"]) * px
+
     def data(address, units, q):
         import partner
         d = "0x" + MINT + word(int(units)) + word(g["_ref"]()) + word(q[4] * 102 // 100) + "".join(
@@ -213,6 +233,8 @@ def install(g, offer):
             q = quote(int(shares), fresh=n > 1)
             if not q:
                 continue
+            if n > 1 and (loss_of(q) or 0) > TOP * pay_of(address):
+                return no("price moved")       # back to waiting, nothing was sent
             bal = int(float(g["bnb_of"](address)) * 1e18)
             value = min(q[0] * SLIP // 100, bal - int(GAS_KEEP * 1e18))
             if bal and value < q[0] * 1003 // 1000:
@@ -252,6 +274,59 @@ def install(g, offer):
             log("%s mint try %d: %s" % (offer, n, last))
         return no(last)
 
+    # ---- the whole turn ----
+    base_run = g["mint_then_sell"]
+
+    def mint_then_sell(slot, address, shares=g["SHARES"], on_step=None, wait_s=90.0, on_wait=None):
+        """Wait inside the turn instead of failing it (2026-12-26).
+
+        The sale contract refuses every mint while its pool price jumps ("UnsafePool"), and for a
+        minute or two after a dip the round trip costs more than the reward. Both pass by themselves;
+        such orders used to end as failed. Now they mint as soon as it works and is cheap enough."""
+        import orderflow
+        import partner
+        t0, why, step, loss, said, res = time.time(), "", "no_read", None, 0.0, None
+
+        def end(err, stp):
+            return {"ok": False, "mint_hash": None, "sell_hash": None, "cost_bnb": None, "got_bnb": None,
+                    "secs": None, "sell_secs": None, "armed_ms": None, "waited": int(time.time() - t0),
+                    "err": err, "step": stp, "loss_usdt": loss}
+        while True:
+            took = time.time() - t0
+            q = quote(int(shares))
+            loss, pay = loss_of(q) if q else None, pay_of(address)
+            if loss is None:
+                why, step = "the sale contract takes no mints right now - nothing sent", "no_read"
+            elif loss > pay * (CALM if took < CALM_S else TOP):
+                why, step = "reward %s USDT does not cover the %.4f USDT swap fee" % (pay, loss), "reward_too_low"
+            else:
+                ok, err = partner.prepare(offer, address) if partner.enabled(offer) else (True, "")
+                if not ok and ("settled" in str(err) or "locked_other" in str(err)):
+                    return end("partner prepare: %s" % err, None)
+                if ok:                 # renewed when it is older than 10 minutes: the partner keeps it for 15
+                    res = base_run(slot, address, shares, on_step=on_step, wait_s=5.0, on_wait=None)
+                    err = str(res.get("err") or "")
+                    if (res.get("ok") or res.get("mint_ok") or res.get("stranded") or orderflow.own(err)
+                            or "not confirmed" in err or "SoldOut" in err
+                            or not (res.get("step") in ("reward_too_low", "no_read", "market_down")
+                                    or any(w in err.lower() for w in LATER))
+                            or g["token_balance_raw"](address) != 0 or time.time() - t0 >= WAIT):
+                        return res
+                    log("%s waits again: %s" % (offer, err[:100]))
+                else:
+                    why, step = "partner prepare: %s" % err, None
+            if time.time() - t0 >= WAIT:
+                return end(why, step)
+            if not alive(address):
+                return end("order cancelled", None)
+            if on_wait and time.time() - said > 5:
+                said = time.time()
+                try:
+                    on_wait({"loss_pct": round(100 * loss / (q[4] / 1e18), 1) if loss is not None else 0}, int(took))
+                except Exception:  # noqa: BLE001
+                    pass
+            time.sleep(1.5)
+
     # ---- the sale ----
     def sell_fast(slot, address, tokens_raw, floor_bnb=0, gas=g["GAS_SWAP"], arm_timeout=20.0, cancel=None):
         """Sell the moment the tokens arrive, at the price of that moment.
@@ -287,6 +362,6 @@ def install(g, offer):
                 break              # it may have gone out: the caller looks at the chain first
         return no(last)
 
-    g.update(sell_fast=sell_fast, cost_of=cost_of, tokens_for=tokens_for, total_minted=total_minted, agent_id=agent_id,
+    g.update(mint_then_sell=mint_then_sell, sell_fast=sell_fast, cost_of=cost_of, tokens_for=tokens_for, total_minted=total_minted, agent_id=agent_id,
              referrer_of=referrer_of, quote_out_raw=quote_out_raw, token_spot_bnb=spot, pool_bnb=pool_bnb,
              _swap_data=swap_data, mint_status=mint_status, mint=mint, mint_fast=mint, _precheck=lambda a, s: None, OWN_LEFT=True, _simulate=why_not)

@@ -3,7 +3,7 @@ template, against a stand-in chain and wallet tool. PD = folder with the bot fil
 import contextlib, importlib, os, random, re, sys, tempfile, threading, types
 import time as RT
 sys.dont_write_bytecode = True
-PD, FAST = os.environ["PD"], 4.0
+PD, FAST = os.environ["PD"], float(os.environ.get("FAST", "4"))
 T0 = RT.time()
 tm = types.ModuleType("time"); tm.__dict__.update({k: getattr(RT, k) for k in dir(RT) if not k.startswith("__")})
 tm.time = lambda: T0 + (RT.time() - T0) * FAST
@@ -25,7 +25,7 @@ L = threading.RLock()
 LAND, SOLD, KINDS = {}, {}, {}
 BNB, XT, QUOTA, ALLOW, NON, RCPT, MINTS, SELLS = {}, {}, {}, {}, {}, {}, [], []
 POOL = {}    # wallet -> what its sale pays now, as a part of the price at the mint
-S = dict(drop=1.0, total=5, paused=0, done=0, price=21_460_000_000_000_000, down=False, kind=True)
+S = dict(drop=1.0, total=5, paused=0, done=0, price=21_460_000_000_000_000, down=False, kind=True, unsafe=False, mkt=1.0)
 ISS, BUY, LIQ, COST = 2_829_727_895 * 10**18, 1_142_779_171 * 10**18, 108_914 * 10**18, 10 * 10**18
 rev = lambda x: {"__error": "{'code': 3, 'message': 'execution reverted: 0x%s', 'data': '0x%s'}" % (x, x)}
 def do_mint(frm, d, val, dry):
@@ -33,13 +33,14 @@ def do_mint(frm, d, val, dry):
     if frm not in QUOTA: return rev("41aaf0fd")
     if QUOTA[frm] < a[0]: return rev("4f8fd3a5")
     if S["paused"]: return rev("93898ab0")
+    if S["unsafe"]: return rev("e4e1fcb9")
     if val < S["price"] or a[2] < COST or a[3] > ISS or a[4] > BUY or a[5] > LIQ: return rev("7dd37f70")
     if val > BNB[frm]: return {"__error": "insufficient funds"}
     if not dry:
         QUOTA[frm] -= 10; S["total"] += 10; BNB[frm] -= S["price"] + 10**13; XT[frm] = XT.get(frm, 0) + ISS; POOL[frm] = S["drop"]; LAND[frm] = tm.time(); S["price"] += 2 * 10**12
         MINTS.append((frm, d, val, a))
     return "0x"
-def now_(frm): return POOL.get(frm, 1.0) * (1 - S.get("fall", 0) * max(0, tm.time() - LAND.get(frm, tm.time())))
+def now_(frm): return S["mkt"] * POOL.get(frm, 1.0) * (1 - S.get("fall", 0) * max(0, tm.time() - LAND.get(frm, tm.time())))
 def do_sell(frm, d, dry):
     amt, mino = int(d[10:74], 16), int(d[74:138], 16); path = [d[-64:][24:], d[-128:-64][24:], d[-192:-128][24:]]
     if amt > XT.get(frm, 0) or ALLOW.get(frm, 0) < amt: return rev("08c379a0")
@@ -61,6 +62,7 @@ def rpc(m, p, timeout=20):
         to, d = p[0]["to"].lower(), p[0].get("data", ""); s, a = d[2:10], d[10:74]; who = "0x" + a[-40:]
         if to == SALE:
             if not S["kind"]: return rev("")
+            if s == "717fe139" and S["unsafe"]: return rev("e4e1fcb9")
             if s == "717fe139": return W64(COST, ISS, BUY, LIQ)
             if s == "1d493476": return W64(S["price"])
             if s == "cc1f7ca3": return W64(QUOTA.get(who, 0))
@@ -81,7 +83,7 @@ def rpc(m, p, timeout=20):
         if to == PAIR: return W64(18 * 10**29, 6292 * 10**18, 0) if s == "0902f1ac" else W64(TOK)
         if s == "d06ca61f":
             n = int(d[138:202], 16); amt = int(a, 16)
-            return W64(32, n, *([amt] * (n - 1)), int(amt * S["price"] * 0.985 * (now_(S["who"]) if S.get("who") else 1.0) / ISS) if n == 3 else amt * 466)
+            return W64(32, n, *([amt] * (n - 1)), int(amt * S["price"] * 0.985 * (now_(S["who"]) if S.get("who") else S["mkt"]) / ISS) if n == 3 else amt * 466)
     return rev("")
 j = types.ModuleType("jager"); j.rpc = rpc; sys.modules["jager"] = j
 REQ, LOG, CPU, FAIL = {}, [], threading.Semaphore(2), {}
@@ -112,7 +114,7 @@ reg = types.ModuleType("offerreg"); reg.get = OFF.get; reg.all = lambda: list(OF
 SITE = {"ok": True, "orders_closed": True, "sale_paused": True, "pool_stopped": True, "unit_usdt": 1.5, "supply_progress": 0, "total_minted": 5, "archived": False,
         "sale_contract": SALE, "token_contract": TOK, "required_ref_addr": REF, "ui_caps": {"family": "ximflow", "no_paused_fn": False, "pre_open_check": False}}
 pt = types.ModuleType("partner"); pt.enabled = lambda o: True; pt.referrer = lambda o: REF; pt.live_referrer = lambda o, force=False: REF; pt.site_config = lambda o, force=False: SITE; pt.unit = lambda o: SITE["unit_usdt"]
-pt.suffix = lambda o, a: "41584941" + "0" * 20 + REC[2:]; pt.conf = pt.raw = lambda o: OFF[o]["partner"]; pt.gate = lambda o: (not up.shut(SITE), "closed"); sys.modules["partner"] = pt
+pt.suffix = lambda o, a: "41584941" + "0" * 20 + REC[2:]; pt.conf = pt.raw = lambda o: OFF[o]["partner"]; pt.prepare = lambda o, a: (a not in SHUT, "partner: rejected settled"); SHUT = set(); pt.gate = lambda o: (not up.shut(SITE), "closed"); sys.modules["partner"] = pt
 KV = {}
 class C:
     def execute(self, q, a=()):
@@ -173,8 +175,22 @@ mins = []; keep = w.preview
 def spy(sl, f, to, d, **k): mins.append(int(d[74:138], 16) / 1e18); return keep(sl, f, to, d, **k)
 a = user(66); XT[a] = ISS; ALLOW[a] = 0; q = E.quote_out_raw(ISS); w.preview = spy; r = E.sell_fast("s", a, ISS, q, arm_timeout=14); w.preview = keep
 ok("refused every time: gives up in time, nothing sent", not r["ok"] and not r["hash"], r)
-ok("floor starts 2 % under what the sale pays, never more than 15 %", abs(mins[0] / (q * .98) - .98) < 1e-6 and min(mins) > q * .98 * .849 and mins == sorted(mins, reverse=True), [m / q for m in mins])
+ok("floor starts 5 % under what the sale pays, never more than 15 %", abs(mins[0] / (q * .98) - .95) < 1e-6 and min(mins) > q * .98 * .849 and mins == sorted(mins, reverse=True), [m / q for m in mins])
 ev = threading.Event(); ev.set(); ok("mint reverted: stops at once", not E.sell_fast("s", user(67), ISS, q, cancel=ev)["ok"])
+# ---- the contract refuses, or the price is bad: wait in the turn, do not fail ----
+def later(i, secs, on, off, **k):
+    a, said = user(i), []; S.update(on); n = len(MINTS); t = threading.Timer(secs / FAST, lambda: S.update(off)); t.start(); t0 = tm.time()
+    if k.get("gone"): threading.Timer(5 / FAST, lambda: GONE.add(a)).start()
+    r = E.mint_then_sell("s", a, on_wait=lambda n_, w_: said.append(w_)); t.join(); return a, r, tm.time() - t0, len(MINTS) - n, said
+a, r, dt, n, said = later(70, 100, {"unsafe": True}, {"unsafe": False}); ok("pool refused for 100 s: waited, then minted and sold once", r["ok"] and n == 1 and 95 < dt < 125 and len(said) > 5, (dt, n, r)); print("   done %.1f s after it opened" % (dt - 100))
+a, r, dt, n, said = later(71, 40, {"mkt": .85}, {"mkt": 1.0}); ok("price down 15 %: waited 40 s, then cheap", r["ok"] and n == 1 and 38 < dt < 60, (dt, n, r))
+a, r, dt, n, said = later(72, 200, {"mkt": .95}, {"mkt": 1.0}); ok("a middling price: taken after two minutes", r["ok"] and n == 1 and 115 < dt < 200, (dt, n, r))
+a, r, dt, n, said = later(73, 30, {"unsafe": True}, {"unsafe": False}, gone=True); ok("cancelled while waiting: ends, nothing sent", r["err"] == "order cancelled" and n == 0 and dt < 31, (dt, r))
+w0, simplemint.WAIT = simplemint.WAIT, 20; a, r, dt, n, said = later(74, 30, {"mkt": .8}, {"mkt": 1.0}); simplemint.WAIT = w0
+ok("never gets better: ends with the reason, nothing sent", not r["ok"] and r["step"] == "reward_too_low" and n == 0 and "does not cover" in r["err"], r)
+a = user(75); SHUT.add(a); n = len(MINTS); r = E.mint_then_sell("s", a); ok("partner already paid this wallet: refused", "settled" in r["err"] and len(MINTS) == n)
+a = user(76); FAIL[("ex", a)] = "timeout after send"; n = len(MINTS); r = E.mint_then_sell("s", a); ok("a mint that may have gone out is never sent again", "not confirmed" in r["err"] and len(MINTS) == n + 1, r)
+a = user(77); FAIL[("pv", a)] = ["Developer mode is not enabled"] * 9; t0 = tm.time(); r = E.mint_then_sell("s", a); ok("Developer Mode off: no waiting", not r["ok"] and tm.time() - t0 < 15, r)
 # ---- fifty people at once, through the real line ----
 N = int(os.environ.get("CROWD", "50")); LANES = int(os.environ.get("LANES", "5")); line = of.Line(lambda: LANES, .3); out, start = {}, tm.time(); n0 = len(MINTS)
 def person(i):
