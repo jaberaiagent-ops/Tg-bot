@@ -920,7 +920,7 @@ function drawCN(){if(!cnOpen())return;const c=CN;let h="";
  $("sbody").innerHTML=h}
 function cnPoll(rid){if(CN.rid!==rid)return;
  actPost({kind:"cstat",rid:rid}).then(d=>{if(CN.rid!==rid)return;if(d&&d.ok&&d.stage&&d.stage!=="wait"){const prev=CN.stage+"|"+(CN.err||"")+"|"+(CN.qr?1:0);if((d.stage==="qr"||d.stage==="code")&&d.exp&&d.at&&CN.endFor!==d.stage+d.exp){CN.endFor=d.stage+d.exp;CN.end=Date.now()+Math.max(0,d.exp-d.at)*1000;CN.tot=d.stage==="qr"?300:Math.max(1,d.exp-d.at)}Object.assign(CN,d);if(!d.qr&&d.stage==="qr")CN.qr=CN.qr||"";if(prev!==CN.stage+"|"+(CN.err||"")+"|"+(CN.qr?1:0)&&!(CN.stage==="code"&&$("cncode")&&$("cncode").value))drawCN();else if(CN.stage==="code"&&$("cnerr"))$("cnerr").textContent=CN.err?t("cn_"+CN.err):""}
-  if(CN.stage==="done"){if(CN.dev===false&&CN.full)DEV[CN.full]=[0,0];setTimeout(reload,1500);return}if(CN.stage==="fail"){if(CN.err==="wait")cnLater(CN.secs);return}
+  if(CN.stage==="done"){if(CN.full)delete GONE[String(CN.full).toLowerCase()];if(CN.dev===false&&CN.full)DEV[CN.full]=[0,0];setTimeout(reload,1500);return}if(CN.stage==="fail"){if(CN.err==="wait")cnLater(CN.secs);return}
   if(++CN.n<300)setTimeout(()=>cnPoll(rid),CN.stage==="wait"?700:2000)}).catch(()=>{if(++CN.n<300)setTimeout(()=>cnPoll(rid),2000)})}
 const CXT={en:"QR expires in",bn:"QR-এর মেয়াদ বাকি",zh:"二维码剩余时间"},CXE={en:"Time is up — make a new QR",bn:"সময় শেষ — নতুন QR নিন",zh:"已过期 — 请重新生成二维码"};
 function cnLeft(){return CN.end?Math.max(0,Math.ceil((CN.end-Date.now())/1000)):-1}
@@ -957,8 +957,19 @@ function liveMint(i){const w=WAL[i],o=cur;if(!w||!o)return;if(dvSt(w)===0){dvI=i
  const go2=()=>{const T0=TRK={offer:o.id,addr:(w.full||"").toLowerCase(),aid:w.aid,at:Date.now()/1000-30,t0:Date.now()},no=k=>{if(TRK===T0){TRK=null;if(pick==="trk"){pick="ask";if(cur===o&&!$("sheet").hidden)drawSheet()}}toast(aErr(k))};SND.open();pick="trk";drawSheet();
   actPost({kind:"mint",offer:o.id,addr:w.full,tz:-new Date().getTimezoneOffset(),lang:S.lang}).then(d=>{if(d&&d.ok){if(TRK===T0)trkT=setTimeout(trkPoll,600)}else if(d&&d.err==="dev"){DEV[(w.full||"").toLowerCase()]=[0,0];dvI=WAL.indexOf(w);if(TRK===T0){TRK=null;if(pick==="trk"&&dvI>=0){pick="dev";if(cur===o&&!$("sheet").hidden)drawSheet()}}}else no(d&&d.err)}).catch(()=>no("x"))};
  const q=t("mintcf").replace("{w}",w.aid);try{TG.showConfirm(q,ok=>{if(ok)go2()})}catch(e){if(confirm(q))go2()}}
-function liveDisc(){const w=WAL[cw];if(!w)return;
- actPost({kind:"disconnect",addr:w.full}).then(d=>{if(d&&d.ok){toast(t("discd")+" · "+w.aid);$("sheet").hidden=true;setTimeout(reload,4000);setTimeout(reload,10000)}else toast(aErr(d&&d.err))}).catch(()=>toast(aErr("x")))}
+/* A disconnected wallet leaves the list at once; it comes back only if the bot says it could not be done. */
+const GONE={};let dcRun=false;
+function liveDisc(){const w=WAL[cw];if(!w||dcRun)return;const a=(w.full||"").toLowerCase();dcRun=true;
+ const back=k=>{delete GONE[a];toast(aErr(k));reload().catch(()=>{})};
+ actPost({kind:"disconnect",addr:w.full}).then(d=>{dcRun=false;if(!(d&&d.ok)){toast(aErr(d&&d.err));if(d&&d.err==="nowallet"){$("sheet").hidden=true;reload().catch(()=>{})}return}
+  GONE[a]=Date.now();const i=WAL.findIndex(x=>(x.full||"").toLowerCase()===a);if(i>=0)WAL.splice(i,1);S.wallet=WAL.length>0;$("sheet").hidden=true;render();toast(t("discd")+" · "+w.aid);
+  let n=0;const poll=()=>actPost({kind:"result",rid:d.rid}).then(r=>{if(r&&r.done){if(r.res&&r.res.ok)reload(true).then(()=>render()).catch(()=>{});else back((r.res&&r.res.err)||"x")}else if(++n<15)setTimeout(poll,1500);else back("x")}).catch(()=>{if(++n<15)setTimeout(poll,1500)});setTimeout(poll,1000)}).catch(()=>{dcRun=false;toast(aErr("x"))})}
+/* Connected or disconnected somewhere else (bot chat, another phone): the list follows by itself. */
+let wsAt=0;function walSync(){if(!LIVE||document.hidden||dcRun||Date.now()-wsAt<2500)return;wsAt=Date.now();
+ actPost({kind:"wals"}).then(d=>{if(!d||!d.ok||!Array.isArray(d.w))return;const now=d.w.filter(a=>!GONE[a]).sort().join(),was=WAL.map(w=>(w.full||"").toLowerCase()).sort().join();if(now===was)return;
+  reload(/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"")).catch(()=>{})}).catch(()=>{})}
+setInterval(walSync,8000);document.addEventListener("visibilitychange",walSync);window.addEventListener("focus",walSync);
+try{Telegram.WebApp.onEvent("activated",walSync)}catch(e){}
 const ASESS={en:"This wallet's Binance login has ended. Disconnect it and connect it again.",bn:"এই ওয়ালেটের Binance লগইন শেষ হয়ে গেছে। ডিসকানেক্ট করে আবার কানেক্ট করুন।",zh:"此钱包的币安登录已失效，请断开后重新连接。"};
 /* Developer Mode of a wallet: 1 on, 0 off (no order can be started), -1 could not be read, null still being asked */
 const DEV={};let dvI=0,dvT=0;
@@ -1081,6 +1092,7 @@ function applyLive(d,keep){LIVE=true;RUN=d.running||[];aiAddr=liveAddr;ADM=d.adm
  S.today=d.tasks.filter(x=>x.at>=Date.now()/1000-86400).length;
  if(d.user.joined){const ds=dstr(d.user.joined);T.en.joined="Member since "+ds;T.bn.joined="সদস্য "+ds+" থেকে";T.zh.joined=ds+" 加入"}
  {const nm=esc(S.uname||"");T.en.hi="Welcome back"+(nm?", "+nm:"");T.bn.hi="স্বাগতম"+(nm?", "+nm:"");T.zh.hi="欢迎回来"+(nm?"，"+nm:"");for(const l in T)T[l].sample=""}
+ {const L=d.wallets.map(w=>(w.full||"").toLowerCase());for(const a in GONE)if(!L.includes(a)||Date.now()-GONE[a]>45000)delete GONE[a];d.wallets=d.wallets.filter(w=>!GONE[(w.full||"").toLowerCase()])}
  WAL.splice(0,WAL.length,...d.wallets.map((w,i)=>({n:esc((w.name||"W").charAt(0).toUpperCase()),aid:esc(w.name),addr:esc(w.addr),bnb:w.bnb==null?0:w.bnb,usdt:w.usdt==null?0:w.usdt,c:COLS[i%COLS.length],on:w.active,dev:w.dev,full:w.full||"",used:w.used||[]})));
  d.wallets.forEach(w=>{if(w.dev!=null)delete DEV[(w.full||"").toLowerCase()]});
  S.wallet=WAL.length>0;
@@ -1160,7 +1172,7 @@ function openWdR(id){const w=WDS.find(x=>x.id===id);if(!w)return;cur=null;cw=-8;
  ${c==="pending"||c==="sending"?`<p class="note">${t("wpend")}</p>`:""}`}
 
 function wdErr(k){const e=$("werr");if(e){e.textContent=t("e_"+k)||t("e_x");e.style.color="var(--warn)"}}
-function reload(quiet){return fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:TG.initData})}).then(r=>r.json()).then(d=>{if(d&&d.ok){applyLive(d,true);if(!quiet)render()}})}
+function reload(quiet){return fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:TG.initData})}).then(r=>r.json()).then(d=>{if(d&&d.ok){const op=!$("sheet").hidden&&!cur&&cw>=0&&WAL[cw]?WAL[cw].full:"";applyLive(d,true);if(op){const i=WAL.findIndex(w=>w.full===op);if(i>=0)cw=i;else $("sheet").hidden=true}if(!quiet)render()}})}
 const WP={en:{pt:"Confirm withdrawal",pto:"To",pnote:"Sent instantly on BNB Chain. A sent withdrawal can't be reversed — check the address.",pgo:"Confirm",pcan:"Cancel",ps:"Sending…",ps1:"Checking your balance",ps2:"Paying from the payout wallet",ps3:"Confirming on BNB Chain",pok:"Withdrawal sent",poks:"has been sent to your wallet",ppend:"Pending",ppends:"Please wait — it will be sent automatically as soon as possible. Your money is safe.",pfail:"Not sent",pclose:"Close",ptx:"View transaction ↗",pslow:"No answer yet",pslows:"Check History in 2 minutes before trying again. If it is not there, nothing was taken from your balance.",e_paused:"Withdrawals are paused right now. Please try again later.",e_cool:"Please wait a little before the next withdrawal."},
 bn:{pt:"উইথড্র কনফার্ম করুন",pto:"যেখানে যাবে",pnote:"BNB Chain-এ সাথে সাথে চলে যাবে। একবার পাঠালে আর ফেরত আসে না — অ্যাড্রেস ভালো করে দেখে নিন।",pgo:"কনফার্ম",pcan:"বাতিল",ps:"পাঠানো হচ্ছে…",ps1:"ব্যালেন্স চেক হচ্ছে",ps2:"পেআউট ওয়ালেট থেকে পাঠানো হচ্ছে",ps3:"BNB Chain-এ কনফার্ম হচ্ছে",pok:"উইথড্র সম্পন্ন",poks:"আপনার ওয়ালেটে পাঠানো হয়েছে",ppend:"পেন্ডিং",ppends:"একটু অপেক্ষা করুন — যত দ্রুত সম্ভব নিজে থেকেই পাঠানো হবে। আপনার টাকা নিরাপদ আছে।",pfail:"পাঠানো যায়নি",pclose:"বন্ধ করুন",ptx:"ট্রানজেকশন দেখুন ↗",pslow:"এখনো উত্তর আসেনি",pslows:"আবার চেষ্টা করার আগে ২ মিনিট পরে হিস্টোরি দেখুন। সেখানে না থাকলে আপনার ব্যালেন্স থেকে কিছু কাটা হয়নি।",e_paused:"এখন উইথড্র বন্ধ আছে। একটু পরে আবার চেষ্টা করুন।",e_cool:"পরের উইথড্রর আগে একটু অপেক্ষা করুন।"},
 zh:{pt:"确认提现",pto:"发送至",pnote:"在 BNB Chain 上即时到账。发出后无法撤回 — 请核对地址。",pgo:"确认",pcan:"取消",ps:"发送中…",ps1:"正在核对余额",ps2:"正在从付款钱包支付",ps3:"正在 BNB Chain 上确认",pok:"提现成功",poks:"已发送到您的钱包",ppend:"待处理",ppends:"请稍候 — 将尽快自动发送。您的资金是安全的。",pfail:"未发送",pclose:"关闭",ptx:"查看交易 ↗",pslow:"尚无回应",pslows:"请在 2 分钟后查看历史记录再重试。若没有记录，则余额未被扣除。",e_paused:"提现暂时关闭，请稍后再试。",e_cool:"请稍候再进行下一次提现。"}};

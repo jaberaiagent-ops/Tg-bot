@@ -683,6 +683,11 @@ def act(user, body):
         return {"ok": True, "done": True, "res": out}
     if kind == "track":
         return track(tid)
+    if kind == "wals":   # which wallets are connected now, for an app that is already open
+        with db() as c:
+            a = [r[0] for r in c.execute("SELECT lower(address) FROM wallets WHERE tg_id=? AND active=1"
+                                         " ORDER BY id", (tid,)) if r[0]]
+        return {"ok": True, "w": list(dict.fromkeys(a))[-20:]}
     now = time.time()
     if kind in ("cstat", "ccode"):
         rid = str(body.get("rid") or "")
@@ -806,7 +811,7 @@ def act(user, body):
     addr = str(body.get("addr") or "").strip().lower()
     if kind not in ("mint", "disconnect", "transfer") or not re.match(r"^0x[0-9a-f]{40}$", addr):
         return {"ok": False, "err": "bad"}
-    if now - _LAST_ACT.get(tid, 0) < 8:
+    if now - _LAST_ACT.get(tid, 0) < (1.5 if kind == "disconnect" else 8):
         return {"ok": False, "err": "busy"}
     with db() as c:
         u = c.execute("SELECT banned FROM users WHERE tg_id=?", (tid,)).fetchone()
@@ -821,6 +826,11 @@ def act(user, body):
     if busy:
         return {"ok": False, "err": "walletbusy"}
     payload = {"kind": kind, "addr": addr}
+    if kind == "disconnect":
+        payload["rid"] = os.urandom(8).hex()
+        _LAST_ACT[tid] = now
+        _spool(tid, payload)
+        return {"ok": True, "rid": payload["rid"]}
     if kind == "mint":
         oid = str(body.get("offer") or "")
         o = offers_meta().get(oid)

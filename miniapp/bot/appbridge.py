@@ -707,6 +707,27 @@ def _payaddr(bot, j):
     _result(j.get("rid"), tid, {"ok": True})
 
 
+def _disconnect(bot, j):
+    """The bot's own disconnect, one wallet. Run directly: as a button press it was dropped without a
+    word while another disconnect of the same user was still signing out. The app gets the outcome."""
+    import wallets
+    tid, addr = int(j["tg_id"]), str(j["addr"]).lower()
+    err = "x"
+    try:
+        bot._TL.tg_id = tid
+        lang = (bot.db.get_user(tid) or {}).get("lang") or "en"
+        bot.do_wallet_menu(QUIET + tid, tid, lang, "wdisy:" + addr, None)
+    except Exception:  # noqa: BLE001
+        traceback.print_exc()
+    try:                 # what counts is the list itself
+        left = any(str(r.get("address") or "").lower() == addr for r in wallets.all_for(tid))
+        err = "walletbusy" if left else ""
+    except Exception:  # noqa: BLE001
+        traceback.print_exc()
+    print("appbridge: disconnect", tid, addr[:8], err or "ok", flush=True)
+    _result(j.get("rid"), tid, {"ok": not err, "err": err})
+
+
 def _last_wd(bot, tid):
     with bot.db.conn() as c:
         return int(c.execute("SELECT COALESCE(MAX(id),0) FROM withdrawals WHERE tg_id=?", (tid,)).fetchone()[0])
@@ -757,7 +778,7 @@ def _handle(bot, j):
     if kind == "mint":
         return _mint(bot, int(j["tg_id"]), str(j["offer"]), str(j["addr"]).lower(), j.get("tz"), j.get("lang"))
     if kind == "disconnect":
-        return _press(bot, int(j["tg_id"]), "wdisy:" + str(j["addr"]).lower(), quiet=True)
+        return threading.Thread(target=_disconnect, args=(bot, j), daemon=True).start()
     if kind != "withdraw":
         return
     tid = int(j["tg_id"])
