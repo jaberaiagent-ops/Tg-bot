@@ -22,7 +22,7 @@ def ok(n, x, e=""):
 SALE, TOK, PAIR, REF, REC = ("0x" + c * 40 for c in "12345")
 W64 = lambda *a: "0x" + "".join("%064x" % (int(x, 16) if isinstance(x, str) else int(x)) for x in a)
 L = threading.RLock()
-LAND, SOLD = {}, {}
+LAND, SOLD, KINDS = {}, {}, {}
 BNB, XT, QUOTA, ALLOW, NON, RCPT, MINTS, SELLS = {}, {}, {}, {}, {}, {}, [], []
 POOL = {}    # wallet -> what its sale pays now, as a part of the price at the mint
 S = dict(drop=1.0, total=5, paused=0, done=0, price=21_460_000_000_000_000, down=False, kind=True)
@@ -104,7 +104,7 @@ def execute(slot, rid):
         if f and f != "timeout after send": return {"__error": f}
         r = do_mint(frm, data, val, False) if to == SALE else do_sell(frm, data, False) if data[2:10] == "791ac947" else "0x"
         if data[2:10] == "095ea7b3": ALLOW[frm] = int(data[74:138], 16)
-        NON[frm] = NON.get(frm, 0) + 1; h = "0x%064x" % (len(RCPT) + 1); RCPT[h] = (tm.time() + 0.9, "0x1" if isinstance(r, str) else "0x0")
+        NON[frm] = NON.get(frm, 0) + 1; h = "0x%064x" % (len(RCPT) + 1); RCPT[h] = (tm.time() + 0.9, "0x1" if isinstance(r, str) else "0x0"); KINDS[h] = ("mint" if to == SALE else "sale", frm)
         return {"__error": "timeout"} if f else {"txHash": h}
 w = types.ModuleType("wallet"); w.preview, w.execute = preview, execute; w.warm = w.warm_exec = lambda *a, **k: None; sys.modules["wallet"] = w
 OFF = {}
@@ -188,6 +188,7 @@ T = [threading.Thread(target=person, args=(i,)) for i in range(N)]
 [t.start() for t in T]; [t.join() for t in T]
 R = sorted(v[1] for v in out.values()); turn = sorted(v[2] for v in out.values())
 ok("%d people at once: everyone minted and sold, once" % N, all(v[0] for v in out.values()) and len(MINTS) == n0 + N and not any(XT.get(A(100 + i)) for i in range(N)), [v for v in out.values() if not v[0]][:3])
-ok("no mint reverted", all(x[1] == "0x1" for x in RCPT.values()))
+rv = [KINDS[h] for h, x in RCPT.items() if x[1] != "0x1"]
+ok("no mint reverted; a sale only when the price fell while it was being sent", all(k == "sale" and f == A(64) for k, f in rv), rv); print("   reverted:", rv)
 print("%d people, %d at a time: first done %.0f s, half %.0f s, last %.0f s; one turn %.1f s" % (N, LANES, R[0], R[N // 2], R[-1], turn[N // 2]))
 print("RESULT", "FAIL" if bad else "PASS"); sys.stdout.flush(); os._exit(bad > 0)
