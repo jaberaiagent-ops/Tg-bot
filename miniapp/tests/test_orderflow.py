@@ -111,4 +111,14 @@ with conn() as c:
 out = []; n = F.tell(lambda t, m: out.append((t, m))); F.tell(lambda t, m: out.append((t, m)))
 ok("each cancelled user is told once, nobody else", [t for t, _ in out] == [302, 304, 306, 310] and n == 4, [t for t, _ in out])
 ok("in their language, with number and name", "অর্ডার #302 ক্যান্সেল" in out[0][1] and "XMF" in out[0][1] and "Order #304 cancelled" in out[1][1], out[:2])
+ok("the closing text is never taken for a row that is closed already", "order cancelled" not in F.SHUT and "offer closed" in F.SHUT, F.SHUT)
+T0 = time.time()
+with conn() as c:
+    c.execute("DELETE FROM orders WHERE status IN ('running', 'queued')")
+    for i, o in ((320, "sw"), (321, "sw"), (322, "sx")):
+        c.execute("INSERT INTO orders VALUES(?,?,?,?,'running',NULL,?,1,NULL)", (i, i, "0x%d" % i, o, T0 - 50))
+    c.execute("INSERT INTO mint_guard VALUES('sw','0x321','0xh',?)", (T0 - 5,))
+F._SHUT["sw"] = T0
+a1, a2 = F.sweep(T0), F.sweep(T0 + 50)
+ok("an order left open behind a closed offer is ended, minted and other offers' are not", a1 == [] and a2 == [320], (a1, a2))
 print("FAILED" if bad else "ALL GOOD", bad); sys.exit(bool(bad))

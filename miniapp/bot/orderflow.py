@@ -19,7 +19,8 @@ import db
 HERE = os.path.dirname(os.path.abspath(__file__))
 OWN = ("daily limit", "developer mode is not enabled", "session expired", "session has expired", "not logged in")
 CUT = "interrupted by a restart - safe to retry"
-SHUT = "offer closed: order cancelled, nothing was spent. Order again when it opens"
+# never the words "order cancelled" in it: the task screens take those for a row that is closed already
+SHUT = "offer closed: ended before the mint, nothing was spent. Order again when it opens"
 MAX_AGE = 3600        # an order older than this is not picked up again
 MAX_TIMES = 6         # ... nor one that was cut off this many times (one restart can count twice)
 SETTLE = 10           # a mint sent just before the restart shows on chain by then
@@ -65,6 +66,25 @@ def look(offers, state, paused=False, now=None):
             _SINCE.pop(oid, None)
 
 
+SWEEP = 45            # a waiting task sees the closing itself within seconds; after this its order is closed here
+_LATE = {}            # order id -> since when it should have ended
+
+
+def sweep(now=None):
+    """No order may stay open behind a closed offer: whatever has not minted is ended here."""
+    now = now or time.time()
+    with db.conn() as c:
+        rows = [dict(r) for r in c.execute("SELECT id, address, offer, created FROM orders WHERE mint_hash IS NULL"
+                                           " AND status IN ('running','queued')")]
+        rows = [r for r in rows if closed(r["offer"], r["created"]) and not _sent(c, r)]
+    for k in set(_LATE) - {r["id"] for r in rows}:
+        _LATE.pop(k, None)
+    done = [r["id"] for r in rows if now - _LATE.setdefault(r["id"], now) >= SWEEP and fail(r["id"], SHUT)]
+    if done:
+        print("orderflow: closed offer, ended", done, flush=True)
+    return done
+
+
 TOLD = "shutmsg:%d"
 MSG = {"en": "\u274C *Order #%d cancelled*\n\n%s minting closed before your turn came. Nothing was spent.\n"
              "When it opens again, please place a new order.",
@@ -79,7 +99,7 @@ def tell(send, now=None):
     with db.conn() as c:
         rows = [dict(r) for r in c.execute(
             "SELECT id, tg_id, address, offer, created FROM orders WHERE status='failed' AND mint_hash IS NULL"
-            " AND err LIKE '%offer closed%' AND updated BETWEEN ? AND ? ORDER BY id", (now - 900, now - 6))]
+            " AND (err LIKE '%offer closed%' OR err LIKE '%partner: closed%') AND updated BETWEEN ? AND ? ORDER BY id", (now - 900, now - 6))]
         rows = [r for r in rows if not _sent(c, r)]
     n = 0
     for r in rows:
@@ -105,6 +125,7 @@ def watch(bot, every=2.0):
         while True:
             try:
                 look(offerreg.all(), offerpost.state, db.bot_paused())
+                sweep()
                 tell(bot.send)
             except Exception as e:  # noqa: BLE001
                 print("orderflow watch", str(e)[:120], flush=True)
