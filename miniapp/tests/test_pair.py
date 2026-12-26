@@ -12,7 +12,7 @@ def wp(o,e):
     try: return json.loads(o)
     except Exception: return {'success':False,'error':{'message':(o or e)[:200]}}
 W.__dict__.update(CHAIN=56,WARM_JS=P+'_warm.mjs',_wsh=sh,_wenv=lambda s:dict(os.environ,HOME=s),_wparse=wp,_run_cold=cold,ok=lambda d:bool(isinstance(d,dict) and d.get('success')),data=lambda d:(d or {}).get('data') or {},err_msg=lambda d:((d or {}).get('error') or {}).get('message') or str(d),run=None,execute=None,warm=None,warm_exec=None); sys.modules['wallet']=W
-import bawfast; bawfast.g=W.__dict__
+sys.modules['db']=types.ModuleType('db'); import bawfast; bawfast.g=W.__dict__
 import pairfast,devmode,appbridge as A
 rows=[]; ws=types.ModuleType('wallets'); ws.count=lambda t:sum(r['tg']==t for r in rows); ws.init=lambda:None; ws.add=lambda t,s,a:rows.append({'tg':t,'slot':s,'address':a}); ws.all_for=lambda t:[r for r in rows if r['tg']==t]; sys.modules['wallets']=ws
 A._fill_names=A._warm=lambda *a:None
