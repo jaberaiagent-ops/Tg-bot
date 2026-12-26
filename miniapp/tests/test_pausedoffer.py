@@ -1,4 +1,4 @@
-"""An offer the partner closed for a while stays in the app as "coming soon"; a finished one does not."""
+"""An offer the partner closed for a while stays in the app with the live ones, marked "paused"; a finished one does not."""
 import json, os, re, sys, time
 s = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "server", "server.py"), encoding="utf-8").read()
 i = s.index("def offers_meta"); j = s.index('_UPV = {"at"', i)
@@ -11,9 +11,10 @@ g = {"json": json, "os": os, "re": re, "time": time, "OFFERS_JSON": T + "/offers
 exec(s[i:j], g); bad = 0
 def ok(n, c, x=""):
     global bad; bad += not c; print("OK " if c else "BAD", n, "" if c else x)
-soon = lambda: [r["id"] for r in g["upcoming"](g["offers_meta"]())]
+soon = lambda: [k for k, o in g["offers_meta"]().items() if o.get("paused")]
+none_soon = lambda: not g["upcoming"](g["offers_meta"]())
 live = lambda: [k for k, o in g["offers_meta"]().items() if o["live"]]
-ok("closed for a while, shares left: coming soon", soon() == ["wait"], soon()); ok("only the open one is live", live() == ["open"], live())
-F["upcoming.json"]["closed"].remove("wait"); ok("opens again: live, no longer soon", soon() == [] and sorted(live()) == ["open", "wait"], (soon(), live()))
+ok("closed for a while, shares left: paused, never coming soon", soon() == ["wait"] and none_soon(), soon()); ok("only the open one is live", live() == ["open"], live())
+F["upcoming.json"]["closed"].remove("wait"); ok("opens again: live, no longer paused", soon() == [] and sorted(live()) == ["open", "wait"], (soon(), live()))
 F["offerx.json"] = {}; F["upcoming.json"]["closed"].append("wait"); ok("no numbers: nothing breaks", soon() == [])
 print("FAILED" if bad else "ALL GOOD"); sys.exit(bool(bad))

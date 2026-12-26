@@ -199,6 +199,7 @@ button.qr{border:0;cursor:pointer;display:grid}
 .hq svg{width:21px;height:21px}
 .hq b{font-size:12.5px;font-weight:600;line-height:1.25;text-align:center}
 .hlv{--c:#16c060;--p:0%;display:flex;align-items:center;gap:14px;width:100%;text-align:left;color:var(--ink);font:inherit;border-radius:22px;padding:15px 16px;margin-bottom:12px;background:linear-gradient(120deg,rgba(22,192,96,.22),rgba(22,192,96,.05) 70%),var(--card)}
+.hlv.pz{--c:#f59e0b;background:linear-gradient(120deg,rgba(245,158,11,.14),var(--card) 60%);border-color:rgba(245,158,11,.4)}.hlv.pz .hn em{color:#d97706}.hlv.pz .hn em::before{background:#f59e0b;animation:none}.hlv.pz .go{background:var(--line);color:var(--mute)}
 .hlv:active{transform:scale(.99)}.hlv.h2{--c:var(--warn)}.hlv.h3{--c:var(--acc)}
 .hlv .rg{width:74px;height:74px;flex:none;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) var(--p),var(--line) 0)}
 .hlv .rg>span{width:62px;height:62px;border-radius:50%;background:var(--app);display:grid;place-items:center}
@@ -450,17 +451,19 @@ function soonView(o){const p=o.at&&o.at>Date.now()?sop(o.at):null;return `<div c
 let soR=0;setInterval(()=>{let hit=false;document.querySelectorAll("[data-so]").forEach(e=>{const at=+e.dataset.so;e.textContent=soCd(at);if(at<=Date.now())hit=true});
  document.querySelectorAll("[data-sob]").forEach(e=>{const at=+e.dataset.sob,p=sop(at);e.querySelectorAll("b").forEach((b,i)=>{if(b.textContent!==p[i])b.textContent=p[i]});if(at<=Date.now())hit=true});
  if(hit&&LIVE&&Date.now()-soR>30000&&!document.hidden){soR=Date.now();reload().then(()=>{if(cur&&cur.st==="soon"&&!$("sheet").hidden){const n=OFFERS.find(x=>x.id===cur.id);if(n)openOffer(n.id)}}).catch(()=>{})}},1000);
-let upV=null,upN=0;setInterval(()=>{if(!LIVE||document.hidden)return;const soon=OFFERS.some(o=>o.st==="soon");if(++upN%(soon?1:4))return;
+let upV=null,upN=0;setInterval(()=>{if(!LIVE||document.hidden)return;const soon=OFFERS.some(o=>o.st==="soon"||o.pz);if(++upN%(soon?1:4))return;
  fetch(API.replace(/me$/,"up")).then(r=>r.json()).then(d=>{if(!d||!d.v)return;offNow(d.x);const was=upV;upV=d.v;if(was===null||was===d.v)return;const typing=/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"");
-  reload(typing).then(()=>{if(cur&&cur.st==="soon"&&!$("sheet").hidden){const n=OFFERS.find(x=>x.id===cur.id);if(n&&n.st!=="soon")openOffer(n.id)}})}).catch(()=>{})},3000);
+  reload(typing).then(()=>{if(cur&&cur.st==="live"&&!$("sheet").hidden){const n=OFFERS.find(x=>x.id===cur.id);if(n&&!!n.pz!==!!cur.pz){cur.pz=n.pz;drawSheet()}}if(cur&&cur.st==="soon"&&!$("sheet").hidden){const n=OFFERS.find(x=>x.id===cur.id);if(n&&n.st!=="soon")openOffer(n.id)}})}).catch(()=>{})},3000);
 function soonHome(){const L=VIS().filter(o=>o.st==="soon");return L.length?`<h2>${t("soup")}</h2>${L.slice(0,3).map(o=>offerCard(o)).join("")}`:""}
-function pill(o){return `<span class="pill ${o.st}">${o.st==="live"?t("live"):o.st==="soon"?t("soon"):t("ended")}</span>`}
+// An offer that was open and is closed for a while: it stays with the live ones, only the start is off.
+const PZT={en:{pz:"Paused",pzn:"Paused for a short while. It opens again by itself."},bn:{pz:"সাময়িক বন্ধ",pzn:"অল্প সময়ের জন্য বন্ধ আছে। খুললে নিজে থেকেই চালু হবে।"},zh:{pz:"暂停中",pzn:"暂时关闭，恢复后会自动开放。"}};for(const l in PZT)Object.assign(T[l],PZT[l]);
+function pill(o){return o.pz?`<span class="pill soon">${t("pz")}</span>`:`<span class="pill ${o.st}">${o.st==="live"?t("live"):o.st==="soon"?t("soon"):t("ended")}</span>`}
 const nTasks=n=>(n||0).toLocaleString()+" "+(S.lang==="en"&&n===1?"task":t("tasks"));
 function offerCard(o,full){
  const sub=o.st==="soon"?soonTxt(o):o.st==="live"?t("liveNow"):`${t("endon")} ${o.date} · ${o.workers} ${t("workers")}`;
  const left=o.pool?`$${Math.round(o.pool-o.done*o.earn).toLocaleString()}`:(o.cap-(o.done||0)).toLocaleString();
- const cls=o.st==="live"?"lv":o.st==="soon"?"so":"en";
- const sb=o.st==="live"?(o.noSupply?t("liveNow"):`${(o.cap-o.done).toLocaleString()} ${t("shleft")}`):o.st==="soon"?soonTxt(o):`${o.date} · ${LIVE?nTasks(o.tasks):o.mine+" "+t("tasks")}`;
+ const cls=o.pz?"so":o.st==="live"?"lv":o.st==="soon"?"so":"en";
+ const sb=o.pz?t("pz"):o.st==="live"?(o.noSupply?t("liveNow"):`${(o.cap-o.done).toLocaleString()} ${t("shleft")}`):o.st==="soon"?soonTxt(o):`${o.date} · ${LIVE?nTasks(o.tasks):o.mine+" "+t("tasks")}`;
  const rw=o.st==="soon"?`<span class="sopill">${t("soonp")}</span>`:o.st==="end"?(LIVE&&!o.mine?`<small>${({en:"You did not join",bn:"আপনি করেননি",zh:"未参与"})[S.lang]||""}</small>`:`<b>${usd(o.mine*o.earn)}</b><small>${t("youmade")}</small>`):`<b>${usd(o.earn)}</b><small>${t("pertask")}</small>`;
  return `<button class="oc ${cls}" data-open="${o.id}"><div class="tok" style="background:${o.c}">${o.logo?`<img src="${o.logo}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block">`:o.name.slice(0,2)}</div><div class="mid"><div class="nm">${o.name}</div><div class="sb"><i></i><span>${sb}</span></div></div><div class="rw">${rw}</div><span class="chev">›</span></button>`}
 function offerInfo(o){const left=o.cap-(o.done||0),pc=Math.round(left/o.cap*100);return `${leftBox(o)}<div class="rc">
@@ -524,7 +527,7 @@ for(const l in CRN){T[l].wdfl2=CRN[l].wdfl2;T[l].wdpd2=CRN[l].wdpd2}
 function crName(k){const m=CRN[S.lang]||CRN.en;return m[k]||m._}
 
 const V={
-home:()=>{const h=HMT[S.lang]||HMT.en,L=VIS().filter(o=>o.st==="live"),R=RECS.slice(0,8),b=usd(S.bal);
+home:()=>{const h=HMT[S.lang]||HMT.en,L=VIS().filter(o=>o.st==="live").sort((a,b)=>!!a.pz-!!b.pz),R=RECS.slice(0,8),b=usd(S.bal);
  return `<div class="hbal"><small>${t("botbal")}</small><div class="hb${b.length>8?" lg":""}">${b}</div><span class="hp">↑ ${usd(S.total)} ${h.tot}</span></div>
  ${homeQuick()}
  ${L.map(homeLive).join("")||(VIS().some(o=>o.st==="soon")?"":`<div class="hno">${h.none}</div>`)}
@@ -591,7 +594,7 @@ function openOffer(id,keep){
 let pick=null;
 function drawSheet(){
  if(cur.st==="soon"){$("sbody").innerHTML=soonView(cur);return}
- const o=cur,E=o.st==="end";let h=`<div class="seg" role="tablist"><button role="tab" data-seg="task" aria-selected="${seg==="task"}">${E?t("mytasks"):t("task_tab")}</button><button role="tab" data-seg="board" aria-selected="${seg==="board"}">${E?t("final"):t("board")}</button></div>`;
+ const o=cur,E=o.st==="end";if(o.pz&&pick==="ask")pick=null;let h=`<div class="seg" role="tablist"><button role="tab" data-seg="task" aria-selected="${seg==="task"}">${E?t("mytasks"):t("task_tab")}</button><button role="tab" data-seg="board" aria-selected="${seg==="board"}">${E?t("final"):t("board")}</button></div>`;
  if(E&&seg==="task"){
   h+=`<div class="kv" style="margin-bottom:12px"><div class="earn"><b>${o.mine}</b><span>${t("mytasks")}</span></div><div><b>${usd(o.mine*o.earn)}</b><span>${t("myearn")}</span></div><div><b>${o.tasks}</b><span>${t("alltasks")}</span></div></div>`+
   (o.mine?`<div class="list">${RECS.map((r,i)=>r.id===o.id?recRow(i):"").join("")}</div>`:`<p class="note">${t("none")}</p>`)+`<p class="note">${t("sample")}</p>`;
@@ -609,7 +612,7 @@ function drawSheet(){
   <div class="bar" style="margin-top:10px"><div style="width:${run*20}%"></div></div></div>
   <div class="rc"><div class="r"><span>${t("pleft")}</span><b>${pc}%<small>${left.toLocaleString()} ${t("shleft")}</small></b></div></div>`;
  }else{
-  if(LIVE&&pick==="ask")dvNeed();h+=pick==="trk"?trkView():pick==="dev"&&WAL[dvI]?dvView(WAL[dvI]):offerInfo(o)+(pick==="ask"?`<h2>${t("pickw")}</h2>${WAL.map((w,i)=>{const U=o.pay==="USDT",need=U?o.cost:((eligOf(o.id).cost>0)?eligOf(o.id).cost:parseFloat(o.bnb))+((eligOf(o.id).extra>0)?eligOf(o.id).extra:0.001),okw=w.on&&(U?w.usdt>=need&&w.bnb>=0.001:w.bnb>=need);const EL=eligOf(o.id),usedw=(w.used||[]).includes(o.id)||(EL.used||[]).includes((w.full||"").toLowerCase());const st=!w.on?"off":usedw?"used":trkBusy(o.id,w.full)?"run":LIVE&&dvSt(w)===0?"dev":!EL.done||(LIVE&&dvSt(w)==null)?"chk":okw?"ok":"low";return `<button class="w" ${st==="ok"?`data-pick="${i}"`:st==="dev"?`data-dev="${i}"`:`data-nopick="${st}"`}><div class="wa" style="background:${w.c}">${w.n}</div><div class="t"><b>${w.aid}</b><small>${U?`<span class="cu">${w.usdt.toFixed(2)} USDT</span> · `:""}<span class="cb">${dn4(w.bnb)} BNB</span></small>${st==="low"?`<small class="exp">${t("need")} ${U?need.toFixed(2)+" USDT":up4(need)+" BNB"}</small>`:""}</div>${st==="low"?`<span class="wsts"><span class="wst ok">${t("ws_ok")}</span><span class="wst low">${t("ws_low")}</span></span>`:`<span class="wst ${st}">${t("ws_"+st)}</span>`}</button>`}).join("")}`:`<button class="btn y sm" data-act="ask">${t("start")}</button><p class="note">${t("disc")}</p>`);
+  if(LIVE&&pick==="ask")dvNeed();h+=pick==="trk"?trkView():pick==="dev"&&WAL[dvI]?dvView(WAL[dvI]):offerInfo(o)+(pick==="ask"?`<h2>${t("pickw")}</h2>${WAL.map((w,i)=>{const U=o.pay==="USDT",need=U?o.cost:((eligOf(o.id).cost>0)?eligOf(o.id).cost:parseFloat(o.bnb))+((eligOf(o.id).extra>0)?eligOf(o.id).extra:0.001),okw=w.on&&(U?w.usdt>=need&&w.bnb>=0.001:w.bnb>=need);const EL=eligOf(o.id),usedw=(w.used||[]).includes(o.id)||(EL.used||[]).includes((w.full||"").toLowerCase());const st=!w.on?"off":usedw?"used":trkBusy(o.id,w.full)?"run":LIVE&&dvSt(w)===0?"dev":!EL.done||(LIVE&&dvSt(w)==null)?"chk":okw?"ok":"low";return `<button class="w" ${st==="ok"?`data-pick="${i}"`:st==="dev"?`data-dev="${i}"`:`data-nopick="${st}"`}><div class="wa" style="background:${w.c}">${w.n}</div><div class="t"><b>${w.aid}</b><small>${U?`<span class="cu">${w.usdt.toFixed(2)} USDT</span> · `:""}<span class="cb">${dn4(w.bnb)} BNB</span></small>${st==="low"?`<small class="exp">${t("need")} ${U?need.toFixed(2)+" USDT":up4(need)+" BNB"}</small>`:""}</div>${st==="low"?`<span class="wsts"><span class="wst ok">${t("ws_ok")}</span><span class="wst low">${t("ws_low")}</span></span>`:`<span class="wst ${st}">${t("ws_"+st)}</span>`}</button>`}).join("")}`:(o.pz?`<button class="btn y sm" disabled>⏸ ${t("pz")}</button><p class="note" style="color:#d97706">${t("pzn")}</p>`:`<button class="btn y sm" data-act="ask">${t("start")}</button>`)+`<p class="note">${t("disc")}</p>`);
  }
  $("sbody").innerHTML=h}
 // The user's own Telegram photo: straight from Telegram, else the bot's copy, else the first letter.
@@ -861,7 +864,7 @@ function leftBox(o){const p=LIVE&&o.st==="live"&&(OFX[o.id]||{}).left;return typ
 const dn4=v=>(Math.floor(v*1e4+1e-6)/1e4).toFixed(4);
 const up4=v=>(Math.ceil(v*1e4-1e-6)/1e4).toFixed(4);   // shown up, never down: that much must be enough
 function offNow(x){if(!x)return;for(const id in x){const n=x[id];if(!n)continue;const w=OFX[id];if(!w)continue;Object.assign(w,n);const o=OFFERS.find(q=>q.id===id);if(o&&n.cost>0)o.bnb=n.cost.toFixed(4);
-  if(typeof n.left==="number")document.querySelectorAll(".hlv").forEach(e=>{if(e.dataset.open!==id)return;e.className=hlCls(n.left);e.style.setProperty("--p",n.left+"%");e.querySelector(".hn small").textContent=pctTxt(n.left)+" "+(HMT[S.lang]||HMT.en).left});
+  if(typeof n.left==="number")document.querySelectorAll(".hlv").forEach(e=>{if(e.dataset.open!==id)return;e.className=hlCls(n.left)+(e.classList.contains("pz")?" pz":"");e.style.setProperty("--p",n.left+"%");e.querySelector(".hn small").textContent=pctTxt(n.left)+" "+(HMT[S.lang]||HMT.en).left});
   if(!o||o!==cur||$("sheet").hidden||seg!=="task")continue;const b=$("lft");if(b&&typeof n.left==="number"){b.className=leftCls(n.left);const i=b.querySelector(".lfb i"),was=i&&i.style.width;b.innerHTML=leftIn(n.left);const j=b.querySelector(".lfb i");if(was&&was!==j.style.width){const to=j.style.width;j.style.width=was;j.offsetWidth;j.style.width=to}}
   const c=$("ofc"),d=$("ofn");if(c)c.textContent=o.bnb+" BNB";if(d)d.textContent=needTxt(o)}}
 function needTxt(o){const e=eligOf(o.id);if(!e.done||!(e.extra>0))return "…";return up4(((e.cost>0)?e.cost:parseFloat(o.bnb))+e.extra)+" BNB"}
@@ -1106,7 +1109,7 @@ function applyLive(d,keep){LIVE=true;RUN=d.running||[];aiAddr=liveAddr;ADM=d.adm
  d.wallets.forEach(w=>{if(w.dev!=null)delete DEV[(w.full||"").toLowerCase()]});
  S.wallet=WAL.length>0;
  OFFERS.splice(0,OFFERS.length);
- d.offers.forEach((o,i)=>OFFERS.push({id:o.id,name:esc(o.name),logo:o.logo||"",c:COLS[i%COLS.length],st:"live",prate:o.reward,earn:o.reward,bnb:String(o.cost_bnb==null?"—":o.cost_bnb),done:o.minted||0,cap:o.slots_total||1,noSupply:!o.slots_total}));
+ d.offers.forEach((o,i)=>OFFERS.push({id:o.id,name:esc(o.name),logo:o.logo||"",c:COLS[i%COLS.length],st:"live",pz:o.paused?1:0,prate:o.reward,earn:o.reward,bnb:String(o.cost_bnb==null?"—":o.cost_bnb),done:o.minted||0,cap:o.slots_total||1,noSupply:!o.slots_total}));
  ELC=d.elig||{};OFX=d.offx||{};REC=d.recent||[];OFFERS.forEach(o=>{const x=OFX[o.id];if(x&&x.cost>0)o.bnb=x.cost.toFixed(4)});
  (d.upcoming||[]).forEach((o,i)=>OFFERS.push({id:o.id,name:esc(o.name),logo:o.logo||"",c:COLS[(i+1)%COLS.length],st:"soon",at:o.at?o.at*1000:0}));
  d.ended.forEach((o,i)=>{const mine=d.tasks.filter(x=>x.offer===o.id);OFFERS.push({id:o.id,name:esc(o.name),logo:o.logo||"",c:COLS[(i+3)%COLS.length],st:"end",earn:mine.length?mine.reduce((a,x)=>a+x.reward,0)/mine.length:0,date:o.last?dstr(o.last):"",mine:mine.length,tasks:o.done_all,workers:o.workers})});
@@ -1152,7 +1155,7 @@ function homeTr(){const h=HMT[S.lang]||HMT.en,on=WAL.map((w,i)=>i).filter(i=>WAL
 const hlCls=p=>"hlv"+(p<10?" h3":p<30?" h2":"");
 const tokIn=o=>`<div class="tok" style="background:${o.c}">${o.logo?`<img src="${o.logo}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">`:o.name.slice(0,2)}</div>`;
 function homeLive(o){const h=HMT[S.lang]||HMT.en,p=(OFX[o.id]||{}).left,k=typeof p==="number";
- return `<button type="button" class="${k?hlCls(p):"hlv"}" data-open="${o.id}" style="--p:${k?p:0}%"><div class="rg"><span>${tokIn(o)}</span></div><div class="hn"><em>${t("liveNow")}</em><b>${o.name}</b><small>${k?pctTxt(p)+" "+h.left:""}</small></div><div class="go">${usd(o.earn)}<small>${h.go} ›</small></div></button>`}
+ return `<button type="button" class="${k?hlCls(p):"hlv"}${o.pz?" pz":""}" data-open="${o.id}" style="--p:${k?p:0}%"><div class="rg"><span>${tokIn(o)}</span></div><div class="hn"><em>${t(o.pz?"pz":"liveNow")}</em><b>${o.name}</b><small>${k?pctTxt(p)+" "+h.left:""}</small></div><div class="go">${usd(o.earn)}<small>${o.pz?"⏸":h.go+" ›"}</small></div></button>`}
 function homeRec(i){const r=RECS[i],o=OFFERS.find(x=>x.id===r.id)||{c:r.wc,name:r.o};
  return `<button type="button" class="item" data-rc="${i}">${tokIn(o)}<div class="t">${r.o}<small>${r.wn} · ${/min/.test(r.when)?parseInt(r.when)+" "+t("ago"):r.when}</small></div><span class="plus">+${usd(r.rw)}</span></button>`}
 function addrBox(){const full=(S.wd&&S.wd.full)||"",ed=S.wedit||!full;

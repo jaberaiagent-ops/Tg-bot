@@ -194,7 +194,7 @@ def offers_meta():
     over = _feed().get("closed")
     over = {str(x) for x in over} if isinstance(over, list) else set()
     fin = _over()
-    paused = over - fin          # closed for now; with shares left it comes back by itself
+    paused = over - fin          # closed for now; with shares left it stays in the list, marked "paused"
     left = _jread("offerx.json") if paused else {}
     over |= fin
     for o in rows:
@@ -218,7 +218,7 @@ def offers_meta():
         x = left.get(str(o["id"])) if isinstance(left, dict) else None
         if out[o["id"]]["_on"] and not out[o["id"]]["_ended"] and str(o["id"]) in paused \
                 and isinstance(x, dict) and float(x.get("left") or 0) > 0:
-            out[o["id"]].update(_soon=True, _at=None)
+            out[o["id"]]["paused"] = True
     return out
 
 
@@ -265,7 +265,7 @@ def offers_version():
     """A short mark for the public offer list: the open app asks for it every few seconds."""
     if time.time() - _UPV["at"] > 1:
         om = offers_meta()
-        rows = sorted((k, o["live"], o["reward"]) for k, o in om.items() if o["_on"] or o["_soon"])
+        rows = sorted((k, o["live"], o["reward"], bool(o.get("paused"))) for k, o in om.items() if o["_on"] or o["_soon"])
         soon = [(r["id"], r["at"]) for r in upcoming(om)]
         _UPV.update(at=time.time(), v=hashlib.sha256(repr((rows, soon)).encode()).hexdigest()[:12])
     return _UPV["v"]
@@ -909,6 +909,8 @@ def act(user, body):
     if kind == "mint":
         oid = str(body.get("offer") or "")
         o = offers_meta().get(oid)
+        if o and o.get("paused"):
+            return {"ok": False, "err": "paused"}
         if not o or not o["live"]:
             return {"ok": False, "err": "ended"}
         payload["offer"] = oid
@@ -1092,7 +1094,7 @@ def me(user):
         top = {k: decorate(c, [dict(x) for x in v[:20]]) for k, v in full.items()}
         allob = _LB.get("o") or {}
         oboards = {}
-        for oid in set(stats) | {k for k, o in om.items() if o["live"]}:
+        for oid in set(stats) | {k for k, o in om.items() if o["live"] or o.get("paused")}:
             rows = allob.get(oid) or []
             me_row = next(({k: v for k, v in r.items() if k != "tg_id"} for r in rows
                            if str(r["tg_id"]) == str(tid)), None)
@@ -1155,11 +1157,11 @@ def me(user):
         "offers": [dict(o, **{"logo": logo_url(k), "done_all": (stats.get(k) or {}).get("n", 0),
                               "workers": (stats.get(k) or {}).get("w", 0),
                               "last": (stats.get(k) or {}).get("last")})
-                   for k, o in om.items() if o["live"]],
+                   for k, o in om.items() if o["live"] or o.get("paused")],
         # the offer that ended last comes first (its last finished task is the newest)
         "ended": [{"id": k, "name": oname(k), "logo": logo_url(k), "done_all": s["n"], "workers": s["w"], "last": s["last"]}
                   for k, s in sorted(stats.items(), key=lambda x: -(x[1]["last"] or 0))
-                  if not (om.get(k) or {}).get("live") and not (om.get(k) or {}).get("_soon")],
+                  if not (om.get(k) or {}).get("live") and not (om.get(k) or {}).get("paused")],
         "upcoming": upcoming(om),
         "board": {"a": lb_a, "d": lb_d, "w": lb_w,
                   "me": {k: mine(full[k]) for k in "dwa"}},
@@ -1167,7 +1169,7 @@ def me(user):
         "admin": admin_data() if tid == OWNER_ID else None,
         "elig": elig_cache(tid, [k for k, o in om.items() if o["live"]], [w["full"].lower() for w in wallets]),
         "offx": {k: dict(v, extra=_less(k, v.get("extra"), v.get("xv"))) for k, v in _jread("offerx.json").items()
-                 if (om.get(k) or {}).get("live")},
+                 if (om.get(k) or {}).get("live") or (om.get(k) or {}).get("paused")},
         "running": [{"offer": r["offer"], "name": oname(r["offer"]), "status": r["status"],
                      "wallet": hmap.get((r["address"] or "").lower()) or short(r["address"]),
                      "at": r["created"]} for r in running],
