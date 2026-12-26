@@ -1,0 +1,32 @@
+{
+ "services": {
+  "watch": {
+   "image": "python:3.12-alpine",
+   "restart": "unless-stopped",
+   "user": "10000:10000",
+   "read_only": true,
+   "mem_limit": "64m",
+   "cap_drop": [
+    "ALL"
+   ],
+   "security_opt": [
+    "no-new-privileges:true"
+   ],
+   "environment": {
+    "OWNER": "6114991388",
+    "PYTHONDONTWRITEBYTECODE": "1"
+   },
+   "command": [
+    "sh",
+    "-c",
+    "until [ -f /state/doorwatch.py ]; do sleep 2; done; exec python -u /state/doorwatch.py"
+   ],
+   "volumes": [
+    "/var/log:/log:ro",
+    "/docker/hermes-agent-buwz/data/logs:/hlog:ro",
+    "/docker/hermes-agent-buwz/data/.env:/env/.env:ro",
+    "/docker/hermes-agent-buwz/data/doorwatch:/state"
+   ]
+  }
+ }
+}
