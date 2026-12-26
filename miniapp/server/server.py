@@ -560,6 +560,23 @@ def elig_cache(tid, live_ids, addrs):
             pass
     return {k: {"used": v.get("used") or [], "checked": v.get("checked") or []}
             for k, v in d.items() if k in live_ids and isinstance(v, dict)}
+
+
+def dev_state(tid, now=None):
+    """What the bot last heard from each wallet about Developer Mode (bot/devmode.py):
+    {address: 1 on, 0 off, -1 could not be read}; a wallet that has to be asked is left out."""
+    now, out = now or time.time(), {}
+    for a, v in _jread("dev_%d.json" % int(tid)).items():
+        try:
+            st, exp, at = v
+            if st == 0 or (st == 1 and (exp > now + 60 if exp else now - at < 43200)) or (st == -1 and now - at < 600):
+                out[a] = [st, at]
+        except Exception:  # noqa: BLE001
+            continue
+    return out
+
+
+_DEVQ = {}   # (tg_id, address) -> when it was asked
 _CONN = {}  # tg_id -> (rid, started) of the in-app QR
 ACTIVE = ("running", "queued", "pending", "minting", "selling", "holding")
 PAID = ("done", "holding")   # the mint is on chain and the reward was added; "holding" sells when the pool opens
@@ -598,7 +615,7 @@ def track(tid):
                                           " AND status!='void' AND delta>0 AND lower(ref)=?", (tid, h)).fetchone()[0])
         bal = c.execute("SELECT COALESCE(SUM(delta),0) FROM ledger WHERE tg_id=? AND status!='void'",
                         (tid,)).fetchone()[0]
-    return {"ok": True, "recent": _recent_out(rows, paid), "balance": round(bal or 0, 4)}
+    return {"ok": True, "off": [a for a, v in dev_state(tid).items() if v[0] == 0], "recent": _recent_out(rows, paid), "balance": round(bal or 0, 4)}
 
 
 def act(user, body):
@@ -649,6 +666,7 @@ def act(user, body):
         out["at"] = now  # the phone counts down from this, its own clock may be wrong
         if r.get("addr"):
             out["addr"] = short(r["addr"])
+            out["full"] = str(r["addr"]).lower()
         if r.get("stage") == "qr":
             try:
                 with open(os.path.join(SPOOL, "qr_%s.png" % rid), "rb") as fh:
@@ -698,6 +716,19 @@ def act(user, body):
             _RIDO.clear()
         _RIDO[rid] = oid
         return {"ok": True, "rid": rid}
+    if kind == "dev":   # Developer Mode of these wallets; run=1 asks the wallets again
+        want = [a for a in (str(x).lower() for x in (body.get("addrs") or [])[:20]) if re.match(r"^0x[0-9a-f]{40}$", a)]
+        if body.get("run") and want:
+            with db() as c:
+                mine = {r[0] for r in c.execute("SELECT lower(address) FROM wallets WHERE tg_id=? AND active=1", (tid,))}
+            if len(_DEVQ) > 5000:
+                _DEVQ.clear()
+            go = [a for a in want if a in mine and now - _DEVQ.get((tid, a), 0) > 5]
+            if go:
+                _DEVQ.update({(tid, a): now for a in go})
+                _spool(tid, {"kind": "dev", "addrs": go})
+        ds = dev_state(tid)
+        return {"ok": True, "now": now, "st": {a: ds[a] for a in want if a in ds}}
     if kind == "ccancel":
         # the user left the QR screen: that QR is closed, the next one is new
         rid = str(body.get("rid") or "")
@@ -762,6 +793,8 @@ def act(user, body):
             if c.execute("SELECT 1 FROM orders WHERE status='done' AND offer=? AND lower(address)=? LIMIT 1",
                          (oid, addr)).fetchone():
                 return {"ok": False, "err": "used"}
+        if dev_state(tid).get(addr, [0])[0] == 0:   # off, or not asked yet: no order (owner 2026-12-26)
+            return {"ok": False, "err": "dev"}
     if kind == "transfer":
         to = str(body.get("to") or "").strip().lower()
         coin = body.get("coin")
@@ -937,7 +970,9 @@ def me(user):
             used.setdefault(r[0], []).append(r[1])
     bals = list(_POOL.map(lambda w: bnb_balance(w["address"]), uniq))
     usdts = list(_POOL.map(lambda w: usdt_balance(w["address"]), uniq))
+    devs = dev_state(tid)
     wallets = [{"addr": short(w["address"]), "full": w["address"],
+                "dev": devs.get((w["address"] or "").lower(), [None])[0],
                 "name": w["handle"] or w["label"] or short(w["address"]),
                 "active": bool(w["active"]), "bnb": b, "usdt": us,
                 "used": used.get((w["address"] or "").lower(), [])} for w, b, us in zip(uniq, bals, usdts)]

@@ -612,7 +612,8 @@ def _connect_app(bot, j):
         linked = True
         dev = None
         try:
-            dev = bot.dev_on(slot)
+            import devmode
+            dev = devmode.ask(tid, slot, addr) != 0
         except Exception:  # noqa: BLE001
             pass
         print("appbridge: wallet connected in app", tid, addr[:8], flush=True)
@@ -699,6 +700,9 @@ def _handle(bot, j):
         return threading.Thread(target=_elig, args=(bot, j), daemon=True).start()
     if kind == "eligwarm":
         return threading.Thread(target=_warm, args=(bot, int(j["tg_id"])), daemon=True).start()
+    if kind == "dev":
+        import devmode
+        return devmode.ask_many(int(j["tg_id"]), [str(a).lower() for a in (j.get("addrs") or [])[:20]])
     if kind == "transfer":
         return threading.Thread(target=_transfer, args=(bot, j), daemon=True).start()
     if kind == "mint":
@@ -740,6 +744,8 @@ def _watch(bot):
 
 def _loop(bot):
     os.makedirs(SPOOL, exist_ok=True)
+    import devmode
+    threading.Thread(target=devmode.scan, args=(bot,), daemon=True).start()
     while True:
         time.sleep(0.5)
         try:

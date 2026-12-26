@@ -139,6 +139,8 @@ input{width:100%;font:inherit;font-size:16px;min-height:50px;border-radius:14px;
 .w .r{text-align:right;font-size:13px;line-height:1.35;font-weight:600}
 .wa{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:800;color:#fff;flex:none;font-size:14px}
 .exp{color:var(--warn);font-weight:700}
+.cb{color:#f0b90b;color:light-dark(#a87400,#f0b90b);font-weight:800}.cu{color:#22c55e;color:light-dark(#0a8042,#2fd06e);font-weight:800}.w .t small .cb,.w .t small .cu{font-size:13.5px}
+.wst.dev{color:#f59e0b;background:rgba(245,158,11,.13)}
 select{width:100%;font:inherit;font-size:16px;min-height:50px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px}
 .coin{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .coin button{min-height:46px;border-radius:12px;background:var(--card);font-weight:700}
@@ -494,9 +496,9 @@ home:()=>{const tb=WAL.reduce((x,w)=>x+w.bnb,0),tu=WAL.reduce((x,w)=>x+w.usdt,0)
  <div class="stats" style="margin-top:16px"><div><b>${S.today}</b><span>${t("today")}</span></div><div><b>${usd(S.total)}</b><span>${t("total")}</span></div></div>
  ${runCard()}<h2>${t("recent")}</h2><div class="list">${RECS.slice(0,3).map((_,i)=>recRow(i)).join("")}${histList("wd",LIVE?3:0)}</div>${LIVE?"":`<p class="note">${t("sample")}</p>`}`},
 agent:()=>{const tb=WAL.reduce((x,w)=>x+w.bnb,0),tu=WAL.reduce((x,w)=>x+w.usdt,0);return `<h1>${t("agent")}</h1>
- <div class="big2"><div><b>${tb.toFixed(4)}</b><span>BNB · ${t("inw")}</span></div><div><b>${usd(tu)}</b><span>USDT · ${t("inw")}</span></div></div>
+ <div class="big2"><div><b class="cb">${tb.toFixed(4)}</b><span>BNB · ${t("inw")}</span></div><div><b class="cu">${usd(tu)}</b><span>USDT · ${t("inw")}</span></div></div>
  ${WAL.filter(w=>!w.on).length?`<div class="rebar">⚠ ${WAL.filter(w=>!w.on).length}${t("needre")}</div>`:""}<div class="cap"><b style="color:var(--ink)">${t("myw")} · ${WAL.length}/20</b><span>${t("full")}</span></div><div class="capbar"><div style="width:${WAL.length/20*100}%"></div></div>
- ${WAL.map((w,i)=>`<button class="w" data-w="${i}"><div class="wa" style="background:${w.c}">${w.n}</div><div class="t"><b>${w.aid}</b><small>${w.addr}</small>${w.on?"":`<small class="exp">${t("exp")}</small>`}</div><div class="r">${w.bnb.toFixed(4)} BNB<br>${w.usdt.toFixed(2)} USDT</div></button>`).join("")}
+ ${WAL.map((w,i)=>`<button class="w" data-w="${i}"><div class="wa" style="background:${w.c}">${w.n}</div><div class="t"><b>${w.aid}</b><small>${w.addr}</small>${w.on?(LIVE&&dvSt(w)===0?`<small class="exp">⚠ ${t("ws_dev")}</small>`:""):`<small class="exp">${t("exp")}</small>`}</div><div class="r"><span class="cb">${w.bnb.toFixed(4)} BNB</span><br><span class="cu">${w.usdt.toFixed(2)} USDT</span></div></button>`).join("")}
  <button class="btn y" data-act="qr" style="margin-top:4px" ${WAL.length>=20?"disabled":""}>+ ${t("addw")}</button><p class="note">${t("only")}</p>`},
 offers:()=>`<h1>${t("all")}</h1>${[["live","grpl"],["soon","grps"],["end","grpe"]].map(([st,k])=>{const L=VIS().filter(o=>o.st===st);return L.length?`<div class="grp">${t(k)} · ${L.length}</div>${L.map(o=>offerCard(o)).join("")}`:""}).join("")}<p class="note">${t("disc")}</p>`,
 wallet:()=>{const sub=S.bsub||"hist";return `<h1>${t("wdh")}</h1>
@@ -571,7 +573,7 @@ function drawSheet(){
   <div class="bar" style="margin-top:10px"><div style="width:${run*20}%"></div></div></div>
   <div class="rc"><div class="r"><span>${t("pleft")}</span><b>${pc}%<small>${left.toLocaleString()} ${t("shleft")}</small></b></div></div>`;
  }else{
-  h+=pick==="trk"?trkView():offerInfo(o)+(pick==="ask"?`<h2>${t("pickw")}</h2>${WAL.map((w,i)=>{const U=o.pay==="USDT",need=U?o.cost:((eligOf(o.id).cost>0)?eligOf(o.id).cost:parseFloat(o.bnb))+((eligOf(o.id).extra>0)?eligOf(o.id).extra:0.001),okw=w.on&&(U?w.usdt>=need&&w.bnb>=0.001:w.bnb>=need);const EL=eligOf(o.id),usedw=(w.used||[]).includes(o.id)||(EL.used||[]).includes((w.full||"").toLowerCase());const st=!w.on?"off":usedw?"used":trkBusy(o.id,w.full)?"run":!EL.done?"chk":okw?"ok":"low";return `<button class="w" ${st==="ok"?`data-pick="${i}"`:`data-nopick="${st}"`}><div class="wa" style="background:${w.c}">${w.n}</div><div class="t"><b>${w.aid}</b><small>${U?w.usdt.toFixed(2)+" USDT · ":""}${w.bnb.toFixed(4)} BNB</small>${st==="low"?`<small class="exp">${t("need")} ${U?need.toFixed(2)+" USDT":need.toFixed(4)+" BNB"}</small>`:""}</div>${st==="low"?`<span class="wsts"><span class="wst ok">${t("ws_ok")}</span><span class="wst low">${t("ws_low")}</span></span>`:`<span class="wst ${st}">${t("ws_"+st)}</span>`}</button>`}).join("")}`:`<button class="btn y sm" data-act="ask">${t("start")}</button><p class="note">${t("disc")}</p>`);
+  if(LIVE&&pick==="ask")dvNeed();h+=pick==="trk"?trkView():pick==="dev"&&WAL[dvI]?dvView(WAL[dvI]):offerInfo(o)+(pick==="ask"?`<h2>${t("pickw")}</h2>${WAL.map((w,i)=>{const U=o.pay==="USDT",need=U?o.cost:((eligOf(o.id).cost>0)?eligOf(o.id).cost:parseFloat(o.bnb))+((eligOf(o.id).extra>0)?eligOf(o.id).extra:0.001),okw=w.on&&(U?w.usdt>=need&&w.bnb>=0.001:w.bnb>=need);const EL=eligOf(o.id),usedw=(w.used||[]).includes(o.id)||(EL.used||[]).includes((w.full||"").toLowerCase());const st=!w.on?"off":usedw?"used":trkBusy(o.id,w.full)?"run":LIVE&&dvSt(w)===0?"dev":!EL.done||(LIVE&&dvSt(w)==null)?"chk":okw?"ok":"low";return `<button class="w" ${st==="ok"?`data-pick="${i}"`:st==="dev"?`data-dev="${i}"`:`data-nopick="${st}"`}><div class="wa" style="background:${w.c}">${w.n}</div><div class="t"><b>${w.aid}</b><small>${U?`<span class="cu">${w.usdt.toFixed(2)} USDT</span> · `:""}<span class="cb">${w.bnb.toFixed(4)} BNB</span></small>${st==="low"?`<small class="exp">${t("need")} ${U?need.toFixed(2)+" USDT":need.toFixed(4)+" BNB"}</small>`:""}</div>${st==="low"?`<span class="wsts"><span class="wst ok">${t("ws_ok")}</span><span class="wst low">${t("ws_low")}</span></span>`:`<span class="wst ${st}">${t("ws_"+st)}</span>`}</button>`}).join("")}`:`<button class="btn y sm" data-act="ask">${t("start")}</button><p class="note">${t("disc")}</p>`);
  }
  $("sbody").innerHTML=h}
 // The user's own Telegram photo: straight from Telegram, else the bot's copy, else the first letter.
@@ -604,7 +606,7 @@ let cw=0,coin="BNB";
 function openW(i){dc=false;S.cf=null;cur=null;cw=i;$("stitle").textContent=WAL[i].aid;$("sheet").hidden=false;drawW()}
 let dc=false;function drawW(){const w=WAL[cw],others=WAL.map((x,i)=>i).filter(i=>i!==cw);
  $("sbody").innerHTML=`<div class="w" style="cursor:default"><div class="wa" style="background:${w.c}">${w.n}</div><div class="t"><b>${w.aid}</b><small>${w.addr}<button class="cpy" data-act="cpy">${t("copy")}</button></small></div><button class="dcs" data-act="disc">${dc?t("disc2"):t("dcw")}</button></div>
- <div class="big2"><div><b>${w.bnb.toFixed(4)}</b><span>BNB</span></div><div><b>${w.usdt.toFixed(2)}</b><span>USDT</span></div></div>
+ ${LIVE&&w.on&&dvSt(w)===0?dvView(w):""}<div class="big2"><div><b class="cb">${w.bnb.toFixed(4)}</b><span>BNB</span></div><div><b class="cu">${w.usdt.toFixed(2)}</b><span>USDT</span></div></div>
  ${w.on?`<h2 style="margin-top:0">${t("transfer")}</h2><form id="tf" novalidate>
  <label>${t("coin")}</label><div class="coin">${["BNB","USDT"].map(c=>`<button type="button" data-coin="${c}" aria-pressed="${coin===c}">${c}</button>`).join("")}</div>
  <label for="tto">${t("toW")}</label><input id="tto" placeholder="${t("aiph")}" autocomplete="off" autocapitalize="off"><p class="note" id="tres" style="text-align:left;margin:6px 0 0"></p>
@@ -799,7 +801,7 @@ function rcShare(sh){const L=TKL[S.lang]||TKL.en,c=rcCanvas();c.toBlob(b=>{const
  if(sh&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],text:"Vondo Pay · @VondoPaybot"}).catch(()=>{});return}
  const u=URL.createObjectURL(b),o=document.createElement("div");o.className="rcimg";o.innerHTML=`<div><img alt="receipt" src="${u}"><p>${L.saved}</p><button class="btn y" style="width:100%">${L.close}</button></div>`;o.onclick=e=>{if(e.target.tagName!=="IMG")o.remove()};document.body.appendChild(o);
  if(!sh){const a=document.createElement("a");a.href=u;a.download="vondopay-receipt.png";try{a.click()}catch(x){}}},"image/png")}
-let trkT=0;function trkPoll(){clearTimeout(trkT);if(!TRK)return;const T0=TRK;actPost({kind:"track"}).then(d=>{if(d&&d.ok&&d.recent){REC=d.recent;S.bal=d.balance}}).catch(()=>{}).then(()=>{if(TRK!==T0)return;const r=trkOrder(),ph=trkPh(r),v=ph===4&&r.vf&&r.vf.secs;
+let trkT=0;function trkPoll(){clearTimeout(trkT);if(!TRK)return;const T0=TRK;actPost({kind:"track"}).then(d=>{if(d&&d.ok&&d.recent){REC=d.recent;S.bal=d.balance;/* the bot found Developer Mode off: no order was made */if(TRK===T0&&!trkOrder()&&(d.off||[]).includes(TRK.addr)){dvI=WAL.findIndex(w=>(w.full||"").toLowerCase()===TRK.addr);DEV[TRK.addr]=[0,0];TRK=null;if(pick==="trk"&&dvI>=0){pick="dev";if(cur&&!$("sheet").hidden)drawSheet()}}}}).catch(()=>{}).then(()=>{if(TRK!==T0)return;const r=trkOrder(),ph=trkPh(r),v=ph===4&&r.vf&&r.vf.secs;
  if(ph===4&&!TRK.rn){TRK.rn=1;reload().catch(()=>{})}
  if(ph===4&&!v&&r.status!=="holding"){TRK.af=(TRK.af||0)+1;if(TRK.af>14)TRK.nov=1}
  trkUpd();if(ph===-1||(ph===4&&(v||TRK.nov||r.status==="holding"))||Date.now()-TRK.t0>1700000)return;trkT=setTimeout(trkPoll,ph===4?2000:document.hidden?4000:900)})}
@@ -826,6 +828,10 @@ function liveBlock(b){const a=b.dataset.act;if(cw===-7&&(b.id==="back"||b.datase
  if(a==="cnretry"){liveConnect();return true}
  if(a==="again"){pick="ask";run=0;drawSheet();return true}
  if(a==="disc"){if(!dc){dc=true;drawW();return true}dc=false;liveDisc();return true}
+ if(b.dataset.dev!=null){dvI=+b.dataset.dev;pick="dev";dvAsk([WAL[dvI].full],true);return true}
+ if(a==="dvback"){pick="ask";drawSheet();return true}
+ if(a==="dvopen"){try{TG.openLink("https://app.binance.com/")}catch(x){location.href="https://app.binance.com/"}return true}
+ if(a==="dvref"){dvAsk([b.dataset.f],true);return true}
  if(b.dataset.nopick){toast(t("wsn_"+b.dataset.nopick));return true}
  if(S.owner&&ADM){if(a==="mode"){S.mode=S.mode==="admin"?"user":"admin";$("sheet").hidden=true;render();return true}
   if(b.dataset.wpay||b.dataset.wcnl){admWd(b.dataset.wpay||b.dataset.wcnl,!!b.dataset.wpay);return true}
@@ -861,12 +867,12 @@ function drawCN(){if(!cnOpen())return;const c=CN;let h="";
   <button class="btn y" data-act="cnopen">${t("cnopen")}</button><p class="note" style="margin-top:10px">${t("cnhow")}</p><p class="note">⏳ ${t("cnwait")}</p>`}`}
  else if(c.stage==="code")h=`<label for="cncode">${t("cncode")}</label><input id="cncode" inputmode="text" autocomplete="one-time-code" autocapitalize="characters" placeholder="123456" style="font-size:22px;letter-spacing:3px;text-align:center"><p class="note" id="cnerr" style="color:var(--warn)">${c.err?t("cn_"+c.err)||"":""}</p><button class="btn y" data-act="cnsub">${t("cnsub")}</button>${cnExpH()}`;
  else if(c.stage==="checking")h=`<p class="note" style="padding:40px 0">${t("cnchk")}</p>`;
- else if(c.stage==="done")h=`<div style="text-align:center;padding:24px 0"><div style="font-size:44px">✅</div><p style="font-size:18px;font-weight:800;margin:8px 0">${t("cndone")}</p><p class="note">${esc(c.addr||"")}</p>${c.dev===false?`<p class="note" style="color:var(--warn)">${t("cndev")}</p>`:""}</div>`;
+ else if(c.stage==="done")h=`<div style="text-align:center;padding:24px 0"><div style="font-size:44px">✅</div><p style="font-size:18px;font-weight:800;margin:8px 0">${t("cndone")}</p><p class="note">${esc(c.addr||"")}</p></div>${c.dev===false?dvView({full:c.full}):""}`;
  else h=`<div style="text-align:center;padding:24px 0"><div style="font-size:40px">⚠️</div><p style="font-weight:800">${t("cnfail")}</p><p class="note">${t("cn_"+(c.err||"x"))||t("cn_x")}</p><button class="btn y" data-act="cnretry">${t("cnretry")}</button></div>`;
  $("sbody").innerHTML=h}
 function cnPoll(rid){if(CN.rid!==rid)return;
  actPost({kind:"cstat",rid:rid}).then(d=>{if(CN.rid!==rid)return;if(d&&d.ok&&d.stage&&d.stage!=="wait"){const prev=CN.stage+"|"+(CN.err||"")+"|"+(CN.qr?1:0);if((d.stage==="qr"||d.stage==="code")&&d.exp&&d.at&&CN.endFor!==d.stage+d.exp){CN.endFor=d.stage+d.exp;CN.end=Date.now()+Math.max(0,d.exp-d.at)*1000;CN.tot=d.stage==="qr"?300:Math.max(1,d.exp-d.at)}Object.assign(CN,d);if(!d.qr&&d.stage==="qr")CN.qr=CN.qr||"";if(prev!==CN.stage+"|"+(CN.err||"")+"|"+(CN.qr?1:0)&&!(CN.stage==="code"&&$("cncode")&&$("cncode").value))drawCN();else if(CN.stage==="code"&&$("cnerr"))$("cnerr").textContent=CN.err?t("cn_"+CN.err):""}
-  if(CN.stage==="done"){setTimeout(reload,1500);return}if(CN.stage==="fail"){if(CN.err==="wait")cnLater(CN.secs);return}
+  if(CN.stage==="done"){if(CN.dev===false&&CN.full)DEV[CN.full]=[0,0];setTimeout(reload,1500);return}if(CN.stage==="fail"){if(CN.err==="wait")cnLater(CN.secs);return}
   if(++CN.n<300)setTimeout(()=>cnPoll(rid),CN.stage==="wait"?700:2000)}).catch(()=>{if(++CN.n<300)setTimeout(()=>cnPoll(rid),2000)})}
 const CXT={en:"QR expires in",bn:"QR-এর মেয়াদ বাকি",zh:"二维码剩余时间"},CXE={en:"Time is up — make a new QR",bn:"সময় শেষ — নতুন QR নিন",zh:"已过期 — 请重新生成二维码"};
 function cnLeft(){return CN.end?Math.max(0,Math.ceil((CN.end-Date.now())/1000)):-1}
@@ -898,14 +904,35 @@ function livePay(f){const a=(($("paddr")||{}).value||"").trim(),e=$("perr");
  actPost({kind:"payaddr",addr:a}).then(d=>{if(!(d&&d.ok)){btn.disabled=false;e.textContent=d&&d.err==="busy"?aErr("busy"):t("pay_bad");e.style.color="var(--warn)";return}
   let n=0;const poll=()=>actPost({kind:"result",rid:d.rid}).then(r=>{if(r&&r.done){btn.disabled=false;if(r.res&&r.res.ok){toast(t("paysaved"));e.textContent=t("paysaved");e.style.color="";S.wedit=false;reload()}else{e.textContent=t(r.res&&r.res.err==="locked"?"pay_locked":r.res&&r.res.err==="dup"?"pay_dup":"pay_bad");e.style.color="var(--warn)"}return}if(++n<20)setTimeout(poll,2000);else btn.disabled=false});setTimeout(poll,2500)})
   .catch(()=>{btn.disabled=false})}
-function liveMint(i){const w=WAL[i],o=cur;if(!w||!o)return;
+function liveMint(i){const w=WAL[i],o=cur;if(!w||!o)return;if(dvSt(w)===0){dvI=i;pick="dev";drawSheet();return}
  SND.open();
  const go2=()=>{const T0=TRK={offer:o.id,addr:(w.full||"").toLowerCase(),aid:w.aid,at:Date.now()/1000-30,t0:Date.now()},no=k=>{if(TRK===T0){TRK=null;if(pick==="trk"){pick="ask";if(cur===o&&!$("sheet").hidden)drawSheet()}}toast(aErr(k))};SND.open();pick="trk";drawSheet();
-  actPost({kind:"mint",offer:o.id,addr:w.full,tz:-new Date().getTimezoneOffset(),lang:S.lang}).then(d=>{if(d&&d.ok){if(TRK===T0)trkT=setTimeout(trkPoll,600)}else no(d&&d.err)}).catch(()=>no("x"))};
+  actPost({kind:"mint",offer:o.id,addr:w.full,tz:-new Date().getTimezoneOffset(),lang:S.lang}).then(d=>{if(d&&d.ok){if(TRK===T0)trkT=setTimeout(trkPoll,600)}else if(d&&d.err==="dev"){DEV[(w.full||"").toLowerCase()]=[0,0];dvI=WAL.indexOf(w);if(TRK===T0){TRK=null;if(pick==="trk"&&dvI>=0){pick="dev";if(cur===o&&!$("sheet").hidden)drawSheet()}}}else no(d&&d.err)}).catch(()=>no("x"))};
  const q=t("mintcf").replace("{w}",w.aid);try{TG.showConfirm(q,ok=>{if(ok)go2()})}catch(e){if(confirm(q))go2()}}
 function liveDisc(){const w=WAL[cw];if(!w)return;
  actPost({kind:"disconnect",addr:w.full}).then(d=>{if(d&&d.ok){toast(t("discd")+" · "+w.aid);$("sheet").hidden=true;setTimeout(reload,4000);setTimeout(reload,10000)}else toast(aErr(d&&d.err))}).catch(()=>toast(aErr("x")))}
 const ASESS={en:"This wallet's Binance login has ended. Disconnect it and connect it again.",bn:"এই ওয়ালেটের Binance লগইন শেষ হয়ে গেছে। ডিসকানেক্ট করে আবার কানেক্ট করুন।",zh:"此钱包的币安登录已失效，请断开后重新连接。"};
+/* Developer Mode of a wallet: 1 on, 0 off (no order can be started), -1 could not be read, null still being asked */
+const DEV={};let dvI=0,dvT=0;
+const DVT={en:{ws_dev:"Developer Mode off",dv2:"Come back here and tap Refresh",dvo:"Open Binance",dvr:"Refresh",dvc:"Checking…",dvoff:"Still off. Turn it on in Binance, then tap Refresh.",dvon:"Developer Mode is on",dvb:"Back to wallets",dvn:"No task can start with this wallet until it is on.",dvx:"No answer yet. Tap Refresh again."},
+bn:{ws_dev:"Developer Mode বন্ধ",dv2:"এখানে ফিরে এসে রিফ্রেশ চাপুন",dvo:"Binance খুলুন",dvr:"রিফ্রেশ",dvc:"চেক হচ্ছে…",dvoff:"এখনও বন্ধ আছে। Binance-এ চালু করে আবার রিফ্রেশ চাপুন।",dvon:"Developer Mode চালু আছে",dvb:"ওয়ালেটের তালিকা",dvn:"চালু না করা পর্যন্ত এই ওয়ালেট দিয়ে কোনো কাজ শুরু হবে না।",dvx:"এখনও উত্তর আসেনি। আবার রিফ্রেশ চাপুন।"},
+zh:{ws_dev:"开发者模式未开启",dv2:"返回此页面并点击刷新",dvo:"打开币安",dvr:"刷新",dvc:"检查中…",dvoff:"仍未开启。请在币安中开启后点击刷新。",dvon:"开发者模式已开启",dvb:"返回钱包列表",dvn:"开启之前，此钱包无法开始任何任务。",dvx:"尚无回应，请再次点击刷新。"}};
+for(const l in DVT)Object.assign(T[l],DVT[l]);
+function dvSt(w){const k=(w.full||"").toLowerCase(),d=DEV[k];return d?d[0]:w.dev==null?null:w.dev}
+function dvView(w){const k=(w.full||"").toLowerCase(),b=DVB[k],on=dvSt({full:k})===1;
+ if(on)return `<div class="okbox">✅ ${t("dvon")}</div>`;
+ return `<div class="devbox"><b>⚠ ${t("devt")}${w.aid?" · "+w.aid:""}</b><p>1. ${t("dev1")}</p><p>2. ${t("dv2")}</p><p style="color:var(--mute);font-size:13px">${t("dvn")}</p></div>${b&&b!=="run"?`<p class="note" style="color:var(--warn);margin:0 0 10px">${t(b)}</p>`:""}
+ <button type="button" class="btn y" data-act="dvopen">${t("dvo")}</button><button type="button" class="btn" data-act="dvref" data-f="${k}" style="margin:10px 0 14px;background:var(--card);border:1px solid var(--mute)" ${b==="run"?"disabled":""}>${t(b==="run"?"dvc":"dvr")}</button>${pick==="dev"&&cur?`<p class="note"><button type="button" data-act="dvback" style="text-decoration:underline">‹ ${t("dvb")}</button></p>`:""}`}
+const DVB={};
+function dvDraw(){if($("sheet").hidden)return;const y=$("sbody").scrollTop;if(cur){if(pick==="ask"||pick==="dev")drawSheet()}else if(cw===-7)drawCN();else if(cw>=0&&!($("tto")||{}).value&&!($("tamt")||{}).value)drawW();$("sbody").scrollTop=y}
+/* ask the wallets themselves; by hand (Refresh) the page says what came back */
+function dvAsk(L,hand){L=L.map(x=>String(x||"").toLowerCase()).filter(x=>x);if(!L.length)return;let t0=0,n=0;if(hand){DVB[L[0]]="run";dvDraw()}
+ const end=m=>{if(hand){DVB[L[0]]=m;if(DEV[L[0]]&&DEV[L[0]][0]!==0){toast("✅ "+t("dvon"));if(pick==="dev"&&cur)pick="ask"}}dvDraw()};
+ const go=()=>actPost({kind:"dev",addrs:L,run:n?0:1}).then(d=>{if(!(d&&d.ok))throw 0;if(!t0)t0=d.now;let left=0;L.forEach(k=>{const v=d.st[k];if(v&&(!hand||v[1]>=t0-1))DEV[k]=v;else left++});
+  if(!left)return end(DEV[L[0]][0]===0?"dvoff":"");if(++n<25){if(n%4===0)dvDraw();setTimeout(go,n<3?1200:2000)}else late()}).catch(()=>{if(++n<25)setTimeout(go,2000);else late()});
+ /* no answer at all: do not lock the wallet for that, the bot checks once more itself */
+ const late=()=>{if(!hand)L.forEach(k=>{if(!DEV[k])DEV[k]=[-1,0]});end("dvx")};go()}
+function dvNeed(){const L=WAL.filter(w=>w.on&&w.full&&dvSt(w)==null).map(w=>w.full);if(!L.length||Date.now()-dvT<50000)return;dvT=Date.now();setTimeout(()=>dvAsk(L),0)}
 function tfErr(k){if(k==="session"){const e=$("terr");if(e){e.textContent=ASESS[S.lang]||ASESS.en;e.style.color="var(--warn)"}return}const e=$("terr");if(e){e.textContent=aErr(k);e.style.color="var(--warn)"}}
 function liveTf(f){S.tfall=coin==="BNB"&&Math.abs((parseFloat(($("tamt")||{}).value)||0)-maxOf(WAL[cw]))<1e-9;const w=WAL[cw],v=parseFloat(($("tamt")||{}).value),raw=($("tto")||{}).value||"",to=liveAddr(raw);
  if(!to){tfErr("x");const e=$("terr");if(e)e.textContent=t("aibad");return}
@@ -1006,7 +1033,8 @@ function applyLive(d,keep){LIVE=true;RUN=d.running||[];aiAddr=liveAddr;ADM=d.adm
  S.today=d.tasks.filter(x=>x.at>=Date.now()/1000-86400).length;
  if(d.user.joined){const ds=dstr(d.user.joined);T.en.joined="Member since "+ds;T.bn.joined="সদস্য "+ds+" থেকে";T.zh.joined=ds+" 加入"}
  {const nm=esc(S.uname||"");T.en.hi="Welcome back"+(nm?", "+nm:"");T.bn.hi="স্বাগতম"+(nm?", "+nm:"");T.zh.hi="欢迎回来"+(nm?"，"+nm:"");for(const l in T)T[l].sample=""}
- WAL.splice(0,WAL.length,...d.wallets.map((w,i)=>({n:esc((w.name||"W").charAt(0).toUpperCase()),aid:esc(w.name),addr:esc(w.addr),bnb:w.bnb==null?0:w.bnb,usdt:w.usdt==null?0:w.usdt,c:COLS[i%COLS.length],on:w.active,full:w.full||"",used:w.used||[]})));
+ WAL.splice(0,WAL.length,...d.wallets.map((w,i)=>({n:esc((w.name||"W").charAt(0).toUpperCase()),aid:esc(w.name),addr:esc(w.addr),bnb:w.bnb==null?0:w.bnb,usdt:w.usdt==null?0:w.usdt,c:COLS[i%COLS.length],on:w.active,dev:w.dev,full:w.full||"",used:w.used||[]})));
+ d.wallets.forEach(w=>{if(w.dev!=null)delete DEV[(w.full||"").toLowerCase()]});
  S.wallet=WAL.length>0;
  OFFERS.splice(0,OFFERS.length);
  d.offers.forEach((o,i)=>OFFERS.push({id:o.id,name:esc(o.name),logo:o.logo||"",c:COLS[i%COLS.length],st:"live",prate:o.reward,earn:o.reward,bnb:String(o.cost_bnb==null?"—":o.cost_bnb),done:o.minted||0,cap:o.slots_total||1,noSupply:!o.slots_total}));
