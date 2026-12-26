@@ -239,7 +239,7 @@ nav button{position:relative}
 .oc.lv{border-color:rgba(22,192,96,.55);background:linear-gradient(90deg,rgba(22,192,96,.10),var(--card) 60%)}
 .oc .tok{width:42px;height:42px;font-size:13px;border-radius:12px}
 .oc .mid{flex:1;min-width:0}.oc .nm{font-weight:800;font-size:16px;line-height:1.2}
-.oc .sb{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px;margin-top:3px}
+.oc .sb span{overflow:hidden;text-overflow:ellipsis}.oc .sb{font-size:12.5px;color:var(--mute);white-space:nowrap;display:flex;align-items:center;gap:6px;margin-top:3px}
 .oc .sb i{width:7px;height:7px;border-radius:50%;background:var(--mute);flex:none}
 .oc.lv .sb i{background:#16c060;animation:beat 1.2s ease-out infinite}.oc.lv .sb{color:#16c060;font-weight:700}
 .oc.so .sb i{background:#f59e0b}.oc.so{border-color:rgba(245,158,11,.4);background:linear-gradient(90deg,rgba(245,158,11,.08),var(--card) 60%)}.oc.so .sb{font-variant-numeric:tabular-nums}
@@ -430,12 +430,13 @@ let upV=null,upN=0;setInterval(()=>{if(!LIVE||document.hidden)return;const soon=
   reload(typing).then(()=>{if(cur&&cur.st==="soon"&&!$("sheet").hidden){const n=OFFERS.find(x=>x.id===cur.id);if(n&&n.st!=="soon")openOffer(n.id)}})}).catch(()=>{})},3000);
 function soonHome(){const L=VIS().filter(o=>o.st==="soon");return L.length?`<h2>${t("soup")}</h2>${L.slice(0,3).map(o=>offerCard(o)).join("")}`:""}
 function pill(o){return `<span class="pill ${o.st}">${o.st==="live"?t("live"):o.st==="soon"?t("soon"):t("ended")}</span>`}
+const nTasks=n=>(n||0).toLocaleString()+" "+(S.lang==="en"&&n===1?"task":t("tasks"));
 function offerCard(o,full){
  const sub=o.st==="soon"?soonTxt(o):o.st==="live"?t("liveNow"):`${t("endon")} ${o.date} · ${o.workers} ${t("workers")}`;
  const left=o.pool?`$${Math.round(o.pool-o.done*o.earn).toLocaleString()}`:(o.cap-(o.done||0)).toLocaleString();
  const cls=o.st==="live"?"lv":o.st==="soon"?"so":"en";
- const sb=o.st==="live"?(o.noSupply?t("liveNow"):`${(o.cap-o.done).toLocaleString()} ${t("shleft")}`):o.st==="soon"?soonTxt(o):`${o.date} · ${o.mine} ${t("tasks")}`;
- const rw=o.st==="soon"?`<span class="sopill">${t("soonp")}</span>`:o.st==="end"?`<b>${usd(o.mine*o.earn)}</b><small>${t("youmade")}</small>`:`<b>${usd(o.earn)}</b><small>${t("pertask")}</small>`;
+ const sb=o.st==="live"?(o.noSupply?t("liveNow"):`${(o.cap-o.done).toLocaleString()} ${t("shleft")}`):o.st==="soon"?soonTxt(o):`${o.date} · ${LIVE?nTasks(o.tasks):o.mine+" "+t("tasks")}`;
+ const rw=o.st==="soon"?`<span class="sopill">${t("soonp")}</span>`:o.st==="end"?(LIVE&&!o.mine?`<small>${({en:"You did not join",bn:"আপনি করেননি",zh:"未参与"})[S.lang]||""}</small>`:`<b>${usd(o.mine*o.earn)}</b><small>${t("youmade")}</small>`):`<b>${usd(o.earn)}</b><small>${t("pertask")}</small>`;
  return `<button class="oc ${cls}" data-open="${o.id}"><div class="tok" style="background:${o.c}">${o.logo?`<img src="${o.logo}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block">`:o.name.slice(0,2)}</div><div class="mid"><div class="nm">${o.name}</div><div class="sb"><i></i><span>${sb}</span></div></div><div class="rw">${rw}</div><span class="chev">›</span></button>`}
 function offerInfo(o){const left=o.cap-(o.done||0),pc=Math.round(left/o.cap*100);return `${leftBox(o)}<div class="rc">
  <div class="r"><span>${t("perTask")}</span><b class="pos">${usd(o.earn)}</b></div>
@@ -1082,7 +1083,7 @@ function applyLive(d,keep){LIVE=true;RUN=d.running||[];aiAddr=liveAddr;ADM=d.adm
 let OB={};
 const OBT={en:{obnone:"No one has finished this task yet",obyou:"You have not done this task yet",obupd:"Updates every 5 minutes",obw:"people worked"},bn:{obnone:"এই অফারে এখনো কেউ কাজ শেষ করেনি",obyou:"আপনি এই অফারে এখনো কাজ করেননি",obupd:"প্রতি ৫ মিনিটে আপডেট হয়",obw:"জন কাজ করেছে"},zh:{obnone:"还没有人完成这个任务",obyou:"您还没有做过这个任务",obupd:"每 5 分钟更新",obw:"人参与"}};
 for(const l in OBT)Object.assign(T[l],OBT[l]);
-function obBoard(o,E){const b=OB[o.id]||{rows:[],me:null,workers:0};if(!b.rows.length)return `<p class="note" style="padding:24px 0">${t("obnone")}</p>`;const av=r=>r.av?`<span class="lbav"><img src="${esc(r.av)}" alt=""></span>`:`<span class="lbav">${esc(String(r.name||"?").replace(/^@/,"").charAt(0).toUpperCase())}</span>`;const un=r=>/^[A-Za-z0-9_]{4,32}$/.test(r.un||"")?` data-tgu="${r.un}"`:"";let h=`<div class="list board">`+b.rows.map(r=>`<div class="item"${un(r)}><span class="rk">${r.rank}</span>${av(r)}<div class="t">${esc(r.name)}<small>${r.done} ${t("tasks")} · ${r.wallets} ${t("wl")}</small></div><span class="plus">${usd(r.earned)}</span></div>`).join("");const m=b.me;h+=m?`<div class="item me"><span class="rk">${m.rank}</span><div class="t">${t("you")}<small>${m.done} ${t("tasks")} · ${m.wallets} ${t("wl")}</small></div><span class="plus">${usd(m.earned)}</span></div>`:`<div class="item me"><div class="t">${t("obyou")}</div></div>`;return h+`</div><p class="note">${b.workers} ${t("obw")} · ${E?t("endon")+" "+o.date:t("obupd")}</p>`}
+function obBoard(o,E){const b=OB[o.id]||{rows:[],me:null,workers:0};if(!b.rows.length)return `<p class="note" style="padding:24px 0">${t("obnone")}</p>`;const av=r=>r.av?`<span class="lbav"><img src="${esc(r.av)}" alt=""></span>`:`<span class="lbav">${esc(String(r.name||"?").replace(/^@/,"").charAt(0).toUpperCase())}</span>`;const un=r=>/^[A-Za-z0-9_]{4,32}$/.test(r.un||"")?` data-tgu="${r.un}"`:"";let h=`<div class="list board">`+b.rows.map(r=>`<div class="item"${un(r)}><span class="rk">${r.rank}</span>${av(r)}<div class="t">${esc(r.name)}<small>${r.done} ${t("tasks")} · ${r.wallets} ${t("wl")}</small></div><span class="plus">${usd(r.earned)}</span></div>`).join("");const m=b.me;h+=m?`<div class="item me"><span class="rk">${m.rank}</span><div class="t">${t("you")}<small>${m.done} ${t("tasks")} · ${m.wallets} ${t("wl")}</small></div><span class="plus">${usd(m.earned)}</span></div>`:`<div class="item me"><div class="t">${E?({en:"You did not join this offer",bn:"আপনি এই অফারটা করেননি",zh:"您未参与此活动"})[S.lang]:t("obyou")}</div></div>`;return h+`</div><p class="note">${b.workers} ${t("obw")} · ${E?t("endon")+" "+o.date:t("obupd")}</p>`}
 function liveMsg(k){const m=$("main");$("nav").innerHTML="";$("mch").innerHTML="";
  m.innerHTML=`<div style="padding:48px 20px;text-align:center"><p style="font-size:17px;font-weight:700;line-height:1.5">${t(k)}</p>
  ${k==="neterr"?`<button class="btn y" onclick="location.reload()">${t("tryagain")}</button>`:`<button class="btn y" onclick="(function(){try{Telegram.WebApp.openTelegramLink('${BOT}')}catch(e){location.href='${BOT}'}})()">${t("openbot")}</button>`}</div>`}

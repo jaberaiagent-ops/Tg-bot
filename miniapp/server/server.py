@@ -195,6 +195,8 @@ def offers_meta():
     out = {}
     over = _feed().get("closed")
     over = {str(x) for x in over} if isinstance(over, list) else set()
+    fin = _over()
+    over |= fin
     for o in rows:
         if not isinstance(o, dict) or not o.get("id"):
             continue
@@ -209,11 +211,20 @@ def offers_meta():
             "minted": st.get("minted") if isinstance(st, dict) else None,
         }
         out[o["id"]]["_on"] = bool(o.get("live")) and not o.get("hidden")
-        out[o["id"]]["_ended"] = bool(o.get("ended"))
+        out[o["id"]]["_ended"] = bool(o.get("ended") or o.get("removed")) or str(o["id"]) in fin
         # staged by hand and not switched off: "coming soon" (opens_at = unix time, optional)
         out[o["id"]]["_soon"] = not (o.get("live") or o.get("hidden") or o.get("ended") or o.get("removed"))
         out[o["id"]]["_at"] = o.get("opens_at")
     return out
+
+
+def _over():
+    """Offers that are finished for good. No age limit: they never come back by themselves."""
+    d = _jread("over.json")
+    try:
+        return set(d.get("sold") or {}) | {k for k, t in (d.get("gone") or {}).items() if time.time() - float(t) >= 1800}
+    except (AttributeError, TypeError, ValueError):
+        return set()
 
 
 def _feed():
@@ -968,15 +979,11 @@ def me(user):
             " ORDER BY id DESC LIMIT 20" % ",".join("?" * len(ACTIVE)), (tid,) + ACTIVE)]
         recent = _recent_rows(c, tid)
         stats = {}
-        for oid in {t["offer"] for t in tasks}:
-            s = c.execute("SELECT COUNT(*) n, COUNT(DISTINCT tg_id) w, MAX(created) last FROM orders"
-                          " WHERE offer=? AND status='done'", (oid,)).fetchone()
-            stats[oid] = dict(s)
-        for oid, o in om.items():
-            if o["live"] and oid not in stats:
-                s = c.execute("SELECT COUNT(*) n, COUNT(DISTINCT tg_id) w, MAX(created) last FROM orders"
-                              " WHERE offer=? AND status='done'", (oid,)).fetchone()
-                stats[oid] = dict(s)
+        # every offer that was ever done here, not only the ones this user did: the history and its
+        # leaderboard stay for everybody
+        for s in c.execute("SELECT offer, COUNT(*) n, COUNT(DISTINCT tg_id) w, MAX(created) last FROM orders"
+                           " WHERE status='done' AND offer IS NOT NULL GROUP BY offer"):
+            stats[s["offer"]] = {"n": s["n"], "w": s["w"], "last": s["last"]}
         full = dict(zip("dwa", boards(c)))
         top = {k: decorate(c, [dict(x) for x in v[:20]]) for k, v in full.items()}
         allob = _LB.get("o") or {}

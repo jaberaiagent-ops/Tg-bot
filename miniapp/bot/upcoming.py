@@ -188,6 +188,44 @@ def _old():
         return set()
 
 
+GONE_SECS = 1800     # off the list for this long = over
+
+
+def over(sites, listed, now=None):
+    """Which of our offers are finished for good, kept in over.json so that a finished one never
+    comes back when the list drops it or cannot be read. sites: {our live offer: its config}.
+    listed: ids on the list now. Returns the finished ones."""
+    now = now or time.time()
+    f = os.path.join(SPOOL, "over.json")
+    try:
+        with open(f, encoding="utf-8") as h:
+            d = json.load(h)
+    except Exception:  # noqa: BLE001
+        d = {}
+    sold, near, gone = dict(d.get("sold") or {}), dict(d.get("near") or {}), dict(d.get("gone") or {})
+    for oid, c in sites.items():
+        if any((c or {}).get(k) is True for k in DEAD_FLAGS):
+            near.setdefault(oid, int(now))
+            if now - near[oid] >= 50:        # seen twice, not one odd answer
+                sold.setdefault(oid, int(now))
+        elif c:
+            near.pop(oid, None)
+        if oid in listed:
+            gone.pop(oid, None)
+        elif listed:                         # an empty list is a failed read
+            gone.setdefault(oid, int(now))
+    new = {"sold": sold, "near": near, "gone": gone}
+    if new != d:
+        with open(f + ".tmp", "w", encoding="utf-8") as h:
+            json.dump(new, h)
+        try:
+            os.chmod(f + ".tmp", 0o664)
+        except Exception:  # noqa: BLE001
+            pass
+        os.replace(f + ".tmp", f)
+    return sorted(set(sold) | {k for k, t in gone.items() if now - t >= GONE_SECS})
+
+
 def publish(base, projects, kinds, closed=(), hide=()):
     """kinds: {project id: (kind, time)} from classify(). closed: live offers whose sale is
     over. hide: words that must never reach the app. Returns the list written."""
@@ -233,9 +271,11 @@ def feed(w, hide=()):
     ps, mine = w.projects(), offerreg.all()
     have = {str(o.get("id")) for o in mine}
     kinds = {str(p["id"]): classify(p, w.details(str(p["id"]))) for p in ps if str(p["id"]) not in have}
-    closed = []
+    closed, sites = [], {}
     for o in mine:
         if o.get("live") and not o.get("hidden") and (o.get("partner") or {}).get("api"):
-            if shut(w.details(str(o["id"]))):
+            c = sites[str(o["id"])] = w.details(str(o["id"]))
+            if shut(c):
                 closed.append(str(o["id"]))
+    closed += [x for x in over(sites, {str(p["id"]) for p in ps}) if x not in closed]
     return publish(w.BASE, ps, kinds, closed, hide)
