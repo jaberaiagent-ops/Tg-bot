@@ -73,15 +73,34 @@ def locked(bot, chat, tid, lang, go):
 
 
 # ---- cards ----
-def _live(bot):
-    """[(offer, paused?)] as the app shows them."""
+def _rd(name):
     try:
-        with open(FEED) as f:
-            c = json.load(f).get("closed")
-        closed = {str(x) for x in c} if isinstance(c, list) else set()
+        with open(os.path.join(os.path.dirname(FEED), name)) as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
     except Exception:  # noqa: BLE001
-        closed = set()
-    return [(o, str(o["id"]) in closed) for o in bot.offerreg.live() if not o.get("hidden") and not o.get("ended")]
+        return {}
+
+
+def _live(bot):
+    """[(offer, paused?)] by the app's own rule: finished for good = not here (it is under past
+    offers); closed for now = only while it still has shares left."""
+    feed, over, left = _rd("upcoming.json"), _rd("over.json"), _rd("offerx.json")
+    closed = feed.get("closed") if time.time() - float(feed.get("at") or 0) < 6 * 3600 else None
+    closed = {str(x) for x in closed} if isinstance(closed, list) else set()
+    fin = {str(k) for k in over.get("sold") or {}}
+    fin |= {str(k) for k, t in (over.get("gone") or {}).items() if time.time() - float(t) >= 1800}
+    out = []
+    for o in bot.offerreg.live():
+        k = str(o["id"])
+        if o.get("hidden") or o.get("ended") or k in fin:
+            continue
+        x = left.get(k)
+        if k not in closed:
+            out.append((o, False))
+        elif isinstance(x, dict) and float(x.get("left") or 0) > 0:
+            out.append((o, True))
+    return out
 
 
 def _name(bot, oid):

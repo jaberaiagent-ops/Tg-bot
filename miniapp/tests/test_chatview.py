@@ -34,7 +34,7 @@ bot = types.SimpleNamespace(db=db, offerreg=reg, OWNER=9, t=lambda l, k: k, rewa
     _send_raw=lambda c, t, k: raw.append((t, k)) or {"ok": True, "result": {"message_id": len(raw)}},
     _auto_cb=lambda d: next((o for o in OF if d == o["cbp"] or d.startswith(o["cbp"] + "_")), None))
 import chatview as v
-open(D + "/upcoming.json", "w").write('{"closed":["zz"]}')
+open(D + "/upcoming.json", "w").write('{"closed":["zz"],"at":%d}' % time.time()); open(D + "/offerx.json", "w").write('{"zz":{"left":5}}')
 bad = 0
 def ok(n, c, x=""):
     global bad; bad += not c; print("OK " if c else "BAD", n, "" if c else x)
@@ -57,6 +57,8 @@ ok("lock: chat no, app yes", v.locked(bot, 1, 1, "en", "wd") is True and v.locke
 v._LAST.clear(); raw.clear(); dels.clear(); v.open_app(bot, 1, 1, "en"); v.open_app(bot, 1, 1, "en"); v._LAST[1] = (v._LAST[1][0], 0); v.open_app(bot, 1, 1, "en")
 ok("a burst gives one card, the older one goes", len(raw) == 2 and dels == [1], (len(raw), dels))
 LG[0] = "en"; press("offers"); x = cards[0][1]; ok("offers: live count, reward, paused", "Live now: *1*" in x and "*$0.30*" in x and "Paused" in x, x)
+open(D + "/over.json", "w").write('{"sold":{"zz":1}}'); press("offers"); ok("finished for good: not in the list", "ZZ" not in cards[0][1], cards); os.remove(D + "/over.json")
+open(D + "/offerx.json", "w").write('{}'); press("offers"); ok("closed with nothing left: not in the list", "ZZ" not in cards[0][1], cards)
 press("offer:aa"); x = cards[0][1]; ok("offer: own tasks and money", "Your tasks *2* · *$0.60*" in x, x)
 press("offhist"); x = cards[0][1]; ok("past offers", "OLD" in x and "AA" not in x and "none by you" in x, x)
 press("balance"); x = cards[0][1]; ok("balance and pending", "1.50 USDT" in x and "*1* · *$0.50*" in x, x)
