@@ -171,9 +171,11 @@ def comment(t):
     if t.get('vid'): ctx += '\nThe post has a VIDEO you cannot see%s. Work out what it shows from the text and the comments, and only say things those make clear, never invent what is in the video.' % ((' (description: %s)' % t['alt'][:300]) if t.get('alt') else '')
     if t.get('others'): ctx += '\nWhat other people commented under it (ONLY to understand the post, do NOT copy them or sound like them):\n' + '\n'.join(t['others'])
     if t.get('refc'): ctx += '\nPeople whose style I copy also commented here, match their tone but do not copy:\n' + '\n'.join(t['refc'])
-    s = llm('Post by @%s:\n"""%s"""\n%s%s\n\nWrite 2 different replies I could post under it, SHORT like real X replies:\n1) short: 2-6 words\n2) medium: 7-15 words, a small take or reaction\nReact like a human to what fits this post (gm -> casual, alpha/news -> sharp take, win -> hype, project update -> relevant take). Write like the example replies of the people I copy.' % (t['user'], t['text'][:1500], rel, ctx))
-    if send('comment', t['user'], t['url'], s, '\n'.join(x for x in (badge(t['user'], t.get('ver')), extra(t), ago(t)) if x)): st['com'] = st.get('com', 0) + 1; log('comment sent', t['url'])
-    else: log('comment not sent', t['url'])
+    known = u in refs_l() or u in targets() or (f and f['p'] >= 6) or circ.get(u, {}).get('n', 0) >= 3
+    gate = 'FIRST decide: is this post about crypto / web3 / blockchain / tokens / trading / airdrops / NFTs / DeFi / crypto projects or crypto AI agents%s? If it is NOT (politics, sports, religion, general news, entertainment, personal life, ads for other things), return exactly [] and nothing else.\n\n' % (', or a gm/gn/casual community post by a crypto account' if known else '')
+    s = llm(gate + 'Post by @%s:\n"""%s"""\n%s%s\n\nWrite 2 different replies I could post under it, SHORT like real X replies:\n1) short: 2-6 words\n2) medium: 7-15 words, a small take or reaction\nReact like a human to what fits this post (gm -> casual, alpha/news -> sharp take, win -> hype, project update -> relevant take). Write like the example replies of the people I copy.' % (t['user'], t['text'][:1500], rel, ctx))
+    if send('comment', t['user'], t['url'], s, '\n'.join(x for x in (badge(t['user'], t.get('ver')), extra(t), ago(t)) if x)): st['com'] = st.get('com', 0) + 1; log('comment sent', t['url']); return True
+    log('comment skipped (not crypto or empty)', t['url']); return False
 
 def learn():
     smp = [x for v in mem['r'].values() for x in v]
@@ -379,7 +381,8 @@ def loop():
                         jsave('state.json', st); jsave('seen.json', seen); qsave(); rdy = sum(1 for v in pool.values() if v.get('read')); nextc = now + (random.randint(120, 185) if on else int(min(1200, max(240, 6 * 3600 / (rdy + 1))) * random.uniform(0.8, 1.2)))
             if r: reply_job(*r)
             if t:
-                try: comment(t)
+                try:
+                    if not comment(t): st['hn'] = max(0, st.get('hn', 1) - 1); st['authors'][t['user'].lower()] -= 1; nextc = now + 15
                 except Exception as e:
                     log('comment err', e)
                     if not t.get('_try'): t['_try'] = 1; seen.pop(t['id'], None); pool[t['id']] = t
