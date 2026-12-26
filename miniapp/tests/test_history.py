@@ -28,6 +28,7 @@ ok("admin list: only offers that can still run", [k for k, o in om.items() if no
 c = sqlite3.connect(":memory:"); c.row_factory = sqlite3.Row
 c.execute("CREATE TABLE orders(offer, status, tg_id, created)")
 c.executemany("INSERT INTO orders VALUES(?,?,?,?)", [("a", "done", 1, 9), ("a", "done", 2, 8), ("b", "done", 2, 7), ("z", "failed", 2, 7), (None, "done", 2, 7)])
+c.execute("CREATE TEMP VIEW done_orders AS SELECT * FROM orders WHERE status='done'")
 i = src.index("        for s in c.execute(\"SELECT offer, COUNT(*) n"); stats = {}
 exec(re.sub("^        ", "", src[i:src.index("        full = dict(", i)], flags=re.M), {"c": c, "stats": stats})
 ok("history: every offer done by anyone", stats == {"a": {"n": 2, "w": 2, "last": 9}, "b": {"n": 1, "w": 1, "last": 7}})

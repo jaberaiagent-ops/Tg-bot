@@ -10,10 +10,10 @@ def conn():
     finally:
         c.close()
 with conn() as c:
-    c.executescript("""create table orders(tg_id,offer,status,updated,mint_hash);create table ledger(tg_id,delta,status,ref);
+    c.executescript("""create table orders(tg_id,offer,status,updated,mint_hash,id,address,sell_hash,claim_hash,usdt_out,created,handle);create table ledger(tg_id,delta,status,ref,kind default 'mint',created default 5);
       create table withdrawals(tg_id,amount,status);
-      insert into orders values(1,'aa','done',5,'0x1'),(1,'aa','done',6,'0x2'),(2,'old','done',4,'0x3'),(1,'old','failed',4,'0x4');
-      insert into ledger values(1,0.3,'done','0x1'),(1,0.3,'done','0x2'),(1,9,'void','0x2');insert into withdrawals values(1,0.5,'queued')""")
+      insert into orders(tg_id,offer,status,updated,mint_hash) values(1,'aa','done',5,'0x1'),(1,'aa','done',6,'0x2'),(2,'old','done',4,'0x3'),(1,'old','failed',4,'0x4');
+      insert into ledger(tg_id,delta,status,ref) values(1,0.3,'done','0x1'),(1,0.3,'done','0x2'),(1,9,'void','0x2');update orders set created=updated,id=rowid;insert into withdrawals values(1,0.5,'queued')""")
 ST = {}; cards = []; raw = []; dels = []; edits = []
 db = types.SimpleNamespace(conn=conn, balance=lambda t: 1.5, ledger_totals=lambda t: {"earned": 2, "paid": .5}, get_user=lambda t: {"lang": LG[0]},
                            set_state=lambda t, s: ST.__setitem__(t, s), meta_set=lambda *a: None)

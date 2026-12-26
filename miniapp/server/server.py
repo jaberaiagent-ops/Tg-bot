@@ -26,6 +26,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import taskbook
 import walorder   # bot/walorder.py, installed next to this file
 
 PREFIX = "/vondopay"
@@ -171,6 +172,7 @@ def db():
             raise
         c = sqlite3.connect("file:%s?immutable=1" % DB, uri=True, timeout=5)
         c.row_factory = sqlite3.Row
+    taskbook.ensure(c)
     return c
 
 
@@ -344,7 +346,7 @@ def admin_data():
                            " GROUP BY l.tg_id HAVING b>0.0049 ORDER BY b DESC LIMIT 300"):
             ub.append({"tg": r[0], "bal": round(float(r[1]), 4), "user": r[2] or str(r[0]), "un": r[3] or ""})
         utot = float(c.execute("SELECT COALESCE(SUM(delta),0) FROM ledger WHERE status!='void'").fetchone()[0] or 0)
-    offers = [{"id": k, "name": o["name"], "reward": o["reward"], "on": o["_on"]}
+    offers = [{"id": k, "name": o["name"], "reward": o["reward"], "on": o["_on"], "logo": logo_url(k)}
               for k, o in om.items() if not o["_ended"]]
     return {"open": openw, "recent": recent, "users": users, "tasks_today": dt[0], "workers_today": dt[1],
             "offers": offers, "paused": bool(paused and paused[0] == "1"),
@@ -452,24 +454,72 @@ def balances(addrs, wait=5.0):
     return [tuple(got(*y) for y in p) for p in f]
 
 
-BNB_FEED = "0x0567F2323251f0Aab15c8dFb1967E4e8A7D42aeE"   # Chainlink BNB / USD, 8 decimals
-_PX = {"v": None, "at": 0.0, "try": 0.0}
+BNB_POOL = "0x172fcD41E0913e95784454622d1c3724f546f849"   # PancakeSwap V3 USDT / WBNB: moves with every trade
+BNB_FEED = "0x0567F2323251f0Aab15c8dFb1967E4e8A7D42aeE"   # Chainlink BNB / USD, 8 decimals: the check beside it
+_PX = {"v": None, "at": 0.0, "try": 0.0, "feed": None, "fat": 0.0, "want": 0.0, "on": False}
+_PXL = threading.Lock()
+
+
+def _px_call(to, data, url):
+    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "eth_call",
+                       "params": [{"to": to, "data": data}, "latest"]}).encode()
+    req = urllib.request.Request(url, body, {"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=2) as r:
+        return json.load(r)["result"]
 
 
 def _px_ask():
-    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "eth_call",
-                       "params": [{"to": BNB_FEED, "data": "0xfeaf968c"}, "latest"]}).encode()   # latestRoundData()
-    for url in RPCS:
+    """One look at the chain. The pool gives the price, the feed only watches that it is sane (and
+    stands in for it when the pool can't be read)."""
+    now = time.time()
+    if now - _PX["fat"] > 30:
+        for url in RPCS:
+            try:
+                v = int(_px_call(BNB_FEED, "0xfeaf968c", url)[66:130], 16) / 1e8
+                if 20 < v < 50000:
+                    _PX.update(feed=v, fat=now)
+                    break
+            except Exception:  # noqa: BLE001
+                continue
+    k = int(now) % len(RPCS)
+    for url in RPCS[k:] + RPCS[:k]:         # each node in turn, so none is asked every second
         try:
-            req = urllib.request.Request(url, body, {"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=3) as r:
-                v = int(json.load(r)["result"][66:130], 16) / 1e8
-            if 20 < v < 50000:
+            q = int(_px_call(BNB_POOL, "0x3850c7bd", url)[2:66], 16)
+            v = (2 ** 96 / q) ** 2           # token0 is USDT, so the pool states BNB per dollar
+            if 20 < v < 50000 and (not _PX["feed"] or abs(v / _PX["feed"] - 1) < 0.05):
                 _PX.update(v=v, at=time.time())
                 return v
         except Exception:  # noqa: BLE001
             continue
+    if _PX["feed"] and now - _PX["fat"] < 3600 and now - _PX["at"] > 30:
+        _PX.update(v=_PX["feed"], at=_PX["fat"])
     return None
+
+
+def _px_loop():
+    """Once a second, but only while somebody looks at a wallet."""
+    while True:
+        t0 = time.time()
+        if t0 - _PX["want"] > 15:
+            with _PXL:
+                if time.time() - _PX["want"] > 15:
+                    _PX["on"] = False
+                    return
+        try:
+            _px_ask()
+        except Exception:  # noqa: BLE001
+            pass
+        time.sleep(max(0.2, 1 - (time.time() - t0)))
+
+
+def bnb_live():
+    """The price for a page that is open on a wallet: asked every second."""
+    _PX["want"] = time.time()
+    with _PXL:
+        if not _PX["on"]:
+            _PX["on"] = True
+            threading.Thread(target=_px_loop, daemon=True).start()
+    return round(_PX["v"], 2) if _PX["v"] and time.time() - _PX["at"] < 3600 else None
 
 
 def bnb_usd():
@@ -506,35 +556,12 @@ def _excluded(c):
 
 
 def _period_board(c, since):
-    """The bot's own leaderboard rule (leaderboard.py), for any time window:
-    earned = every positive balance credit (task rewards, bonuses, prizes ...)
-    plus wallet earnings (airdrops paid straight to the user's wallet);
-    ranked by that money, then by who reached it first, then account age.
-    Owner and demo accounts are left out, like in the bot."""
-    ex = _excluded(c)
-    users = {r[0]: r for r in c.execute("SELECT tg_id, name, username, created FROM users")}
-    money, reached = {}, {}
-    for r in c.execute("SELECT tg_id, SUM(delta), MAX(created) FROM ledger WHERE delta>0 AND status!='void'"
-                       " AND created>=? GROUP BY tg_id", (since,)):
-        money[r[0]] = float(r[1] or 0)
-        reached[r[0]] = r[2] or 0
-    try:
-        for r in c.execute("SELECT tg_id, SUM(usdt) FROM earnings WHERE created>=? GROUP BY tg_id", (since,)):
-            money[r[0]] = money.get(r[0], 0.0) + float(r[1] or 0)
-    except Exception:  # noqa: BLE001
-        pass
-    work = {r[0]: (r[1], r[2]) for r in c.execute(
-        "SELECT tg_id, COUNT(*), COUNT(DISTINCT lower(address)) FROM orders WHERE status='done'"
-        " AND created>=? GROUP BY tg_id", (since,))}
-    ids = [t for t, m in money.items() if round(m, 2) > 0 and t not in ex and t in users]
-    ids.sort(key=lambda t: (-round(money[t], 2), reached.get(t) or 9e18, users[t]["created"] or 0))
-    out = []
-    for i, t in enumerate(ids):
-        u = users[t]
-        n, w = work.get(t, (0, 0))
-        out.append({"rank": i + 1, "name": str(u["name"] or u["username"] or "User")[:18], "tg_id": t,
-                    "done": n, "wallets": w, "earned": round(money[t], 2)})
-    return out
+    """Who earned most in a time window; what counts is written in bot/taskbook.py, which the
+    chat's board uses too. Owner and demo accounts are left out."""
+    names = {r[0]: str(r[1] or r[2] or "User")[:18] for r in c.execute("SELECT tg_id, name, username FROM users")}
+    return [{"rank": i + 1, "name": names.get(t, "User"), "tg_id": t, "done": d["done"], "wallets": d["wallets"],
+             "earned": d["earned"], "bonus": d["bonus"]}
+            for i, (t, d) in enumerate(taskbook.ranked(c, since, _excluded(c)))]
 
 
 def offer_boards(c):
@@ -542,13 +569,10 @@ def offer_boards(c):
     they earned from it (the balance credit for each of those mints)."""
     ex = _excluded(c)
     names = {r[0]: str(r[1] or r[2] or "User")[:18] for r in c.execute("SELECT tg_id, name, username FROM users")}
-    paid = {}
-    for r in c.execute("SELECT lower(ref), SUM(delta) FROM ledger WHERE kind='mint' AND status!='void'"
-                       " AND delta>0 AND ref IS NOT NULL GROUP BY lower(ref)"):
-        paid[r[0]] = float(r[1] or 0)
+    paid = {k: v[0] for (_t, k), v in taskbook.paid(c).items()}
     agg = {}
-    for r in c.execute("SELECT offer, tg_id, lower(address) a, lower(mint_hash) h FROM orders"
-                       " WHERE status='done' AND offer IS NOT NULL"):
+    for r in c.execute("SELECT offer, tg_id, lower(address) a, lower(mint_hash) h FROM done_orders"
+                       " WHERE offer IS NOT NULL"):
         if r["tg_id"] in ex:
             continue
         d = agg.setdefault(r["offer"], {}).setdefault(r["tg_id"], [0, set(), 0.0])
@@ -565,7 +589,7 @@ def offer_boards(c):
 
 def boards(c):
     with _LB_LOCK:
-        if time.time() - _LB["at"] > 300:
+        if time.time() - _LB["at"] > 60:
             now = time.time()
             _LB["d"] = _period_board(c, now - (now % 86400))
             _LB["w"] = _period_board(c, now - 7 * 86400)
@@ -1166,27 +1190,24 @@ def me(user):
         u = c.execute("SELECT * FROM users WHERE tg_id=?", (tid,)).fetchone()
         bal = c.execute("SELECT COALESCE(SUM(delta),0) FROM ledger WHERE tg_id=? AND status!='void'",
                         (tid,)).fetchone()[0]
+        # what the bot gave less what it took back as a mistake = balance + withdrawn, as on the board
         earned = c.execute("SELECT COALESCE(SUM(delta),0) FROM ledger WHERE tg_id=? AND status!='void'"
-                           " AND delta>0", (tid,)).fetchone()[0]
+                           " AND kind!='withdraw'", (tid,)).fetchone()[0]
         wd_done = -c.execute("SELECT COALESCE(SUM(delta),0) FROM ledger WHERE tg_id=? AND kind='withdraw'"
                              " AND status='done'", (tid,)).fetchone()[0]
         tasks = [dict(r) for r in c.execute(
-            "SELECT id, offer, address, usdt_out, created, mint_hash, sell_hash, handle FROM orders"
-            " WHERE tg_id=? AND status='done' ORDER BY id DESC LIMIT 2000", (tid,))]
+            "SELECT id, offer, address, usdt_out, created, mint_hash, sell_hash, handle FROM done_orders"
+            " WHERE tg_id=? ORDER BY created DESC, id DESC LIMIT 2000", (tid,))]
         # the reward the user really got for each task = the ledger credit for its mint
-        paid = {}
-        paid_at = {}
-        for r in c.execute("SELECT ref, SUM(delta), MAX(created) FROM ledger WHERE tg_id=? AND kind='mint'"
-                           " AND status!='void' AND delta>0 GROUP BY ref", (tid,)):
-            if r[0]:
-                paid[str(r[0]).lower()] = float(r[1] or 0)
-                paid_at[str(r[0]).lower()] = r[2] or 0
+        book = taskbook.paid(c, tid)
+        paid, paid_at = {k: v[0] for (_t, k), v in book.items()}, {k: v[1] for (_t, k), v in book.items()}
         wds = [dict(r) for r in c.execute(
             "SELECT id, amount, status, created, tx_hash, address FROM withdrawals WHERE tg_id=?"
             " ORDER BY id DESC LIMIT 1000", (tid,))]
         ledger = [dict(r) for r in c.execute(
             "SELECT kind, delta, status, created FROM ledger WHERE tg_id=? AND status!='void'"
-            " AND kind NOT IN ('mint','withdraw') ORDER BY id DESC LIMIT 1000", (tid,))]
+            " AND NOT (kind IN (%s) AND delta>0) AND kind!='withdraw' ORDER BY id DESC LIMIT 1000"
+            % ",".join("?" * len(taskbook.TASK)), (tid,) + taskbook.TASK)]
         wals = [dict(r) for r in c.execute(
             "SELECT address, label, handle, active, created FROM wallets WHERE tg_id=?"
             " ORDER BY id", (tid,))]
@@ -1202,8 +1223,8 @@ def me(user):
         stats = {}
         # every offer that was ever done here, not only the ones this user did: the history and its
         # leaderboard stay for everybody
-        for s in c.execute("SELECT offer, COUNT(*) n, COUNT(DISTINCT tg_id) w, MAX(created) last FROM orders"
-                           " WHERE status='done' AND offer IS NOT NULL GROUP BY offer"):
+        for s in c.execute("SELECT offer, COUNT(*) n, COUNT(DISTINCT tg_id) w, MAX(created) last FROM done_orders"
+                           " WHERE offer IS NOT NULL GROUP BY offer"):
             stats[s["offer"]] = {"n": s["n"], "w": s["w"], "last": s["last"]}
         full = dict(zip("dwa", boards(c)))
         top = {k: decorate(c, [dict(x) for x in v[:20]]) for k, v in full.items()}
@@ -1242,7 +1263,7 @@ def me(user):
     hmap.update({w["full"].lower(): w["name"] for w in wallets})
 
     def oname(oid):
-        return (om.get(oid) or {}).get("name") or str(oid or "").upper()
+        return (om.get(oid) or {}).get("name") or taskbook.NAMES.get(oid) or str(oid or "").upper()
 
     def mine(rows):
         for r in rows:
@@ -1263,7 +1284,8 @@ def me(user):
         "tasks": [{"id": t["id"], "offer": t["offer"], "name": oname(t["offer"]),
                    "reward": round(paid.get(str(t["mint_hash"] or "").lower(), 0.0), 4), "at": t["created"],
                    "wallet": t["handle"] or hmap.get((t["address"] or "").lower()) or short(t["address"]),
-                   "mint": t["mint_hash"], "sell": t["sell_hash"]} for t in tasks],
+                   "mint": t["mint_hash"] if str(t["mint_hash"] or "").startswith("0x") else None,
+                   "sell": t["sell_hash"]} for t in tasks],
         "withdrawals": [{"id": w["id"], "amount": float(w["amount"] or 0), "status": w["status"],
                          "at": w["created"], "tx": w["tx_hash"], "to": short(w["address"]),
                          "full": w["address"] or "", "fee": wd_fee(w)} for w in wds],
@@ -1424,6 +1446,8 @@ class H(BaseHTTPRequestHandler):
             return self._qr(m.group(1))
         if p == PREFIX + "/api/up":     # changes when an offer opens, closes or gets a new reward
             return self._send(200, json.dumps({"v": offers_version(), "x": offers_now()}))
+        if p == PREFIX + "/api/px":     # the price of BNB, for an open wallet page
+            return self._send(200, json.dumps({"p": bnb_live()}))
         if p == PREFIX + "/health":
             return self._send(200, '{"ok":true}')
         return self._send(404, '{"ok":false}')

@@ -26,3 +26,8 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
    the app, its server and the bot each check it (error `own`).
 5. **A wallet never loses its number.** Order in `word_<tg id>.json` (bot/walorder.py): a wallet that
    goes leaves no hole, a new one goes to the end, the same one connected again is back in its place.
+6. **A user's money never goes to a stranger.** Everything signed with a connected wallet passes
+   `bot/fundlock.py`: only to the same user's own wallets, back to the wallet itself after a sale, or to a
+   contract the bot works with. Do not remove it or add exceptions.
+7. **Earned = balance + withdrawn** (tasks, bonuses, prizes, less what was taken back by mistake). The app's
+   and the chat's boards read it from `bot/taskbook.py`; tasks older than the `orders` table are in `old_orders`.

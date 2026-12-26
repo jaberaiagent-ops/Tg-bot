@@ -196,15 +196,18 @@ def offers(bot, chat, tid, lang):
 
 def _done(bot, tid=None):
     """{offer: (tasks, workers, last, money)} of one user, or of everybody (no money then)."""
+    import taskbook            # old and new tasks alike, as in the app
     with bot.db.conn() as c:
+        taskbook.ensure(c)
         if tid is None:
-            q = c.execute("SELECT offer, COUNT(*), COUNT(DISTINCT tg_id), MAX(updated), 0 FROM orders"
-                          " WHERE status='done' AND COALESCE(offer,'')<>'' GROUP BY offer")
-        else:
-            q = c.execute("SELECT o.offer, COUNT(*), 1, MAX(o.updated), SUM(COALESCE((SELECT l.delta FROM ledger l"
-                          " WHERE l.tg_id=o.tg_id AND l.status<>'void' AND l.delta>0 AND l.ref=o.mint_hash LIMIT 1),0))"
-                          " FROM orders o WHERE o.status='done' AND o.tg_id=? AND COALESCE(o.offer,'')<>'' GROUP BY o.offer", (tid,))
-        return {str(r[0]): tuple(r)[1:] for r in q}
+            q = c.execute("SELECT offer, COUNT(*), COUNT(DISTINCT tg_id), MAX(created), 0 FROM done_orders"
+                          " WHERE COALESCE(offer,'')<>'' GROUP BY offer")
+            return {str(r[0]): tuple(r)[1:] for r in q}
+        got, out = {k: v[0] for (_t, k), v in taskbook.paid(c, tid).items()}, {}
+        for o, h, at in c.execute("SELECT offer, mint_hash, created FROM done_orders WHERE tg_id=? AND COALESCE(offer,'')<>''", (tid,)):
+            n, _w, last, m = out.get(str(o), (0, 1, 0, 0))
+            out[str(o)] = (n + 1, 1, max(last, at or 0), m + got.get(str(h or "").lower(), 0))
+        return out
 
 
 def offer(bot, chat, tid, lang, oid):
@@ -255,13 +258,14 @@ def past(bot, chat, tid, lang):
 
 def balance(bot, chat, tid, lang):
     bal = float(bot.db.balance(tid) or 0)
-    tot = bot.db.ledger_totals(tid)
     with bot.db.conn() as c:
-        n = c.execute("SELECT COUNT(*) FROM orders WHERE tg_id=? AND status='done'", (tid,)).fetchone()[0]
+        import taskbook
+        me = taskbook.summary(c).get(tid) or {"done": 0, "earned": 0}
+        n = me["done"]
         w = c.execute("SELECT COUNT(*), COALESCE(SUM(amount),0) FROM withdrawals WHERE tg_id=?"
                       " AND status IN ('queued','sending')", (tid,)).fetchone()
     out = ["\U0001F4B0  *%s*" % _p(lang, "আপনার ব্যালেন্স", "Your balance"), LINE, "", "*%.2f USDT*" % bal, "",
-           "\U0001F4C8 " + _p(lang, "মোট আয় *%s*", "Earned *%s*") % _money(tot.get("earned")),
+           "\U0001F4C8 " + _p(lang, "মোট আয় *%s*", "Earned *%s*") % _money(me["earned"]),
            "\u2705 " + _p(lang, "সম্পন্ন কাজ *%d*", "Tasks done *%d*") % n]
     if w[0]:
         out.append("\u23f3 " + _p(lang, "পেন্ডিং উইথড্র *%d* · *%s*", "Pending withdrawals *%d* · *%s*") % (w[0], _money(w[1])))
