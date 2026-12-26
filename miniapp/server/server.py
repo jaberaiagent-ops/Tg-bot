@@ -452,19 +452,18 @@ def balances(addrs, wait=5.0):
     return [tuple(got(*y) for y in p) for p in f]
 
 
-WBNB = "0xbb4CdB9CBd36B01bD1cBaEBc2De08d9173bc095c"
-ROUTER = "0x10ED43C718714eb63d5aA57B78B54704E256024E"   # PancakeSwap V2
+BNB_FEED = "0x0567F2323251f0Aab15c8dFb1967E4e8A7D42aeE"   # Chainlink BNB / USD, 8 decimals
 _PX = {"v": None, "at": 0.0, "try": 0.0}
 
 
 def _px_ask():
-    data = "0xd06ca61f" + "%064x" % 10 ** 18 + "%064x" % 64 + "%064x" % 2 + "0" * 24 + WBNB[2:].lower() + "0" * 24 + USDT[2:].lower()
-    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "eth_call", "params": [{"to": ROUTER, "data": data}, "latest"]}).encode()
+    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "eth_call",
+                       "params": [{"to": BNB_FEED, "data": "0xfeaf968c"}, "latest"]}).encode()   # latestRoundData()
     for url in RPCS:
         try:
             req = urllib.request.Request(url, body, {"Content-Type": "application/json"})
             with urllib.request.urlopen(req, timeout=3) as r:
-                v = int(json.load(r)["result"][-64:], 16) / 1e18
+                v = int(json.load(r)["result"][66:130], 16) / 1e8
             if 20 < v < 50000:
                 _PX.update(v=v, at=time.time())
                 return v

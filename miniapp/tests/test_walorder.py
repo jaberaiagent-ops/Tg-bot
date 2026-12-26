@@ -42,5 +42,8 @@ for name, to in (("outside address", A(77)), ("another user's wallet", A(4)), ("
 ok("... nor from someone else's", not tr(A(1), 1, A(4))["ok"])
 # price
 S.RPCS = []; S._PX.update(v=None, at=0, **{"try": 0}); t0 = time.time(); ok("no price: none shown, page not held up", S.bnb_usd() is None and time.time() - t0 < 2)
+import io
+S.RPCS = ["http://x"]; S.urllib.request.urlopen = lambda *a, **k: io.BytesIO(json.dumps({"result": "0x" + "0" * 48 + "0000000000388b76" + "%064x" % 0xada54d70a + "0" * 192}).encode())
+S._PX["try"] = 0; ok("price read from the feed", S.bnb_usd() == 465.47, S._PX)
 S._PX.update(v=612.345, at=time.time()); ok("price", S.bnb_usd() == 612.35 or S.bnb_usd() == 612.34); S._PX["at"] -= 4000; ok("old price is not shown", S.bnb_usd() is None)
 print("FAILED" if bad else "ALL GOOD"); os._exit(bool(bad))
