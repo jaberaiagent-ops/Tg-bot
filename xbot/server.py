@@ -75,7 +75,8 @@ def extra(t):
 
 def card(kind, who, sugg, bd='', style='a'):
     ic = {'reply': '💬', 'post': '📝'}.get(kind, '🎯'); E = html.escape
-    head = '%s <b>@%s</b>%s' % (ic, E(who), (' · ' + ' · '.join(x for x in bd.split('\n') if x)) if bd else '')
+    lab = {'reply': 'রিপ্লাই', 'post': 'পোস্ট'}.get(kind, 'কমেন্ট')
+    head = '%s <b>%s</b> → <b>@%s</b>%s' % (ic, lab, E(who), (' · ' + ' · '.join(x for x in bd.split('\n') if x)) if bd else '')
     if style == 'b':  # meanings folded
         return head + '\n' + '\n'.join('<code>%s</code>' % E(e) for e, b in sugg) + '\n<blockquote expandable>' + '\n'.join('%d. %s' % (i + 1, E(b)) for i, (e, b) in enumerate(sugg)) + '</blockquote>'
     if style == 'c':  # one line each
@@ -425,5 +426,5 @@ def loop():
 
 threading.Thread(target=loop, daemon=True).start()
 threading.Thread(target=tgpoll, daemon=True).start()
-log('server up v7')
+log('server up v7.1')
 ThreadingHTTPServer(('', 8080), H).serve_forever()
