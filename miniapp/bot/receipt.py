@@ -18,7 +18,7 @@ import urllib.request
 FD = "/usr/share/fonts/truetype/dejavu/"
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = "/tmp/vondo_rcpt"
-RPCS = ("https://bsc-dataseed.binance.org", "https://bsc-dataseed1.defibit.io", "https://bsc-dataseed1.ninicoin.io")
+RPCS = ("https://rpc-bsc.48.club", "https://bsc-rpc.publicnode.com", "https://bsc-dataseed.binance.org", "https://bsc-dataseed1.defibit.io", "https://bsc-dataseed1.ninicoin.io")
 
 TX = {
     "en": {"title": "TASK RECEIPT", "offer": "Offer", "wallet": "Wallet", "mint": "Mint", "sell": "Sell",
@@ -181,6 +181,7 @@ def render(path, d, lang="en"):
 
 
 _ONE = threading.Lock()
+LAST = {}   # mint hash -> the checked figures of the receipt just made
 
 
 def render_aside(path, d, lang):
@@ -286,9 +287,13 @@ def send_user(send_photo, chat_id, lang, order_id, sn, res, reward, bal, offer_n
     path = os.path.join(OUT, "r%s.png" % order_id)
     lg = lang if lang in TX and lang_ok(lang) else "en"
     at = time.time()
-    render_aside(path, {"order": order_id, "offer": name, "wallet": nm, "at": when(at, tz_min, lg),
-                        "mint": res.get("mint_hash"), "sell": res.get("sell_hash"), "secs": res.get("secs"),
-                        "cost_bnb": cost_b, "cost_usd": cost_u, "reward": reward, "balance": bal}, lg)
+    fig = {"order": order_id, "offer": name, "wallet": nm, "at": when(at, tz_min, lg),
+           "mint": res.get("mint_hash"), "sell": res.get("sell_hash"), "secs": res.get("secs"),
+           "cost_bnb": cost_b, "cost_usd": cost_u, "reward": reward, "balance": bal}
+    while len(LAST) > 200:
+        LAST.pop(next(iter(LAST)), None)
+    LAST[str(res.get("mint_hash"))] = dict(fig, ts=at)  # the channel shows the same receipt (channelpost.py)
+    render_aside(path, fig, lg)
     cap = TX[lg]["cap"] % (name, float(reward or 0))
     try:
         r = send_photo(chat_id, path, caption=cap, keyboard=keyboard, _plain_cap=True)

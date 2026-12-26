@@ -2,12 +2,13 @@
 
 Posting runs on its own thread, after the money work is over, one post at a time and slower
 than Telegram's channel limit, so it can never hold up a mint, a sell or a payout.
- - A task is posted with its real cost, read from the chain by the same check that makes the
-   user's receipt. If the chain says the task is not right, the owner gets it instead.
+ - A task is posted as the user's own receipt picture: the same figures, checked on the chain
+   by the same code, with a button to the wallet on BscScan. If the chain says the task is not
+   right, the owner gets it instead.
  - A withdrawal is posted as a picture with the amount that really arrived.
  - Each one is posted once. If the channel cannot be reached the owner gets the text, so
    nothing is lost. Problems of any kind still go to the owner only.
-The task card is the owner's own card, unchanged, with the offer's name on top (owner's choice).
+If a picture cannot be made the text goes out instead.
 """
 import collections
 import json
@@ -70,22 +71,22 @@ def cost_line(cost, b0, px):
 
 
 def _real(d):
-    """(line, ok): the cost checked on chain; ok False = the chain says this task is not right."""
+    """(line, ok, cost): the cost checked on chain; ok False = the chain says this task is not right."""
     import receipt
     v = receipt.verify(d.get("mint"), d.get("sell"), d.get("addr"), tries=4)
     if not v.get("ok"):
         why = str(v.get("why") or "")
-        return d["line"], not (why.startswith("tx failed") or why.startswith("other sender") or why.startswith("missing"))
+        return d["line"], not (why.startswith("tx failed") or why.startswith("other sender") or why.startswith("missing")), None
     c, b = v.get("cost_bnb"), v.get("bal0")
     if c is None or b is None:
-        return d["line"], True
+        return d["line"], True, None
     try:  # a task can be many mints: count from the balance before the first one
         if d.get("b0") is not None and float(d["b0"]) > b:
             c += float(d["b0"]) - b
             b = float(d["b0"])
     except Exception:  # noqa: BLE001
         pass
-    return cost_line(c, b, d.get("px")), True
+    return cost_line(c, b, d.get("px")), True, c
 
 
 def _try(fn):
@@ -108,12 +109,55 @@ def _try(fn):
     return False
 
 
+def _slip(bot, d, oid, name, secs, cost):
+    """The user's receipt as a picture. True when it is in the channel."""
+    import receipt
+    path = os.path.join(OUT, "c%s.png" % (oid or "x"))
+    f = dict(receipt.LAST.get(str(d.get("mint"))) or {})
+    if not f:                      # no receipt was made for the user (a task from the bot chat)
+        if cost is None:
+            return False
+        ai = str(d.get("ai") or "")
+        f = {"order": oid, "offer": name, "wallet": ai if not ai or ai.endswith(".ai") else ai + ".ai", "mint": d.get("mint"),
+             "sell": d.get("sell"), "secs": secs, "cost_bnb": cost, "cost_usd": cost * float(d.get("px") or 0),
+             "reward": d.get("reward"), "balance": d.get("bal"), "ts": d["at"]}
+    if f.get("cost_bnb") is None:
+        return False
+    f["at"] = receipt.when(f.pop("ts", d["at"]), 360, "en")
+    kb = {"inline_keyboard": [[{"text": "\U0001F50D Wallet on BscScan", "url": "https://bscscan.com/address/" + str(d["addr"])}]]}
+    cap = "\u2705 %s \u00b7 JOB DONE\n%s" % (name or f.get("offer") or "", label(bot, d["tg"]))
+    try:
+        os.makedirs(OUT, exist_ok=True)
+        receipt.render_aside(path, f, "en")
+        return _try(lambda: bot.send_photo(CHANNEL, path, caption=cap, keyboard=kb, _plain_cap=True))
+    except Exception as e:  # noqa: BLE001
+        print("channelpost: receipt", str(e)[:150], flush=True)
+        return False
+    finally:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+
 def _do(bot, d):
     if d["kind"] == "task":
-        line, ok = _real(d)
+        import receipt
+        for _ in range(12):        # the user's own receipt is being made: use its figures
+            if str(d.get("mint")) in receipt.LAST or time.time() - d["at"] > WAIT * 2.5:
+                break
+            time.sleep(1.5)
+        if str(d.get("mint")) in receipt.LAST and d.get("credited", True):
+            line, ok, cost = d["line"], True, None     # already checked on the chain for the user
+        else:
+            line, ok, cost = _real(d)
         if ok and not _once(bot, "m" + str(d.get("mint") or "")):
             return
-        if not (ok and _try(lambda: bot.send(CHANNEL, d["text"](offer(bot, d.get("mint")), line)))):
+        oid, off, secs = order(bot, d.get("mint"))
+        name = offer(off) if off else ""
+        if ok and d.get("credited", True) and _slip(bot, d, oid, name, secs, cost):
+            return
+        if not (ok and _try(lambda: bot.send(CHANNEL, d["text"](name, line)))):
             bot.send(bot.OWNER, d["owner_text"])
         return
     if not _once(bot, "w%s" % d["wid"]):
@@ -171,12 +215,20 @@ def short(a):
     return "%s\u2026%s" % (a[:6], a[-4:]) if len(a) > 12 else a
 
 
-def offer(bot, mint):
-    """The name of the offer this mint was made for."""
+def order(bot, mint):
+    """(order id, offer id, seconds it took) of the task this mint belongs to."""
     try:
         with bot.db.conn() as c:
-            r = c.execute("SELECT offer FROM orders WHERE mint_hash=? ORDER BY id DESC LIMIT 1", (str(mint),)).fetchone()
-        oid = str((r[0] if r else "") or "")
+            r = c.execute("SELECT id,offer,updated-created FROM orders WHERE mint_hash=? ORDER BY id DESC LIMIT 1", (str(mint),)).fetchone()
+        return (r[0], str(r[1] or ""), r[2]) if r else ("", "", None)
+    except Exception as e:  # noqa: BLE001
+        print("channelpost: order", str(e)[:120], flush=True)
+        return "", "", None
+
+
+def offer(oid):
+    """The name shown for an offer."""
+    try:
         with open(os.path.join(HERE, "offers.json"), encoding="utf-8") as fh:
             for o in json.load(fh)["offers"]:
                 if o.get("id") == oid:
