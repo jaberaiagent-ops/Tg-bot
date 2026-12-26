@@ -62,3 +62,4 @@ F. Reply rule confirmed: once per person per post (10 posts = 10 replies; 10 com
 - With an old extension (DOM, 1 article) the server falls back to the blind reply rule (rep == only me).
 - Tests: scratch full_test.py (20, DOM paths) and api_test.py (9, API paths) pass; ext 1.5 verified in Chromium against a mocked x.com (hook captures XHR+fetch, scrape returns API items). Real X JSON shapes are still unverified: check the log for "in ctx N" with N > 1 after the user installs 1.5.
 - Notifications (likes/reposts points) still use the DOM and returned 0 items live; unresolved.
+- Server v7 DEPLOYED 12-26 14:19 BD ("server up v7"), runs fine with the user's old ext 1.3 (reply 18, notif 0, post 4, no errors). Ext 1.5 zip was sent to the user 14:19; not yet installed. After install check: "in ctx N" with N > 1, reply cards, /queue.
