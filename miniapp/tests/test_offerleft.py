@@ -1,0 +1,34 @@
+"""python3 tests/test_offerleft.py - % left, price and BNB extra of a live offer, bot -> server."""
+import json, os, sys, tempfile, time, types
+H = os.path.dirname(os.path.abspath(__file__)); T = tempfile.mkdtemp(); os.environ["APP_SPOOL"] = T
+sys.path.insert(0, os.path.join(H, "..", "bot"))
+bad = 0
+def ok(n, c, x=""):
+    global bad; bad += not c; print("OK " if c else "BAD", n, x)
+M = lambda n, **k: sys.modules.__setitem__(n, types.SimpleNamespace(**k))
+CFG, COST, MS = {"supply_progress": 0.01595}, [0.00519], {"pct_left": 77.5}
+def cost(n):
+    if COST[0] is None: raise RuntimeError("rpc")
+    return COST[0]
+M("autooffer", autos=lambda: [{"id": "a", "ui": "aui"}, {"id": "gone", "ui": "aui"}])
+M("partner", site_config=lambda o: CFG)
+M("aui", bianren=types.SimpleNamespace(SHARES=10, cost_of=cost, _extra5=lambda: .000156, MINT_GAS_RESERVE_BNB=.00025, mint_status=lambda: MS))
+M("db", conn=None, meta_get=lambda k, d=None: d)
+import appbridge as A
+A.SPOOL = T
+bot = types.SimpleNamespace(offerreg=types.SimpleNamespace(is_live=lambda o: o == "a"))
+rd = lambda: json.load(open(os.path.join(T, "offerx.json")))
+L = A.left_pct
+ok("site numbers", [L({"supply_progress": x}) for x in (0.01595, 0, 1, 1.2, "0.5")] == [98.405, 100, 0, 0, 50])
+ok("sold out / not said / broken", [L({"supply_sold_out": True}), L({}), L(None), L({"supply_progress": "x"})] == [0, None, None, None])
+A._offx(bot); d = rd(); ok("written for the live offer only", list(d) == ["a"] and d["a"]["left"] == 98.405 and d["a"]["cost"] == .00519)
+CFG = {}; A._offx(bot); ok("site silent: the token contract's own count", rd()["a"]["left"] == 77.5)
+MS = {}; A._offx(bot); ok("nobody knows: nothing is shown", rd()["a"]["left"] is None)
+CFG = {"supply_progress": .5}; A._offx(bot); COST[0] = None; A._offx(bot); ok("a missed read keeps the last numbers", rd()["a"]["left"] == 50)
+d = rd(); d["a"]["at"] -= 700; json.dump(d, open(os.path.join(T, "offerx.json"), "w")); A._offx(bot); ok("... but not old ones", rd() == {})
+# server
+s = open(os.path.join(H, "..", "server", "server.py"), encoding="utf-8").read()
+g = {"time": time, "offers_meta": lambda: {"a": {"live": True}, "b": {"live": False}}, "_jread": lambda n: {"a": {"left": 50, "cost": .005, "extra": .0004, "xv": 2, "at": 1}, "b": {"left": 1}, "c": 5}, "GAS_KEEP": .00025}
+i = s.index("def offers_now"); exec(s[i:s.index("_VAULT =", i)], g); i = s.index("def _less"); exec(s[i:s.index("\n\n\n", i)], g)
+ok("server gives live offers only", g["offers_now"]() == {"a": {"left": 50, "cost": .005, "extra": .0004}})
+print("FAILED" if bad else "ALL GOOD"); sys.exit(bool(bad))

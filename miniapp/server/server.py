@@ -256,6 +256,17 @@ def offers_version():
     return _UPV["v"]
 
 
+def offers_now():
+    """What moves all the time on an open offer page: % left, mint price, BNB extra."""
+    if time.time() - _NOW["at"] > 2:
+        om = offers_meta()
+        _NOW.update(at=time.time(), d={
+            k: {"left": v.get("left"), "cost": v.get("cost"), "extra": _less(k, v.get("extra"), v.get("xv"))}
+            for k, v in _jread("offerx.json").items() if isinstance(v, dict) and (om.get(k) or {}).get("live")})
+    return _NOW["d"]
+
+
+_NOW = {"at": 0, "d": {}}
 _VAULT = {"at": 0, "d": None}
 
 
@@ -1181,7 +1192,7 @@ class H(BaseHTTPRequestHandler):
         if m:
             return self._qr(m.group(1))
         if p == PREFIX + "/api/up":     # changes when an offer opens, closes or gets a new reward
-            return self._send(200, json.dumps({"v": offers_version()}))
+            return self._send(200, json.dumps({"v": offers_version(), "x": offers_now()}))
         if p == PREFIX + "/health":
             return self._send(200, '{"ok":true}')
         return self._send(404, '{"ok":false}')

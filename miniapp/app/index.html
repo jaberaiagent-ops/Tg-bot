@@ -139,6 +139,17 @@ input{width:100%;font:inherit;font-size:16px;min-height:50px;border-radius:14px;
 .w .r{text-align:right;font-size:13px;line-height:1.35;font-weight:600}
 .wa{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:800;color:#fff;flex:none;font-size:14px}
 .exp{color:var(--warn);font-weight:700}
+.lft{--c:var(--ok);background:var(--card);border-radius:18px;padding:14px 16px 13px;margin-bottom:12px}
+.lft.lf2{--c:var(--warn)}.lft.lf3{--c:var(--acc)}
+.lft .lfh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.lft .lfh span{color:var(--mute);font-size:14px;font-weight:600}
+.lft .lfh b{font-size:28px;line-height:1;font-weight:800;color:var(--c);font-variant-numeric:tabular-nums}
+.lft .lfb{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:12px 0 9px}
+.lft .lfb i{display:block;height:100%;min-width:4px;border-radius:99px;background:var(--c);transition:width .8s ease}
+.lft .lfv{display:flex;align-items:center;justify-content:space-between;color:var(--mute);font-size:12.5px;font-weight:600}
+.lft .lfv em{font-style:normal;display:flex;align-items:center;gap:6px}
+.lft .lfv em::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok);animation:lfp 1.6s ease-in-out infinite}
+@keyframes lfp{50%{opacity:.25}}@media (prefers-reduced-motion:reduce){.lft .lfv em::before{animation:none}}
 .cb{color:#f0b90b;color:light-dark(#a87400,#f0b90b);font-weight:800}.cu{color:#22c55e;color:light-dark(#0a8042,#2fd06e);font-weight:800}.w .t small .cb,.w .t small .cu{font-size:13.5px}
 .wst.dev{color:#f59e0b;background:rgba(245,158,11,.13)}
 select{width:100%;font:inherit;font-size:16px;min-height:50px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px}
@@ -415,7 +426,7 @@ let soR=0;setInterval(()=>{let hit=false;document.querySelectorAll("[data-so]").
  document.querySelectorAll("[data-sob]").forEach(e=>{const at=+e.dataset.sob,p=sop(at);e.querySelectorAll("b").forEach((b,i)=>{if(b.textContent!==p[i])b.textContent=p[i]});if(at<=Date.now())hit=true});
  if(hit&&LIVE&&Date.now()-soR>30000&&!document.hidden){soR=Date.now();reload().then(()=>{if(cur&&cur.st==="soon"&&!$("sheet").hidden){const n=OFFERS.find(x=>x.id===cur.id);if(n)openOffer(n.id)}}).catch(()=>{})}},1000);
 let upV=null,upN=0;setInterval(()=>{if(!LIVE||document.hidden)return;const soon=OFFERS.some(o=>o.st==="soon");if(++upN%(soon?1:4))return;
- fetch(API.replace(/me$/,"up")).then(r=>r.json()).then(d=>{if(!d||!d.v)return;const was=upV;upV=d.v;if(was===null||was===d.v)return;const typing=/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"");
+ fetch(API.replace(/me$/,"up")).then(r=>r.json()).then(d=>{if(!d||!d.v)return;offNow(d.x);const was=upV;upV=d.v;if(was===null||was===d.v)return;const typing=/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"");
   reload(typing).then(()=>{if(cur&&cur.st==="soon"&&!$("sheet").hidden){const n=OFFERS.find(x=>x.id===cur.id);if(n&&n.st!=="soon")openOffer(n.id)}})}).catch(()=>{})},3000);
 function soonHome(){const L=VIS().filter(o=>o.st==="soon");return L.length?`<h2>${t("soup")}</h2>${L.slice(0,3).map(o=>offerCard(o)).join("")}`:""}
 function pill(o){return `<span class="pill ${o.st}">${o.st==="live"?t("live"):o.st==="soon"?t("soon"):t("ended")}</span>`}
@@ -426,10 +437,10 @@ function offerCard(o,full){
  const sb=o.st==="live"?(o.noSupply?t("liveNow"):`${(o.cap-o.done).toLocaleString()} ${t("shleft")}`):o.st==="soon"?soonTxt(o):`${o.date} · ${o.mine} ${t("tasks")}`;
  const rw=o.st==="soon"?`<span class="sopill">${t("soonp")}</span>`:o.st==="end"?`<b>${usd(o.mine*o.earn)}</b><small>${t("youmade")}</small>`:`<b>${usd(o.earn)}</b><small>${t("pertask")}</small>`;
  return `<button class="oc ${cls}" data-open="${o.id}"><div class="tok" style="background:${o.c}">${o.logo?`<img src="${o.logo}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block">`:o.name.slice(0,2)}</div><div class="mid"><div class="nm">${o.name}</div><div class="sb"><i></i><span>${sb}</span></div></div><div class="rw">${rw}</div><span class="chev">›</span></button>`}
-function offerInfo(o){const left=o.cap-(o.done||0),pc=Math.round(left/o.cap*100);return `<div class="rc">
+function offerInfo(o){const left=o.cap-(o.done||0),pc=Math.round(left/o.cap*100);return `${leftBox(o)}<div class="rc">
  <div class="r"><span>${t("perTask")}</span><b class="pos">${usd(o.earn)}</b></div>
- <div class="r"><span>${t("costl")}</span><b>${o.pay==="USDT"?o.cost+" USDT":o.bnb+" BNB"}</b></div>
- ${LIVE&&o.pay!=="USDT"?`<div class="r"><span>${(NDL[S.lang]||NDL.en)}</span><b>${needTxt(o)}</b></div>`:""}
+ <div class="r"><span>${t("costl")}</span><b id="ofc">${o.pay==="USDT"?o.cost+" USDT":o.bnb+" BNB"}</b></div>
+ ${LIVE&&o.pay!=="USDT"?`<div class="r"><span>${(NDL[S.lang]||NDL.en)}</span><b id="ofn">${needTxt(o)}</b></div>`:""}
  ${o.noSupply?"":`<div class="r"><span>${t("pleft")}</span><b>${pc}%<small>${left.toLocaleString()} / ${o.cap.toLocaleString()} ${t("shleft")}</small></b></div>`}
  ${o.pool?`<div class="r"><span>${t("pool")}</span><b>$${o.pool.toLocaleString()}<small>${t("poolleft")} $${Math.round(o.pool-(o.done||0)*o.earn).toLocaleString()}</small></b></div>`:""}
  </div>${o.noSupply?"":`<div class="bar" style="margin:-4px 0 16px"><div style="width:${100-pc}%"></div></div>`}`}
@@ -573,7 +584,7 @@ function drawSheet(){
   <div class="bar" style="margin-top:10px"><div style="width:${run*20}%"></div></div></div>
   <div class="rc"><div class="r"><span>${t("pleft")}</span><b>${pc}%<small>${left.toLocaleString()} ${t("shleft")}</small></b></div></div>`;
  }else{
-  if(LIVE&&pick==="ask")dvNeed();h+=pick==="trk"?trkView():pick==="dev"&&WAL[dvI]?dvView(WAL[dvI]):offerInfo(o)+(pick==="ask"?`<h2>${t("pickw")}</h2>${WAL.map((w,i)=>{const U=o.pay==="USDT",need=U?o.cost:((eligOf(o.id).cost>0)?eligOf(o.id).cost:parseFloat(o.bnb))+((eligOf(o.id).extra>0)?eligOf(o.id).extra:0.001),okw=w.on&&(U?w.usdt>=need&&w.bnb>=0.001:w.bnb>=need);const EL=eligOf(o.id),usedw=(w.used||[]).includes(o.id)||(EL.used||[]).includes((w.full||"").toLowerCase());const st=!w.on?"off":usedw?"used":trkBusy(o.id,w.full)?"run":LIVE&&dvSt(w)===0?"dev":!EL.done||(LIVE&&dvSt(w)==null)?"chk":okw?"ok":"low";return `<button class="w" ${st==="ok"?`data-pick="${i}"`:st==="dev"?`data-dev="${i}"`:`data-nopick="${st}"`}><div class="wa" style="background:${w.c}">${w.n}</div><div class="t"><b>${w.aid}</b><small>${U?`<span class="cu">${w.usdt.toFixed(2)} USDT</span> · `:""}<span class="cb">${w.bnb.toFixed(4)} BNB</span></small>${st==="low"?`<small class="exp">${t("need")} ${U?need.toFixed(2)+" USDT":need.toFixed(4)+" BNB"}</small>`:""}</div>${st==="low"?`<span class="wsts"><span class="wst ok">${t("ws_ok")}</span><span class="wst low">${t("ws_low")}</span></span>`:`<span class="wst ${st}">${t("ws_"+st)}</span>`}</button>`}).join("")}`:`<button class="btn y sm" data-act="ask">${t("start")}</button><p class="note">${t("disc")}</p>`);
+  if(LIVE&&pick==="ask")dvNeed();h+=pick==="trk"?trkView():pick==="dev"&&WAL[dvI]?dvView(WAL[dvI]):offerInfo(o)+(pick==="ask"?`<h2>${t("pickw")}</h2>${WAL.map((w,i)=>{const U=o.pay==="USDT",need=U?o.cost:((eligOf(o.id).cost>0)?eligOf(o.id).cost:parseFloat(o.bnb))+((eligOf(o.id).extra>0)?eligOf(o.id).extra:0.001),okw=w.on&&(U?w.usdt>=need&&w.bnb>=0.001:w.bnb>=need);const EL=eligOf(o.id),usedw=(w.used||[]).includes(o.id)||(EL.used||[]).includes((w.full||"").toLowerCase());const st=!w.on?"off":usedw?"used":trkBusy(o.id,w.full)?"run":LIVE&&dvSt(w)===0?"dev":!EL.done||(LIVE&&dvSt(w)==null)?"chk":okw?"ok":"low";return `<button class="w" ${st==="ok"?`data-pick="${i}"`:st==="dev"?`data-dev="${i}"`:`data-nopick="${st}"`}><div class="wa" style="background:${w.c}">${w.n}</div><div class="t"><b>${w.aid}</b><small>${U?`<span class="cu">${w.usdt.toFixed(2)} USDT</span> · `:""}<span class="cb">${dn4(w.bnb)} BNB</span></small>${st==="low"?`<small class="exp">${t("need")} ${U?need.toFixed(2)+" USDT":up4(need)+" BNB"}</small>`:""}</div>${st==="low"?`<span class="wsts"><span class="wst ok">${t("ws_ok")}</span><span class="wst low">${t("ws_low")}</span></span>`:`<span class="wst ${st}">${t("ws_"+st)}</span>`}</button>`}).join("")}`:`<button class="btn y sm" data-act="ask">${t("start")}</button><p class="note">${t("disc")}</p>`);
  }
  $("sbody").innerHTML=h}
 // The user's own Telegram photo: straight from Telegram, else the bot's copy, else the first letter.
@@ -813,7 +824,18 @@ let runAt=0,runLd=0,runWas=null;function runPoll(){if(!LIVE||document.hidden||TR
   reload(typing).then(()=>{if(!$("sheet").hidden&&cur&&pick==="ask")drawSheet()}).catch(()=>{})}).catch(()=>{})}
 setInterval(runPoll,2000);
 const NDL={en:"BNB needed in wallet",bn:"ওয়ালেটে BNB লাগবে",zh:"钱包需要 BNB"};
-function needTxt(o){const e=eligOf(o.id);if(!e.done||!(e.extra>0))return "…";return (((e.cost>0)?e.cost:parseFloat(o.bnb))+e.extra).toFixed(4)+" BNB"}
+const LFL={en:{l:"Tokens left",n:"Live",m:"minted"},bn:{l:"টোকেন বাকি আছে",n:"লাইভ",m:"মিন্ট হয়েছে"},zh:{l:"剩余代币",n:"实时",m:"已铸造"}};
+// % left on the offer's own site. Rounded down: it never shows more than there is.
+function pctTxt(p){return p<=0?"0%":p<.1?"<0.1%":Math.floor(p*10+1e-6)/10+"%"}
+function leftIn(p){const L=LFL[S.lang]||LFL.en;return `<div class="lfh"><span>${L.l}</span><b>${pctTxt(p)}</b></div><div class="lfb"><i style="width:${p}%"></i></div><div class="lfv"><em>${L.n}</em><span>${(100-Math.floor(p*10+1e-6)/10).toFixed(1).replace(/\.0$/,"")}% ${L.m}</span></div>`}
+const leftCls=p=>"lft"+(p<10?" lf3":p<30?" lf2":"");
+function leftBox(o){const p=LIVE&&o.st==="live"&&(OFX[o.id]||{}).left;return typeof p==="number"?`<div id="lft" class="${leftCls(p)}">${leftIn(p)}</div>`:""}
+const dn4=v=>(Math.floor(v*1e4+1e-6)/1e4).toFixed(4);
+const up4=v=>(Math.ceil(v*1e4-1e-6)/1e4).toFixed(4);   // shown up, never down: that much must be enough
+function offNow(x){if(!x)return;for(const id in x){const n=x[id];if(!n)continue;const w=OFX[id];if(!w)continue;Object.assign(w,n);const o=OFFERS.find(q=>q.id===id);if(o&&n.cost>0)o.bnb=n.cost.toFixed(4);
+  if(!o||o!==cur||$("sheet").hidden||seg!=="task")continue;const b=$("lft");if(b&&typeof n.left==="number"){b.className=leftCls(n.left);const i=b.querySelector(".lfb i"),was=i&&i.style.width;b.innerHTML=leftIn(n.left);const j=b.querySelector(".lfb i");if(was&&was!==j.style.width){const to=j.style.width;j.style.width=was;j.offsetWidth;j.style.width=to}}
+  const c=$("ofc"),d=$("ofn");if(c)c.textContent=o.bnb+" BNB";if(d)d.textContent=needTxt(o)}}
+function needTxt(o){const e=eligOf(o.id);if(!e.done||!(e.extra>0))return "…";return up4(((e.cost>0)?e.cost:parseFloat(o.bnb))+e.extra)+" BNB"}
 function liveBlock(b){const a=b.dataset.act;if(cw===-7&&(b.id==="back"||b.dataset.go||a==="mode"))cnClose();
  if(b.dataset.pick!=null){liveMint(+b.dataset.pick);return true}
  if(a==="trksnd"){sndToggle();return true}

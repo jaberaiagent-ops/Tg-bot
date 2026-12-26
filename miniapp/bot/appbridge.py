@@ -141,11 +141,58 @@ def _warm(bot, tid):
         _WARMING.discard(tid)
 
 
+def left_pct(c):
+    """How much of an offer's tokens can still be minted, in %, as the offer's own site counts it.
+    c = its config; None when it does not say."""
+    try:
+        if c.get("supply_sold_out") is True:
+            return 0.0
+        if c.get("supply_progress") is None:
+            return None
+        return round(min(100.0, max(0.0, 100.0 - 100.0 * float(c["supply_progress"]))), 3)
+    except (AttributeError, TypeError, ValueError):
+        return None
+
+
+def _left(oid, br):
+    v = None
+    try:
+        import partner
+        v = left_pct(partner.site_config(oid))
+    except Exception:  # noqa: BLE001
+        pass
+    if v is None:      # the site does not answer: the token contract knows it too
+        try:
+            v = br.mint_status().get("pct_left")
+            v = None if v is None else round(float(v), 3)
+        except Exception:  # noqa: BLE001
+            v = None
+    return v
+
+
+_OFFX_BUSY = threading.Lock()
+
+
 def _offx(bot):
-    """Live mint price and the BNB buffer of every live offer, for the app."""
+    if _OFFX_BUSY.acquire(blocking=False):
+        try:
+            _offx_run(bot)
+        except Exception:  # noqa: BLE001
+            traceback.print_exc()
+        finally:
+            _OFFX_BUSY.release()
+
+
+def _offx_run(bot):
+    """Live mint price, the BNB buffer and the % left of every live offer, for the app."""
     import importlib
     import autooffer
     out = {}
+    try:
+        with open(os.path.join(SPOOL, "offerx.json")) as fh:
+            was = json.load(fh)
+    except Exception:  # noqa: BLE001
+        was = {}
     for o in autooffer.autos():
         oid = str(o.get("id") or "")
         try:
@@ -155,9 +202,11 @@ def _offx(bot):
             cost = float(br.cost_of(br.SHARES) or 0)
             extra = float(br._extra5()) + float(getattr(br, "MINT_GAS_RESERVE_BNB", 0.00025))
             if cost > 0:
-                out[oid] = {"cost": cost, "extra": extra, "xv": 2, "at": time.time()}
+                out[oid] = {"cost": cost, "extra": extra, "xv": 2, "at": time.time(), "left": _left(oid, br)}
         except Exception:  # noqa: BLE001
-            continue
+            pass
+        if oid and oid not in out and time.time() - float((was.get(oid) or {}).get("at") or 0) < 600:
+            out[oid] = was[oid]      # one missed read must not empty the page
     p = os.path.join(SPOOL, "offerx.json")
     with open(p + ".tmp", "w") as fh:
         json.dump(out, fh)
@@ -731,7 +780,7 @@ def _handle(bot, j):
 
 
 _CLEAN = [0.0]
-_OFFX = [0.0]
+_OFFX = [0.0, 0.0]
 
 
 def _watch(bot):
@@ -753,9 +802,11 @@ def _loop(bot):
             names = sorted(f for f in allf if f.endswith(".req"))
         except Exception:  # noqa: BLE001
             continue
+        if time.time() - _OFFX[1] > 20:
+            _OFFX[1] = time.time()
+            threading.Thread(target=_offx, args=(bot,), daemon=True).start()
         if time.time() - _OFFX[0] > 60:
             _OFFX[0] = time.time()
-            threading.Thread(target=_offx, args=(bot,), daemon=True).start()
             threading.Thread(target=_watch, args=(bot,), daemon=True).start()
         if time.time() - _CLEAN[0] > 600:
             _CLEAN[0] = time.time()
