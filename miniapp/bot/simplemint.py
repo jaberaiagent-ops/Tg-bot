@@ -110,7 +110,7 @@ def install(g, offer):
     TOKEN, SALE, USDT, WBNB = g["TOKEN"], g["MINT"], g["USDT"], g["WBNB"]
     path = [TOKEN, USDT, WBNB]
     quotes, L = {}, threading.Lock()
-    gate, turn, wide, soon = Gate(), {}, [1, 0.0], [None, 0.0]      # turn: wallet -> the loss it may take, while its order runs
+    gate, turn, wide, soon, deep = Gate(), {}, [1, 0.0], [None, 0.0], [0, 0.0]      # turn: wallet -> the loss it may take, while its order runs
 
     def call(to, sel, *a, frm=None, value=None):
         r, e = g["_call"](to, "0x" + sel + "".join(word(x) for x in a), frm, value)
@@ -281,8 +281,17 @@ def install(g, offer):
         return loss + gets * (1 - left)
 
     def limit(q, pay, took):
-        """The loss in USDT an order may take now: half the reward, more after two minutes of waiting."""
-        return max(pay * (CALM if took < CALM_S else TOP), min(BASE * q[4] / 1e18, pay * 0.85))
+        """The loss in USDT an order may take now: half the reward, more after two minutes of waiting.
+
+        In every case one more sale by a stranger, which nobody can foresee, must still fit under the
+        reward: in a pool of 1,000 USDT it takes 0.60 off ours, in one of 6,000 only 0.10 (26 Dec: the
+        pool lost half its money and one order cost 3.50 for a reward of 2.10)."""
+        cost = q[4] / 1e18
+        if time.time() - deep[1] > 3:
+            rv = reserves()
+            deep[:] = rv[1] if rv else deep[0], time.time()
+        most = pay - cost * cost / deep[0] if deep[0] else pay * CALM
+        return min(max(pay * (CALM if took < CALM_S else TOP), min(BASE * cost, pay * TOP)), max(most, 0))
 
     def width():
         """How many wallets may be between mint and sale: together they move the price 1 % at most."""

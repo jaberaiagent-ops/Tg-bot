@@ -225,6 +225,9 @@ ok("others still have to sell: waited for them, then minted and sold", r["ok"] a
 a = user(81); t0 = tm.time(); r = E.mint_then_sell("s", a); ok("they have all sold: no waiting", r["ok"] and tm.time() - t0 < 20, (tm.time() - t0, r))
 a = user(82); S.update(sold=0, nolog=1); t0 = tm.time(); r = E.mint_then_sell("s", a); ok("the node gives no list: mints as before", r["ok"] and tm.time() - t0 < 20, (tm.time() - t0, r)); S.update(held=0, nolog=0)
 a = user(83); S["held"] = 1; t0 = tm.time(); r = E.mint_then_sell("s", a); ok("one of them in a big pool: no waiting", r["ok"] and tm.time() - t0 < 20, (tm.time() - t0, r)); S["held"] = 0
+# ---- the pool runs dry: one more sale would cost more than the reward leaves ----
+a = user(84); S["pool"] = 90; n = len(MINTS); tm.sleep(4); threading.Timer(15 / FAST, lambda: S.update(pool=6292)).start(); t0 = tm.time(); r = E.mint_then_sell("s", a); dt = tm.time() - t0
+ok("hardly any money in the pool: no mint until it is back", r["ok"] and len(MINTS) == n + 1 and 14 < dt < 34, (dt, r))
 g_ = simplemint.Gate(); al = lambda: True; g_.enter("x", lambda: 1, al); t0 = tm.time()
 ok("a stuck wallet does not hold the pool for ever", g_.enter("y", lambda: 1, al) and 11 < tm.time() - t0 < 14); t0 = tm.time()
 ok("a cancelled one leaves the line", not g_.enter("z", lambda: 1, lambda: False) and g_.line == [] and g_.enter("z", lambda: 2, al) and tm.time() - t0 < 2)
