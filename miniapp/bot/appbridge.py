@@ -182,9 +182,8 @@ def _elig(bot, j):
     try:
         uim = importlib.import_module(ao["ui"])
         rows = _w.all_for(tid)[:20]
-        known = set((_eligc_read(tid).get(oid) or {}).get("used") or [])
-        used = [a for a in ((r.get("address") or "").lower() for r in rows) if a in known]  # used stays used
-        rows = [r for r in rows if (r.get("address") or "").lower() not in known]
+        known = set((_eligc_read(tid).get(oid) or {}).get("used") or [])   # kept when it cannot be read now
+        used = []
         with cf.ThreadPoolExecutor(max_workers=min(20, max(1, len(rows)))) as ex:
             fm = {ex.submit(bot._real_used, uim, tid, r.get("address") or "", oid, r.get("handle") or ""):
                   (r.get("address") or "").lower() for r in rows}
@@ -193,7 +192,8 @@ def _elig(bot, j):
                     if fu.result(timeout=15):
                         used.append(fm[fu])
                 except Exception:  # noqa: BLE001
-                    pass
+                    if fm[fu] in known:
+                        used.append(fm[fu])
         extra = cost = None
         br = getattr(uim, "bianren", None)
         try:  # the same buffer the bot asks for before a mint (extra BNB + gas reserve)

@@ -526,7 +526,7 @@ def _less(oid, x, v=None):
 def _uerr(e):
     """A short reason a user can act on, never the raw error."""
     e = str(e or "").lower()
-    if "settled" in e or "partner: rejected" in e:   # this wallet already did the offer, here or elsewhere
+    if "settled" in e or "partner: rejected" in e or "already used" in e or "already mint" in e:   # this wallet already did the offer, here or elsewhere
         return "used"
     if "locked_other" in e:
         return "other"
@@ -543,9 +543,31 @@ def _uerr(e):
     return "x"
 
 
+# an order minted before the pool opened does not finish the wallet: the contract may allow another
+# mint afterwards, and the bot asks it (bot/quota.py)
+PRE_SQL = ("EXISTS (SELECT 1 FROM meta p WHERE p.k='preopen:'||orders.offer||':'||lower(orders.address)"
+           " AND CAST(p.v AS INTEGER)>=orders.created)")
+
+
+def _pre_sold(tid):
+    """{(offer, wallet): when its pre-open mint was sold}; an older check of that wallet is void."""
+    try:
+        with db() as c:
+            return {(r[0], r[1]): r[2] or 0 for r in c.execute(
+                "SELECT offer, lower(address), MAX(updated) FROM orders WHERE tg_id=? AND status='done' AND "
+                + PRE_SQL + " GROUP BY 1,2", (tid,))}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
 def elig_cache(tid, live_ids, addrs):
     """Eligibility the bot already checked, and ask it to (re)check what is missing or old."""
     d = _jread("eligc_%d.json" % int(tid))
+    for (oid, a), at in _pre_sold(tid).items():
+        e = d.get(oid)
+        if isinstance(e, dict) and float(e.get("at") or 0) < at + 2:
+            for k in ("used", "checked"):
+                e[k] = [x for x in e.get(k) or [] if x != a]
     now = time.time()
     need = False
     for oid in live_ids:
@@ -585,14 +607,14 @@ PAID = ("done", "holding")   # the mint is on chain and the reward was added; "h
 def _recent_rows(c, tid):
     """This user's orders of the last 30 minutes, so the app can follow a mint it started."""
     return [dict(r) for r in c.execute(
-        "SELECT id, offer, status, step, address, created, err, mint_hash, sell_hash FROM orders"
+        "SELECT id, offer, status, step, address, created, err, mint_hash, sell_hash, " + PRE_SQL + " pre FROM orders"
         " WHERE tg_id=? AND (created>? OR status IN (%s)) ORDER BY status IN (%s) DESC, id DESC LIMIT 20"
         % ((",".join("?" * len(ACTIVE)),) * 2), (tid, time.time() - 1800) + ACTIVE + ACTIVE)]
 
 
 def _recent_out(rows, paid):
     return [{"id": r["id"], "offer": r["offer"], "status": r["status"], "step": r["step"] or "",
-             "addr": (r["address"] or "").lower(), "at": r["created"],
+             "addr": (r["address"] or "").lower(), "at": r["created"], "pre": bool(r["pre"]),
              "err": _uerr(r["err"]) if r["status"] == "failed" else "",
              "reward": round(paid.get(str(r["mint_hash"] or "").lower(), 0.0), 4),
              "mint": r["mint_hash"] if r["status"] in PAID else None,
@@ -790,7 +812,7 @@ def act(user, body):
         if body.get("lang") in ("en", "bn", "zh"):  # the app's language, for the receipt
             payload["lang"] = body["lang"]
         with db() as c:
-            if c.execute("SELECT 1 FROM orders WHERE status='done' AND offer=? AND lower(address)=? LIMIT 1",
+            if c.execute("SELECT 1 FROM orders WHERE status='done' AND offer=? AND lower(address)=? AND NOT " + PRE_SQL + " LIMIT 1",
                          (oid, addr)).fetchone():
                 return {"ok": False, "err": "used"}
         if dev_state(tid).get(addr, [0])[0] == 0:   # off, or not asked yet: no order (owner 2026-12-26)
@@ -965,7 +987,7 @@ def me(user):
     uniq = uniq[-20:]
     used = {}
     with db() as c:
-        for r in c.execute("SELECT DISTINCT lower(address) a, offer FROM orders WHERE status='done' AND lower(address) IN (%s)"
+        for r in c.execute("SELECT DISTINCT lower(address) a, offer FROM orders WHERE status='done' AND NOT " + PRE_SQL + " AND lower(address) IN (%s)"
                            % ",".join("?" * len(uniq)), [(w["address"] or "").lower() for w in uniq]) if uniq else []:
             used.setdefault(r[0], []).append(r[1])
     bals = list(_POOL.map(lambda w: bnb_balance(w["address"]), uniq))
