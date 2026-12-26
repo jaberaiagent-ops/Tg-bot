@@ -16,7 +16,7 @@ DASH = os.environ.get("DASH", "/hlog/dashboard-auth.log")
 ENV_FILE = os.environ.get("ENV_FILE", "/env/.env")
 STATE = os.environ.get("STATE", "/state/seen.json")
 OWNER = os.environ.get("OWNER", "")
-REC = struct.Struct("<hi32s4s32s256shhiii4I20x")      # one utmp record on 64-bit Linux
+REC = struct.Struct("<hxxi32s4s32s256shhiii4I20x")      # one utmp record on 64-bit Linux
 USER_PROCESS = 7
 
 
