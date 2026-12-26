@@ -16,13 +16,13 @@ W = types.ModuleType("wallets"); W.forget_live = lambda x: None
 def all_for(t):
     with conn() as c: return [dict(r) for r in c.execute("select * from wallets where tg_id=? and active=1", (t,))]
 W.all_for = all_for; wp = types.ModuleType("wpick"); wp.clear = lambda t: None; sys.modules.update(wallets=W, wpick=wp)
-with conn() as c: c.executescript("create table wallets(id integer primary key,tg_id,slot,address,active);create table orders(tg_id,address,status,err,updated)")
+with conn() as c: c.executescript("create table wallets(id integer primary key,tg_id,slot,address,active,handle);create table orders(tg_id,address,status,err,updated)")
 A = lambda i: "0x%040x" % (0xabc000 + i); ST = {}; asked = []; real = s.ask
 def fake(slot):
     asked.append(slot); v = ST.get(slot, 1); v = v.pop(0) if isinstance(v, list) and len(v) > 1 else v[0] if isinstance(v, list) else v
     if v == 1: s._OK[0] = time.time()
     return v
-s.ask = fake; s.AGAIN = 0
+s.ask = fake; s.AGAIN = (0, 0)
 def add(i, t):
     with conn() as c: c.execute("insert into wallets(tg_id,slot,address,active) values(?,?,?,1)", (t, "s%d" % i, A(i)))
 def on(i):
@@ -31,10 +31,11 @@ bad = 0
 def ok(n, c, x=""):
     global bad; bad += not c; print("OK " if c else "BAD", n, "" if c else x)
 for i in range(1, 5): add(i, 1)
+add(5, 1); ST["s5"] = [0, 0, 1]
 add(9, 9); US[1] = {"address": A(2)}
 ST.update(s2=0, s3=[0, 1], s4=-1); s.user(db, 1)
 ok("signed out: off the list", on(2) == 0); ok("signed in stays", on(1) == 1); ok("said once only, then signed in: stays", on(3) == 1)
-ok("no answer: stays", on(4) == 1); ok("current wallet moves on", US[1]["address"] == A(1), US[1])
+ok("said twice, then signed in: stays", on(5) == 1); ok("no answer: stays", on(4) == 1); ok("current wallet moves on", US[1]["address"] == A(1), US[1])
 n = len(asked); s.user(db, 1); ok("not asked again at once", len(asked) == n)
 add(10, 2); ST["s10"] = 0
 with conn() as c: c.execute("insert into orders values(2,?,'running','',0)", (A(10),))
@@ -48,7 +49,7 @@ def slip(slot):     # an order begins between the two questions
     return fake(slot)
 s.ask = slip; s.user(db, 2, now=True); ok("order begins while asking: stays", on(10) == 1); s.ask = fake
 with conn() as c: c.execute("delete from orders")
-real_ok, s._OK[0] = s._OK[0], 0; keep = dict(ST); ST.update({"s%d" % i: 0 for i in (1, 3, 4, 9)})
+real_ok, s._OK[0] = s._OK[0], 0; keep = dict(ST); ST.update({"s%d" % i: 0 for i in (1, 3, 4, 5, 9)})
 s.user(db, 2, now=True); ok("Binance down (all say signed out): nobody is taken off", on(10) == 1); ST.clear(); ST.update(keep)
 s.user(db, 2, now=True); ok("... it works again: now it goes", on(10) == 0)
 add(11, 3); ST["s11"] = 0
@@ -71,4 +72,31 @@ def says(t):
     open(tool, "w").write("#!/bin/sh\ncat <<'X'\n%s\nX\n" % t); os.chmod(tool, 0o755); return real(D + "/h")
 ok("reads the tool", (says('{"success":true,"data":{"status":"CONNECTED"}}'), says('{"success":true,"data":{"status":"UNCONNECTED"}}'),
    says('{"success":false,"error":{"name":"SESSION_EXPIRED"}}'), says('{"success":false,"error":{"name":"NETWORK","message":"login host"}}'), says(""), says('{"success":true,"data":{}}')) == (1, 0, 0, -1, -1, -1))
+# the tool wipes its login file after a "no": the login is put back, so Binance is asked for real each time
+import json
+L = D + "/h/.baw/session.json"; login = json.dumps({"clientId": "c", "sessionId": "s"}); gone = json.dumps({"clientId": "c"})
+def wipes(no):
+    def f(slot):
+        f.n += 1; f.had.append("sessionId" in json.load(open(L)))
+        if f.n <= no:
+            open(L, "w").write(gone); return 0
+        s._OK[0] = time.time(); return 1
+    f.n = 0; f.had = []; return f
+bf = types.ModuleType("bawfast"); shut = []; bf.drop = shut.append; sys.modules["bawfast"] = bf
+with conn() as c:
+    c.execute("delete from orders"); c.execute("insert into wallets(tg_id,slot,address,active,handle) values(7,?,?,1,'ab')", (D + "/h", A(70)))
+act = lambda: [r[0] for r in conn_all("select active from wallets where tg_id=7")][0]
+def conn_all(q):
+    with conn() as c: return c.execute(q).fetchall()
+s._LOST.clear(); s._OK[0] = time.time()
+open(L, "w").write(login); s.ask = f = wipes(2); r = s.check(db, 7, D + "/h", A(70))
+ok("two slips of Binance: login kept", r == 1 and act() == 1 and json.load(open(L)).get("sessionId") == "s" and f.had == [True] * 3 and shut == [D + "/h"], (r, f.had, shut))
+real_ok2, s._OK[0] = s._OK[0], 0; w0 = s._works; s._works = lambda *a: False
+s.ask = wipes(9); r = s.check(db, 7, D + "/h", A(70)); ok("Binance down: login kept in its file", r == -1 and act() == 1 and "sessionId" in json.load(open(L))); s._works = w0; s._OK[0] = time.time()
+cv = types.ModuleType("chatview"); told = []; cv.lost = lambda b, t, rows: told.append((t, [x["address"] for x in rows])) or {"ok": True}; sys.modules["chatview"] = cv; s.BOT = 1
+s.ask = wipes(9); r = s.check(db, 7, D + "/h", A(70)); ok("ended for good: off the list", r == 0 and act() == 0)
+s.tell(db); ok("message waits for more", not told); s._LOST[7][0] -= 60; s.tell(db); s.tell(db); ok("the user is told once", told == [(7, [A(70)])], told)
+s._LOST[7] = [0, [A(70)]]
+with conn() as c: c.execute("update wallets set active=1 where tg_id=7")
+s.tell(db); ok("connected again meanwhile: not told", len(told) == 1 and not s._LOST)
 print("FAILED" if bad else "ALL GOOD"); sys.exit(bad)

@@ -173,6 +173,16 @@ def free(slot):
         return sum(1 for w in l if w.ready.is_set() and not w.busy and not w.dead), len(l)
 
 
+def drop(slot):
+    """The login file was put back: tools that remember it as signed out are closed."""
+    with _L:
+        l = [w for w in _alive(slot) if not w.busy]
+        for w in l:
+            w.dead = True
+    for w in l:
+        w.kill()
+
+
 def _give(slot, w):
     w.busy = False
     if w.uses >= MAX_USES or w.dead:

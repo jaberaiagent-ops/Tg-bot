@@ -5,11 +5,16 @@ our sign-in ends without a word and the wallet stayed in the list for ever. Now 
 asked: when the user opens the app or the wallet page, when an order or a transfer says "not logged
 in", and all the time one by one in quiet hours. A wallet that is signed out leaves the list.
 
+PERMANENT RULE (owner 2026-12-27): the bot never disconnects anybody's wallet. Only the user does it, or
+Binance by ending the login. This file is the second case, and it is the only one: see RULES.md.
+
 Nothing is taken off on a guess:
-  * the tool must say it twice; a timeout or a network error is no answer;
+  * Binance must say it three times. The tool throws its login file away after the first "no", so the login
+    is put back and Binance is really asked again each time; one slip of theirs costs nobody a wallet;
+  * a timeout or a network error is no answer;
   * another wallet must have been seen signed in just now (or Binance itself may be down);
   * never while the wallet has an open order.
-Only the list entry goes: history, balance and the wallet's folder stay.
+Only the list entry goes: history, balance and the wallet's folder stay. The user is told in the bot chat.
 """
 import json
 import os
@@ -23,13 +28,17 @@ OPEN = "('running','queued','new','pending','minting','selling','holding')"
 FRESH = 60          # a wallet asked this recently is not asked again
 FRESH_EACH = 6      # ... and with many wallets this long for each of them: every question is a program start
 FRESH_BUSY = 600    # ... while orders are open: the mint goes first
-AGAIN = 2.5         # seconds between the two questions
+AGAIN = (2.5, 8)    # seconds before the second and the third question
+TELL = 25           # wallets lost within this many seconds are told in one message
 PROOF = 600
 _L = threading.Lock()
 _AT = {}            # (tg id, address) -> when it was last asked
 _USERS = set()      # users being looked at
 _OK = [0.0]         # when any wallet was last seen signed in
 _SEM = threading.Semaphore(3)
+_KEEP = {}          # slot -> the login file as it was when the wallet last said "signed in"
+_LOST = {}          # tg id -> [when the last one was lost, [wallets]]
+BOT = None          # set by appbridge: sends the message
 
 
 def ask(slot):
@@ -55,6 +64,32 @@ def ask(slot):
         return 0 if s == "UNCONNECTED" else -1
     er = d.get("error")
     return 0 if isinstance(er, dict) and er.get("name") in ("NOT_LOGGED_IN", "SESSION_EXPIRED") else -1
+
+
+def _login(slot):
+    """The login file, or None when it holds no login."""
+    try:
+        with open(os.path.join(slot, ".baw", "session.json"), "rb") as f:
+            b = f.read()
+        return b if json.loads(b).get("sessionId") else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _put_back(slot, was):
+    """The tool wiped the login after a "no": put it back, so Binance itself is asked again."""
+    p = os.path.join(slot, ".baw", "session.json")
+    try:
+        with open(p, "rb") as f:
+            now = json.loads(f.read())
+        if not was or now.get("sessionId") or now.get("clientId") != json.loads(was).get("clientId"):
+            return
+        fd = os.open(p + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "wb") as f:
+            f.write(was)
+        os.replace(p + ".tmp", p)
+    except Exception:  # noqa: BLE001
+        pass            # the folder is gone: the user signed out himself
 
 
 def _rows(db, where, args=()):
@@ -97,8 +132,31 @@ def _drop(db, tid, slot, addr):
         wpick.clear(tid)
     except Exception:  # noqa: BLE001
         traceback.print_exc()
-    print("sesswatch: signed out elsewhere, off the list", tid, addr[:8], flush=True)
+    print("sesswatch: Binance ended the login, off the list", tid, addr[:8], flush=True)
+    with _L:
+        q = _LOST.setdefault(tid, [0, []])
+        q[0] = time.time()
+        q[1].append(addr)
     return True
+
+
+def tell(db):
+    """The users whose wallets were lost get one message, once no more are coming."""
+    with _L:
+        due = [t for t, q in _LOST.items() if time.time() - q[0] >= TELL and t not in _USERS]
+        due = [(t, _LOST.pop(t)[1]) for t in due]
+    for tid, addrs in due:
+        try:
+            with db.conn() as c:        # connected again in the meantime: nothing to tell
+                rows = [dict(r) for r in c.execute(
+                    "SELECT handle, address FROM wallets WHERE tg_id=? AND active=0 AND lower(address) IN (%s)"
+                    % ",".join("?" * len(addrs)), [tid] + addrs)]
+            if rows and BOT is not None:
+                import chatview
+                r = chatview.lost(BOT, tid, rows) or {}
+                print("sesswatch: told", tid, len(rows), r.get("ok"), flush=True)
+        except Exception:  # noqa: BLE001
+            traceback.print_exc()
 
 
 def check(db, tid, slot, addr):
@@ -106,16 +164,29 @@ def check(db, tid, slot, addr):
     with db.conn() as c:
         if c.execute("SELECT 1 FROM orders WHERE lower(address)=? AND status IN " + OPEN, (addr,)).fetchone():
             return -1
-    with _SEM:
-        _AT[(tid, addr)] = time.time()
-        s = ask(slot)
+    _AT[(tid, addr)] = time.time()
+    was = _login(slot) or _KEEP.get(slot)
+    for n, wait in enumerate((0,) + AGAIN):
+        if n:
+            time.sleep(wait)
+            _put_back(slot, was)
+        with _SEM:
+            s = ask(slot)
+        if s == 1:
+            _KEEP[slot] = _login(slot)
+            if n:               # one slip: tools that already believed it are closed
+                import bawfast
+                bawfast.drop(slot)
+                print("sesswatch: signed in after all", tid, addr[:8], flush=True)
+            return 1
         if s != 0:
-            return s
-        time.sleep(AGAIN)
-        if ask(slot) != 0 or not _works(db, slot):
+            _put_back(slot, was)
             return -1
-        _drop(db, tid, slot, addr)
-        return 0
+    if not _works(db, slot) or not _drop(db, tid, slot, addr):
+        _put_back(slot, was)
+        return -1
+    _KEEP.pop(slot, None)
+    return 0
 
 
 def user(db, tid, only=None, now=False):
@@ -187,6 +258,7 @@ def scan(db):
     while True:
         try:
             t = time.time()
+            tell(db)
             for tid, a in _said_so(db, since):
                 soon(db, tid, [a], True)
             since = t

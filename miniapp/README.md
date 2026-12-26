@@ -36,6 +36,7 @@
   minted, left, reward pool, tasks in our app, our margin, contract check.
 
 ### Rules for the real build
+- Permanent rules of the owner are in RULES.md (the bot never disconnects a wallet; all work is in the app).
 - Same server and database as the bot. The bot keeps only /start with an "Open app" button
   and notifications. Minting moves to the mini app; old bot mint buttons are switched off
   only after the owner says so.

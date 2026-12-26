@@ -336,7 +336,6 @@ def admin_data():
         dt = c.execute("SELECT COUNT(*), COUNT(DISTINCT tg_id) FROM orders WHERE status='done' AND created>=?",
                        (today,)).fetchone()
         paused = c.execute("SELECT v FROM meta WHERE k='paused'").fetchone()
-        bmo = c.execute("SELECT v FROM meta WHERE k='botmint_off'").fetchone()
         ub = []
         for r in c.execute("SELECT l.tg_id, SUM(l.delta) AS b, u.name, u.username FROM ledger l"
                            " LEFT JOIN users u ON u.tg_id=l.tg_id WHERE l.status!='void'"
@@ -347,7 +346,7 @@ def admin_data():
               for k, o in om.items() if not o["_ended"]]
     return {"open": openw, "recent": recent, "users": users, "tasks_today": dt[0], "workers_today": dt[1],
             "offers": offers, "paused": bool(paused and paused[0] == "1"),
-            "botmint_off": bool(bmo and bmo[0] == "1"), "wdoff": wd_off(),
+            "wdoff": wd_off(),
             "ubal": ub, "utot": round(utot, 4), "vault": vault_info(), "wdcap": WD_CAP}
 
 
@@ -824,7 +823,7 @@ def act(user, body):
             except Exception:  # noqa: BLE001
                 pass
         return out
-    if kind in ("awd", "aof", "apause", "abm", "awdsw"):
+    if kind in ("awd", "aof", "apause", "awdsw"):
         if tid != OWNER_ID:
             return {"ok": False, "err": "bad"}
         if kind == "awdsw":
@@ -844,8 +843,6 @@ def act(user, body):
             if oid not in offers_meta():
                 return {"ok": False, "err": "bad"}
             p = {"kind": "press", "data": ("adm_pjon:" if body.get("on") else "adm_pjoff:") + oid}
-        elif kind == "abm":
-            p = {"kind": "botmint", "off": not body.get("on")}
         else:
             p = {"kind": "press", "data": "adm_pause" if body.get("on") else "adm_resume"}
         _spool(tid, p)

@@ -1,0 +1,23 @@
+# Permanent rules (owner)
+
+## 1. The bot never disconnects anybody's wallet (27 Dec 2026)
+
+> "আমাদের বট কখনো কারো ওয়ালেট ডিসকানেক্ট করে দিবে না ... বাইন্যান্স যদি ডিসকানেক্ট করে, তাছাড়া কারো ওয়ালেট ডিসকানেক্ট করবে না।"
+
+A wallet leaves the list in two cases only:
+
+1. **Its user presses Disconnect** in the mini app (`do_wallet_menu`, `wdisy:`).
+2. **Binance ended the login** (`bot/sesswatch.py`). Binance must say so three times, and the user gets a message in the bot chat.
+
+Never for any other reason: not when idle, not after a task, not after a withdrawal, not when another wallet is
+connected, not when an offer ends, not in a clean-up. The locks: `wallet.run` refuses a sign-out and
+`wallets.disconnect` refuses a removal unless the user asked for it. Do not remove them.
+
+## 2. All work is done in the mini app (27 Dec 2026)
+
+The bot chat only shows: live offers, past offers, boards, history, balance, wallets, settings, and the owner's panel.
+Mint + Sell, withdraw, connect and disconnect open the mini app (`bot/chatview.py`).
+
+## 3. Payments come from the contract only
+
+There is no payout wallet to connect. A pending withdrawal is sent by itself when the contract can pay.
