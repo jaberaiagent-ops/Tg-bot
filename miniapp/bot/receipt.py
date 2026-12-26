@@ -22,12 +22,12 @@ RPCS = ("https://rpc-bsc.48.club", "https://bsc-rpc.publicnode.com", "https://bs
 
 TX = {
     "en": {"title": "TASK RECEIPT", "offer": "Offer", "wallet": "Wallet", "mint": "Mint", "sell": "Sell",
-           "time": "Time", "cost": "Cost", "reward": "REWARD", "bal": "Balance",
+           "time": "Time", "cost": "Cost", "gain": "Profit", "reward": "REWARD", "bal": "Balance",
            "foot": "\u2713 Paid to your Vondo Pay balance \u00b7 @VondoPaybot",
            "cap": "\u2705 %s \u2014 Mint + Sell done \u00b7 +$%.2f"},
     "bn": {"title": "\u0995\u09be\u099c\u09c7\u09b0 \u09b0\u09b8\u09bf\u09a6", "offer": "\u0985\u09ab\u09be\u09b0",
            "wallet": "\u0993\u09af\u09bc\u09be\u09b2\u09c7\u099f", "mint": "\u09ae\u09bf\u09a8\u09cd\u099f",
-           "sell": "\u09b8\u09c7\u09b2", "time": "\u09b8\u09ae\u09af\u09bc", "cost": "\u0996\u09b0\u099a",
+           "sell": "\u09b8\u09c7\u09b2", "time": "\u09b8\u09ae\u09af\u09bc", "cost": "\u0996\u09b0\u099a", "gain": "\u09b2\u09be\u09ad",
            "reward": "\u09b0\u09bf\u0993\u09af\u09bc\u09be\u09b0\u09cd\u09a1", "bal": "\u09ac\u09cd\u09af\u09be\u09b2\u09c7\u09a8\u09cd\u09b8",
            "foot": "Vondo Pay \u09ac\u09cd\u09af\u09be\u09b2\u09c7\u09a8\u09cd\u09b8\u09c7 \u09af\u09cb\u0997 \u09b9\u09af\u09bc\u09c7\u099b\u09c7 \u00b7 @VondoPaybot",
            "cap": "\u2705 %s \u2014 \u09ae\u09bf\u09a8\u09cd\u099f + \u09b8\u09c7\u09b2 \u09b8\u09ae\u09cd\u09aa\u09a8\u09cd\u09a8 \u00b7 +$%.2f"},
@@ -74,6 +74,12 @@ def bn_ok():
 def _short(h):
     h = str(h or "")
     return "%s\u2026%s" % (h[:6], h[-4:]) if h.startswith("0x") else "-"
+
+
+def result(usd):
+    """What the mint and the sell did to the wallet, before the reward: ("loss"/"gain"/"even", "$2.42")."""
+    t = "$%.2f" % abs(float(usd or 0))
+    return "even" if t == "$0.00" else "loss" if float(usd) > 0 else "gain", t
 
 
 def when(ts, tz_min, lang):
@@ -149,7 +155,13 @@ def render(path, d, lang="en"):
         row(T_["time"], "%ss" % d.get("secs"), y)
         y += 50 * S
     if d.get("cost_bnb") is not None:
-        row(T_["cost"], "%.5f BNB  \u2248 $%.2f" % (d["cost_bnb"], d.get("cost_usd") or 0), y)
+        how, usd = result(d.get("cost_usd"))      # only the dollars are coloured (owner 2026-12-26)
+        usd = {"loss": "\u2212", "gain": "+"}.get(how, "") + usd
+        fb = _f("DejaVuSansMono-Bold.ttf", 25 * S)
+        text(T_.get("gain", T_["cost"]) if how == "gain" else T_["cost"], lab(25 * S), y - up * S, mut)
+        text(usd, fb, y, {"loss": (208, 40, 40), "gain": grn}.get(how, ink), right=True)
+        bnb = "%.5f BNB  \u2248 " % abs(d["cost_bnb"])
+        g.text((R - g.textlength(usd, font=fb) - g.textlength(bnb, font=fb), y), bnb, font=fb, fill=ink)
         y += 50 * S
     y += 6 * S
     dash(y)

@@ -792,7 +792,7 @@ const trkOn=()=>!!$("pw")&&!$("sheet").hidden&&pick==="trk"&&seg==="task",TMO=ma
 const trkMode=(r,ph)=>ph===-1?"fail":ph===4&&r.status==="holding"?"hold":"run";
 function trkDur(i,ph){const pt=TRK.pt||{},a=i?pt[i+1]:TRK.t0;if(!a)return -1;let b=0;for(let k=i?i+2:2;k<5&&!b;k++)b=pt[k]||0;return Math.max(0,((b||Date.now())-a)/1000|0)}
 function trkVals(r,ph){const v=(r&&r.vf)||{},end=ph===4,w=TRK.nov?"":"…",s=(i,on,past)=>{const d=trkDur(i,ph);return past?"✓"+(d>=0?" "+d+"s":""):on?(d>=0?d+"s ":"")+"●":"…"};
- return {tno:r?"#"+r.id:"",ts0:s(0,ph<2,ph>=2),ts1:end?shx(r.mint):s(1,ph===2,ph>2),ts2:end?shx(r.sell):s(2,ph===3,ph>3),tv3:v.secs?v.secs+"s":w,tv4:v.cost!=null?v.cost.toFixed(5)+" BNB ≈ $"+(v.cost*(v.px||0)).toFixed(2):w,tv5:end?"+"+usd(r.reward||(cur?cur.earn:0)):"",tv6:end?usd(S.bal):""}}
+ return {tno:r?"#"+r.id:"",ts0:s(0,ph<2,ph>=2),ts1:end?shx(r.mint):s(1,ph===2,ph>2),ts2:end?shx(r.sell):s(2,ph===3,ph>3),tv3:v.secs?v.secs+"s":w,tv4:v.cost!=null?rcUsd(v):w,tv5:end?"+"+usd(r.reward||(cur?cur.earn:0)):"",tv6:end?usd(S.bal):""}}
 function trkPaper(r,ph){const L=TKL[S.lang]||TKL.en,m=trkMode(r,ph),row=(k,id,c)=>`<div class="rr ${c||""}"><span>${k}</span><span id="${id}"></span></div>`;
  const head=`<div class="rr tt"><span>VONDO PAY</span><span id="tno"></span></div><div class="rr sm"><span>${RC().t}</span><span>${rcWhen()}</span></div><div class="rr"><span>${RC().of}</span><span><b>${cur?cur.name:""}</b></span></div><div class="rr" id="tw"><span>${RC().wa}</span><span><b>${TRK.aid}</b></span></div><hr>`;
  if(m==="fail")return head+`<div class="rr bad">${L.fail}</div><div class="rr" style="white-space:normal">${L["e_"+(r.err||"x")]||L.e_x}</div>`;
@@ -806,7 +806,8 @@ function trkUpd(){if(!TRK)return;const r=trkOrder(),ph=trkPh(r);trkPct(ph);if(!t
  if(m!==TRK.md){TRK.md=m;TRK.geo=0;TRK.tx={};TRK.ty={};$("ppr").innerHTML=trkPaper(r,ph)}
  if(TRK.lp!==ph){const was=TRK.lp;TRK.lp=ph;$("prt").className="prt"+(ph===4?" fin":"");$("prx").innerHTML=trkFoot(r,ph);if(ph===-1)SND.fail();else if(was!==undefined&&ph<4)SND.tick()}
  const V=trkVals(r,ph);for(const k in V){const e=$(k);if(!e||TRK.tx[k]===V[k])continue;const first=TRK.tx[k]===undefined&&TRK.old[k]===V[k];TRK.tx[k]=V[k];
-  if(/^t[sv]|tno/.test(k)&&!first&&V[k].length>5&&!/●/.test(V[k])&&!TMO.matches){TRK.ty[k]=Date.now();e.textContent=""}else{delete TRK.ty[k];e.textContent=V[k]}
+  if(/^t[sv]|tno/.test(k)&&!first&&V[k].length>5&&!/●/.test(V[k])&&!TMO.matches){TRK.ty[k]=Date.now();e.textContent=""}else{delete TRK.ty[k];rcPut(e,V[k])}
+  if(k==="tv4"&&e.previousElementSibling)e.previousElementSibling.textContent=/≈ \+/.test(V[k])?RC().pr:RC().co;
   e.className=/●/.test(V[k])?"on":/^(✓|\+)/.test(V[k])?"ok":"";e.style.fontWeight=/^(tv|ts[12])/.test(k)&&k!=="tv5"?"700":""}
  ["tv3","tv4"].forEach(k=>{const e=$(k);if(e&&TRK.nov&&!V[k]&&!e.parentNode.hidden){e.parentNode.hidden=true;e.parentNode.style.display="none";TRK.geo=0}});
  const pc=trkPct(ph);$("pbr").style.width=(ph===-1?0:pc)+"%";$("ppc").textContent=ph===-1?"!":pc+"%";$("pst").textContent=trkLbl(ph);trkRun()}
@@ -816,15 +817,18 @@ let trkF=0,trkL=0;function trkRun(){if(!trkF){trkL=0;trkF=requestAnimationFrame(
 function trkFrame(ts){trkF=0;if(!TRK||!trkOn())return;const dt=trkL?Math.min(.05,(ts-trkL)/1000):.016;trkL=ts;const ph=trkPh(trkOrder()),end=ph===4||ph===-1,G=trkGoal(ph),h0=TRK.h||0;
  let h=h0;if(TMO.matches)h=G;else if(G>h)h=Math.min(G,h+Math.max(end?90:12,Math.min(620,(G-h)*(end?5:4)))*dt);else if(h>G+1&&TRK.md!=="run")h=G;if(end&&Math.abs(G-h)<2)h=G;
  if(h!==h0){TRK.h=h;$("pw").style.height=h.toFixed(1)+"px";if((h/21|0)!==(h0/21|0))SND.line((h-h0)/dt>90)}
- let typing=0;for(const k in TRK.ty){const e=$(k),x=TRK.tx[k],n=Math.ceil((Date.now()-TRK.ty[k])/16);if(!e||n>=x.length){if(e)e.textContent=x;delete TRK.ty[k]}else{typing=1;e.textContent=x.slice(0,n)}}
+ let typing=0;for(const k in TRK.ty){const e=$(k),x=TRK.tx[k],n=Math.ceil((Date.now()-TRK.ty[k])/16);if(!e||n>=x.length){if(e)rcPut(e,x);delete TRK.ty[k]}else{typing=1;rcPut(e,x.slice(0,n))}}
  if(end&&!typing&&Math.abs(G-h)<1){if(ph===4&&!TRK.dn){TRK.dn=1;SND.done();if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}}return}
  trkF=requestAnimationFrame(trkFrame)}
 let trkBeat=0;setInterval(()=>{if(!TRK||!trkOn())return;const ph=trkPh(trkOrder());if(ph<0||ph===4)return;trkUpd();if(++trkBeat%5===0)SND.work()},300);
-const RCL={en:{t:"TASK RECEIPT",of:"Offer",wa:"Wallet",mi:"Mint",se:"Sell",ti:"Time",co:"Cost",rw:"REWARD",bal:"Balance",foot:"✓ Paid to your Vondo Pay balance · @VondoPaybot"},
- bn:{t:"কাজের রসিদ",of:"অফার",wa:"ওয়ালেট",mi:"মিন্ট",se:"সেল",ti:"সময়",co:"খরচ",rw:"রিওয়ার্ড",bal:"ব্যালেন্স",foot:"✓ Vondo Pay ব্যালেন্সে যোগ হয়েছে · @VondoPaybot"},
- zh:{t:"任务收据",of:"任务",wa:"钱包",mi:"铸造",se:"卖出",ti:"时间",co:"成本",rw:"奖励",bal:"余额",foot:"✓ 已计入 Vondo Pay 余额 · @VondoPaybot"}};
+const RCL={en:{t:"TASK RECEIPT",of:"Offer",wa:"Wallet",mi:"Mint",se:"Sell",ti:"Time",co:"Cost",pr:"Profit",rw:"REWARD",bal:"Balance",foot:"✓ Paid to your Vondo Pay balance · @VondoPaybot"},
+ bn:{t:"কাজের রসিদ",of:"অফার",wa:"ওয়ালেট",mi:"মিন্ট",se:"সেল",ti:"সময়",co:"খরচ",pr:"লাভ",rw:"রিওয়ার্ড",bal:"ব্যালেন্স",foot:"✓ Vondo Pay ব্যালেন্সে যোগ হয়েছে · @VondoPaybot"},
+ zh:{t:"任务收据",of:"任务",wa:"钱包",mi:"铸造",se:"卖出",ti:"时间",co:"成本",pr:"盈利",rw:"奖励",bal:"余额",foot:"✓ 已计入 Vondo Pay 余额 · @VondoPaybot"}};
 const RC=()=>RCL[S.lang]||RCL.en,shx=h=>/^0x/.test(h||"")?h.slice(0,6)+"…"+h.slice(-4):"-";
-function rcList(r){const v=r.vf||{},o=[[RC().mi,shx(r.mint)],[RC().se,shx(r.sell)]];if(v.secs)o.push([RC().ti,v.secs+"s"]);if(v.cost!=null)o.push([RC().co,v.cost.toFixed(5)+" BNB ≈ $"+(v.cost*(v.px||0)).toFixed(2)]);return o}
+// What the mint and the sell did to the wallet, before the reward. Only the dollars are coloured: a loss red with a minus, a gain green with a plus.
+const rcUsd=v=>{const u=v.cost*(v.px||0),a=Math.abs(u).toFixed(2);return Math.abs(v.cost).toFixed(5)+" BNB ≈ "+(a==="0.00"?"":u>0?"−":"+")+"$"+a},rcCol=s=>/≈ −/.test(s)?"#d02828":/≈ \+/.test(s)?"#16964a":"";
+function rcPut(e,s){const c=rcCol(s);if(!c){e.textContent=s;return}const i=s.indexOf("≈ ")+2,b=document.createElement("span");b.textContent=s.slice(i);b.style.color=c;e.textContent=s.slice(0,i);e.append(b)}
+function rcList(r){const v=r.vf||{},o=[[RC().mi,shx(r.mint)],[RC().se,shx(r.sell)]];if(v.secs)o.push([RC().ti,v.secs+"s"]);if(v.cost!=null){const s=rcUsd(v);o.push([/≈ \+/.test(s)?RC().pr:RC().co,s])};return o}
 function rcWhen(){const d=new Date(),o=-d.getTimezoneOffset(),h=Math.floor(Math.abs(o)/60),m=Math.abs(o)%60;let s;try{s=d.toLocaleString(S.lang==="bn"?"bn-BD-u-nu-latn":S.lang==="zh"?"zh-CN":"en-GB",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:false})}catch(e){s=d.toISOString().slice(0,16)}return s+" GMT"+(o>=0?"+":"-")+h+(m?":"+String(m).padStart(2,"0"):"")}
 function rcCanvas(){const r=trkOrder()||{},W=760,H=1040,c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");
  g.fillStyle="#f6f2e7";g.fillRect(0,0,W,H);const x0=70,x1=W-70;g.fillStyle="#f0b90b";g.fillRect(x0,50,x1-x0,14);
@@ -833,7 +837,7 @@ function rcCanvas(){const r=trkOrder()||{},W=760,H=1040,c=document.createElement
  const sh=h=>/^0x/.test(h||"")?h.slice(0,6)+"…"+h.slice(-4):"-",mono="25px ui-monospace,Menlo,monospace",monoB="bold 25px ui-monospace,Menlo,monospace",un=x=>String(x||"").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">");
  T("VONDO PAY","bold 50px Sora,system-ui,sans-serif",140);T("#"+(r.id||""),"bold 30px ui-monospace,monospace",132,null,"right");
  const d=new Date();T(RC().t+" · "+rcWhen(),"21px ui-monospace,system-ui,monospace",190,"#78746c");dash(230);
- let y=280;[[RC().of,cur?cur.name:""],[RC().wa,TRK.aid],...rcList(r)].forEach(([k,v])=>{T(k,mono,y,"#78746c");T(un(v),monoB,y,null,"right");y+=52});
+ let y=280;[[RC().of,cur?cur.name:""],[RC().wa,TRK.aid],...rcList(r)].forEach(([k,v])=>{T(k,mono,y,"#78746c");const s=un(v),cl=rcCol(s);if(cl){const j=s.indexOf("≈ ")+2;T(s.slice(j),monoB,y,cl,"right");const w=g.measureText(s.slice(j)).width;g.fillStyle="#18181b";g.fillText(s.slice(0,j),R-w,y)}else T(s,monoB,y,null,"right");y+=52});
  dash(y);y+=90;T(RC().rw,"bold 28px ui-monospace,system-ui,monospace",y-12,"#78746c");T("+"+usd(r.reward||(cur?cur.earn:0)),"bold 74px Sora,system-ui,sans-serif",y+8,"#16964a","right");y+=64;T(RC().bal,mono,y,"#78746c");T(usd(S.bal),monoB,y,null,"right");
  
  y+=40;dash(y);y+=30;const h=String(r.mint||r.id||"7")+"9a3f1c";let bx=L,i=0;g.fillStyle="#18181b";while(bx<R-6){const w=2+(parseInt(h[i%h.length],16)||3)%4;if(i%2===0)g.fillRect(bx,y,w,70);bx+=w+2;i++}

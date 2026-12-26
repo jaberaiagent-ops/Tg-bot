@@ -2,8 +2,8 @@
 
 Posting runs on its own thread, after the money work is over, one post at a time and slower
 than Telegram's channel limit, so it can never hold up a mint, a sell or a payout.
- - A task is posted as the user's own receipt picture: the same figures, checked on the chain
-   by the same code, with a button to the wallet on BscScan. If the chain says the task is not
+ - A task is posted as a low, wide card like the withdrawal's, with the figures of the user's own
+   receipt, checked on the chain by the same code (never the balance), with a button to the wallet on BscScan. If the chain says the task is not
    right, the owner gets it instead.
  - A withdrawal is posted as a picture with the amount that really arrived.
  - Each one is posted once. If the channel cannot be reached the owner gets the text, so
@@ -123,12 +123,13 @@ def _slip(bot, d, oid, name, secs, cost):
              "reward": d.get("reward"), "balance": d.get("bal"), "ts": d["at"]}
     if f.get("cost_bnb") is None:
         return False
-    f["at"] = receipt.when(f.pop("ts", d["at"]), 360, "en")
+    f["at"] = time.strftime("%d %b %Y, %H:%M", time.gmtime(f.pop("ts", d["at"]) + 6 * 3600))
+    f.pop("balance", None)         # everybody can read the channel
     kb = {"inline_keyboard": [[{"text": "\U0001F50D %s \u00b7 BscScan" % (f.get("wallet") or "Wallet"), "url": "https://bscscan.com/address/" + str(d["addr"])}]]}
     cap = "\u2705 %s \u00b7 JOB DONE\n%s" % (name or f.get("offer") or "", label(bot, d["tg"]))
     try:
         os.makedirs(OUT, exist_ok=True)
-        receipt.render_aside(path, f, "en")
+        aside(path, dict(f, job=1))
         return _try(lambda: bot.send_photo(CHANNEL, path, caption=cap, keyboard=kb, _plain_cap=True))
     except Exception as e:  # noqa: BLE001
         print("channelpost: receipt", str(e)[:150], flush=True)
@@ -252,12 +253,13 @@ def label(bot, tg_id):
 
 
 GREEN, INK, MUTE, LINE = (38, 208, 112), (245, 247, 246), (140, 152, 147), (44, 56, 51)
+RED = (255, 92, 92)
+S, W, H = 2, 1080, 480           # low and wide: a small card in the chat
 
 
-def render(path, d):
-    """d: amount, name, wallet, time."""
+def _sheet(tag):
+    """The dark card with the name and the green tag: (picture, pen, font(), text())."""
     from PIL import Image, ImageDraw, ImageFilter, ImageFont
-    S, W, H = 2, 1080, 480       # low and wide: a small card in the chat
 
     def F(n, s):
         return ImageFont.truetype(os.path.join(HERE, "fonts", n + ".otf"), s)
@@ -273,11 +275,18 @@ def render(path, d):
     L, R = 60, W - 60
     T(L, 74, "Vondo Pay", F("InterDisplay-Bold", 42 * S), INK)
     f = F("Inter-SemiBold", 28 * S)
-    w = g.textlength("Paid", font=f) / S
+    w = g.textlength(tag, font=f) / S
     g.rounded_rectangle(((R - w - 84) * S, 44 * S, R * S, 104 * S), 30 * S, fill=GREEN)
     cx = R - w - 54
     g.line([(p * S, q * S) for p, q in ((cx, 75), (cx + 8, 83), (cx + 23, 66))], fill=(4, 28, 14), width=5 * S, joint="curve")
-    T(R - 24, 74, "Paid", f, (4, 28, 14), "rm")
+    T(R - 24, 74, tag, f, (4, 28, 14), "rm")
+    return im, g, F, T
+
+
+def render(path, d):
+    """d: amount, name, wallet, time."""
+    im, g, F, T = _sheet("Paid")
+    L, R = 60, W - 60
     amt, size = "$%.2f" % float(d["amount"]), 168
     while size > 60 and g.textlength(amt, font=F("InterDisplay-ExtraBold", size * S)) > 640 * S:
         size -= 6
@@ -293,9 +302,62 @@ def render(path, d):
     T(R, 414, d["time"], f, MUTE, "rm")
     x = R - g.textlength(d["time"], font=f) / S - 40
     T(x, 414, d["wallet"], f, MUTE, "rm")
+    return _save(im, path)
+
+
+def _save(im, path):
+    from PIL import Image
     im.resize((W, H), Image.LANCZOS).save(path, "PNG", optimize=True)
     return path
 
 
+def render_job(path, d):
+    """d: the figures of receipt.render(); without the balance."""
+    import receipt
+    im, g, F, T = _sheet("Job done")
+    L, R = 60, W - 60
+
+    def wide(t, f):
+        return g.textlength(t, font=f) / S
+
+    def fit(t, n, z, room):
+        while z > 16 and wide(t, F(n, z * S)) > room:
+            z -= 2
+        return F(n, z * S)
+    f = F("InterDisplay-Bold", 42 * S)
+    if d.get("order"):
+        T(L + wide("Vondo Pay", f) + 22, 77, "#%s" % d["order"], F("Inter-Medium", 28 * S), MUTE)
+    lab = F("Inter-Medium", 27 * S)
+    T(L, 138, "Reward", lab, MUTE)
+    t = "+$%.2f" % float(d.get("reward") or 0)
+    T(L - 4, 272, t, fit(t, "InterDisplay-ExtraBold", 124, 600), GREEN, "ls")
+    how, usd = receipt.result(d.get("cost_usd"))
+    T(R, 138, "Profit" if how == "gain" else "Cost", lab, MUTE, "rm")
+    f = F("InterDisplay-ExtraBold", 66 * S)
+    T(R, 222, ("+" if how == "gain" else "") + usd, f, {"loss": RED, "gain": GREEN}.get(how, INK), "rs")
+    if how == "loss":              # the font has no minus sign
+        x = R - wide(usd, f)
+        g.rectangle(((x - 40) * S, 194 * S, (x - 10) * S, 203 * S), fill=RED)
+    T(R, 258, "%.5f BNB" % abs(float(d["cost_bnb"])), lab, INK, "rm")
+    g.line((L * S, 304 * S, R * S, 304 * S), fill=LINE, width=2 * S)
+    cols = [("Offer", str(d.get("offer") or "-")[:16])]
+    if d.get("secs"):
+        cols.append(("Time", "%ss" % d["secs"]))
+    cols += [("Mint", short(d.get("mint")) or "-"), ("Sell", short(d.get("sell")) or "-")]
+    a, b = F("Inter-Medium", 23 * S), F("Inter-SemiBold", 27 * S)
+    ws = [max(wide(k, a), wide(v, b)) for k, v in cols]
+    gap, x = (R - L - sum(ws)) / (len(cols) - 1), L
+    for (k, v), w in zip(cols, ws):
+        T(x, 336, k, a, MUTE)
+        T(x, 370, v, b, INK)
+        x += w + gap
+    f = F("Inter-Medium", 26 * S)
+    T(R, 430, d["at"], f, MUTE, "rm")
+    w = str(d.get("wallet") or "")
+    T(L, 430, w, fit(w, "InterDisplay-Bold", 34, R - L - wide(d["at"], f) - 40), INK)
+    return _save(im, path)
+
+
 if __name__ == "__main__":  # aside(): the figures come in on stdin
-    render(sys.argv[1], json.load(sys.stdin))
+    _d = json.load(sys.stdin)
+    (render_job if _d.get("job") else render)(sys.argv[1], _d)

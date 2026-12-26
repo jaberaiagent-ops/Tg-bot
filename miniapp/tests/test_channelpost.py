@@ -44,8 +44,9 @@ M, X, A = "0x" + "a" * 64, "0x" + "b" * 64, "0x" + "c" * 40
 V = {"ok": True, "cost_bnb": .00081, "bal0": .03}
 receipt.verify = lambda *a, **k: dict(V)
 job = lambda m=M, **k: B.admin_receipt(777000111, A, "demo.ai", .0236, .0228, m, X, 1.45, 0, **dict(dict(secs=4, balance=88.77, credited=True, b0=.03, b1=.0291, px=600.0), **k))
-figs = []; R0 = receipt.render_aside
-def draw(p, d, lang):
+figs = []; R0 = cp.aside
+def draw(p, d):
+    if not d.get('job'): return R0(p, d)
     figs.append(dict(d)); open(p, "wb").write(b"x" * 99); return p
 job(); wait(); c, sz, cap, kb = pics[-1]
 ok("the receipt picture goes to the channel only", c == cp.CHANNEL and sz > 9000 and not out, (pics, out))
@@ -53,17 +54,17 @@ ok("offer name and user under it", cap == "\u2705 XMF \u00b7 JOB DONE\n@Demo_use
 ok("one button: the wallet on BscScan, no mint or sell link", str(kb).count("http") == 1 and "https://bscscan.com/address/" + A in str(kb), kb)
 ok("the button carries the .ai name", "demo.ai \u00b7 BscScan" in str(kb), kb)
 job(); REAL(.5); ok("the same task is posted once", len(pics) == 1, pics)
-receipt.render_aside = draw
+cp.aside = draw
 n = lambda: (out.clear(), pics.clear(), figs.clear())
 n(); job("0x" + "9" * 64); wait(); f = figs[-1]
-ok("no receipt for the user: own figures from the chain", abs(f["cost_bnb"] - .00081) < 1e-9 and round(f["cost_usd"], 2) == .49 and f["reward"] == 1.45 and f["balance"] == 88.77 and f["wallet"] == "demo.ai", f)
+ok("no receipt for the user: own figures from the chain", abs(f["cost_bnb"] - .00081) < 1e-9 and round(f["cost_usd"], 2) == .49 and f["reward"] == 1.45 and "balance" not in f and f["wallet"] == "demo.ai", f)
 n(); m = "0x" + "4" * 64; receipt.LAST[m] = {"order": 9, "offer": "XMF", "wallet": "w.ai", "at": "\u09ad", "ts": 1798288000, "mint": m, "sell": X, "secs": 13.2, "cost_bnb": .00077, "cost_usd": .46, "reward": 1.45, "balance": 5.0}
 job(m); wait(); f = figs[-1]
-ok("the user's receipt: the very same figures, time in English", f["cost_bnb"] == .00077 and f["secs"] == 13.2 and f["order"] == 9 and f["at"] == "26 Dec 2026 18:26 GMT+6" and "ts" not in f, f)
+ok("the user's receipt: the very same figures, time in English", f["cost_bnb"] == .00077 and f["secs"] == 13.2 and f["order"] == 9 and f["at"] == "26 Dec 2026, 18:26" and "ts" not in f, f)
 n(); m = "0x" + "5" * 64; cp.WAIT = .2; job(m); REAL(.03); receipt.LAST[m] = {"offer": "XMF", "cost_bnb": .5, "ts": 1.0}; wait(); REAL(.3); cp.WAIT = 0.0; ok("receipt still being made: waits for it", figs[-1]["cost_bnb"] == .5, figs)
 n(); V.update(cost_bnb=.0005, bal0=.02); job("0x" + "d" * 64); wait(); ok("several mints: counted from the first balance", abs(figs[-1]["cost_bnb"] - .0105) < 1e-9, figs)
-n(); receipt.render_aside = lambda *a: 1 / 0; job("0x" + "c" * 64); wait(); t = out[-1][1]
-ok("no picture: the text card, real cost", out[-1][0] == cp.CHANNEL and "0.01050 BNB" in t and "JOB DONE" in t, out); receipt.render_aside = draw
+n(); cp.aside = lambda *a: 1 / 0; job("0x" + "c" * 64); wait(); t = out[-1][1]
+ok("no picture: the text card, real cost", out[-1][0] == cp.CHANNEL and "0.01050 BNB" in t and "JOB DONE" in t, out); cp.aside = draw
 n(); receipt.verify = lambda *a, **k: {"ok": False, "why": "tx failed x"}; job("0x" + "e" * 64); wait(); ok("chain says failed: owner only, full text", out[-1][0] == 1 and len(out) == 1 and not pics and "777000111" in out[-1][1], out)
 n(); receipt.verify = lambda *a, **k: {"ok": False, "why": "not found on chain"}; job("0x" + "f" * 64); wait(); ok("chain silent: text with the bot's own figures", out[-1][0] == cp.CHANNEL and "0.00090 BNB" in out[-1][1], out)
 receipt.verify = lambda *a, **k: dict(V)
@@ -86,4 +87,5 @@ out.clear(); B._wd_post(1, 7, A, 3, "vault-paid-7"); wait(2 + 0); REAL(1); ok("n
 for u, w in (({"username": "x_1"}, "@x_1"), ({"name": "Md Demo"}, "Md Demo"), ({"name": "\u09ae\u09cb"}, "User"), ({}, "User")):
     B.db.get_user = lambda t, u=u: u
     ok("name on the card: " + w, cp.label(B, 1) == w, cp.label(B, 1))
+ok("loss, gain and nothing", [receipt.result(x) for x in (2.42, -.3, .004, None)] == [("loss", "$2.42"), ("gain", "$0.30"), ("even", "$0.00"), ("even", "$0.00")])
 print("FAILED " + str(bad) if bad else "ALL GOOD"); os._exit(bool(bad))
