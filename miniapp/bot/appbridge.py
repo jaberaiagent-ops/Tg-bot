@@ -366,11 +366,23 @@ def _rpc(method, params):
     raise RuntimeError("rpc %s: %s" % (method, last))
 
 
+def _warm_tx(bot, j):
+    """The user opened a wallet: its tool is started now, so a transfer need not wait for it."""
+    import sesswatch
+    import wallet
+    import wallets as _w
+    tid, a = int(j["tg_id"]), str(j.get("addr") or "").lower()
+    row = next((r for r in _w.all_for(tid) if (r.get("address") or "").lower() == a), None)
+    if row and not sesswatch.orders_open(bot.db):   # a mint needs the workers more
+        wallet.warm(row["slot"], 1)
+
+
 def _mined(h, wait=45):
     """1 = the transaction succeeded on BNB Chain, -1 = it failed there, 0 = not known yet."""
     import urllib.request
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "eth_getTransactionReceipt", "params": [h]}).encode()
-    end = time.time() + wait
+    t0 = time.time()
+    end = t0 + wait
     while time.time() < end:
         for url in ("https://rpc-bsc.48.club", "https://bsc-rpc.publicnode.com", "https://bsc-dataseed.binance.org"):
             try:
@@ -379,9 +391,11 @@ def _mined(h, wait=45):
                     rc = json.load(r).get("result")
                 if rc and rc.get("status"):
                     return 1 if int(rc["status"], 16) == 1 else -1
+                if time.time() - t0 < 6:
+                    break       # this node answered: not mined yet
             except Exception:  # noqa: BLE001
                 pass
-        time.sleep(1.5)
+        time.sleep(0.4 if time.time() - t0 < 12 else 1.5)
     return 0
 
 
@@ -462,9 +476,10 @@ def _transfer(bot, j):
         if frm in _TX_BUSY:
             return _result(rid, tid, {"ok": False, "err": "busy"})
         _TX_BUSY.add(frm)
+    t0 = time.time()
     try:
         if coin == "USDT":
-            r = wallet.usdt_transfer(row["slot"], to, amount)
+            r = wallet.usdt_transfer(row["slot"], to, amount, frm=row["address"])
         else:
             r = _bnb_send(wallet, row["slot"], row["address"], to, amount)
     except Exception as e:  # noqa: BLE001
@@ -473,7 +488,7 @@ def _transfer(bot, j):
     finally:
         with _TX_LOCK:
             _TX_BUSY.discard(frm)
-    print("appbridge: transfer", tid, coin, amount, frm[:8], "->", to[:8], r.get("hash") or r.get("__error"), flush=True)
+    print("appbridge: transfer", tid, coin, amount, frm[:8], "->", to[:8], r.get("hash") or r.get("__error"), "%.1fs" % (time.time() - t0), flush=True)
     if r.get("hash"):
         _result(rid, tid, {"ok": True, "hash": r["hash"], "amount": amount})
         good = _mined(r["hash"])
@@ -493,8 +508,11 @@ def _transfer(bot, j):
     else:
         err = str(r.get("__error") or "failed")
         low = err.lower()
-        _result(rid, tid, {"ok": False, "err": "lowbal" if "nsufficient" in err else
-                           "session" if ("log in" in low or "login" in low or "session" in low) else "fail"})
+        out = any(k in low for k in ("log in", "login", "logged in", "session"))
+        _result(rid, tid, {"ok": False, "err": "lowbal" if "nsufficient" in err else "session" if out else "fail"})
+        if out:
+            import sesswatch
+            sesswatch.soon(bot.db, tid, [frm], True)
 
 
 def _cstat(rid, tid, **kw):
@@ -749,6 +767,11 @@ def _handle(bot, j):
     if kind == "dev":
         import devmode
         return devmode.ask_many(int(j["tg_id"]), [str(a).lower() for a in (j.get("addrs") or [])[:20]])
+    if kind == "alive":     # the app was opened: which of this user's wallets are still signed in here?
+        import sesswatch
+        return sesswatch.soon(bot.db, int(j["tg_id"]))
+    if kind == "txwarm":
+        return threading.Thread(target=_warm_tx, args=(bot, j), daemon=True).start()
     if kind == "transfer":
         return threading.Thread(target=_transfer, args=(bot, j), daemon=True).start()
     if kind == "mint":
@@ -792,7 +815,9 @@ def _loop(bot):
     os.makedirs(SPOOL, exist_ok=True)
     import devmode
     import pairfast
+    import sesswatch
     pairfast.start()
+    threading.Thread(target=sesswatch.scan, args=(bot.db,), daemon=True).start()
     threading.Thread(target=devmode.scan, args=(bot,), daemon=True).start()
     while True:
         time.sleep(0.25)

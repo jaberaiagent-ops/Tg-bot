@@ -621,6 +621,22 @@ def dev_state(tid, now=None):
 
 
 _DEVQ = {}   # (tg_id, address) -> when it was asked
+_ALV = {}    # tg_id -> when the bot was last asked which of this user's wallets are still signed in
+_TXW = {}    # (tg_id, address) -> when its wallet tool was started ahead of a transfer
+_TXS = {}    # tg_id -> (the transfer, when), so a double tap is not two transfers
+
+
+def _alive(tid, every):
+    """Ask the bot to look whether this user's wallets were connected somewhere else (sesswatch)."""
+    now = time.time()
+    if now - _ALV.get(tid, 0) > every:
+        if len(_ALV) > 5000:
+            _ALV.clear()
+        _ALV[tid] = now
+        try:
+            _spool(tid, {"kind": "alive"})
+        except Exception:  # noqa: BLE001
+            pass
 _CONN = {}  # tg_id -> (rid, started) of the in-app QR
 ACTIVE = ("running", "queued", "pending", "minting", "selling", "holding")
 PAID = ("done", "holding")   # the mint is on chain and the reward was added; "holding" sells when the pool opens
@@ -687,6 +703,8 @@ def act(user, body):
         with db() as c:
             a = [r[0] for r in c.execute("SELECT lower(address) FROM wallets WHERE tg_id=? AND active=1"
                                          " ORDER BY id", (tid,)) if r[0]]
+        if a:
+            _alive(tid, 60 if body.get("look") else 300)
         return {"ok": True, "w": list(dict.fromkeys(a))[-20:]}
     now = time.time()
     if kind in ("cstat", "ccode"):
@@ -809,9 +827,19 @@ def act(user, body):
         _spool(tid, payload)
         return {"ok": True, "rid": payload["rid"]}
     addr = str(body.get("addr") or "").strip().lower()
+    if kind == "txwarm":   # the wallet's page is open: a transfer may follow
+        if re.match(r"^0x[0-9a-f]{40}$", addr) and now - _TXW.get((tid, addr), 0) > 40:
+            with db() as c:
+                ok = c.execute("SELECT 1 FROM wallets WHERE tg_id=? AND lower(address)=? AND active=1", (tid, addr)).fetchone()
+            if ok:
+                if len(_TXW) > 5000:
+                    _TXW.clear()
+                _TXW[(tid, addr)] = now
+                _spool(tid, {"kind": "txwarm", "addr": addr})
+        return {"ok": True}
     if kind not in ("mint", "disconnect", "transfer") or not re.match(r"^0x[0-9a-f]{40}$", addr):
         return {"ok": False, "err": "bad"}
-    if now - _LAST_ACT.get(tid, 0) < (1.5 if kind == "disconnect" else 8):
+    if now - _LAST_ACT.get(tid, 0) < (1.5 if kind in ("disconnect", "transfer") else 8):
         return {"ok": False, "err": "busy"}
     with db() as c:
         u = c.execute("SELECT banned FROM users WHERE tg_id=?", (tid,)).fetchone()
@@ -864,6 +892,10 @@ def act(user, body):
         payload.update(to=to, coin=coin, amount=("%.6f" % amt).rstrip("0").rstrip("."), rid=rid)
         if coin == "BNB" and body.get("all"):
             payload["all"] = 1
+        same = (addr, to, coin, payload["amount"])
+        if _TXS.get(tid, (0, 0))[0] == same and now - _TXS[tid][1] < 15:
+            return {"ok": False, "err": "busy"}
+        _TXS[tid] = (same, now)
         _LAST_ACT[tid] = now
         _spool(tid, payload)
         return {"ok": True, "rid": rid}

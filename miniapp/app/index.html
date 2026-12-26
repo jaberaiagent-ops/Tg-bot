@@ -639,7 +639,8 @@ function drawQR(){$("sbody").innerHTML=`<div class="cap"><b style="color:var(--i
  <button class="btn g" data-act="newqr">${t("newqr")}</button>
  <p class="note"><button data-act="demodev" style="text-decoration:underline;color:var(--mute);font-size:12.5px">${t("demodev")}</button></p>`}`}
 let cw=0,coin="BNB";
-function openW(i){dc=false;S.cf=null;cur=null;cw=i;$("stitle").textContent=WAL[i].aid;$("sheet").hidden=false;drawW()}
+function openW(i){dc=false;S.cf=null;cur=null;cw=i;$("stitle").textContent=WAL[i].aid;$("sheet").hidden=false;drawW();txWarm()}
+function txWarm(){const w=WAL[cw];if(LIVE&&w&&w.on&&w.full)actPost({kind:"txwarm",addr:w.full}).catch(()=>{})}
 let dc=false;function drawW(){const w=WAL[cw],others=WAL.map((x,i)=>i).filter(i=>i!==cw);
  $("sbody").innerHTML=`<div class="w" style="cursor:default"><div class="wa" style="background:${w.c}">${w.n}</div><div class="t"><b>${w.aid}</b><small>${w.addr}<button class="cpy" data-act="cpy">${t("copy")}</button></small></div><button class="dcs" data-act="disc">${dc?t("disc2"):t("dcw")}</button></div>
  ${LIVE&&w.on&&dvSt(w)===0?dvView(w):""}<div class="big2"><div><b class="cb">${w.bnb.toFixed(4)}</b><span>BNB</span></div><div><b class="cu">${w.usdt.toFixed(2)}</b><span>USDT</span></div></div>
@@ -969,11 +970,13 @@ function liveDisc(){const w=WAL[cw];if(!w||dcRun)return;const a=(w.full||"").toL
   GONE[a]=Date.now();const i=WAL.findIndex(x=>(x.full||"").toLowerCase()===a);if(i>=0)WAL.splice(i,1);S.wallet=WAL.length>0;$("sheet").hidden=true;render();toast(t("discd")+" · "+w.aid);
   let n=0;const poll=()=>actPost({kind:"result",rid:d.rid}).then(r=>{if(r&&r.done){if(r.res&&r.res.ok)reload(true).then(()=>render()).catch(()=>{});else back((r.res&&r.res.err)||"x")}else if(++n<15)setTimeout(poll,1500);else back("x")}).catch(()=>{if(++n<15)setTimeout(poll,1500)});setTimeout(poll,1000)}).catch(()=>{dcRun=false;toast(aErr("x"))})}
 /* Connected or disconnected somewhere else (bot chat, another phone): the list follows by itself. */
-let wsAt=0;function walSync(){if(!LIVE||document.hidden||dcRun||Date.now()-wsAt<2500)return;wsAt=Date.now();
- actPost({kind:"wals"}).then(d=>{if(!d||!d.ok||!Array.isArray(d.w))return;const now=d.w.filter(a=>!GONE[a]).sort().join(),was=WAL.map(w=>(w.full||"").toLowerCase()).sort().join();if(now===was)return;
+let wsAt=0,wsTab="";const WGN={en:"{w} is not connected here any more. Connect it again to use it.",bn:"{w} আর এখানে কানেক্টেড নেই। ব্যবহার করতে আবার কানেক্ট করুন।",zh:"{w} 已不在此处连接，如需使用请重新连接。"};
+function walSync(look){if(!LIVE||document.hidden||dcRun||Date.now()-wsAt<2500)return;wsAt=Date.now();const tb=S.tab==="agent"&&wsTab!=="agent";wsTab=S.tab;if(look||tb)setTimeout(walSync,5000);
+ actPost({kind:"wals",look:look||tb?1:0}).then(d=>{if(!d||!d.ok||!Array.isArray(d.w))return;const now=d.w.filter(a=>!GONE[a]).sort().join(),was=WAL.map(w=>(w.full||"").toLowerCase()).sort().join();if(now===was)return;
+  const lost=WAL.filter(w=>{const a=(w.full||"").toLowerCase();return a&&!GONE[a]&&!d.w.includes(a)});if(lost.length)toast((WGN[S.lang]||WGN.en).replace("{w}",lost.slice(0,2).map(w=>w.aid).join(", ")+(lost.length>2?" +"+(lost.length-2):"")));
   reload(/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"")).catch(()=>{})}).catch(()=>{})}
-setInterval(walSync,8000);document.addEventListener("visibilitychange",walSync);window.addEventListener("focus",walSync);
-try{Telegram.WebApp.onEvent("activated",walSync)}catch(e){}
+setInterval(()=>walSync(),8000);document.addEventListener("visibilitychange",()=>walSync(1));window.addEventListener("focus",()=>walSync(1));setTimeout(()=>walSync(1),1500);document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b&&b.dataset.go==="agent")setTimeout(()=>walSync(1),50)});
+try{Telegram.WebApp.onEvent("activated",()=>walSync(1))}catch(e){}
 const ASESS={en:"This wallet's Binance login has ended. Disconnect it and connect it again.",bn:"এই ওয়ালেটের Binance লগইন শেষ হয়ে গেছে। ডিসকানেক্ট করে আবার কানেক্ট করুন।",zh:"此钱包的币安登录已失效，请断开后重新连接。"};
 /* Developer Mode of a wallet: 1 on, 0 off (no order can be started), -1 could not be read, null still being asked */
 const DEV={};let dvI=0,dvT=0;
@@ -1005,7 +1008,7 @@ function liveTf(f){S.tfall=coin==="BNB"&&Math.abs((parseFloat(($("tamt")||{}).va
  const tw=WAL.find(x=>(x.full||"").toLowerCase()===to);
  if(!(+v.toFixed(6)>0)){tfErr("amount");return}
  const nm=tw?tw.aid:AIN[to]?esc(AIN[to]):"";
- TP={st:"cf",v:String(+v.toFixed(6)),coin,all:S.tfall?1:0,from:(w.full||"").toLowerCase(),fn:w.n,fa:w.aid,fc:w.c,to,tn:nm,tl:nm?nm.charAt(0).toUpperCase():"0x",tc:tw?tw.c:"#52525b",step:0,t0:0,h:"",err:"",open:1};tpDraw(TP)}
+ TP={st:"cf",v:String(+v.toFixed(6)),coin,all:S.tfall?1:0,from:(w.full||"").toLowerCase(),fn:w.n,fa:w.aid,fc:w.c,to,tn:nm,tl:nm?nm.charAt(0).toUpperCase():"0x",tc:tw?tw.c:"#52525b",step:0,t0:0,h:"",err:"",open:1};tpDraw(TP);txWarm()}
 // Transfer popup: confirm, live progress, result. TP is the one on screen; a closed one keeps running.
 let TP={};
 const tpSec=x=>Math.max(1,Math.round(((x.t1||Date.now())-x.t0)/1000));
@@ -1037,8 +1040,8 @@ function tpSend(x){if(x.st!=="cf")return;x.st="send";x.t0=Date.now();tpDraw(x);
      if(q.mined===1){tpEnd(x,"ok");return}if(q.mined===-1){tpEnd(x,"fail",t("tp_rev"));return}
      if(Date.now()-seen>50000){tpEnd(x,"sent");return}}}
    else if(el>150000&&x.st==="send"){x.st="slow";tpDraw(x)}
-   setTimeout(()=>poll(rid),2000)}).catch(()=>setTimeout(()=>poll(rid),3000))};
- actPost({kind:"transfer",addr:x.from,to:x.to,coin:x.coin,amount:+x.v,all:x.all}).then(d=>{if(d&&d.ok&&d.rid)setTimeout(()=>poll(d.rid),2500);else bad(d&&d.err)}).catch(()=>tpEnd(x,"slow"))}
+   setTimeout(()=>poll(rid),el<20000?500:2000)}).catch(()=>setTimeout(()=>poll(rid),2500))};
+ actPost({kind:"transfer",addr:x.from,to:x.to,coin:x.coin,amount:+x.v,all:x.all}).then(d=>{if(d&&d.ok&&d.rid)setTimeout(()=>poll(d.rid),700);else bad(d&&d.err)}).catch(()=>tpEnd(x,"slow"))}
 const COLS=["#f59e0b","#14b8a6","#ef4444","#10b981","#f97316","#6366f1","#0ea5e9","#8b5cf6"];
 let ADM=null;const ADT={en:{tdy:"Tasks today",wkr:"Workers today",paused:"Bot paused",pausb:"Pause bot",resb:"Resume bot",ofn:"Turn an offer off to hide it from users. Rewards are changed in the bot.",sent:"Sent to the bot — refreshing",cfp:"Pay #{id} ({a}) now from the payout wallet?",cfc:"Reject #{id} and refund the user?",cfo:"Turn {o} {s}?",on:"on",off:"off",bmt:"Work in the bot chat",bmn:"Off: the bot chat only opens the mini app, and all work is done here.",bmq:"Turn work in the bot chat {s}?"},
 bn:{tdy:"আজকের কাজ",wkr:"আজকের কর্মী",paused:"বট বন্ধ আছে",pausb:"বট বন্ধ করুন",resb:"বট চালু করুন",ofn:"অফার বন্ধ করলে ইউজাররা দেখবে না। রিওয়ার্ড বটে বদলাতে হয়।",sent:"বটে পাঠানো হয়েছে — রিফ্রেশ হচ্ছে",cfp:"#{id} ({a}) এখনই পেআউট ওয়ালেট থেকে পাঠাবেন?",cfc:"#{id} বাতিল করে ইউজারকে ফেরত দেবেন?",cfo:"{o} {s} করবেন?",on:"চালু",off:"বন্ধ",bmt:"বটের চ্যাটে কাজ",bmn:"বন্ধ থাকলে বটের চ্যাট শুধু মিনি অ্যাপ খুলবে, সব কাজ এখানেই হবে।",bmq:"বটের চ্যাটে কাজ {s} করবেন?"},
