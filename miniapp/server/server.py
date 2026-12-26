@@ -560,7 +560,7 @@ def _period_board(c, since):
     chat's board uses too. Owner and demo accounts are left out."""
     names = {r[0]: str(r[1] or r[2] or "User")[:18] for r in c.execute("SELECT tg_id, name, username FROM users")}
     return [{"rank": i + 1, "name": names.get(t, "User"), "tg_id": t, "done": d["done"], "wallets": d["wallets"],
-             "earned": d["earned"], "bonus": d["bonus"]}
+             "earned": d["earned"]}
             for i, (t, d) in enumerate(taskbook.ranked(c, since, _excluded(c)))]
 
 

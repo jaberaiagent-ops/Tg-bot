@@ -174,7 +174,6 @@ button.qr{border:0;cursor:pointer;display:grid}
 .agh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}.agh h1{margin:0;font-size:24px;line-height:1.2;white-space:nowrap}
 .agc{flex:none;display:flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;background:var(--acc);color:var(--acc-ink);font-weight:800;font-size:14px;white-space:nowrap}.agc:disabled{opacity:.45}.agc i{font-style:normal;font-size:19px;line-height:1;margin-top:-2px}
 .wsum{display:flex;align-items:center;justify-content:space-between;gap:12px;border-radius:18px;padding:11px 14px;margin-bottom:12px;border:1px solid var(--line);background:linear-gradient(115deg,color-mix(in srgb,var(--acc) 16%,var(--card)),var(--card) 62%)}
-.bns{color:var(--ok);font-weight:700;white-space:nowrap}
 .pxl{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--mute);margin-top:2px;font-variant-numeric:tabular-nums}.pxl i{width:6px;height:6px;border-radius:50%;background:#16b364;animation:pxl 1.6s ease-in-out infinite}.pxl b{font-weight:700}@keyframes pxl{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){.pxl i{animation:none}}
 .wsum small{display:block;font-size:12px;color:var(--mute);line-height:1.3}.wsum .tt{font-size:23px;font-weight:800;line-height:1.2;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
 .wsum .cc{display:grid;gap:4px;font-size:13.5px;font-variant-numeric:tabular-nums}.wsum .cc div{display:flex;align-items:center;justify-content:flex-end;gap:6px}
@@ -425,14 +424,14 @@ const LBN=["Sakib","Niaz","Safi","Fahim","Nayeem","Tanvir","Arif","Mahin","Rafi"
 const LBD={d:LBN.map((n,i)=>[n,Math.max(1,Math.round(14-i*0.6))]),w:LBN.map((n,i)=>[n,Math.round(72-i*3.1)]),a:LBN.map((n,i)=>[n,Math.round(410-i*17.5)])};
 const LBME={d:[37,3],w:[29,18],a:[24,61]};let lbP="a";
 function openLB(){cur=null;cw=-6;$("stitle").textContent=t("lb");$("sheet").hidden=false;drawLB()}
-const lbb=b=>`<span class="bns">+${usd(b)} ${t("bns")}</span>`,lbn=(n,w,b)=>`${n} ${t("tasks")}${w?` · ${w} ${t("wl")}`:""}${b>0?` · ${lbb(b)}`:""}`;
+const lbn=(n,w)=>n||w?`${n} ${t("tasks")}${w?` · ${w} ${t("wl")}`:""}`:"&nbsp;";
 function drawLB(){const R=LBD[lbP]||[],rw=0.38,m=LBME[lbP]||["–",0,0],E=r=>r[2]!=null?r[2]:r[1]*rw;
- const pod=[1,0,2].filter(i=>R[i]).map(i=>`<div class="p${i+1}"${R[i][4]?` data-tgu="${R[i][4]}"`:""}><div class="lbmd">${i+1}</div><div class="av2">${R[i][3]?`<img src="${R[i][3]}" alt="">`:(R[i][5]||R[i][0].charAt(0))}</div><b>${R[i][0]}</b><small>${lbn(R[i][1],R[i][6],0)}${R[i][7]>0?`<br>${lbb(R[i][7])}`:""}</small><em class="pamt">${usd(E(R[i]))}</em></div>`).join("");
+ const pod=[1,0,2].filter(i=>R[i]).map(i=>`<div class="p${i+1}"${R[i][4]?` data-tgu="${R[i][4]}"`:""}><div class="lbmd">${i+1}</div><div class="av2">${R[i][3]?`<img src="${R[i][3]}" alt="">`:(R[i][5]||R[i][0].charAt(0))}</div><b>${R[i][0]}</b><small>${lbn(R[i][1],R[i][6])}</small><em class="pamt">${usd(E(R[i]))}</em></div>`).join("");
  $("sbody").innerHTML=`<p class="note" style="text-align:left;margin:0 0 10px">${t("lbsub")}</p>
  <div class="lbseg">${[["d","lbd"],["w","lbw"],["a","lba"]].map(([k,l])=>`<button data-lbp="${k}" aria-pressed="${lbP===k}">${t(l)}</button>`).join("")}</div>
  <div class="pod">${pod}</div>
- <div class="list board">${(R.length?"":`<p class="note">${t("lbnone")}</p>`)+R.slice(3).map((r,i)=>`<div class="item"${r[4]?` data-tgu="${r[4]}"`:""}><span class="rk">${i+4}</span><span class="lbav">${r[3]?`<img src="${r[3]}" alt="">`:(r[5]||r[0].charAt(0))}</span><div class="t">${r[0]}<small>${lbn(r[1],r[6],r[7])}</small></div><span class="plus">${usd(E(r))}</span></div>`).join("")}</div>
- <div class="lbme"><span class="rk">#${m[0]}</span><div class="t">${t("lbme")} · ${t("you")}<small>${lbn(m[1],m[3],m[4])} · ${usd(m[2]!=null?m[2]:m[1]*rw)} ${t("earned")}</small></div></div>
+ <div class="list board">${(R.length?"":`<p class="note">${t("lbnone")}</p>`)+R.slice(3).map((r,i)=>`<div class="item"${r[4]?` data-tgu="${r[4]}"`:""}><span class="rk">${i+4}</span><span class="lbav">${r[3]?`<img src="${r[3]}" alt="">`:(r[5]||r[0].charAt(0))}</span><div class="t">${r[0]}<small>${lbn(r[1],r[6])}</small></div><span class="plus">${usd(E(r))}</span></div>`).join("")}</div>
+ <div class="lbme"><span class="rk">#${m[0]}</span><div class="t">${t("lbme")} · ${t("you")}<small>${m[1]||m[3]?lbn(m[1],m[3])+" · ":""}${usd(m[2]!=null?m[2]:m[1]*rw)} ${t("earned")}</small></div></div>
  <p class="note">${t("lbby")} · ${t("lbup")}</p>`}
 function openAcc(){cur=null;cw=-2;$("stitle").textContent=t("accnt");$("sheet").hidden=false;drawAcc()}
 function drawAcc(){$("sbody").innerHTML=accStats()+`<p class="note" style="margin:0 0 8px">${t("tap")} · ${t("keeph")}</p><div class="list">${RECS.map((_,i)=>recRow(i)).join("")}</div>`}
@@ -441,9 +440,9 @@ S.owner=true;S.mode="admin";S.aseg="ov";S.hist=S.hist.map(h=>h[0]==="wd"?[...h,"
 S.total=RECS.reduce((a,r)=>a+r.rw,0);S.today=RECS.filter(r=>/min/.test(r.when)).length;
 try{const l=localStorage.getItem("vp_lang");if(l&&T[l])S.lang=l}catch(e){}
 const $=id=>document.getElementById(id);
-const LBT={bn:{lb:"লিডারবোর্ড",lbsub:"কে সবচেয়ে বেশি আয় করেছে — টপ ২০",bns:"বোনাস",lbd:"আজ",lbw:"এই সপ্তাহ",lba:"সব সময়",lbme:"আমার র‍্যাঙ্ক",lbup:"প্রতি মিনিটে আপডেট হয়",lbby:"সব কাজ, বোনাস আর পুরস্কার মিলিয়ে মোট আয়",earned:"আয়"},
-zh:{lb:"排行榜",lbsub:"谁赚得最多 — 前 20",bns:"奖金",lbd:"今天",lbw:"本周",lba:"全部",lbme:"我的排名",lbup:"每分钟更新",lbby:"按总收益排名：任务、奖金和奖励",earned:"收益"},
-en:{lb:"Leaderboard",lbsub:"Who earned the most — top 20",bns:"bonus",lbd:"Today",lbw:"This week",lba:"All time",lbme:"My rank",lbup:"Updates every minute",lbby:"Ranked by total earned: tasks, bonuses and prizes",earned:"earned"}};
+const LBT={bn:{lb:"লিডারবোর্ড",lbsub:"কে সবচেয়ে বেশি আয় করেছে — টপ ২০",lbd:"আজ",lbw:"এই সপ্তাহ",lba:"সব সময়",lbme:"আমার র‍্যাঙ্ক",lbup:"প্রতি মিনিটে আপডেট হয়",lbby:"মোট আয়ের ভিত্তিতে",earned:"আয়"},
+zh:{lb:"排行榜",lbsub:"谁赚得最多 — 前 20",lbd:"今天",lbw:"本周",lba:"全部",lbme:"我的排名",lbup:"每分钟更新",lbby:"按总收益排名",earned:"收益"},
+en:{lb:"Leaderboard",lbsub:"Who earned the most — top 20",lbd:"Today",lbw:"This week",lba:"All time",lbme:"My rank",lbup:"Updates every minute",lbby:"Ranked by total earned",earned:"earned"}};
 LBT.bn.keeph="অফার শেষ বা সরানো হলেও আপনার সব কাজের হিসাব থেকে যায়";LBT.zh.keeph="任务结束或移除后，您的所有记录仍会保留";LBT.en.keeph="Your history stays even after an offer ends or is removed";
 Object.assign(LBT.bn,{cscan:"Binance-এ কানেক্ট হয়েছে — এখন কোডটা দিন",clab:"Binance যে ৬ সংখ্যার কোড দেখাচ্ছে",chint:"Binance অ্যাপে দেখানো ৬ সংখ্যার কোডটা এখানে লিখুন",cgo:"কানেক্ট করুন",cbad:"৬ সংখ্যার কোডটা ঠিকমতো লিখুন",cdev2:"তারপর নিচে \"রিফ্রেশ\" চাপুন — এই পেজেই থাকবেন",crefresh:"রিফ্রেশ",checking:"যাচাই হচ্ছে…"});
 Object.assign(LBT.zh,{cscan:"已在币安确认 — 请输入验证码",clab:"币安显示的 6 位验证码",chint:"请输入币安 App 中显示的 6 位验证码",cgo:"连接",cbad:"请输入正确的 6 位验证码",cdev2:"然后点击下方“刷新” — 无需离开此页",crefresh:"刷新",checking:"验证中…"});
@@ -629,7 +628,7 @@ function drawSheet(){
   (o.mine?`<div class="list">${RECS.map((r,i)=>r.id===o.id?recRow(i):"").join("")}</div>`:`<p class="note">${t("none")}</p>`)+`<p class="note">${t("sample")}</p>`;
  }else if(seg==="board"&&LIVE){h+=obBoard(o,E);
  }else if(seg==="board"){
-  h+=`<div class="list board">${BOARD.map((r,i)=>`<div class="item"><span class="rk">${i+1}</span><div class="t">${r[0]}<small>${lbn(r[1],r[6],r[7])}</small></div><span class="plus">${usd(r[2])}</span></div>`).join("")}
+  h+=`<div class="list board">${BOARD.map((r,i)=>`<div class="item"><span class="rk">${i+1}</span><div class="t">${r[0]}<small>${lbn(r[1],r[6])}</small></div><span class="plus">${usd(r[2])}</span></div>`).join("")}
   <div class="item me"><span class="rk">14</span><div class="t">${t("you")}<small>${E?o.mine:S.today} ${t("tasks")}</small></div><span class="plus">${usd((E?o.mine:S.today)*o.earn)}</span></div></div><p class="note">${E?t("endon")+" "+o.date:t("upd")} · ${t("sample")}</p>`;
  }else if(run===6){
   h+=rcpt(RECS[0])+`<button class="btn y" data-act="again">${t("again")}</button>`;
@@ -1226,7 +1225,7 @@ function applyLive(d,keep){LIVE=true;RUN=d.running||[];aiAddr=liveAddr;ADM=d.adm
  balHist=function(){const ev=[],wh=ts=>{const m=minAgo(ts);return m>=1440?dstr(ts):agoS(m)};RECS.forEach((r,i)=>ev.push([r.at||0,`<button class="item" data-rc="${i}">${recTok(r)}<div class="t">${t("rwin")} · ${r.o}<small>${r.wn} · ${wh(r.at)}</small></div><span class="plus">+${usd(r.rw)}</span></button>`]));S.hist.forEach(h=>{if(h[0]==="wd"){const st=h[4]||"done",lb={pending:t("pend"),done:t("sdone"),cancel:t("scancel"),sending:t("ssend")}[st];ev.push([h[6],`<button class="item" data-wdi="${h[5]}" style="width:100%;text-align:left;font:inherit;color:inherit"><div class="ic">${ico("up")}</div><div class="t">${t("wdout")}<small><span class="stt ${st}" style="margin:0 4px 0 0">${lb}</span>${wh(h[6])}</small></div><span class="minus ${st==="cancel"?"strike":""}">−${usd(h[2])}</span></button>`])}else if(h[0]==="cr"){const up=h[2]>=0;ev.push([h[6],`<div class="item"><div class="ic">${ico(up?"ok":"up")}</div><div class="t">${crName(h[1])}<small>${wh(h[6])}</small></div><span class="${up?"plus":"minus"}">${up?"+":"−"}${usd(Math.abs(h[2]))}</span></div>`])}});return ev.sort((a,b)=>b[0]-a[0]).map(e=>e[1]).join("")};
  S.hist=H.sort((a,b)=>b[6]-a[6]);
  BOARD.splice(0,BOARD.length);NOTI.splice(0,NOTI.length);OB=d.oboards||{};
- for(const p of ["a","w","d"]){LBD[p]=(d.board[p]||[]).map(r=>[esc(r.name),r.done,r.earned,r.av?esc(r.av):"",/^[A-Za-z0-9_]{4,32}$/.test(r.un||"")?r.un:"",esc(String(r.name||"?").replace(/^@/,"").charAt(0).toUpperCase()),r.wallets||0,r.bonus||0]);const m=d.board.me[p];LBME[p]=m?[m.rank,m.done,m.earned,m.wallets||0,m.bonus||0]:null}
+ for(const p of ["a","w","d"]){LBD[p]=(d.board[p]||[]).map(r=>[esc(r.name),r.done,r.earned,r.av?esc(r.av):"",/^[A-Za-z0-9_]{4,32}$/.test(r.un||"")?r.un:"",esc(String(r.name||"?").replace(/^@/,"").charAt(0).toUpperCase()),r.wallets||0]);const m=d.board.me[p];LBME[p]=m?[m.rank,m.done,m.earned,m.wallets||0]:null}
  lbP="a";
  rnet=r=>r.live?{usd:0,net:r.rw}:{usd:0,net:r.rw};
  rcpt=r=>`<div class="res up" style="padding:12px 14px"><span>${t("rwd")}</span><b style="font-size:26px">+${usd(r.rw)}</b><span>${t("addedb")}</span></div>

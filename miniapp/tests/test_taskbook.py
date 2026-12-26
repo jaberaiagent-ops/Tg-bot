@@ -51,7 +51,7 @@ import server as V
 V.DB = T + "/bot.db"; V.SPOOL = T; V.offers_meta = lambda: {}; V.bnb_usd = lambda: 1; V.balances = lambda a: []; V.want_avatar = lambda t: None; V.upcoming = lambda o: []
 V.vault_on = lambda: True; V.wd_off = lambda: False
 d = V.me({"id": 1})
-ok("app: board shows tasks, money and bonus", [(r["name"], r["done"], r["earned"], r["bonus"]) for r in d["board"]["a"]] == [("Gift", 0, 10.0, 10.0), ("One", 5, 7.7, 1.0), ("Two", 2, .95, 0.0)], d["board"]["a"])
+ok("app: board shows tasks and all the money in one sum", [(r["name"], r["done"], r["earned"]) for r in d["board"]["a"]] == [("Gift", 0, 10.0), ("One", 5, 7.7), ("Two", 2, .95)] and "bonus" not in d["board"]["a"][0], d["board"]["a"])
 ok("app: my row", d["board"]["me"]["a"]["rank"] == 2 and d["earned"] == 7.7, (d["board"]["me"], d["earned"]))
 hs = {t["name"]: t["reward"] for t in d["tasks"]}
 ok("app: my old tasks with what they paid", hs == {"JAGENT": 2, "AGENT ID": 3.5, "AGC": .4, "YIBIN": .3}, hs)
@@ -59,7 +59,8 @@ tot = sum(t["reward"] for t in d["tasks"]) + sum(x["delta"] for x in d["ledger"]
 ok("app: history adds up to what was earned, nothing twice", round(tot, 2) == 7.7, (tot, d["ledger"]))
 ok("app: no false BscScan link", all(t["mint"] is None or t["mint"].startswith("0x") for t in d["tasks"]))
 ok("app: ended offers all there", {e["name"] for e in d["ended"]} == {"JAGENT", "AGENT ID", "AGC", "YIBIN"}, d["ended"])
-ok("app: board inside an offer pays what was paid", d["oboards"]["agentid"]["rows"][0]["earned"] == 3.5 and d["oboards"]["agc"]["rows"][0]["earned"] == .4, d["oboards"])
+ok("app: board inside an offer pays what was paid", d["oboards"]["agentid"]["rows"][0]["earned"] == 3.5 and d["oboards"]["agc"]["rows"][0]["earned"] == .4
+   and not any(r["name"] == "Gift" for b in d["oboards"].values() for r in b["rows"]), d["oboards"])
 
 import io
 calls = []
