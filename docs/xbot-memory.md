@@ -37,3 +37,11 @@ xbot/server.py (deploy: xz+base64; the first 8000 chars go in env SRV, the rest 
 STATUS: v1.4 code is ready in the repo (server.py says "server up v4", ext 1.4, dist zip), stub tests pass. NOT deployed, zip NOT sent; waiting for the user's ok.
 7. Queue system (BUILT in server.py v5, not deployed): pool.json holds collected posts and rq.json holds pending replies; both survive restarts. While online the server keeps up to 6 posts being read by the extension (post page: full text, video info, others' comments). Comment cards: online one per 90–160 s; offline the ready posts are spread over about 6 hours (one card every 4–20 min depending on how many are ready), only already-read posts, freshest and supporters/targets first; posts older than 12h are dropped; no quiet hours (the user wants cards all day). Replies: queued, one per 50–110 s, any time, never dropped. The comment card shows the post's age. Commands /queue /pause /resume.
 STATUS: server v5 + ext 1.4 are ready in the repo and stub-tested. NOT deployed, zip NOT sent. The user is still collecting issues; deploy only after their ok.
+
+## User corrections 12-26 (TO BUILD, waiting for ok)
+A. Reference accounts are also engagement targets: suggest comments on their new posts too, not only learn from them.
+B. Engagement circle: keep 100–200 regular posters from the Following feed on the server (circle.json); comment mainly on their posts so the same people see us repeatedly and engage back.
+C. Card: smaller and tidier. Send 2–3 sample cards to Telegram first; the user picks one.
+D. Hourly cap is undecided: the user said 10–20/hr this time and 30–35 earlier. Ask. Extra suggestions stay queued and go out later, also offline.
+E. Comment style: read others' comments carefully but never copy them; write like the refs per post type (what they write on which kind of post); nothing AI-sounding.
+F. Reply rule confirmed: once per person per post (10 posts = 10 replies; 10 comments on one post = 1 reply). Already built this way.
