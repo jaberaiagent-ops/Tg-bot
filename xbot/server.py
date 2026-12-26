@@ -158,7 +158,9 @@ def reply_job(t, parent='', oth=()):
         s = llm(ctx + '@%s replied to me: """%s"""\n\nWrite 2 short replies back as me, like crypto X people do (e.g. "yes boss", "still cooking 🔥", "appreciate it fam"). 1) short: 1-4 words (may be with 1-2 emojis) 2) medium: 5-12 words, responds to what they actually said.' % (t['user'], t['text']))
         if send('reply', t['user'], t['url'], s, badge(t['user'], t.get('ver'))): st['rep'] = st.get('rep', 0) + 1; log('reply sent', t['url'])
         else: log('reply not sent', t['url'])
-    except Exception as e: log('reply err', e)
+    except Exception as e:
+        log('reply err', e)
+        if t.get('_try', 0) < 2: t['_try'] = t.get('_try', 0) + 1; enq(t, parent, oth)
 
 def comment(t):
     f, u = fans.get(t['user'].lower()), t['user'].lower()
@@ -252,12 +254,15 @@ def ingest(d):
             pu, data, _ = need.pop(url, (None, None, 0))
             if pu == 'reply':
                 ids = [a['id'] for a in items]; i = ids.index(data) if data in ids else -1
-                t = pend.pop(data, (items[i] if i >= 0 else None, 0))[0]
+                if i < 0 and data in pend and pend[data][0].get('_n', 0) < 3:
+                    pend[data][0]['_n'] = pend[data][0].get('_n', 0) + 1; need[url] = ('reply', data, now); ids = None
+                t = None if ids is None else pend.pop(data, (items[i] if i >= 0 else None, 0))[0]
                 ans = 0 <= i < len(items) - 1 and items[i + 1]['user'].lower() == ME
                 if t and i > 0 and items[0]['user'].lower() == ME and not ans and once(items[0]['id'], t['user']):
                     par = next((a['text'] for a in reversed(items[:i]) if a['user'].lower() == ME), '')
                     enq(t, par, others(items[1:], {data}))
                 elif t: log('skip reply (not my post or already done)', t['url'])
+                elif ids is None: log('reply page not loaded, retry', url)
             elif pu == 'thread' and items and items[0]['user'].lower() == ME:
                 par, done, n = items[0]['text'], set(), 0
                 for a in items[1:]:
@@ -341,9 +346,12 @@ def loop():
     nextc = nextr = 0
     while True:
         try:
-            now = time.time(); bd = datetime.datetime.now(BD); day = bd.strftime('%Y-%m-%d')
+            now = time.time(); bd = datetime.datetime.now(BD); day = (bd - datetime.timedelta(hours=2)).strftime('%Y-%m-%d'); summ = None
             with L:
-                if st.get('day') != day: st = {'day': day, 'authors': {}, 'off': st.get('off', 0), 'card': st.get('card', 'a'), 'paused': st.get('paused', False)}; jsave('state.json', st)
+                if st.get('day') != day:
+                    if st.get('rep') or st.get('com'): summ = (st.get('rep', 0), st.get('com', 0), st.get('newf', 0), len(fans))
+                    for k in [k for k, v in seen.items() if isinstance(v, (int, float)) and now - v > 30 * 86400]: seen.pop(k)
+                    st = {'day': day, 'authors': {}, 'off': st.get('off', 0), 'card': st.get('card', 'a'), 'paused': st.get('paused', False)}; jsave('state.json', st)
                 for k in [k for k, v in pool.items() if age(v) > 12 * 3600]: pool.pop(k)
                 for k in [k for k, v in need.items() if now - v[2] > (86400 if v[0] == 'reply' else 1800)]: need.pop(k)
                 for i in [i for i, (t, ts) in pend.items() if now - ts > 86400]: pend.pop(i)
@@ -370,12 +378,14 @@ def loop():
                         pool.pop(t['id']); seen[t['id']] = int(now); a = t['user'].lower(); st.setdefault('authors', {})[a] = st['authors'].get(a, 0) + 1; st['hn'] = st.get('hn', 0) + 1
                         jsave('state.json', st); jsave('seen.json', seen); qsave(); rdy = sum(1 for v in pool.values() if v.get('read')); nextc = now + (random.randint(120, 185) if on else int(min(1200, max(240, 6 * 3600 / (rdy + 1))) * random.uniform(0.8, 1.2)))
             if r: reply_job(*r)
-            if t: comment(t)
+            if t:
+                try: comment(t)
+                except Exception as e:
+                    log('comment err', e)
+                    if not t.get('_try'): t['_try'] = 1; seen.pop(t['id'], None); pool[t['id']] = t
             if now - mem.get('l', 0) > 20 * 3600 and sum(1 for v in mem['t'].values() if v > mem.get('l', 0)) >= 2:
                 mem['l'] = now; jsave('memory.json', mem); learn()
-            if bd.hour == 2 and st.get('sum') != day and (st.get('rep') or st.get('com')):
-                st['sum'] = day; jsave('state.json', st)
-                say('📊 <b>আজকের হিসাব</b>\n💬 রিপ্লাই সাজেশন: %d\n🎯 কমেন্ট সাজেশন: %d\n🆕 নতুন সাপোর্টার: %d\n👥 মোট সাপোর্টার: %d' % (st.get('rep', 0), st.get('com', 0), st.get('newf', 0), len(fans)))
+            if summ: say('📊 <b>আজকের হিসাব</b>\n💬 রিপ্লাই সাজেশন: %d\n🎯 কমেন্ট সাজেশন: %d\n🆕 নতুন সাপোর্টার: %d\n👥 মোট সাপোর্টার: %d' % summ)
         except Exception: log('loop err', traceback.format_exc()[-400:])
         time.sleep(10)
 
