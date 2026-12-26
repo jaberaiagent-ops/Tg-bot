@@ -193,6 +193,18 @@ def _old():
 GONE_SECS = 1800     # off the list for this long = over
 
 
+def dry(oid):
+    """Does the contract itself say that not even one more mint fits into the supply? The partner's site
+    can take many minutes to notice (26 Dec: an offer looked open with 99 % left while it was sold out)."""
+    try:
+        import importlib
+        import offerreg
+        st = importlib.import_module((offerreg.get(oid) or {})["stats"]).mint_status() or {}
+        return st.get("why") == "supply" and st.get("pct_left") is not None and float(st["pct_left"]) < 0.5
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def over(sites, listed, now=None):
     """Which of our offers are finished for good, kept in over.json so that a finished one never
     comes back when the list drops it or cannot be read. sites: {our live offer: its config}.
@@ -206,7 +218,7 @@ def over(sites, listed, now=None):
         d = {}
     sold, near, gone = dict(d.get("sold") or {}), dict(d.get("near") or {}), dict(d.get("gone") or {})
     for oid, c in sites.items():
-        if any((c or {}).get(k) is True for k in DEAD_FLAGS):
+        if any((c or {}).get(k) is True for k in DEAD_FLAGS) or dry(oid):
             near.setdefault(oid, int(now))
             if now - near[oid] >= 50:        # seen twice, not one odd answer
                 sold.setdefault(oid, int(now))

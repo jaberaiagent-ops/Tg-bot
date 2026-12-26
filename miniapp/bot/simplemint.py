@@ -18,7 +18,8 @@ QUOTE, QUOTE_BNB = "717fe139", "1d493476"
 QUOTA, AGENT, AGENTS = "cc1f7ca3", "ac3c0e30", "fd66091e"
 MINTED, OPEN, PAUSED, DONE = "db13f9cf", "1c005348", "e1a283d6", "e84f6371"
 PAIR_OF = "a8aa1b31"            # pair() of the token
-UNITS_MAX = 5_000_000           # units the sale ends at
+CAP, SUPPLY = "ec81b483", "18160ddd"      # of the token: the sale ends when its supply is used up, not at a number of units
+SOLD = "93898ab0"               # the contract's own SoldOut()
 SLIP, MIN_OUT = 102, 90         # BNB sent: 2 % above the quote (the rest returns); accepted: 90 % of the quote
 GAS_KEEP = 0.00018              # BNB kept back for gas when the balance is tight
 GAS = 1_400_000                 # measured 640,000
@@ -30,7 +31,8 @@ ERRORS = {"41aaf0fd": "mint refused: this wallet has no Binance .ai Agent ID",
 AGAIN = ("risk", "preview again", "simulation", "abnormal", "slippage")      # refused: nothing was sent
 SELL_SLIPS = (5, 8, 11, 15)     # % a sale may bring less than its price right now, one step per refusal
 WAIT = 600                      # a turn waits this long for a sale that takes mints at a fair price
-CALM, CALM_S, TOP = 0.50, 120, 0.85     # allowed loss, as a part of the reward: first CALM_S seconds, later
+CALM, CALM_S, TOP = 0.70, 60, 0.85     # allowed loss, as a part of the reward: first CALM_S seconds, later
+WIDE = 5                        # never more wallets than this between mint and sale
 BASE = 0.063                    # mint fee + sale tax + swap fees, as a part of the price: never asked to be less
 TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
 UNSOLD = 12                     # blocks: whoever minted in these and still holds the tokens sells before us
@@ -178,14 +180,21 @@ def install(g, offer):
     # ---- open or not ----
     ST = {"at": 0.0, "v": None, "busy": False}
 
+    def sold_out():
+        """The contract's own word about one more mint; None when the chain does not answer."""
+        r = g["jager"].rpc("eth_call", [{"to": SALE, "data": "0x" + QUOTE + word(int(g["SHARES"]))}, "latest"])
+        return False if isinstance(r, str) else True if SOLD in str(r).lower() else False if "revert" in str(r).lower() else None
+
     def status_now():
         st = {"open": True, "why": "", "pct_left": None, "shares_left": None}
-        n = total_minted()
-        if n is not None:
-            st["shares_left"] = max(0, UNITS_MAX - n)
-            st["pct_left"] = round(100.0 * st["shares_left"] / UNITS_MAX, 3)
+        cap, sup = call(TOKEN, CAP), call(TOKEN, SUPPLY)
+        if cap and sup and _word(cap):
+            st["pct_left"] = round(100.0 * max(0, _word(cap) - _word(sup)) / _word(cap), 3)
+        out = sold_out()
+        if out and st["pct_left"] is not None and st["pct_left"] < 0.5:
+            st.update(pct_left=0.0, shares_left=0)       # what is left is less than one mint: over for good
         yes = lambda sel: (lambda r: None if r is None else bool(_word(r)))(call(SALE, sel))  # noqa: E731
-        if st["shares_left"] == 0 or yes(DONE) or time.time() - g["_MS"].get("closed_at", 0) < 600:
+        if out or yes(DONE) or (out is None and time.time() - g["_MS"].get("closed_at", 0) < 600):
             st.update(open=False, why="supply")
         elif yes(PAUSED) or yes(OPEN) is False:
             st.update(open=False, why="paused")
@@ -281,7 +290,8 @@ def install(g, offer):
         return loss + gets * (1 - left)
 
     def limit(q, pay, took):
-        """The loss in USDT an order may take now: half the reward, more after two minutes of waiting.
+        """The loss in USDT an order may take now: 70 % of the reward, 85 % after a minute of waiting
+        (owner 26 Dec: a small profit is enough, but fast: a sale can be over within minutes).
 
         In every case one more sale by a stranger, which nobody can foresee, must still fit under the
         reward: in a pool of 1,000 USDT it takes 0.60 off ours, in one of 6,000 only 0.10 (26 Dec: the
@@ -294,10 +304,18 @@ def install(g, offer):
         return min(max(pay * (CALM if took < CALM_S else TOP), min(BASE * cost, pay * TOP)), max(most, 0))
 
     def width():
-        """How many wallets may be between mint and sale: together they move the price 1 % at most."""
+        """How many wallets may be between mint and sale at the same time.
+
+        Each one's sale takes 2 x price^2 / pool off the next one's. Together they may use up half of
+        what the reward leaves above the loss of this moment: many at once in a deep pool or for a high
+        reward, one by one in a small pool (it was 1 % of the price, which meant one by one in a pool
+        of 7,000 USDT for a reward of 2.80 while strangers minted the rest away, 26 Dec)."""
         if time.time() - wide[1] > 3:
-            rv, q = reserves(), quote(int(g["SHARES"]))
-            wide[:] = max(1, min(5, int(0.01 * rv[1] / (2 * q[4] / 1e18)))) if rv and q else 1, time.time()
+            rv, q, n = reserves(), quote(int(g["SHARES"])), 1
+            loss = loss_of(q) if rv and q else None
+            if loss is not None and rv[1] > 0:
+                n += int((TOP * pay_of(None) - loss) / 2 / (2 * (q[4] / 1e18) ** 2 / rv[1]))
+            wide[:] = max(1, min(WIDE, n)), time.time()
         return wide[0]
 
     def data(address, units, q):

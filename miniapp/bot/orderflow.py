@@ -100,7 +100,7 @@ def tell(send, now=None):
         rows = [dict(r) for r in c.execute(
             "SELECT id, tg_id, address, offer, created FROM orders WHERE status='failed' AND mint_hash IS NULL"
             " AND (err LIKE '%offer closed%' OR err LIKE '%partner: closed%'"
-            " OR err LIKE '%gate: closed%') AND updated BETWEEN ? AND ? ORDER BY id", (now - 900, now - 6))]
+            " OR err LIKE '%gate: closed%' OR err LIKE '%event closed (SoldOut)%') AND updated BETWEEN ? AND ? ORDER BY id", (now - 900, now - 6))]
         rows = [r for r in rows if not _sent(c, r)]
     n = 0
     for r in rows:

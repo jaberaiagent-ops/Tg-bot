@@ -159,8 +159,9 @@ def _left(oid, br):
     try:
         import partner
         v = left_pct(partner.site_config(oid))
-        if v and getattr(br, "OWN_LEFT", False):      # this contract counts its own units
-            v = br.mint_status().get("pct_left") or v
+        if v and getattr(br, "OWN_LEFT", False):      # read from the token itself: newer than the site's number
+            own = br.mint_status().get("pct_left")
+            v = v if own is None else min(v, own)
     except Exception:  # noqa: BLE001
         pass
     if v is None:      # the site does not answer: the token contract knows it too
@@ -215,7 +216,7 @@ def _offx_run(bot):
     except Exception:  # noqa: BLE001
         was = {}
     for o in autooffer.autos():
-        oid = str(o.get("id") or "")
+        oid, br = str(o.get("id") or ""), None
         try:
             if not (oid and bot.offerreg.is_live(oid)):
                 continue
@@ -227,8 +228,12 @@ def _offx_run(bot):
                 out[oid].update(market(br, cost))
         except Exception:  # noqa: BLE001
             pass
-        if oid and oid not in out and time.time() - float((was.get(oid) or {}).get("at") or 0) < 600:
-            out[oid] = was[oid]      # one missed read must not empty the page
+        if oid and oid not in out and was.get(oid):
+            left = _left(oid, br) if br is not None else None
+            if left == 0 or time.time() - float(was[oid].get("at") or 0) < 600:
+                out[oid] = was[oid]      # one missed read must not empty the page
+                if left is not None:     # a sold-out sale has no price any more, but it has a supply: 0 %
+                    out[oid]["left"] = left
     p = os.path.join(SPOOL, "offerx.json")
     with open(p + ".tmp", "w") as fh:
         json.dump(out, fh)

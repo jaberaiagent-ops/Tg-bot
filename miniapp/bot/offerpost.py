@@ -27,7 +27,9 @@ def state(o):
     if not partner.enabled(o["id"]):
         return None
     c = partner.site_config(o["id"])
-    return None if not c else "off" if upcoming.shut(c) else "on"
+    if not c:
+        return None
+    return "end" if upcoming.dry(o["id"]) else "off" if upcoming.shut(c) else "on"
 
 
 def card(name, st, reward):

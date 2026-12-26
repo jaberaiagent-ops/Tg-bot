@@ -26,6 +26,10 @@ ok("sold out / not said / broken", [L({"supply_sold_out": True}), L({}), L(None)
 A._offx(bot); d = rd(); ok("written for the live offer only", list(d) == ["a"] and d["a"]["left"] == 98.405 and d["a"]["cost"] == .00519)
 CFG = {}; A._offx(bot); ok("site silent: the token contract's own count", rd()["a"]["left"] == 77.5)
 MS = {}; A._offx(bot); ok("nobody knows: nothing is shown", rd()["a"]["left"] is None)
+E_ = sys.modules["aui"].bianren; E_.OWN_LEFT = True; CFG = {"supply_progress": .5}; MS = {"pct_left": 77.5}; A._offx(bot); ok("site and token differ: never more than there is", rd()["a"]["left"] == 50)
+MS = {"pct_left": 0.0}; A._offx(bot); ok("sold out on the chain, site slow: 0 %", rd()["a"]["left"] == 0)
+CFG = {"supply_progress": .5}; MS = {"pct_left": 60.0}; A._offx(bot); COST[0] = None; MS = {"pct_left": 0.0}; A._offx(bot); d = rd(); ok("no price any more: 0 % is shown at once", d["a"]["left"] == 0 and d["a"]["cost"] == .00519)
+E_.OWN_LEFT = False; MS = {}; COST[0] = .00519
 CFG = {"supply_progress": .5}; A._offx(bot); COST[0] = None; A._offx(bot); ok("a missed read keeps the last numbers", rd()["a"]["left"] == 50)
 d = rd(); d["a"]["at"] -= 700; json.dump(d, open(os.path.join(T, "offerx.json"), "w")); A._offx(bot); ok("... but not old ones", rd() == {})
 COST[0] = .0063; MK["px"] = 400.0; m = lambda **k: (MK.update(k), A.market(sys.modules["aui"].bianren, COST[0]))[1]

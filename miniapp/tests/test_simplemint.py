@@ -68,6 +68,7 @@ def rpc(m, p, timeout=20):
         if to == SALE:
             if not S["kind"]: return rev("")
             if s == "717fe139" and S["unsafe"]: return rev("e4e1fcb9")
+            if s == "717fe139" and S.get("out"): return rev("93898ab0")
             if s == "717fe139": return W64(COST, ISS, BUY, LIQ)
             if s == "1d493476": return W64(S["price"])
             if s == "cc1f7ca3": return W64(QUOTA.get(who, 0))
@@ -82,6 +83,7 @@ def rpc(m, p, timeout=20):
         if to == TOK:
             if s == "a8aa1b31": return W64(PAIR)
             if s == "ec81b483": return W64(4444 * 10**12 * 10**18)
+            if s == "18160ddd": return W64(S.get("sup", 1111 * 10**12) * 10**18)
             if s == "70a08231": return W64(XT.get(who, 0))
             if s == "dd62ed3e": return W64(ALLOW.get(who, 0))
             if s == "95d89b41": return "0x" + "%064x%064x" % (32, 3) + "XMF".encode().hex().ljust(64, "0")
@@ -146,7 +148,16 @@ ok("built and live by itself", e and e["live"] and e["reward_usdt"] == 1.3 and e
 E = importlib.import_module("aoximflow")
 ok("right contracts, pool and tax", (E.MINT, E.TOKEN, E.PAIR.lower(), E.SELL_TAX_PCT) == (SALE, TOK, PAIR, 2.0) and "import racefast" not in open(D + "aoximflow.py").read())
 SITE.update(real); ok("closed on the site: no mint", not E.mint_status(True)["open"]); SITE.update(orders_closed=False, sale_paused=False, pool_stopped=False)
-st = E.mint_status(True); ok("open, % left counted, no holding", st["open"] and not st.get("hold") and 99.9 < st["pct_left"] <= 100 and st["shares_left"] == 4999995, st)
+st = E.mint_status(True); ok("open, % left is the token's own supply, no holding", st["open"] and not st.get("hold") and st["pct_left"] == 75.0, st)
+# ---- 26 Dec: sold out on the chain while the partner's site still said open and we showed 99 % left ----
+S.update(out=1, sup=4443_900_000_000_000); st = E.mint_status(True)
+ok("not one more mint fits: closed, 0 % left, over", not st["open"] and st["why"] == "supply" and st["pct_left"] == 0.0 and up.dry("ximflow"), st)
+import offerpost; ok("the channel and the waiting orders see it as ended", offerpost.state(OFF["ximflow"]) == "end" and offerpost.state(dict(OFF["ximflow"], id="other")) == "on")
+S.update(sup=2000 * 10**12); st = E.mint_status(True); ok("refused although much is left: closed for now, not over", not st["open"] and st["pct_left"] > 50 and not up.dry("ximflow"), st)
+S.update(out=0, sup=1111 * 10**12); ok("open again at once, no ten minutes of waiting", E.mint_status(True)["open"] and not up.dry("ximflow"))
+wd = dict(zip(E.mint.__code__.co_freevars, (x.cell_contents for x in E.mint.__closure__)))["width"]; W_ = []
+for p_ in (300, 1800, 9000): S["pool"] = p_; tm.sleep(4); W_.append(wd())
+S["pool"] = 6292; ok("small pool one by one, deep pool many at once", W_[0] == 1 and 2 <= W_[1] <= 4 and W_[2] == 5, W_)
 A = lambda i: "0x%040x" % (0xabc0000 + i)
 def user(i, bnb=3 * 10**16, q=10): BNB[A(i)] = bnb; QUOTA[A(i)] = q; return A(i)
 a = user(1); sn = E.snapshot(a)
@@ -201,7 +212,7 @@ def later(i, secs, on, off, **k):
     r = E.mint_then_sell("s", a, on_wait=lambda n_, w_: said.append(w_)); dt = tm.time() - t0; t.join(); return a, r, dt, len(MINTS) - n, said
 a, r, dt, n, said = later(70, 100, {"unsafe": True}, {"unsafe": False}); ok("pool refused for 100 s: waited, then minted and sold once", r["ok"] and n == 1 and 95 < dt < 125 and len(said) > 5, (dt, n, r)); print("   done %.1f s after it opened" % (dt - 100))
 a, r, dt, n, said = later(71, 40, {"mkt": .85}, {"mkt": 1.0}); ok("price down 15 %: waited 40 s, then cheap", r["ok"] and n == 1 and 38 < dt < 60, (dt, n, r))
-a, r, dt, n, said = later(72, 200, {"mkt": .95}, {"mkt": 1.0}); ok("a middling price: taken after two minutes", r["ok"] and n == 1 and 115 < dt < 200, (dt, n, r))
+a, r, dt, n, said = later(72, 200, {"mkt": .935}, {"mkt": 1.0}); ok("a middling price: taken after a minute", r["ok"] and n == 1 and 55 < dt < 140, (dt, n, r))
 a, r, dt, n, said = later(73, 30, {"unsafe": True}, {"unsafe": False}, gone=True); ok("cancelled while waiting: ends, nothing sent", r["err"] == "order cancelled" and n == 0 and dt < 31, (dt, r))
 w0, simplemint.WAIT = simplemint.WAIT, 20; a, r, dt, n, said = later(74, 30, {"mkt": .8}, {"mkt": 1.0}); simplemint.WAIT = w0
 ok("never gets better: ends with the reason, nothing sent", not r["ok"] and r["step"] == "reward_too_low" and n == 0 and "does not cover" in r["err"], r)
@@ -245,7 +256,7 @@ T = [threading.Thread(target=person, args=(i,)) for i in range(N)]
 [t.start() for t in T]; [t.join() for t in T]
 R = sorted(v[1] for v in out.values()); turn = sorted(v[2] for v in out.values())
 ok("%d people at once: everyone minted and sold, once" % N, all(v[0] for v in out.values()) and len(MINTS) == n0 + N and not any(XT.get(A(100 + i)) for i in range(N)), [v for v in out.values() if not v[0]][:3])
-ev_ = sorted((LAND[A(100 + i)], SOLD[A(100 + i)]) for i in range(N)); most = max(sum(x[0] <= y[0] < x[1] for x in ev_) for y in ev_); ok("pool of %d USDT: never more between mint and sale than it bears" % S["pool"], most <= (1 if S["pool"] < 4000 else 3), most)
+ev_ = sorted((LAND[A(100 + i)], SOLD[A(100 + i)]) for i in range(N)); most = max(sum(x[0] <= y[0] < x[1] for x in ev_) for y in ev_); ok("pool of %d USDT: never more between mint and sale than it bears" % S["pool"], most <= (1 if S["pool"] < 500 else 4 if S["pool"] < 4000 else 5), most); print("   most at once:", most)
 rv = [KINDS[h] for h, x in RCPT.items() if x[1] != "0x1"]
 ok("no mint reverted; a sale only when the price fell while it was being sent", all(k == "sale" and f == A(64) for k, f in rv), rv); print("   reverted:", rv)
 print("%d people, %d at a time: first done %.0f s, half %.0f s, last %.0f s; one turn %.1f s" % (N, LANES, R[0], R[N // 2], R[-1], turn[N // 2]))
