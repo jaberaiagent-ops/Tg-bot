@@ -172,6 +172,25 @@ def _left(oid, br):
     return v
 
 
+def market(br, cost):
+    """What the user should know before the tap, in USD at the prices of this moment:
+    liq = the token's liquidity (both sides of its pool), loss = what mint + sale would cost.
+    A part that cannot be read, or a pool that is still empty, is left out."""
+    out = {}
+    try:
+        px, side = br.bnb_usdt(), br.pool_bnb()
+        if not px or not side:
+            return out
+        out["liq"] = round(2 * side * px)
+        tk = br.tokens_for(br.SHARES)
+        back = br.quote_out_raw(int(tk * 10 ** 18)) if tk else None
+        if back and cost > 0:
+            out["loss"] = round(max(0.0, cost - back * (1 - float(br.SELL_TAX_PCT) / 100) + float(br.GAS_TOTAL_BNB)) * px, 2)
+    except Exception:  # noqa: BLE001
+        pass
+    return out
+
+
 _OFFX_BUSY = threading.Lock()
 
 
@@ -205,6 +224,7 @@ def _offx_run(bot):
             extra = float(br._extra5()) + float(getattr(br, "MINT_GAS_RESERVE_BNB", 0.00025))
             if cost > 0:
                 out[oid] = {"cost": cost, "extra": extra, "xv": 2, "at": time.time(), "left": _left(oid, br)}
+                out[oid].update(market(br, cost))
         except Exception:  # noqa: BLE001
             pass
         if oid and oid not in out and time.time() - float((was.get(oid) or {}).get("at") or 0) < 600:
@@ -858,7 +878,7 @@ def _loop(bot):
             names = sorted(f for f in allf if f.endswith(".req"))
         except Exception:  # noqa: BLE001
             continue
-        if time.time() - _OFFX[1] > 20:
+        if time.time() - _OFFX[1] > 12:
             _OFFX[1] = time.time()
             threading.Thread(target=_offx, args=(bot,), daemon=True).start()
         if time.time() - _OFFX[0] > 60:

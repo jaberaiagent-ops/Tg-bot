@@ -292,7 +292,7 @@ button.item{width:100%;text-align:left;color:inherit;font:inherit}
 .rc{background:var(--card);border-radius:18px;padding:4px 16px;margin-bottom:14px}
 .rc .r{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line,rgba(127,127,127,.15));font-size:14.5px}
 .rc .r:last-child{border-bottom:0}.rc .r span{color:var(--mute)}.rc .r b{font-weight:700;text-align:right}
-.rc .r b small{display:block;font-size:12px;color:var(--mute);font-weight:500}
+.neg2{color:#ef4444!important}.rc #olq:not(:last-child) .r:last-child{border-bottom:1px solid var(--line,rgba(127,127,127,.15))}.rc #olq .r{align-items:baseline}.rc .r b small{display:block;font-size:12px;color:var(--mute);font-weight:500}
 .res{border-radius:18px;padding:16px;text-align:center;margin-bottom:14px}
 .res.up{background:rgba(34,197,94,.14);color:#16a34a}.res.dn{background:rgba(227,32,42,.12);color:#e3202a}
 .res b{font-size:30px;font-weight:800;display:block}.res span{font-size:13.5px;font-weight:600}
@@ -470,6 +470,7 @@ function offerInfo(o){const left=o.cap-(o.done||0),pc=Math.round(left/o.cap*100)
  <div class="r"><span>${t("perTask")}</span><b class="pos">${usd(o.earn)}</b></div>
  <div class="r"><span>${t("costl")}</span><b id="ofc">${o.pay==="USDT"?o.cost+" USDT":o.bnb+" BNB"}</b></div>
  ${LIVE&&o.pay!=="USDT"?`<div class="r"><span>${(NDL[S.lang]||NDL.en)}</span><b id="ofn">${needTxt(o)}</b></div>`:""}
+ ${LIVE?`<div id="olq">${liqIn(o)}</div>`:""}
  ${o.noSupply?"":`<div class="r"><span>${t("pleft")}</span><b>${pc}%<small>${left.toLocaleString()} / ${o.cap.toLocaleString()} ${t("shleft")}</small></b></div>`}
  ${o.pool?`<div class="r"><span>${t("pool")}</span><b>$${o.pool.toLocaleString()}<small>${t("poolleft")} $${Math.round(o.pool-(o.done||0)*o.earn).toLocaleString()}</small></b></div>`:""}
  </div>${o.noSupply?"":`<div class="bar" style="margin:-4px 0 16px"><div style="width:${100-pc}%"></div></div>`}`}
@@ -854,6 +855,9 @@ let runAt=0,runLd=0,runWas=null;function runPoll(){if(!LIVE||document.hidden||TR
   if(!ch||Date.now()-runLd<12000)return;runLd=Date.now();const typing=/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"");
   reload(typing).then(()=>{if(!$("sheet").hidden&&cur&&pick==="ask")drawSheet()}).catch(()=>{})}).catch(()=>{})}
 setInterval(runPoll,2000);
+const LQT={en:{q:"Token liquidity",l:"Mint + Sell loss (approx.)",w:"More than the reward now. Better wait a little."},bn:{q:"টোকেনের লিকুইডিটি",l:"মিন্ট + সেলে লস (আনুমানিক)",w:"এখন লস রিওয়ার্ডের চেয়ে বেশি। একটু পরে করলে ভালো।"},zh:{q:"代币流动性",l:"铸造 + 卖出损耗（约）",w:"目前高于奖励，建议稍等。"}};
+// pool size and what mint + sale would cost right now; a number the bot could not read is not shown
+function liqIn(o){const x=OFX[o.id]||{},L=LQT[S.lang]||LQT.en,up=x.loss>=o.earn;return (x.liq>0?`<div class="r"><span>${L.q}</span><b>≈ $${Math.round(x.liq).toLocaleString("en-US")}</b></div>`:"")+(typeof x.loss==="number"?`<div class="r"><span>${L.l}</span><b class="${up?"neg2":""}">≈ $${x.loss.toFixed(2)}${up?`<small class="neg2">${L.w}</small>`:""}</b></div>`:"")}
 const NDL={en:"BNB needed in wallet",bn:"ওয়ালেটে BNB লাগবে",zh:"钱包需要 BNB"};
 const LFL={en:{l:"Tokens left",n:"Live",m:"minted"},bn:{l:"টোকেন বাকি আছে",n:"লাইভ",m:"মিন্ট হয়েছে"},zh:{l:"剩余代币",n:"实时",m:"已铸造"}};
 // % left on the offer's own site. Rounded down: it never shows more than there is.
@@ -866,7 +870,7 @@ const up4=v=>(Math.ceil(v*1e4-1e-6)/1e4).toFixed(4);   // shown up, never down: 
 function offNow(x){if(!x)return;for(const id in x){const n=x[id];if(!n)continue;const w=OFX[id];if(!w)continue;Object.assign(w,n);const o=OFFERS.find(q=>q.id===id);if(o&&n.cost>0)o.bnb=n.cost.toFixed(4);
   if(typeof n.left==="number")document.querySelectorAll(".hlv").forEach(e=>{if(e.dataset.open!==id)return;e.className=hlCls(n.left)+(e.classList.contains("pz")?" pz":"");e.style.setProperty("--p",n.left+"%");e.querySelector(".hn small").textContent=pctTxt(n.left)+" "+(HMT[S.lang]||HMT.en).left});
   if(!o||o!==cur||$("sheet").hidden||seg!=="task")continue;const b=$("lft");if(b&&typeof n.left==="number"){b.className=leftCls(n.left);const i=b.querySelector(".lfb i"),was=i&&i.style.width;b.innerHTML=leftIn(n.left);const j=b.querySelector(".lfb i");if(was&&was!==j.style.width){const to=j.style.width;j.style.width=was;j.offsetWidth;j.style.width=to}}
-  const c=$("ofc"),d=$("ofn");if(c)c.textContent=o.bnb+" BNB";if(d)d.textContent=needTxt(o)}}
+  const c=$("ofc"),d=$("ofn");if(c)c.textContent=o.bnb+" BNB";if(d)d.textContent=needTxt(o);const q=$("olq");if(q)q.innerHTML=liqIn(o)}}
 function needTxt(o){const e=eligOf(o.id);if(!e.done||!(e.extra>0))return "…";return up4(((e.cost>0)?e.cost:parseFloat(o.bnb))+e.extra)+" BNB"}
 function liveBlock(b){const a=b.dataset.act;if(cw===-7&&(b.id==="back"||b.dataset.go||a==="mode"))cnClose();
  if(b.dataset.pick!=null){liveMint(+b.dataset.pick);return true}

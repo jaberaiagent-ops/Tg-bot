@@ -276,7 +276,8 @@ def offers_now():
     if time.time() - _NOW["at"] > 2:
         om = offers_meta()
         _NOW.update(at=time.time(), d={
-            k: {"left": v.get("left"), "cost": v.get("cost"), "extra": _less(k, v.get("extra"), v.get("xv"))}
+            k: {"left": v.get("left"), "cost": v.get("cost"), "extra": _less(k, v.get("extra"), v.get("xv")),
+                "liq": v.get("liq"), "loss": v.get("loss")}
             for k, v in _jread("offerx.json").items() if isinstance(v, dict) and (om.get(k) or {}).get("live")})
     return _NOW["d"]
 
