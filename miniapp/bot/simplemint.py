@@ -264,20 +264,21 @@ def install(g, offer):
 
     def full_loss(q):
         """loss_of() with the sales that will come before ours already taken off the price."""
-        seen = {}
-        t = threading.Thread(target=lambda: seen.update(p=unsold(q[1] // 2)), daemon=True)
-        t.start()
-        loss = loss_of(q)
-        t.join(4)
-        p, rv, px = seen.get("p"), None, g["bnb_usdt"]()
-        if loss is None or not p or not px:
+        seen = {}          # asked for at the same time: every tenth of a second before the mint counts
+        T = [threading.Thread(target=f, daemon=True) for f in (
+            lambda: seen.update(p=unsold(q[1] // 2)), lambda: seen.update(rv=reserves()))]
+        for t in T:
+            t.start()
+        loss, end = loss_of(q), time.time() + 4
+        for t in T:
+            t.join(max(0, end - time.time()))
+        p, rv, px = seen.get("p"), seen.get("rv"), g["bnb_usdt"]()
+        if loss is None or not p or not px or not rv or rv[0] <= 0:
             return loss
-        rv, out = reserves(), quote_out_raw(q[1])
-        if not rv or not out or rv[0] <= 0:
-            return loss
+        gets = (q[0] / 1e18 + g["GAS_TOTAL_BNB"]) * px - loss      # what the sale would bring now, in USDT
         keep, a, p, own = 1 - TAX / 100, rv[0], p / 1e18, q[1] / 1e18
         left = a / (a + p * keep) * (a + own * keep) / (a + p * keep + own * keep)
-        return loss + out * keep * (1 - left) * px
+        return loss + gets * (1 - left)
 
     def limit(q, pay, took):
         """The loss in USDT an order may take now: half the reward, more after two minutes of waiting."""
