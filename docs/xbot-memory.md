@@ -45,3 +45,10 @@ C. Card: smaller and tidier. Send 2–3 sample cards to Telegram first; the user
 D. Hourly cap is undecided: the user said 10–20/hr this time and 30–35 earlier. Ask. Extra suggestions stay queued and go out later, also offline.
 E. Comment style: read others' comments carefully but never copy them; write like the refs per post type (what they write on which kind of post); nothing AI-sounding.
 F. Reply rule confirmed: once per person per post (10 posts = 10 replies; 10 comments on one post = 1 reply). Already built this way.
+
+## Built 12-26 (server v6 + ext 1.4, in the repo, NOT deployed)
+- A done: refs' fresh posts enter the pool from their profile visits (+40 priority, badge 📚 রেফ).
+- B done: circle.json counts authors seen in the Following feed (top 200, forgotten after 10 days idle); priority +2 per post seen (max +30). /circle shows them.
+- C done: 3 compact card styles (card(), st['card'], /card a|b|c). Samples sent to Telegram; the user picks.
+- D done: 20–25 comment cards per hour (random cap per hour, st['hn']/st['hcap']); the rest stay queued. Replies unlimited. The bot cannot know whether a card was seen in Telegram.
+- E done: memory.json 'x' keeps real "post => ref reply" pairs from with_replies pages; they go into the prompt and into style.md (per post type section).
