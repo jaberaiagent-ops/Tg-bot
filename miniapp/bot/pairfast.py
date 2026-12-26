@@ -31,7 +31,7 @@ def why(msg):
     m = str(msg or "").lower()
     for k, v in (("incorrect code entered 3", "locked"), ("incorrect code", "badcode"),
                  ("should be 6", "badcode"), ("not confirmed", "confirm"), ("cancelled", "rejected"),
-                 ("blocked to protect", "rejected"), ("rejected", "rejected"), ("app version", "oldapp"),
+                 ("blocked to protect", "blocked"), ("rejected", "rejected"), ("app version", "oldapp"),
                  ("expired", "expired"), ("no pending", "expired")):
         if k in m:
             return v

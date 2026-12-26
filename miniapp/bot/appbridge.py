@@ -438,6 +438,35 @@ def _bnb_all(addr):
     return format(Decimal(send) / Decimal(10 ** 18), "f")
 
 
+def _most(addr, coin):
+    """What can be sent from this wallet right now, as the app writes amounts ("" = could not be read)."""
+    from decimal import ROUND_DOWN, Decimal
+    import wallet
+    try:
+        if coin == "BNB":
+            v = Decimal(_bnb_all(addr) or "0")
+        else:
+            v = Decimal(_rpc("eth_call", [{"to": wallet.USDT, "data": "0x70a08231" + addr[2:].lower().rjust(64, "0")}, "latest"])) / 10 ** 18
+        return format(v.quantize(Decimal("0.000001") if coin == "BNB" else Decimal("0.01"), ROUND_DOWN), "f")
+    except Exception as e:  # noqa: BLE001
+        print("appbridge: balance not read", str(e)[:100], flush=True)
+        return ""
+
+
+def _why_not(err, addr, coin):
+    """A transfer that was refused -> what the user is told; "amount" = the most that can go."""
+    low = err.lower()
+    if "developer mode" in low:
+        return {"err": "devoff"}
+    if any(k in low for k in ("log in", "login", "logged in", "session")):
+        return {"err": "session"}
+    if "nsufficient" in err:
+        if coin == "USDT" and ("native" in low or "gas" in low):
+            return {"err": "nogas"}
+        return {"err": "lowbal", "amount": _most(addr, coin)}
+    return {"err": "timeout" if "timeout" in low or "timed out" in low else "fail"}
+
+
 def _bnb_send(wallet, slot, frm, to, amount):
     """Native BNB with contract-call; the preview must match exactly before signing."""
     want = wallet.units(amount)
@@ -498,7 +527,7 @@ def _transfer(bot, j):
             print("appbridge: bnb all failed", e, flush=True)
             return _result(rid, tid, {"ok": False, "err": "fail"})
         if not amount:
-            return _result(rid, tid, {"ok": False, "err": "lowbal"})
+            return _result(rid, tid, {"ok": False, "err": "lowbal", "amount": "0"})
     with _TX_LOCK:
         if frm in _TX_BUSY:
             return _result(rid, tid, {"ok": False, "err": "busy"})
@@ -534,10 +563,9 @@ def _transfer(bot, j):
             traceback.print_exc()
     else:
         err = str(r.get("__error") or "failed")
-        low = err.lower()
-        out = any(k in low for k in ("log in", "login", "logged in", "session"))
-        _result(rid, tid, {"ok": False, "err": "lowbal" if "nsufficient" in err else "session" if out else "timeout" if "timeout" in low or "timed out" in low else "fail"})
-        if out:
+        no = _why_not(err, row["address"], coin)
+        _result(rid, tid, dict(no, ok=False))
+        if no["err"] == "session":
             import sesswatch
             sesswatch.soon(bot.db, tid, [frm], True)
 
