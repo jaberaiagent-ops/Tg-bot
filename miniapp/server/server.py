@@ -194,6 +194,8 @@ def offers_meta():
     over = _feed().get("closed")
     over = {str(x) for x in over} if isinstance(over, list) else set()
     fin = _over()
+    paused = over - fin          # closed for now; with shares left it comes back by itself
+    left = _jread("offerx.json") if paused else {}
     over |= fin
     for o in rows:
         if not isinstance(o, dict) or not o.get("id"):
@@ -213,6 +215,10 @@ def offers_meta():
         # staged by hand and not switched off: "coming soon" (opens_at = unix time, optional)
         out[o["id"]]["_soon"] = not (o.get("live") or o.get("hidden") or o.get("ended") or o.get("removed"))
         out[o["id"]]["_at"] = o.get("opens_at")
+        x = left.get(str(o["id"])) if isinstance(left, dict) else None
+        if out[o["id"]]["_on"] and not out[o["id"]]["_ended"] and str(o["id"]) in paused \
+                and isinstance(x, dict) and float(x.get("left") or 0) > 0:
+            out[o["id"]].update(_soon=True, _at=None)
     return out
 
 
@@ -1153,7 +1159,7 @@ def me(user):
         # the offer that ended last comes first (its last finished task is the newest)
         "ended": [{"id": k, "name": oname(k), "logo": logo_url(k), "done_all": s["n"], "workers": s["w"], "last": s["last"]}
                   for k, s in sorted(stats.items(), key=lambda x: -(x[1]["last"] or 0))
-                  if not (om.get(k) or {}).get("live")],
+                  if not (om.get(k) or {}).get("live") and not (om.get(k) or {}).get("_soon")],
         "upcoming": upcoming(om),
         "board": {"a": lb_a, "d": lb_d, "w": lb_w,
                   "me": {k: mine(full[k]) for k in "dwa"}},
