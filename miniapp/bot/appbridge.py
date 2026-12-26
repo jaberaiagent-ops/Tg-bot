@@ -1031,4 +1031,9 @@ def _guard(bot):
 def start(bot):
     _guard(bot)
     threading.Thread(target=_loop, args=(bot,), daemon=True, name="appbridge").start()
+    try:                     # tells the channel when an offer opens or closes
+        import offerpost
+        offerpost.start(bot)
+    except Exception:  # noqa: BLE001
+        traceback.print_exc()
     print("appbridge: listening on", SPOOL, flush=True)
