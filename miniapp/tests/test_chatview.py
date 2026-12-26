@@ -63,9 +63,10 @@ press("offer:aa"); x = cards[0][1]; ok("offer: own tasks and money", "Your tasks
 press("offhist"); x = cards[0][1]; ok("past offers", "OLD" in x and "AA" not in x and "none by you" in x, x)
 press("balance"); x = cards[0][1]; ok("balance and pending", "1.50 USDT" in x and "*1* · *$0.50*" in x, x)
 time.sleep(1.3); DV["0xaa"] = 0; v._ASK.clear(); edits.clear(); v.main(bot, 1, 1, "en"); ok("menu warns: Developer Mode off", "off on *1* wallet" in cards[-1][1], cards[-1][1])
-press("wallets"); x = cards[0][1]; ok("wallets: which one is off", "\u26a0\ufe0f `x_y.ai`\n      *Developer Mode is off*" in x and "\U0001F7E2 `b.ai`" in x, x)
+press("wallets"); x = cards[0][1]; ok("wallets: which one is off", "\u26a0\ufe0f 1. `x_y.ai`\n      *Developer Mode is off*" in x and "\U0001F7E2 2. `b.ai`" in x, x)
 time.sleep(1.5); ok("... switched on: the notice goes by itself", len(edits) == 1 and "is off" not in edits[0], edits)
 v.main(bot, 1, 1, "en"); ok("... from the menu too", "Developer Mode" not in cards[-1][1])
+open(D + "/word_1.json", "w").write('{"o":["0xbb","0xaa"],"n":1}'); press("wallets"); x = cards[0][1]; ok("wallets: the user's own numbers", x.index("1. `b.ai`") < x.index("2. `x_y.ai`"), x)
 for st in ("wd_addr", "wd_custom", "wd_confirm"):
     raw.clear(); v._LAST.clear(); ok("old question (%s) ends" % st, v.text(bot, 1, 1, "en", None, st) and ST[1] == "idle" and go(raw[0][1]) == ["wd"])
 ok("other words stay with the bot", not v.text(bot, 1, 1, "en", None, "idle") and not v.text(bot, 1, 1, "en", "btn_board", None))

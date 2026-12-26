@@ -116,8 +116,16 @@ def _wl(bot, r):
 
 
 def _wallets(tid):
+    """In the user's own order, numbered as in the app."""
     import wallets
-    return wallets.all_for(tid)
+    L = wallets.all_for(tid)
+    try:
+        import walorder
+        at = {a: i for i, a in enumerate(walorder.places(os.path.dirname(FEED), tid, [(r.get("address"), 1) for r in L], save=False))}
+        L = sorted(L, key=lambda r: at.get(str(r.get("address") or "").lower(), 10 ** 6))
+    except Exception:  # noqa: BLE001
+        traceback.print_exc()
+    return L
 
 
 def _devs(tid):
@@ -271,12 +279,12 @@ def _wallets_card(bot, lang, tid):
     L, dv = _wallets(tid)[:50], _devs(tid)
     out = ["\U0001F45B  *%s*  ·  %d" % (_p(lang, "আপনার ওয়ালেট", "Your wallets"), len(L)), LINE, ""]
     off = 0
-    for r in L:
+    for i, r in enumerate(L, 1):
         if dv.get(str(r.get("address") or "").lower()) == 0:
             off += 1
-            out.append("\u26a0\ufe0f %s\n      *%s*" % (_wl(bot, r), _p(lang, "Developer Mode বন্ধ", "Developer Mode is off")))
+            out.append("\u26a0\ufe0f %d. %s\n      *%s*" % (i, _wl(bot, r), _p(lang, "Developer Mode বন্ধ", "Developer Mode is off")))
         else:
-            out.append("\U0001F7E2 " + _wl(bot, r))
+            out.append("\U0001F7E2 %d. %s" % (i, _wl(bot, r)))
     if not L:
         out.append(_p(lang, "এখনও কোনো ওয়ালেট কানেক্ট করা নেই।", "No wallet is connected yet."))
     if off:

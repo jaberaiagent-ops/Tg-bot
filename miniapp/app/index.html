@@ -171,6 +171,29 @@ button.qr{border:0;cursor:pointer;display:grid}
 .code6{font-size:28px;letter-spacing:12px;text-align:center;font-weight:800}
 .dvb{display:inline-block;margin-top:5px;font-size:12px;font-weight:700;color:#f59e0b;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.45);border-radius:999px;padding:3px 9px}
 .dvbar{display:block;width:100%;text-align:left;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.5);border-radius:16px;padding:12px 14px;margin-bottom:12px}.dvbar b{display:block;color:#f59e0b;font-size:15px}.dvbar small{display:block;margin-top:3px;font-size:13px;color:var(--mute)}
+.agh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}.agh h1{margin:0;font-size:24px;line-height:1.2;white-space:nowrap}
+.agc{flex:none;display:flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;background:var(--acc);color:var(--acc-ink);font-weight:800;font-size:14px;white-space:nowrap}.agc:disabled{opacity:.45}.agc i{font-style:normal;font-size:19px;line-height:1;margin-top:-2px}
+.wsum{display:flex;align-items:center;justify-content:space-between;gap:12px;border-radius:18px;padding:11px 14px;margin-bottom:12px;border:1px solid var(--line);background:linear-gradient(115deg,color-mix(in srgb,var(--acc) 16%,var(--card)),var(--card) 62%)}
+.wsum small{display:block;font-size:12px;color:var(--mute);line-height:1.3}.wsum .tt{font-size:23px;font-weight:800;line-height:1.2;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+.wsum .cc{display:grid;gap:4px;font-size:13.5px;font-variant-numeric:tabular-nums}.wsum .cc div{display:flex;align-items:center;justify-content:flex-end;gap:6px}
+.ci{width:17px;height:17px;border-radius:50%;flex:none;display:block}
+.wln{display:flex;align-items:center;gap:10px;margin:0 0 9px;font-size:13.5px}.wln b{white-space:nowrap}.wln .bar{flex:1;height:5px;border-radius:9px;background:var(--card);overflow:hidden}.wln .bar i{display:block;height:100%;background:var(--acc);border-radius:9px}
+.wln button{flex:none;min-height:32px;padding:0 11px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:13px;font-weight:700}.wln button.on{background:var(--ok);border-color:transparent;color:var(--app)}
+.wr{display:flex;align-items:center;gap:0;background:var(--card);border-radius:16px;margin-bottom:8px;padding-left:10px}
+.wr .wm{flex:1;display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px 10px 11px;min-height:60px}.wr .t{flex:1;line-height:1.3}.wr .t b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wr .t small{display:block;font-size:12px;color:var(--mute)}.wr .r{text-align:right;font-size:13px;line-height:1.4;font-weight:600;white-space:nowrap}
+.wno{position:relative;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;flex:none;color:#fff;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}
+button.wno::after{content:"";position:absolute;right:-4px;bottom:-4px;width:17px;height:17px;border-radius:50%;border:2px solid var(--card);background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23888' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.6 4.8 6 2.4l2.4 2.4M3.6 7.2 6 9.6l2.4-2.4'/%3E%3C/svg%3E") center/11px no-repeat}
+.wr.ar{height:60px;transition:transform .16s ease;user-select:none;-webkit-user-select:none}.wr.ar .t{padding:0 10px 0 12px}.wr.drag{transition:none;z-index:3;position:relative;box-shadow:0 10px 28px rgba(0,0,0,.4);outline:2px solid var(--acc)}
+.grip{width:52px;height:60px;display:grid;place-items:center;flex:none;touch-action:none;cursor:grab;color:var(--mute)}.grip svg{width:22px;height:22px}
+.wtip{font-size:13px;color:var(--mute);margin:0 0 9px;line-height:1.45}
+.ngr{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;max-height:46vh;overflow:auto;margin:14px 0}.ngr button{min-height:46px;border-radius:13px;background:var(--card);font-weight:800;font-size:16px}.ngr button.on{background:var(--acc);color:var(--acc-ink)}
+.cnc{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 0 14px}.cnc button{text-align:left;background:var(--card);border:2px solid transparent;border-radius:16px;padding:10px 12px;line-height:1.3}.cnc button[aria-pressed=true]{border-color:var(--acc)}.cnc .h{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--mute)}.cnc b{display:block;font-size:19px;margin-top:3px;font-variant-numeric:tabular-nums}.cnc small{font-size:12.5px;color:var(--mute)}
+.tos{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:9px 12px;min-height:62px}.tos .t{flex:1;line-height:1.3}.tos .t b{display:block;font-size:15px}.tos .t small{display:block;font-size:12.5px;color:var(--mute)}.tos .no0{background:transparent;border:2px dashed var(--mute);color:var(--mute)}.tos .chv{color:var(--mute);font-size:20px;line-height:1}
+.tos.bad{border-color:var(--warn)}
+.ama{position:relative}.ama input{font-size:21px;font-weight:800;padding-right:74px}.ama span{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-weight:800;color:var(--mute);font-size:14px}
+.amu{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute);margin:6px 2px 0;font-variant-numeric:tabular-nums}.amu b{color:var(--ink);font-size:15px}
+.pkl{max-height:58vh;overflow:auto;margin:12px 0 0}.pkl .wm{width:100%;background:var(--card);border-radius:16px;margin-bottom:8px;border:2px solid transparent;display:flex;align-items:center;gap:11px;padding:8px 12px;text-align:left}.pkl .wm.on{border-color:var(--acc)}.pkl .t{flex:1;line-height:1.3}.pkl .t b{display:block;font-size:15px}.pkl .t small{font-size:12px;color:var(--mute)}.pkl .r{text-align:right;font-size:12.5px;line-height:1.4}
+.tpu{text-align:center;color:var(--mute);font-size:14.5px;font-weight:600;margin:-12px 0 14px}
 .devbox{background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.5);border-radius:16px;padding:14px;margin-bottom:14px}
 .devbox b{display:block;color:#f59e0b;font-size:15.5px;margin-bottom:6px}.devbox p{margin:4px 0;font-size:14px}
 .pct button{min-height:32px;font-size:13px;border-radius:9px}
@@ -537,11 +560,7 @@ home:()=>{const h=HMT[S.lang]||HMT.en,L=VIS().filter(o=>o.st==="live").sort((a,b
  ${soonHome()}
  ${runCard()}<h2 class="hh">${h.act}${R.length?`<button type="button" data-qt="wallet" data-qs="hist">${t("seeall")} ›</button>`:""}</h2>
  ${R.length?`<div class="hrl">${R.map((_,i)=>homeRec(i)).join("")}</div>`:`<div class="hno">${h.no}</div>`}${LIVE?"":`<p class="note">${t("sample")}</p>`}`},
-agent:()=>{const tb=WAL.reduce((x,w)=>x+w.bnb,0),tu=WAL.reduce((x,w)=>x+w.usdt,0);return `<h1>${t("agent")}</h1>
- <div class="big2"><div><b class="cb">${tb.toFixed(4)}</b><span>BNB · ${t("inw")}</span></div><div><b class="cu">${usd(tu)}</b><span>USDT · ${t("inw")}</span></div></div>
- ${WAL.filter(w=>!w.on).length?`<div class="rebar">⚠ ${WAL.filter(w=>!w.on).length}${t("needre")}</div>`:""}${dvBar()}<div class="cap"><b style="color:var(--ink)">${t("myw")} · ${WAL.length}/${WMAX}</b><span>${t("full")}</span></div><div class="capbar"><div style="width:${WAL.length/WMAX*100}%"></div></div>
- ${WAL.map((w,i)=>`<button class="w" data-w="${i}"><div class="wa" style="background:${w.c}">${w.n}</div><div class="t"><b>${w.aid}</b><small>${w.addr}</small>${w.on?(LIVE&&dvSt(w)===0?`<span class="dvb">⚠ ${t("ws_dev")}</span>`:""):`<small class="exp">${t("exp")}</small>`}</div><div class="r"><span class="cb">${w.bnb.toFixed(4)} BNB</span><br><span class="cu">${w.usdt.toFixed(2)} USDT</span></div></button>`).join("")}
- <button class="btn y" data-act="qr" style="margin-top:4px" ${WAL.length>=WMAX?"disabled":""}>+ ${t("addw")}</button><p class="note">${t("only")}</p>`},
+agent:()=>agentPage(),
 offers:()=>`<h1>${t("all")}</h1>${[["live","grpl"],["soon","grps"],["end","grpe"]].map(([st,k])=>{const L=VIS().filter(o=>o.st===st);return L.length?`<div class="grp">${t(k)} · ${L.length}</div>${L.map(o=>offerCard(o)).join("")}`:""}).join("")}<p class="note">${t("disc")}</p>`,
 wallet:()=>{const sub=S.bsub||"hist";return `<h1>${t("wdh")}</h1>
  <div class="bal"><small>${t("avail")}</small><div class="amt">${usd(S.bal)}</div><div class="wal"><span class="dot"></span>${t("bscnote")}</div></div>
@@ -615,7 +634,7 @@ function drawSheet(){
   <div class="bar" style="margin-top:10px"><div style="width:${run*20}%"></div></div></div>
   <div class="rc"><div class="r"><span>${t("pleft")}</span><b>${pc}%<small>${left.toLocaleString()} ${t("shleft")}</small></b></div></div>`;
  }else{
-  if(LIVE&&pick==="ask")dvNeed();h+=pick==="trk"?trkView():pick==="dev"&&WAL[dvI]?dvView(WAL[dvI]):offerInfo(o)+(pick==="ask"?`<h2>${t("pickw")}</h2>${WAL.map((w,i)=>{const U=o.pay==="USDT",need=U?o.cost:((eligOf(o.id).cost>0)?eligOf(o.id).cost:parseFloat(o.bnb))+((eligOf(o.id).extra>0)?eligOf(o.id).extra:0.001),okw=w.on&&(U?w.usdt>=need&&w.bnb>=0.001:w.bnb>=need);const EL=eligOf(o.id),usedw=(w.used||[]).includes(o.id)||(EL.used||[]).includes((w.full||"").toLowerCase());const st=!w.on?"off":usedw?"used":trkBusy(o.id,w.full)?"run":LIVE&&dvSt(w)===0?"dev":!EL.done||(LIVE&&dvSt(w)==null)?"chk":okw?"ok":"low";return `<button class="w" ${st==="ok"?`data-pick="${i}"`:st==="dev"?`data-dev="${i}"`:`data-nopick="${st}"`}><div class="wa" style="background:${w.c}">${w.n}</div><div class="t"><b>${w.aid}</b><small>${U?`<span class="cu">${w.usdt.toFixed(2)} USDT</span> · `:""}<span class="cb">${dn4(w.bnb)} BNB</span></small>${st==="low"?`<small class="exp">${t("need")} ${U?need.toFixed(2)+" USDT":up4(need)+" BNB"}</small>`:""}</div>${st==="low"?`<span class="wsts"><span class="wst ok">${t("ws_ok")}</span><span class="wst low">${t("ws_low")}</span></span>`:`<span class="wst ${st}">${t("ws_"+st)}</span>`}</button>`}).join("")}`:(o.pz?`<button class="btn y sm" disabled>⏸ ${t("pz")}</button><p class="note" style="color:#d97706">${t("pzn")}</p>`:`<button class="btn y sm" data-act="ask">${t("start")}</button>`)+`<p class="note">${t("disc")}</p>`);
+  if(LIVE&&pick==="ask")dvNeed();h+=pick==="trk"?trkView():pick==="dev"&&WAL[dvI]?dvView(WAL[dvI]):offerInfo(o)+(pick==="ask"?`<h2>${t("pickw")}</h2>${WAL.map((w,i)=>{const U=o.pay==="USDT",need=U?o.cost:((eligOf(o.id).cost>0)?eligOf(o.id).cost:parseFloat(o.bnb))+((eligOf(o.id).extra>0)?eligOf(o.id).extra:0.001),okw=w.on&&(U?w.usdt>=need&&w.bnb>=0.001:w.bnb>=need);const EL=eligOf(o.id),usedw=(w.used||[]).includes(o.id)||(EL.used||[]).includes((w.full||"").toLowerCase());const st=!w.on?"off":usedw?"used":trkBusy(o.id,w.full)?"run":LIVE&&dvSt(w)===0?"dev":!EL.done||(LIVE&&dvSt(w)==null)?"chk":okw?"ok":"low";return `<button class="w" ${st==="ok"?`data-pick="${i}"`:st==="dev"?`data-dev="${i}"`:`data-nopick="${st}"`}>${wNo(w,i)}<div class="t"><b>${w.aid}</b><small>${U?`<span class="cu">${w.usdt.toFixed(2)} USDT</span> · `:""}<span class="cb">${dn4(w.bnb)} BNB</span></small>${st==="low"?`<small class="exp">${t("need")} ${U?need.toFixed(2)+" USDT":up4(need)+" BNB"}</small>`:""}</div>${st==="low"?`<span class="wsts"><span class="wst ok">${t("ws_ok")}</span><span class="wst low">${t("ws_low")}</span></span>`:`<span class="wst ${st}">${t("ws_"+st)}</span>`}</button>`}).join("")}`:(o.pz?`<button class="btn y sm" disabled>⏸ ${t("pz")}</button><p class="note" style="color:#d97706">${t("pzn")}</p>`:`<button class="btn y sm" data-act="ask">${t("start")}</button>`)+`<p class="note">${t("disc")}</p>`);
  }
  $("sbody").innerHTML=h}
 // The user's own Telegram photo: straight from Telegram, else the bot's copy, else the first letter.
@@ -645,18 +664,70 @@ function drawQR(){$("sbody").innerHTML=`<div class="cap"><b style="color:var(--i
  <button class="btn g" data-act="newqr">${t("newqr")}</button>
  <p class="note"><button data-act="demodev" style="text-decoration:underline;color:var(--mute);font-size:12.5px">${t("demodev")}</button></p>`}`}
 let cw=0,coin="BNB";
-function openW(i){dc=false;S.cf=null;cur=null;cw=i;$("stitle").textContent=WAL[i].aid;$("sheet").hidden=false;drawW();txWarm()}
+function openW(i){dc=false;TOW="";S.cf=null;cur=null;cw=i;$("stitle").textContent=WAL[i].aid;$("sheet").hidden=false;drawW();txWarm()}
 function txWarm(){const w=WAL[cw];if(LIVE&&w&&w.on&&w.full)actPost({kind:"txwarm",addr:w.full}).catch(()=>{})}
-let dc=false;function drawW(){const w=WAL[cw],others=WAL.map((x,i)=>i).filter(i=>i!==cw);
- $("sbody").innerHTML=`<div class="w" style="cursor:default"><div class="wa" style="background:${w.c}">${w.n}</div><div class="t"><b>${w.aid}</b><small>${w.addr}<button class="cpy" data-act="cpy">${t("copy")}</button></small></div><button class="dcs" data-act="disc">${dc?t("disc2"):t("dcw")}</button></div>
- ${LIVE&&w.on&&dvSt(w)===0?dvView(w):""}<div class="big2"><div><b class="cb">${w.bnb.toFixed(4)}</b><span>BNB</span></div><div><b class="cu">${w.usdt.toFixed(2)}</b><span>USDT</span></div></div>
- ${w.on?`<h2 style="margin-top:0">${t("transfer")}</h2><form id="tf" novalidate>
- <label>${t("coin")}</label><div class="coin">${["BNB","USDT"].map(c=>`<button type="button" data-coin="${c}" aria-pressed="${coin===c}">${c}</button>`).join("")}</div>
- <label for="tto">${t("toW")}</label><input id="tto" placeholder="${t("aiph")}" autocomplete="off" autocapitalize="off"><p class="note" id="tres" style="text-align:left;margin:6px 0 0"></p>
- <label for="tamt">${t("amount").replace("USDT",coin)}</label><input id="tamt" inputmode="decimal" placeholder="0.00">
+/* ---- wallet page: numbers, order, transfer between the user's own wallets ---- */
+const WOT={
+en:{con:"Connect wallet",sum:"All wallets together",ar:"Arrange",ok:"Done",tip:"Hold ☰ and drag it up or down, or tap a number.",nt:"Which place for {a}?",nn:"The others move by themselves.",nb:"Arrange by dragging",mv:"{a} is now number {n}",to:"Send to",ch:"Choose a wallet",cs:"Only your connected wallets",pt:"Your connected wallets",am:"Amount",av:"Available",none:"Connect one more wallet to transfer.",pick:"Choose a wallet first",gone:"This wallet is no longer connected here. Choose another one.",cl:"Close"},
+bn:{con:"ওয়ালেট কানেক্ট",sum:"সব ওয়ালেটে মোট",ar:"সাজান",ok:"হয়ে গেছে",tip:"☰ চেপে ধরে উপরে বা নিচে টানুন, অথবা নম্বরে চাপুন।",nt:"{a} কত নম্বরে রাখবেন?",nn:"বাকিগুলো নিজে থেকেই সরে যাবে।",nb:"টেনে সাজান",mv:"{a} এখন {n} নম্বরে",to:"কোন ওয়ালেটে পাঠাবেন",ch:"ওয়ালেট বেছে নিন",cs:"শুধু আপনার কানেক্ট করা ওয়ালেট",pt:"আপনার কানেক্ট করা ওয়ালেট",am:"কত পাঠাবেন",av:"আছে",none:"ট্রান্সফার করতে আরও একটা ওয়ালেট কানেক্ট করুন।",pick:"আগে ওয়ালেট বেছে নিন",gone:"এই ওয়ালেট এখন আর এখানে কানেক্ট নেই। অন্যটা বেছে নিন।",cl:"বন্ধ করুন"},
+zh:{con:"连接钱包",sum:"所有钱包合计",ar:"排序",ok:"完成",tip:"按住 ☰ 上下拖动，或点击编号。",nt:"{a} 放在第几位？",nn:"其他钱包会自动移动。",nb:"拖动排序",mv:"{a} 现在是第 {n} 位",to:"转到",ch:"选择钱包",cs:"仅限您已连接的钱包",pt:"您已连接的钱包",am:"数量",av:"可用",none:"请再连接一个钱包后再转账。",pick:"请先选择钱包",gone:"此钱包已不在这里连接，请选择其他钱包。",cl:"关闭"}};
+const wo=k=>(WOT[S.lang]||WOT.en)[k],wk=w=>String((w&&(w.full||w.aid))||"").toLowerCase();
+const CI={BNB:'<svg class="ci" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#f0b90b"/><path fill="#fff" d="M12.1 14.4 16 10.5l3.9 3.9 2.3-2.3L16 6l-6.2 6.2zM6 16l2.3-2.3 2.3 2.3-2.3 2.3zm6.1 1.6L16 21.5l3.9-3.9 2.3 2.3L16 26l-6.2-6.2zM21.4 16l2.3-2.3L26 16l-2.3 2.3zm-3.1 0L16 13.7 13.7 16l2.3 2.3z"/></svg>',USDT:'<svg class="ci" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#26a17b"/><path fill="#fff" d="M17.9 17.4v-.01c-.1 0-.7.05-1.9.05-1 0-1.6-.03-1.9-.05-3.7-.16-6.5-.8-6.5-1.6 0-.78 2.8-1.4 6.5-1.6v2.5c.25.02.9.06 1.9.06 1.2 0 1.8-.05 1.9-.06v-2.5c3.7.17 6.5.8 6.5 1.6 0 .77-2.8 1.4-6.5 1.6m0-3.4v-2.3h5.1V8.3H9v3.4h5.1V14c-4.2.2-7.3 1-7.3 2s3.1 1.8 7.3 2v7.2h3.8V18c4.2-.2 7.3-1 7.3-2s-3.1-1.8-7.3-2"/></svg>'};
+/* BNB in dollars; nothing is shown when the price is not known */
+const bnbUsd=()=>LIVE?+S.bnbusd||0:PRICE,inUsd=(v,c)=>c==="USDT"?v:v*bnbUsd(),eqUsd=(v,c)=>c==="BNB"&&bnbUsd()?"≈ "+usd(inUsd(v,"BNB")):"";
+let WAR=false,TOW="";
+const wNo=(w,i,tag)=>`<${tag||"div"} class="wno" ${tag?`type="button" data-wno="${i}" aria-label="${i+1}"`:""} style="background:${w.c}">${i+1}</${tag||"div"}>`;
+function agentPage(){const tb=WAL.reduce((x,w)=>x+w.bnb,0),tu=WAL.reduce((x,w)=>x+w.usdt,0),off=WAL.filter(w=>!w.on).length,p=bnbUsd();if(WAL.length<2)WAR=false;
+ return `<div class="agh"><h1>${t("agent")}</h1><button type="button" class="agc" data-act="qr" ${WAL.length>=WMAX?"disabled":""}><i>+</i>${wo("con")}</button></div>
+ <div class="wsum"><div><small>${wo("sum")}</small><div class="tt">${p?usd(tu+tb*p):usd(tu)}</div></div><div class="cc"><div><span class="cb">${tb.toFixed(4)} BNB</span>${CI.BNB}</div><div><span class="cu">${tu.toFixed(2)} USDT</span>${CI.USDT}</div></div></div>
+ ${off?`<div class="rebar">⚠ ${off}${t("needre")}</div>`:""}${WAR?"":dvBar()}
+ <div class="wln"><b>${t("myw")} · ${WAL.length}/${WMAX}</b><div class="bar"><i style="width:${WAL.length/WMAX*100}%"></i></div>${WAL.length>1?`<button type="button" data-war class="${WAR?"on":""}">${WAR?"✓ "+wo("ok"):"⇅ "+wo("ar")}</button>`:""}</div>
+ ${WAR?`<p class="wtip">${wo("tip")}</p>`:""}<div id="wl">${WAL.map(WAR?arRow:wRow).join("")}</div>`}
+function wRow(w,i){return `<div class="wr">${wNo(w,i,"button")}<button type="button" class="wm" data-w="${i}"><div class="t"><b>${w.aid}</b><small>${w.addr}</small>${w.on?(LIVE&&dvSt(w)===0?`<span class="dvb">⚠ ${t("ws_dev")}</span>`:""):`<small class="exp">${t("exp")}</small>`}</div><div class="r"><span class="cb">${w.bnb.toFixed(4)} BNB</span><br><span class="cu">${w.usdt.toFixed(2)} USDT</span></div></button></div>`}
+function arRow(w,i){return `<div class="wr ar" data-ar="${i}">${wNo(w,i,"button")}<div class="t"><b>${w.aid}</b><small>${w.bnb.toFixed(4)} BNB · ${w.usdt.toFixed(2)} USDT</small></div><div class="grip" data-grip="${i}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></div></div>`}
+function woPage(){const m=$("main"),y=m.scrollTop;render();m.scrollTop=y}
+/* one wallet goes to a place, the others close up; the order is kept for the account */
+function woMove(k,b){const a=WAL.findIndex(w=>wk(w)===k);b=Math.max(0,Math.min(WAL.length-1,b));if(a===b||a<0){woPage();return}const w=WAL.splice(a,1)[0];WAL.splice(b,0,w);woPage();toast(wo("mv").replace("{a}",w.aid).replace("{n}",b+1));if(navigator.vibrate)navigator.vibrate(12);if(LIVE)woSave()}
+let WOP=null;function woSave(){const p=WOP={o:WAL.map(wk),n:Date.now(),at:Date.now()};let k=0;const go=()=>{if(WOP!==p)return;p.at=Date.now();actPost({kind:"worder",addrs:p.o,n:p.n},9000).then(d=>{if(!d||!d.ok)throw 0;if(WOP===p)p.at=Date.now()-14000}).catch(()=>{if(WOP!==p)return;if(++k<4)setTimeout(go,1500*k);else{WOP=null;toast(t("neterr"));reload().catch(()=>{})}})};go()}
+function woSort(L){if(!WOP||Date.now()-WOP.at>20000){WOP=null;return L}const at=w=>{const i=WOP.o.indexOf(String(w.full||"").toLowerCase());return i<0?1e6:i};return L.map((w,i)=>[w,i]).sort((a,b)=>at(a[0])-at(b[0])||a[1]-b[1]).map(x=>x[0])}
+function woSwipe(on){try{on?TG.enableVerticalSwipes():TG.disableVerticalSwipes()}catch(_){}}
+/* small window from below: numbers, or the list of own wallets */
+function woPop(html){let m=$("wop");if(!m){m=document.createElement("div");m.id="wop";m.className="wdm";document.body.appendChild(m)}popIn(m,html)}
+function woShut(){const m=$("wop");if(m)m.remove()}
+function woNum(i){const w=WAL[i];if(!w)return;woPop(`<h3>${wo("nt").replace("{a}",w.aid)}</h3><p style="text-align:center;color:var(--mute);font-size:14px;margin:0">${wo("nn")}</p><div class="ngr">${WAL.map((_,n)=>`<button type="button" data-wset="${wk(w)},${n}" class="${n===i?"on":""}">${n+1}</button>`).join("")}</div>${WAR?"":`<button type="button" class="btn y" data-war style="margin-bottom:8px">⇅ ${wo("nb")}</button>`}<button type="button" class="btn" data-wshut>${wo("cl")}</button>`)}
+const toL=()=>WAL.map((w,i)=>[w,i]).filter(([w,i])=>i!==cw&&w.on);
+function toPick(){woPop(`<h3>${wo("pt")}</h3><div class="pkl">${toL().map(([w,i])=>`<button type="button" class="wm${wk(w)===TOW?" on":""}" data-wto="${wk(w)}">${wNo(w,i)}<div class="t"><b>${w.aid}</b><small>${w.addr}</small></div><div class="r"><span class="cb">${w.bnb.toFixed(4)} BNB</span><br><span class="cu">${w.usdt.toFixed(2)} USDT</span></div></button>`).join("")}</div><button type="button" class="btn" data-wshut style="margin-top:8px">${wo("cl")}</button>`)}
+function toBox(){const i=WAL.findIndex((w,n)=>n!==cw&&w.on&&wk(w)===TOW),w=WAL[i];if(!w)TOW="";return `<input type="hidden" id="tto" value="${esc(TOW)}">${w?`${wNo(w,i)}<div class="t"><b>${w.aid}</b><small>${w.addr} · ${w.bnb.toFixed(4)} BNB</small></div>`:`<div class="wno no0">?</div><div class="t"><b>${wo("ch")}</b><small>${wo("cs")}</small></div>`}<span class="chv">▾</span>`}
+function toDraw(){const b=$("tobox");if(b){b.classList.remove("bad");b.innerHTML=toBox()}}
+function amEq(){const e=$("teq");if(e){const v=parseFloat(($("tamt")||{}).value)||0;e.textContent=coin==="BNB"?eqUsd(v,"BNB"):""}}
+function coinCard(w,c){const v=c==="BNB"?w.bnb:w.usdt;return `<button type="button" data-coin="${c}" aria-pressed="${coin===c}"><span class="h">${CI[c]}${c}</span><b class="${c==="BNB"?"cb":"cu"}">${c==="BNB"?v.toFixed(4):v.toFixed(2)}</b><small>${c==="BNB"?eqUsd(v,"BNB")||"&nbsp;":"≈ "+usd(v)}</small></button>`}
+function tfForm(w){return toL().length?`<form id="tf" novalidate><div class="cnc">${["BNB","USDT"].map(c=>coinCard(w,c)).join("")}</div>
+ <label>${wo("to")}</label><button type="button" class="tos" id="tobox" data-topick>${toBox()}</button>
+ <label for="tamt">${wo("am")}</label><div class="ama"><input id="tamt" inputmode="decimal" placeholder="0.00" autocomplete="off"><span>${coin}</span></div>
+ <div class="amu"><b id="teq"></b><span>${wo("av")}: ${coin==="BNB"?maxOf(w).toFixed(4):maxOf(w).toFixed(2)} ${coin}</span></div>
  <div class="amtrow pct">${[25,50,75].map(v=>`<button type="button" data-pct="${v}">${v}%</button>`).join("")}<button type="button" data-pct="100">${t("max")}</button></div>
- <p class="note" id="terr" style="text-align:left">${coin==="BNB"?t("gas"):t("only")}</p>
- <button class="btn y" style="margin-top:12px">${ico("swap",2.4)}${t("tsend")}</button></form>`:`<p class="exp" style="margin:8px 0 14px">${t("exp")}</p><button class="btn y" data-act="rew">${t("connect")}</button>`}`}
+ <p class="note" id="terr" style="text-align:left">${coin==="BNB"?t("gas"):""}</p>
+ <button class="btn y" style="margin-top:12px">${ico("swap",2.4)}${t("tsend")}</button></form>`:`<div class="cnc">${["BNB","USDT"].map(c=>coinCard(w,c)).join("")}</div><p class="note">${wo("none")}</p><button type="button" class="btn y" data-act="qr">+ ${wo("con")}</button>`}
+document.addEventListener("click",e=>{const q=x=>e.target.closest(x);let b;
+ if((b=q("[data-wno]"))){woNum(+b.dataset.wno);return}
+ if((b=q("[data-wset]"))){const [a,n]=b.dataset.wset.split(",");woShut();woMove(a,+n);return}
+ if(q("[data-war]")){woShut();WAR=!WAR;woSwipe(!WAR);woPage();return}
+ if(q("[data-topick]")){if(document.activeElement)document.activeElement.blur();toPick();return}
+ if((b=q("[data-wto]"))){TOW=b.dataset.wto;woShut();toDraw();const o=$("terr");if(o){o.style.color="";o.textContent=coin==="BNB"?t("gas"):""}return}
+ if(q("[data-wshut]")||e.target.id==="wop")woShut();if(WAR&&q("[data-go],[data-act=mode],[data-act=bell]")){WAR=false;woSwipe(true);if(S.tab==="agent")render()}});
+document.addEventListener("input",e=>{if(e.target.id==="tamt")amEq()});
+/* dragging by the handle; near the edge the page moves along */
+let DG=null;
+document.addEventListener("pointerdown",e=>{const g=e.target.closest("[data-grip]");if(!g||DG)return;e.preventDefault();const row=g.closest(".wr"),all=[...document.querySelectorAll("#wl .wr")],i=+g.dataset.grip;
+ DG={k:wk(WAL[i]),row,all,i,to:i,y:e.clientY,py:e.clientY,s0:$("main").scrollTop,h:all.length>1?all[1].offsetTop-all[0].offsetTop:68};try{g.setPointerCapture(e.pointerId)}catch(_){}row.classList.add("drag");if(navigator.vibrate)navigator.vibrate(10);
+ const tick=()=>{if(!DG)return;const m=$("main"),b=m.getBoundingClientRect(),d=DG.py<b.top+70?-7:DG.py>b.bottom-70?7:0;if(d){m.scrollTop+=d;dgMove()}requestAnimationFrame(tick)};tick()});
+function dgMove(){const d=DG,dy=d.py-d.y+$("main").scrollTop-d.s0,lo=-d.i*d.h,hi=(d.all.length-1-d.i)*d.h,y=Math.max(lo-8,Math.min(hi+8,dy));d.row.style.transform=`translateY(${y}px) scale(1.02)`;
+ const n=Math.max(0,Math.min(d.all.length-1,d.i+Math.round(y/d.h)));if(n===d.to)return;d.to=n;d.all.forEach((el,k)=>{let p=k;if(k===d.i)p=n;else{const sh=k>d.i&&k<=n?-1:k<d.i&&k>=n?1:0;el.style.transform=sh?`translateY(${sh*d.h}px)`:"";p=k+sh}el.querySelector(".wno").textContent=p+1})}
+document.addEventListener("pointermove",e=>{if(DG){DG.py=e.clientY;dgMove()}});
+["pointerup","pointercancel"].forEach(k=>document.addEventListener(k,()=>{if(!DG)return;const d=DG;DG=null;if(k==="pointercancel"||d.to===d.i)woPage();else woMove(d.k,d.to)}));
+let dc=false;function drawW(){const w=WAL[cw],others=WAL.map((x,i)=>i).filter(i=>i!==cw);
+ $("sbody").innerHTML=`<div class="w" style="cursor:default;margin-bottom:12px">${wNo(w,cw)}<div class="t"><b>${w.aid}</b><small>${w.addr}<button class="cpy" data-act="cpy">${t("copy")}</button></small></div><button class="dcs" data-act="disc">${dc?t("disc2"):t("dcw")}</button></div>
+ ${LIVE&&w.on&&dvSt(w)===0?dvView(w):""}${w.on?tfForm(w):`<div class="big2"><div><b class="cb">${w.bnb.toFixed(4)}</b><span>BNB</span></div><div><b class="cu">${w.usdt.toFixed(2)}</b><span>USDT</span></div></div><p class="exp" style="margin:8px 0 14px">${t("exp")}</p><button class="btn y" data-act="rew">${t("connect")}</button>`}`}
 function maxOf(w){return coin==="BNB"?Math.max(0,Math.floor((w.bnb-GAS)*1e6)/1e6):Math.floor(w.usdt*100)/100}
 function go(){run=1;drawSheet();const tick=()=>{run++;if(run===2)cur.done++;if(run===6){S.bal+=cur.earn;S.total+=cur.earn;S.today++;S.hist.unshift(["task",cur.name,cur.earn,0]);{const r=mkRec(cur,pick,"0 min",Date.now()%9),w=WAL[pick];if(r.pay==="USDT"){r.bb=+w.usdt.toFixed(2);r.ba=+(w.usdt-r.mint+r.sell).toFixed(2);w.usdt=r.ba;w.bnb=Math.max(0,w.bnb-r.gas)}else{r.bb=+w.bnb.toFixed(5);r.ba=+(w.bnb-r.mint+r.sell-r.gas).toFixed(5);w.bnb=r.ba}RECS.unshift(r)}drawSheet();return}drawSheet();setTimeout(tick,1100)};setTimeout(tick,1100)}
 
@@ -683,7 +754,7 @@ document.addEventListener("click",e=>{
  if(b.dataset.wcnl){const w=WDQ.find(x=>x.id===+b.dataset.wcnl);if(!w||w.st!=="pending")return;w.st="cancel";if(w.me){S.bal+=w.amt;const h=S.hist.find(x=>x[5]===w.id);if(h)h[4]="cancel";NOTI.unshift({k:"nwdc",v:w.amt,min:0})}render();toast(t("cancd"));return}
  if(b.dataset.act==="bell"){NOTI.forEach(n=>n.read=true);cur=null;cw=-4;$("stitle").textContent=t("noti");$("sheet").hidden=false;$("sbody").innerHTML=NOTI.length?`<div class="list">${NOTI.map(n=>`<div class="item"><div class="ic" style="color:${n.k==="nwdok"?"#16c060":"var(--mute)"}">${ico(n.k==="nwdok"?"ok":"up")}</div><div class="t">${t(n.k)}<small>${agoS(n.min)}</small></div><span style="font-weight:700">${usd(n.v)}</span></div>`).join("")}</div>`:`<p class="note">${t("nonoti")}</p>`;$("nb").textContent="";return}
  if(b.dataset.bsub){S.bsub=b.dataset.bsub;render();return}
- if(b.dataset.fund){const to=+b.dataset.fund;let src=0;WAL.forEach((w,i)=>{if(i!==to&&w.on&&w.bnb>WAL[src].bnb)src=i});if(src===to)src=(to+1)%WAL.length;$("sheet").hidden=true;S.tab="agent";render();openW(src);const sel=$("tto");if(sel){sel.value=WAL[to].aid;aiNote(sel,$("tres"))}toast(t("lowfund"));return}
+ if(b.dataset.fund){const to=+b.dataset.fund;let src=0;WAL.forEach((w,i)=>{if(i!==to&&w.on&&w.bnb>WAL[src].bnb)src=i});if(src===to)src=(to+1)%WAL.length;$("sheet").hidden=true;S.tab="agent";render();openW(src);const sel=$("tto");if(sel){TOW=wk(WAL[to]);toDraw()}toast(t("lowfund"));return}
  if(b.dataset.pick){pick=+b.dataset.pick;go();return}
  if(b.dataset.act==="ask"){pick="ask";drawSheet();return}
  if(b.dataset.act==="qr"){openQR();return}
@@ -701,8 +772,8 @@ document.addEventListener("click",e=>{
   if(b.dataset.act==="csub"&&qrDev){qrS="dev";drawQR();return}
   toast(t("checking"));setTimeout(()=>{qrDev=false;qrCode="";addWal()},900);return}
  if(b.dataset.act==="retry"){qrSeed++;qrT=Date.now()+300e3;qrArm();drawQR();return}
- if(b.dataset.coin){coin=b.dataset.coin;drawW();return}
- if(b.dataset.pct){const m=maxOf(WAL[cw])*(+b.dataset.pct)/100;$("tamt").value=coin==="BNB"?Math.floor(m*1e6)/1e6:Math.floor(m*100)/100;return}
+ if(b.dataset.coin){coin=b.dataset.coin;const y=$("sbody").scrollTop;drawW();$("sbody").scrollTop=y;return}
+ if(b.dataset.pct){const m=maxOf(WAL[cw])*(+b.dataset.pct)/100;$("tamt").value=coin==="BNB"?Math.floor(m*1e6)/1e6:Math.floor(m*100)/100;amEq();return}
  if(b.dataset.act==="rew"){WAL[cw].on=true;drawW();toast(t("conn"));return}
  if(b.dataset.seg){seg=b.dataset.seg;drawSheet();return}
  if(b.dataset.amt){const cap=LIVE&&S.wd&&S.wd.auto?(S.wd.cap||20):1e9;$("amt").value=b.dataset.amt==="max"?(Math.floor(Math.min(S.bal,cap)*100)/100).toFixed(2):b.dataset.amt;wdCalc();return}
@@ -716,17 +787,11 @@ document.addEventListener("click",e=>{
  if(a==="wal"){openQR()}
  if(b.closest("#back")){$("sheet").hidden=true;render()}
 });
-document.addEventListener("input",e=>{if(e.target.id==="amt"&&LIVE)wdCalc();if(e.target.id==="addr")aiNote(e.target,$("ares"));if(e.target.id==="tto")aiNote(e.target,$("tres"))});
+document.addEventListener("input",e=>{if(e.target.id==="amt"&&LIVE)wdCalc();if(e.target.id==="addr")aiNote(e.target,$("ares"));});
 document.addEventListener("submit",e=>{
  e.preventDefault();
  if(LIVE){if(e.target.id==="paf"){livePay(e.target);return}if(e.target.id==="wdf")liveWd(e.target);else if(e.target.id==="tf")liveTf(e.target);else toBot();return}
- if(e.target.id==="tf"){const w=WAL[cw],v=parseFloat($("tamt").value),xa=$("tto").value.trim();
-  if(!aiAddr(xa)){$("terr").textContent=t("aibad");$("terr").style.color="var(--warn)";return}
-  const to=WAL.find(x=>x.aid.toLowerCase()===xa.toLowerCase())||{aid:/\.ai$/i.test(xa)?xa:xa.slice(0,6)+"…"+xa.slice(-4),bnb:0,usdt:0};
-  if(!(v>0)||v>maxOf(w)+1e-9){$("terr").textContent=t("nomore");$("terr").style.color="var(--warn)";return}
-  if(S.cf!=="tf"){S.cf="tf";cfBox(e.target,to.aid+(/\.ai$/i.test(xa)?" · "+aiAddr(xa).slice(0,8)+"…"+aiAddr(xa).slice(-6):""),v+" "+coin);return}S.cf=null;
-  if(coin==="BNB"){w.bnb-=v;to.bnb+=v}else{w.usdt-=v;to.usdt+=v}
-  drawW();toast(t("tdone")+" · "+v+" "+coin+" → "+to.aid);return}const v=parseFloat($("amt").value),wa=$("addr").value.trim(),ws="x";
+ if(e.target.id==="tf"){liveTf();return}const v=parseFloat($("amt").value),wa=$("addr").value.trim(),ws="x";
  if(!aiAddr(wa)){$("werr").textContent=t("aibad");$("werr").style.color="var(--warn)";return}
  if(!(v>=1)){$("werr").textContent=t("min");$("werr").style.color="var(--warn)";return}
  if(v>S.bal+1e-9){$("werr").textContent=t("lowbal");$("werr").style.color="var(--warn)";return}
@@ -1038,15 +1103,11 @@ function dvAsk(L,hand,fresh){L=L.map(x=>String(x||"").toLowerCase()).filter(x=>x
  const late=()=>{if(!hand)L.forEach(k=>{if(!DEV[k])DEV[k]=[-1,0]});end("dvx")};go()}
 function dvNeed(){const L=WAL.filter(w=>w.on&&w.full&&dvSt(w)==null).map(w=>w.full);if(!L.length||Date.now()-dvT<50000)return;dvT=Date.now();setTimeout(()=>dvAsk(L),0)}
 function tfErr(k){if(k==="session"){const e=$("terr");if(e){e.textContent=ASESS[S.lang]||ASESS.en;e.style.color="var(--warn)"}return}const e=$("terr");if(e){e.textContent=aErr(k);e.style.color="var(--warn)"}}
-function liveTf(f){S.tfall=coin==="BNB"&&Math.abs((parseFloat(($("tamt")||{}).value)||0)-maxOf(WAL[cw]))<1e-9;const w=WAL[cw],v=parseFloat(($("tamt")||{}).value),raw=($("tto")||{}).value||"",to=liveAddr(raw);
- if(!to){tfErr("x");const e=$("terr");if(e)e.textContent=t("aibad");return}
- if(to===(w.full||"").toLowerCase()){const e=$("terr");if(e){e.textContent=t("aibad");e.style.color="var(--warn)"}return}
- if(!(v>0)){tfErr("amount");return}
+function liveTf(){const w=WAL[cw],b=$("tamt"),v=parseFloat((b||{}).value),ti=WAL.findIndex((x,n)=>n!==cw&&x.on&&wk(x)===TOW),tw=WAL[ti];S.tfall=coin==="BNB"&&Math.abs((v||0)-maxOf(w))<1e-9;
+ if(!tw){tfErr("x");const e=$("terr");if(e)e.textContent=wo("pick");const o=$("tobox");if(o)o.classList.add("bad");return}
+ if(!(v>0)||!(+v.toFixed(6)>0)){tfErr("amount");return}
  if(v>maxOf(w)+1e-9){tfErr("lowbal");return}
- const tw=WAL.find(x=>(x.full||"").toLowerCase()===to);
- if(!(+v.toFixed(6)>0)){tfErr("amount");return}
- const nm=tw?tw.aid:AIN[to]?esc(AIN[to]):"";
- TP={st:"cf",v:String(+v.toFixed(6)),coin,all:S.tfall?1:0,from:(w.full||"").toLowerCase(),fn:w.n,fa:w.aid,fc:w.c,to,tn:nm,tl:nm?nm.charAt(0).toUpperCase():"0x",tc:tw?tw.c:"#52525b",step:0,t0:0,h:"",err:"",open:1};tpDraw(TP);txWarm()}
+ TP={st:"cf",v:String(+v.toFixed(6)),coin,all:S.tfall?1:0,from:wk(w),fn:cw+1,fa:w.aid,fc:w.c,to:wk(tw),ta:tw.addr,tn:tw.aid,tl:ti+1,tc:tw.c,u:eqUsd(+v.toFixed(6),coin),step:0,t0:0,h:"",err:"",open:1};if(b)b.blur();tpDraw(TP);txWarm()}
 // Transfer popup: confirm, live progress, result. TP is the one on screen; a closed one keeps running.
 let TP={};
 const tpSec=x=>Math.max(1,Math.round(((x.t1||Date.now())-x.t0)/1000));
@@ -1056,23 +1117,25 @@ function tpDraw(x){if(x!==TP||!x.open)return;let m=$("tpm");
  const cl=`<button type="button" class="btn" data-tp="close">${t("pclose")}</button>`,amt=`${x.v} <small>${x.coin}</small>`,done=x.st==="ok"||x.st==="sent";
  const road=c=>`<div class="tpr ${c}"><div><span class="tpa" style="background:${x.fc}">${x.fn}</span><small>${x.fa}</small></div><div class="tpl"><i></i><i></i><i></i></div><div><span class="tpa" style="background:${x.tc}">${x.tl}</span><small>${x.tn||x.to.slice(0,6)+"…"+x.to.slice(-4)}</small></div></div>`;
  const link=/^0x[0-9a-fA-F]{64}$/.test(x.h)?`<button type="button" class="btn y" data-tp="tx" data-u="https://bscscan.com/tx/${x.h}" style="margin-bottom:8px">${t("ptx")}</button>`:"";let c="";
- if(x.st==="cf")c=`<h3>${t("tp_t")}</h3><div class="big">${amt}</div>${road("")}<div class="rows tpw"><div class="r"><span>${t("tp_from")}</span><b>${x.fa}</b></div><div class="r"><span>${t("tp_to")}</span><b>${x.tn?x.tn+"<br>":""}<span class="mono">${x.to}</span></b></div></div><p class="pn">${t("tp_note")}</p><div class="bt"><button type="button" class="btn" data-tp="close" style="flex:1">${t("pcan")}</button><button type="button" class="btn y" data-tp="go" style="flex:2">${t("pgo")}</button></div>`;
+ if(x.st==="cf")c=`<h3>${t("tp_t")}</h3><div class="big">${amt}</div>${x.u?`<p class="tpu">${x.u}</p>`:""}${road("")}<div class="rows tpw"><div class="r"><span>${t("tp_from")}</span><b>${x.fa}</b></div><div class="r"><span>${t("tp_to")}</span><b>${x.tn?x.tn+"<br>":""}<span class="mono">${LIVE?x.to:x.ta}</span></b></div></div><p class="pn">${t("tp_note")}</p><div class="bt"><button type="button" class="btn" data-tp="close" style="flex:1">${t("pcan")}</button><button type="button" class="btn y" data-tp="go" style="flex:2">${t("pgo")}</button></div>`;
  else if(x.st==="send")c=`<div class="wdst"><h3>${t("tp_s")}</h3><div class="big">${amt}</div>${road("run")}<div class="tpc" id="tpc">${tpSec(x)} ${t("tp_sec")}</div><p id="tps">${t("tp_"+(x.step+1))}</p><div class="dots" id="tpd">${[0,1,2].map(i=>`<i class="${i<=x.step?"on":""}"></i>`).join("")}</div></div>${cl}`;
  else if(done)c=`<div class="wdst"><svg class="chk" viewBox="0 0 88 88"><circle cx="44" cy="44" r="40"/><path d="M26 45l12 12 24-26"/></svg><h3>${t(x.st==="ok"?"tp_ok":"tp_sent")}</h3><div class="big g" style="margin:4px 0 8px">${amt}</div>${road("fin")}<p>${x.st==="ok"?"⏱ "+t("tp_in").replace("{s}",tpSec(x)):t("tp_sentn")}</p></div>${link}${cl}`;
  else if(x.st==="slow")c=`<div class="wdst"><div class="pend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>${t("tp_slow")}</h3><p>${t("tp_slown")}</p></div>${cl}`;
  else c=`<div class="wdst"><div class="pend xx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></div><h3>${t("tp_fail")}</h3><p>${esc(x.err)}</p></div>${link}${cl}`;
  popIn(m,c)}
 setInterval(()=>{const e=$("tpc");if(e&&TP.st==="send")e.textContent=tpSec(TP)+" "+t("tp_sec")},1000);
+/* the sample page has no wallet behind it */
+function tpDemo(x){setTimeout(()=>tpStep(x,1),900);setTimeout(()=>tpStep(x,2),2100);setTimeout(()=>{const a=WAL.find(w=>wk(w)===x.from),b=WAL.find(w=>wk(w)===x.to),k=x.coin==="BNB"?"bnb":"usdt";if(a&&b){a[k]=Math.max(0,a[k]-x.v);b[k]+=+x.v}x.st="ok";x.t1=Date.now();TOW="";tpDraw(x);if(cw>=0&&!$("sheet").hidden)drawW();woPage()},3300)}
 function tpStep(x,n){if(n<=x.step)return;x.step=n;if(x!==TP||!x.open)return;const p=$("tps"),d=$("tpd");if(p)p.textContent=t("tp_"+(n+1));if(d)[...d.children].forEach((i,k)=>i.classList.toggle("on",k<=n))}
 function tpWallet(x){const w=WAL[cw],a=$("tto"),b=$("tamt");if(!$("sheet").hidden&&a&&b&&w&&(w.full||"").toLowerCase()===x.from&&!a.value&&!b.value)drawW()}
 function tpEnd(x,st,err){const was=x.st;x.st=st;x.t1=Date.now();x.err=err||"";
- if(st==="ok"||st==="sent"){if(x.open&&navigator.vibrate)navigator.vibrate(30);const a=$("tto"),b=$("tamt"),r=$("tres");if(was==="send"&&x===TP){if(a)a.value="";if(b)b.value="";if(r)r.textContent=""}
+ if(st==="ok"||st==="sent"){if(x.open&&navigator.vibrate)navigator.vibrate(30);const a=$("tto"),b=$("tamt"),r=$("tres");if(was==="send"&&x===TP){if(a){TOW="";toDraw()}amEq();if(b)b.value="";if(r)r.textContent=""}
   const at=cw>=0&&WAL[cw]?WAL[cw].full:"";[1500,9000].forEach(ms=>setTimeout(()=>reload().then(()=>{if(cw>=0&&at){const i=WAL.findIndex(q=>q.full===at);if(i>=0&&cw!==i&&!$("sheet").hidden&&$("tf"))cw=i}tpWallet(x)}).catch(()=>{}),ms))}
  if(x.open&&x===TP)tpDraw(x);else if(st!=="slow")toast((st==="fail"?t("tp_fail"):t(st==="ok"?"tp_ok":"tp_sent"))+" · "+x.v+" "+x.coin)}
 function tpTop(x,m){const at=x.from,see=()=>{const w=WAL[cw],b=$("tamt");return !$("sheet").hidden&&b&&w&&(w.full||"").toLowerCase()===at&&coin===x.coin&&+b.value===+x.v?b:null};
  if(see())see().value=m>0?m:"";const w=WAL.find(q=>(q.full||"").toLowerCase()===at);if(w&&LIVE){w[x.coin==="BNB"?"bnb":"usdt"]=x.coin==="BNB"&&m>0?m+GAS:m;x.max=m}}
-function tpSend(x){if(x.st!=="cf")return;x.st="send";x.t0=Date.now();tpDraw(x);
- const bad=(k,m)=>{const top=k==="lowbal"&&m!=null&&m!=="";tpEnd(x,"fail",k==="session"?ASESS[S.lang]||ASESS.en:top?(+m>0?t("tp_top").replace("{a}",(+m)+" "+x.coin):t("tp_none")):aErr(k));if(top)tpTop(x,+m)};let seen=0;setTimeout(()=>{if(x.st==="send")tpStep(x,1)},1800);
+function tpSend(x){if(x.st!=="cf")return;x.st="send";x.t0=Date.now();tpDraw(x);if(!LIVE){tpDemo(x);return}
+ const bad=(k,m)=>{const top=k==="lowbal"&&m!=null&&m!=="";tpEnd(x,"fail",k==="session"?ASESS[S.lang]||ASESS.en:top?(+m>0?t("tp_top").replace("{a}",(+m)+" "+x.coin):t("tp_none")):k==="own"?wo("gone"):aErr(k));if(top)tpTop(x,+m)};let seen=0;setTimeout(()=>{if(x.st==="send")tpStep(x,1)},1800);
  const poll=rid=>{const el=Date.now()-x.t0;if(el>420000)return;
   actPost({kind:"result",rid}).then(r=>{if(r&&r.done&&r.res){const q=r.res;
     if(!q.ok){if(q.err==="timeout"){/* it may have gone out */x.st="slow";tpDraw(x);if(!x.open)toast(t("tp_slow"));return}bad(q.err||"fail",q.amount);return}
@@ -1140,7 +1203,7 @@ function applyLive(d,keep){LIVE=true;RUN=d.running||[];aiAddr=liveAddr;ADM=d.adm
  if(d.user.joined){const ds=dstr(d.user.joined);T.en.joined="Member since "+ds;T.bn.joined="সদস্য "+ds+" থেকে";T.zh.joined=ds+" 加入"}
  {const nm=esc(S.uname||"");T.en.hi="Welcome back"+(nm?", "+nm:"");T.bn.hi="স্বাগতম"+(nm?", "+nm:"");T.zh.hi="欢迎回来"+(nm?"，"+nm:"");for(const l in T)T[l].sample=""}
  {const L=d.wallets.map(w=>(w.full||"").toLowerCase());for(const a in GONE)if(!L.includes(a)||Date.now()-GONE[a]>45000)delete GONE[a];d.wallets=d.wallets.filter(w=>!GONE[(w.full||"").toLowerCase()])}
- WAL.splice(0,WAL.length,...d.wallets.map((w,i)=>({n:esc((w.name||"W").charAt(0).toUpperCase()),aid:esc(w.name),addr:esc(w.addr),bnb:w.bnb==null?0:w.bnb,usdt:w.usdt==null?0:w.usdt,c:COLS[i%COLS.length],on:w.active,dev:w.dev,full:w.full||"",used:w.used||[]})));
+ S.bnbusd=d.bnbusd||S.bnbusd||0;d.wallets=woSort(d.wallets);WAL.splice(0,WAL.length,...d.wallets.map((w,i)=>({n:esc((w.name||"W").charAt(0).toUpperCase()),aid:esc(w.name),addr:esc(w.addr),bnb:w.bnb==null?0:w.bnb,usdt:w.usdt==null?0:w.usdt,c:COLS[(parseInt(String(w.full||"").slice(-5),16)||i)%COLS.length],on:w.active,dev:w.dev,full:w.full||"",used:w.used||[]})));
  d.wallets.forEach(w=>{if(w.dev!=null)delete DEV[(w.full||"").toLowerCase()]});
  S.wallet=WAL.length>0;
  OFFERS.splice(0,OFFERS.length);
@@ -1219,7 +1282,7 @@ function openWdR(id){const w=WDS.find(x=>x.id===id);if(!w)return;cur=null;cw=-8;
  ${c==="pending"||c==="sending"?`<p class="note">${t("wpend")}</p>`:""}`}
 
 function wdErr(k){const e=$("werr");if(e){e.textContent=t("e_"+k)||t("e_x");e.style.color="var(--warn)"}}
-function reload(quiet){return fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:TG.initData})}).then(r=>r.json()).then(d=>{if(d&&d.ok){const op=!$("sheet").hidden&&!cur&&cw>=0&&WAL[cw]?WAL[cw].full:"";applyLive(d,true);if(op){const i=WAL.findIndex(w=>w.full===op);if(i>=0)cw=i;else $("sheet").hidden=true}if(!quiet)render()}})}
+function reload(quiet){return fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:TG.initData})}).then(r=>r.json()).then(d=>{if(d&&d.ok){const op=!$("sheet").hidden&&!cur&&cw>=0&&WAL[cw]?WAL[cw].full:"";applyLive(d,true);if(op){const i=WAL.findIndex(w=>w.full===op);if(i>=0)cw=i;else $("sheet").hidden=true}if(!quiet&&!DG)render()}})}
 const WP={en:{pt:"Confirm withdrawal",pto:"To",pnote:"Sent instantly on BNB Chain. A sent withdrawal can't be reversed — check the address.",pgo:"Confirm",pcan:"Cancel",ps:"Sending…",ps1:"Checking your balance",ps2:"Paying from the payout wallet",ps3:"Confirming on BNB Chain",pok:"Withdrawal sent",poks:"has been sent to your wallet",ppend:"Pending",ppends:"Please wait — it will be sent automatically as soon as possible. Your money is safe.",pfail:"Not sent",pclose:"Close",ptx:"View transaction ↗",pslow:"No answer yet",pslows:"Check History in 2 minutes before trying again. If it is not there, nothing was taken from your balance.",e_paused:"Withdrawals are paused right now. Please try again later.",e_cool:"Please wait a little before the next withdrawal."},
 bn:{pt:"উইথড্র কনফার্ম করুন",pto:"যেখানে যাবে",pnote:"BNB Chain-এ সাথে সাথে চলে যাবে। একবার পাঠালে আর ফেরত আসে না — অ্যাড্রেস ভালো করে দেখে নিন।",pgo:"কনফার্ম",pcan:"বাতিল",ps:"পাঠানো হচ্ছে…",ps1:"ব্যালেন্স চেক হচ্ছে",ps2:"পেআউট ওয়ালেট থেকে পাঠানো হচ্ছে",ps3:"BNB Chain-এ কনফার্ম হচ্ছে",pok:"উইথড্র সম্পন্ন",poks:"আপনার ওয়ালেটে পাঠানো হয়েছে",ppend:"পেন্ডিং",ppends:"একটু অপেক্ষা করুন — যত দ্রুত সম্ভব নিজে থেকেই পাঠানো হবে। আপনার টাকা নিরাপদ আছে।",pfail:"পাঠানো যায়নি",pclose:"বন্ধ করুন",ptx:"ট্রানজেকশন দেখুন ↗",pslow:"এখনো উত্তর আসেনি",pslows:"আবার চেষ্টা করার আগে ২ মিনিট পরে হিস্টোরি দেখুন। সেখানে না থাকলে আপনার ব্যালেন্স থেকে কিছু কাটা হয়নি।",e_paused:"এখন উইথড্র বন্ধ আছে। একটু পরে আবার চেষ্টা করুন।",e_cool:"পরের উইথড্রর আগে একটু অপেক্ষা করুন।"},
 zh:{pt:"确认提现",pto:"发送至",pnote:"在 BNB Chain 上即时到账。发出后无法撤回 — 请核对地址。",pgo:"确认",pcan:"取消",ps:"发送中…",ps1:"正在核对余额",ps2:"正在从付款钱包支付",ps3:"正在 BNB Chain 上确认",pok:"提现成功",poks:"已发送到您的钱包",ppend:"待处理",ppends:"请稍候 — 将尽快自动发送。您的资金是安全的。",pfail:"未发送",pclose:"关闭",ptx:"查看交易 ↗",pslow:"尚无回应",pslows:"请在 2 分钟后查看历史记录再重试。若没有记录，则余额未被扣除。",e_paused:"提现暂时关闭，请稍后再试。",e_cool:"请稍候再进行下一次提现。"}};

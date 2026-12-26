@@ -21,3 +21,8 @@ Mint + Sell, withdraw, connect and disconnect open the mini app (`bot/chatview.p
 ## 3. Payments come from the contract only
 
 There is no payout wallet to connect. A pending withdrawal is sent by itself when the contract can pay.
+
+4. **Transfers go only to the user's own connected wallets.** No address or .ai name can be typed;
+   the app, its server and the bot each check it (error `own`).
+5. **A wallet never loses its number.** Order in `word_<tg id>.json` (bot/walorder.py): a wallet that
+   goes leaves no hole, a new one goes to the end, the same one connected again is back in its place.

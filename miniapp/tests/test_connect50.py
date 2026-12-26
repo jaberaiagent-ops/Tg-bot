@@ -2,7 +2,7 @@
 import sys,os,json,time,tempfile,sqlite3,threading
 T=tempfile.mkdtemp(); os.makedirs(T+'/spool'); os.makedirs(T+'/bot')
 os.environ.update(BOT_DIR=T+'/bot',DB=T+'/bot/bot.db',SPOOL=T+'/spool',APP_SPOOL=T+'/spool')
-sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','server')); import server as S
+sys.path[:0]=[os.path.join(os.path.dirname(os.path.abspath(__file__)),'..',d) for d in ('server','bot')]; import server as S
 S.DB=T+'/bot/bot.db'; S.SPOOL=T+'/spool'; S.BOT_DIR=T+'/bot'
 c=sqlite3.connect(S.DB); c.executescript("CREATE TABLE users(tg_id,banned,name);CREATE TABLE wallets(id INTEGER PRIMARY KEY,tg_id,address,active,handle,label,created);CREATE TABLE orders(id,tg_id,address,status,offer);")
 for t,n in ((1,49),(2,50)):

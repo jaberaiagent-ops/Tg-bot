@@ -1,0 +1,46 @@
+"""Wallet numbers, and transfers only between own wallets: python3 tests/test_walorder.py"""
+import json, os, random, sqlite3, sys, tempfile, threading, time
+H = os.path.dirname(os.path.abspath(__file__)); D = tempfile.mkdtemp(); os.environ.update(SPOOL=D, APP_SPOOL=D, BOT_DIR=D)
+sys.path[:0] = [os.path.join(H, "..", "bot"), os.path.join(H, "..", "server")]
+import walorder as w
+bad = 0
+def ok(n, c, x=""):
+    global bad; bad += not c; print("OK " if c else "BAD", n, "" if c else x)
+A = lambda i: "0x%040x" % i
+R = [(A(i), 1) for i in range(1, 6)]
+P = lambda rows: [int(a, 16) for a in w.places(D, 7, rows)]
+ok("first look: the order they have today", P(R) == [1, 2, 3, 4, 5])
+ok("user's own order", [int(a, 16) for a in w.arrange(D, 7, R, [A(i) for i in (3, 1, 2, 5, 4)], 10)] == [3, 1, 2, 5, 4] and P(R) == [3, 1, 2, 5, 4])
+gone = [(a, 0 if a == A(1) else 1) for a, _x in R]
+ok("one goes: the ones below move up", P(gone) == [3, 2, 5, 4])
+ok("a new one goes to the end, not in the hole", P(gone + [(A(6), 1)]) == [3, 2, 5, 4, 6])
+ok("the lost one comes back to its place", P(R + [(A(6), 1)]) == [3, 1, 2, 5, 4, 6])
+w.arrange(D, 7, gone + [(A(6), 1)], [A(i) for i in (6, 4, 5, 2, 3)], 20)
+ok("arranged while one is away: its line stays", P(R + [(A(6), 1)]) == [6, 1, 4, 5, 2, 3])
+ok("a late older change is not taken", [int(a, 16) for a in w.arrange(D, 7, R + [(A(6), 1)], [A(1)], 15)] == [6, 1, 4, 5, 2, 3])
+w.arrange(D, 7, R + [(A(6), 1)], [A(2), A(2), A(99)], 30); ok("strange list: nobody is lost, nobody comes in", P(R + [(A(6), 1)]) == [2, 6, 1, 4, 5, 3], P(R + [(A(6), 1)]))
+open(D + "/word_7.json", "w").write("{broken"); ok("broken file: normal order", P(R) == [1, 2, 3, 4, 5])
+def many(k):
+    for n in range(40):
+        L = [A(i) for i in range(1, 6)]; random.shuffle(L); w.arrange(D, 7, R, L, 1000 + n); w.places(D, 7, R + [(A(50 + k), 1)])
+T = [threading.Thread(target=many, args=(k,)) for k in range(4)]; [t.start() for t in T]; [t.join() for t in T]
+o = w.read(D, 7)[0]; ok("many at once: complete, no doubles", len(o) == len(set(o)) == 9 and json.load(open(D + "/word_7.json")), o)
+# server
+c = sqlite3.connect(D + "/bot.db")
+c.executescript("""create table users(tg_id,banned);insert into users values(1,0),(2,0);create table orders(tg_id,address,status,created,updated,mint_hash,offer);
+  create table wallets(id integer primary key,tg_id,address,active,handle,label,created);""")
+c.executemany("insert into wallets(tg_id,address,active) values(?,?,?)", [(1, A(1), 1), (1, A(2), 1), (1, A(3), 0), (2, A(4), 1)]); c.commit()
+import server as S
+S.SPOOL = D; n = [int(time.time() * 1000)]
+act = lambda t=1, **b: S.act({"id": t}, b)
+r = act(kind="worder", addrs=[A(2), A(1), A(4)], n=n[0]); ok("server: saved, others' wallets left out", r == {"ok": True, "w": [A(2), A(1)]}, r)
+for b in ({"addrs": []}, {"addrs": "x"}, {"addrs": ["0x1"]}, {"addrs": [A(1)], "n": "z"}, {"addrs": [A(1)], "n": 10 ** 18}): ok("server: bad list refused", act(kind="worder", **dict({"n": n[0]}, **b))["ok"] is False, b)
+def tr(to, t=1, frm=A(1)): S._LAST_ACT.clear(); S._TXS.clear(); return act(t, kind="transfer", addr=frm, to=to, coin="BNB", amount=0.001)
+q = lambda: [f for f in os.listdir(D) if f.endswith(".req")]
+ok("transfer to an own wallet", tr(A(2))["ok"] and len(q()) == 1)
+for name, to in (("outside address", A(77)), ("another user's wallet", A(4)), ("own wallet that is off", A(3))): r = tr(to); ok("transfer to %s: refused" % name, r == {"ok": False, "err": "own"} and len(q()) == 1, r)
+ok("... nor from someone else's", not tr(A(1), 1, A(4))["ok"])
+# price
+S.RPCS = []; S._PX.update(v=None, at=0, **{"try": 0}); t0 = time.time(); ok("no price: none shown, page not held up", S.bnb_usd() is None and time.time() - t0 < 2)
+S._PX.update(v=612.345, at=time.time()); ok("price", S.bnb_usd() == 612.35 or S.bnb_usd() == 612.34); S._PX["at"] -= 4000; ok("old price is not shown", S.bnb_usd() is None)
+print("FAILED" if bad else "ALL GOOD"); os._exit(bool(bad))

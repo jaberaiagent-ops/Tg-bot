@@ -26,6 +26,8 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import walorder   # bot/walorder.py, installed next to this file
+
 PREFIX = "/vondopay"
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 BOT_DIR = os.environ.get("BOT_DIR", "/bot")
@@ -450,6 +452,43 @@ def balances(addrs, wait=5.0):
     return [tuple(got(*y) for y in p) for p in f]
 
 
+WBNB = "0xbb4CdB9CBd36B01bD1cBaEBc2De08d9173bc095c"
+ROUTER = "0x10ED43C718714eb63d5aA57B78B54704E256024E"   # PancakeSwap V2
+_PX = {"v": None, "at": 0.0, "try": 0.0}
+
+
+def _px_ask():
+    data = "0xd06ca61f" + "%064x" % 10 ** 18 + "%064x" % 64 + "%064x" % 2 + "0" * 24 + WBNB[2:].lower() + "0" * 24 + USDT[2:].lower()
+    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "eth_call", "params": [{"to": ROUTER, "data": data}, "latest"]}).encode()
+    for url in RPCS:
+        try:
+            req = urllib.request.Request(url, body, {"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=3) as r:
+                v = int(json.load(r)["result"][-64:], 16) / 1e18
+            if 20 < v < 50000:
+                _PX.update(v=v, at=time.time())
+                return v
+        except Exception:  # noqa: BLE001
+            continue
+    return None
+
+
+def bnb_usd():
+    """Price of one BNB, only for the dollar figures on the screen. The page never waits long for it;
+    a price older than an hour is not shown."""
+    now = time.time()
+    f = None
+    if now - _PX["at"] > 30 and now - _PX["try"] > 5:
+        _PX["try"] = now
+        f = _POOL.submit(_px_ask)
+    if f and now - _PX["at"] > 3600:
+        try:
+            f.result(timeout=1.5)
+        except Exception:  # noqa: BLE001
+            pass
+    return round(_PX["v"], 2) if _PX["v"] and time.time() - _PX["at"] < 3600 else None
+
+
 _LB = {"at": 0, "d": None, "w": None, "a": None}
 _LB_LOCK = threading.Lock()
 
@@ -760,6 +799,10 @@ def track(tid):
     return {"ok": True, "off": [a for a, v in dev_state(tid).items() if v[0] == 0], "recent": _recent_out(rows, paid), "balance": round(bal or 0, 4)}
 
 
+def _walrows(c, tid):
+    return [(r[0], r[1]) for r in c.execute("SELECT lower(address), active FROM wallets WHERE tg_id=? ORDER BY id", (tid,))]
+
+
 def act(user, body):
     """Mint + Sell or Disconnect, handed to the bot's own buttons (appbridge)."""
     tid = int(user["id"])
@@ -922,6 +965,18 @@ def act(user, body):
             _CONN[tid] = (payload["rid"], now)
         _spool(tid, payload)
         return {"ok": True, "rid": payload["rid"]}
+    if kind == "worder":   # the user put the wallets in another order
+        a = body.get("addrs")
+        a = [str(x).lower() for x in a[:WMAX * 2]] if isinstance(a, list) else []
+        try:
+            n = int(body.get("n") or 0)
+        except (TypeError, ValueError):
+            n = 0
+        if not a or not all(re.match(r"^0x[0-9a-f]{40}$", x) for x in a) or not 0 < n < now * 1000 + 864e5:
+            return {"ok": False, "err": "bad"}
+        with db() as c:
+            rows = _walrows(c, tid)
+        return {"ok": True, "w": walorder.arrange(SPOOL, tid, rows, a, n)}
     addr = str(body.get("addr") or "").strip().lower()
     if kind == "txwarm":   # the wallet's page is open: a transfer may follow
         if re.match(r"^0x[0-9a-f]{40}$", addr) and now - _TXW.get((tid, addr), 0) > 40:
@@ -992,6 +1047,9 @@ def act(user, body):
             amt = 0
         if not re.match(r"^0x[0-9a-f]{40}$", to) or to == addr or coin not in ("BNB", "USDT"):
             return {"ok": False, "err": "bad"}
+        with db() as c:      # only between the user's own connected wallets (owner 2026-12-27)
+            if not c.execute("SELECT 1 FROM wallets WHERE tg_id=? AND lower(address)=? AND active=1", (tid, to)).fetchone():
+                return {"ok": False, "err": "own"}
         if not (0 < amt < 1e9):
             return {"ok": False, "err": "amount"}
         rid = os.urandom(8).hex()
@@ -1134,6 +1192,7 @@ def me(user):
             "SELECT address, label, handle, active, created FROM wallets WHERE tg_id=?"
             " ORDER BY id", (tid,))]
         names_all = {(w["address"] or "").lower(): (w["handle"] or w["label"] or "") for w in wals}
+        walrows = [(w["address"], w["active"]) for w in wals]
         wals = [w for w in wals if w["active"]]
         nopen = c.execute("SELECT COUNT(*) FROM withdrawals WHERE tg_id=? AND status IN ('queued','sending')",
                           (tid,)).fetchone()[0]
@@ -1166,6 +1225,8 @@ def me(user):
             seen.add(a)
             uniq.append(w)
     uniq = uniq[-WMAX:]
+    place = {a: i for i, a in enumerate(walorder.places(SPOOL, tid, walrows))}
+    uniq.sort(key=lambda w: place.get((w["address"] or "").lower(), 10 ** 6))
     used = {}
     with db() as c:
         for r in c.execute("SELECT DISTINCT lower(address) a, offer FROM orders WHERE status='done' AND NOT " + PRE_SQL + " AND lower(address) IN (%s)"
@@ -1211,6 +1272,7 @@ def me(user):
         "ledger": ledger + [{"kind": "reward", "delta": v, "status": "done", "created": paid_at.get(k, 0)}
                             for k, v in paid.items() if k not in done_hashes],
         "wallets": wallets,
+        "bnbusd": bnb_usd(),
         "offers": [dict(o, **{"logo": logo_url(k), "done_all": (stats.get(k) or {}).get("n", 0),
                               "workers": (stats.get(k) or {}).get("w", 0),
                               "last": (stats.get(k) or {}).get("last")})

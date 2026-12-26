@@ -516,6 +516,10 @@ def _transfer(bot, j):
     row = next((r for r in _w.all_for(tid) if (r.get("address") or "").lower() == frm), None)
     if not row or coin not in ("BNB", "USDT") or not re.match(r"^0x[0-9a-f]{40}$", to) or to == frm:
         return _result(rid, tid, {"ok": False, "err": "bad"})
+    if not any((r.get("address") or "").lower() == to for r in _w.all_for(tid)):
+        # only between the user's own connected wallets (owner 2026-12-27)
+        print("appbridge: transfer refused, not a wallet of", tid, to[:8], flush=True)
+        return _result(rid, tid, {"ok": False, "err": "own"})
     try:
         if not (float(amount) > 0):
             raise ValueError
