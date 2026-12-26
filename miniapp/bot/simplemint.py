@@ -456,13 +456,14 @@ def install(g, offer):
         about 1 % in between, every try was refused for 12 to 20 s while the price kept falling
         (2026-12-26: 0.0038 BNB instead of 0.0016). Every try asks for the price again now."""
         no = lambda err: {"ok": False, "hash": None, "err": err, "armed_ms": None, "tries": n}  # noqa: E731
-        t0, n, last, seen = time.time(), 0, "no tokens yet", (0, 0)
+        t0, n, last, seen, got = time.time(), 0, "no tokens yet", (0, 0), 0
         while time.time() - t0 < arm_timeout and not (cancel is not None and cancel.is_set()):
             have = g["token_balance_raw"](address)
             if not have:                       # the price is kept ready while the mint is on its way
                 seen = (quote_out_raw(tokens_raw) or 0, time.time()) if tokens_raw else seen
                 time.sleep(0.05)
                 continue
+            got = got or time.time()
             price = seen[0] * have / tokens_raw if not n and seen[0] and time.time() - seen[1] < 0.6 else quote_out_raw(have)
             if not price:
                 time.sleep(0.1)
@@ -481,6 +482,9 @@ def install(g, offer):
             h = next((v for v in (ex.get(k) or d.get(k) for k in ("txHash", "hash", "transactionHash")) if v), "")
             if h:
                 gate.leave(address)
+                if time.time() - got > 1.5:      # which step was slow? (26 Dec: 2 of 60 sales took 2 s longer)
+                    log("%s slow sale: tokens after %.1f s, preview %.1f s, sent %.1f s, try %d" % (
+                        offer, got - t0, ms / 1000 - (got - t0), time.time() - t0 - ms / 1000, n))
                 return {"ok": True, "hash": h, "err": None, "armed_ms": ms, "amount_raw": have, "tries": n}
             last = "execute: " + str(ex.get("__error") or ex)[:140]
             log("%s sell try %d: %s" % (offer, n, last))
