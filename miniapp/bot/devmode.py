@@ -112,9 +112,17 @@ def failed(tid, addr, err):
 def ask_many(tid, addrs):
     import wallets
     rows = {str(r.get("address") or "").lower(): r.get("slot") for r in wallets.all_for(tid)}
-    ts = [threading.Thread(target=ask, args=(tid, rows[a], a), daemon=True) for a in addrs if rows.get(a)]
-    for t in ts:
-        t.start()
+    todo = [a for a in addrs if rows.get(a)]
+
+    def run():      # two at a time, so a mint that has to ask always gets the third place
+        while True:
+            try:
+                a = todo.pop(0)
+            except IndexError:
+                return
+            ask(tid, rows[a], a)
+    for _ in range(min(2, len(todo))):
+        threading.Thread(target=run, daemon=True).start()
 
 
 def scan(bot):

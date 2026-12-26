@@ -22,6 +22,7 @@ SPOOL = os.environ.get("APP_SPOOL", "/opt/data/vondoapp/spool")
 MAX_AGE = 120  # seconds; older requests are dropped, never replayed
 
 
+WMAX = 50             # wallets one Telegram account may keep (owner 2026-12-27; the app and its server have the same number)
 QUIET = 9 * 10 ** 14  # chat ids from here up are "silent": the app's own work, never shown in the bot chat
 RAW_PHOTO = None      # the bot's real photo sender (the receipt picture goes through this)
 
@@ -69,7 +70,7 @@ def _agent_name(addr):
     return ""
 
 
-def _fill_names(bot, tid=None, limit=20):
+def _fill_names(bot, tid=None, limit=WMAX):
     """Save the .ai name of wallets that have none yet (new connects, older rows)."""
     try:
         with bot.db.conn() as c:
@@ -257,7 +258,7 @@ def _elig(bot, j):
         return _result(rid, tid, {"ok": False, "err": "ended"})
     try:
         uim = importlib.import_module(ao["ui"])
-        rows = _w.all_for(tid)[:20]
+        rows = _w.all_for(tid)[:WMAX]
         known = set((_eligc_read(tid).get(oid) or {}).get("used") or [])   # kept when it cannot be read now
         used = []
         with cf.ThreadPoolExecutor(max_workers=min(20, max(1, len(rows)))) as ex:
@@ -615,22 +616,34 @@ def _qr_end(ms):
     return end if now + 30 < end <= now + 900 else now + 300
 
 
+def _drop_chat_qr(bot, tid):
+    """The QR message in the bot chat is closed now that the app shows a new one."""
+    try:
+        m = bot.db.meta_get("qrmsg:%d" % tid)
+        if m:
+            bot.db.meta_del("qrmsg:%d" % tid)
+            bot.api("deleteMessage", chat_id=tid, message_id=int(m))
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def _connect_app(bot, j):
     """The bot's own connect flow, but the QR, link and code box live in the app."""
     import wallets as _w
     tid = int(j["tg_id"])
     rid = j.get("rid")
     db = bot.db
-    if _w.count(tid) >= 20:
+    if _w.count(tid) >= WMAX:
         return _cstat(rid, tid, stage="fail", err="max")
     if db.bot_paused() and tid != bot.OWNER:
         return _cstat(rid, tid, stage="fail", err="paused")
-    okq, wait, why = db.claim_qr_slot(tid)
-    for _ in range(12):  # the QR the user just left is being closed: give it a moment
+    # an older QR of this account never holds up a new one: pairfast.take() closes it
+    okq, wait, why = db.claim_qr_slot(tid, 2)
+    for _ in range(12):
         if okq or why == "banned":
             break
-        time.sleep(0.5)
-        okq, wait, why = db.claim_qr_slot(tid)
+        time.sleep(0.25)
+        okq, wait, why = db.claim_qr_slot(tid, 2)
     if not okq:
         return _cstat(rid, tid, stage="fail", err="wait", secs=wait)
     import devmode
@@ -641,17 +654,17 @@ def _connect_app(bot, j):
         s = p.signin()
         if not s:
             return _cstat(rid, tid, stage="fail", err="cancel" if p.closed else "noqr")
-        t1, end = time.time(), _qr_end(s.get("expireAt"))
+        end = _qr_end(s.get("expireAt"))
         qr = os.path.join(SPOOL, "qr_%s.png" % rid)
-        # the link works at once, the picture follows
-        _cstat(rid, tid, stage="qr", url=s["urlForWeb"], pair=s.get("pairingCode", ""), exp=end)
-        try:
+        try:    # the picture first (a few hundredths of a second), so the first answer already has it
             bot.make_qr(s["urlForWeb"], qr + ".tmp.png")
             os.chmod(qr + ".tmp.png", 0o664)
             os.replace(qr + ".tmp.png", qr)
         except Exception:  # noqa: BLE001
             traceback.print_exc()
-        print("appbridge: qr ready %d in %.1fs" % (tid, t1 - t0), flush=True)
+        _cstat(rid, tid, stage="qr", url=s["urlForWeb"], pair=s.get("pairingCode", ""), exp=end)
+        print("appbridge: qr ready %d in %.1fs" % (tid, time.time() - t0), flush=True)
+        _drop_chat_qr(bot, tid)
         box = {}
 
         def _vw():
@@ -826,7 +839,7 @@ def _handle(bot, j):
         return threading.Thread(target=_warm, args=(bot, int(j["tg_id"])), daemon=True).start()
     if kind == "dev":
         import devmode
-        return devmode.ask_many(int(j["tg_id"]), [str(a).lower() for a in (j.get("addrs") or [])[:20]])
+        return devmode.ask_many(int(j["tg_id"]), [str(a).lower() for a in (j.get("addrs") or [])[:WMAX]])
     if kind == "alive":     # the app was opened: which of this user's wallets are still signed in here?
         import sesswatch
         return sesswatch.soon(bot.db, int(j["tg_id"]))

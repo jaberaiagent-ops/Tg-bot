@@ -21,6 +21,7 @@ import traceback
 BAW = "/opt/data/home/.npm-global/bin/baw"
 OPEN = "('running','queued','new','pending','minting','selling','holding')"
 FRESH = 60          # a wallet asked this recently is not asked again
+FRESH_EACH = 6      # ... and with many wallets this long for each of them: every question is a program start
 FRESH_BUSY = 600    # ... while orders are open: the mint goes first
 AGAIN = 2.5         # seconds between the two questions
 PROOF = 600
@@ -125,8 +126,9 @@ def user(db, tid, only=None, now=False):
         _USERS.add(tid)
     try:
         busy = orders_open(db)
-        old = time.time() - (0 if now else FRESH_BUSY if busy else FRESH)
-        rows = [r for r in _rows(db, "tg_id=? ORDER BY id DESC", (tid,))
+        rows = _rows(db, "tg_id=? ORDER BY id DESC", (tid,))
+        old = time.time() - (0 if now else FRESH_BUSY if busy else max(FRESH, FRESH_EACH * len(rows)))
+        rows = [r for r in rows
                 if (only is None or r[2] in only) and _AT.get((tid, r[2]), 0) <= old]
         lock = threading.Lock()
 

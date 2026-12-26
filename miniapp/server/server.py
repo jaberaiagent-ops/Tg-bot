@@ -95,6 +95,7 @@ RPCS = ["https://rpc-bsc.48.club", "https://bsc-rpc.publicnode.com",
         "https://bsc-dataseed.binance.org"]
 REWARD_KINDS = ("mint", "reward", "bonus", "agc", "prize", "comp", "recover", "bianren")
 _POOL = ThreadPoolExecutor(8)
+WMAX = 50           # wallets one account may keep, the same number as in the bot
 
 
 def _secret():
@@ -402,10 +403,43 @@ def _bal(kind, addr):
     return hit[1] if hit and time.time() - hit[0] < 86400 else None
 
 
+def _bal_many(calls):
+    """Many amounts in one request; what it does not answer is asked singly afterwards."""
+    body = []
+    for i, (k, a) in enumerate(calls):
+        p = ("eth_getBalance", [a, "latest"]) if k == "bnb" else (
+            "eth_call", [{"to": USDT, "data": "0x70a08231" + "0" * 24 + a[2:].lower()}, "latest"])
+        body.append({"jsonrpc": "2.0", "id": i, "method": p[0], "params": p[1]})
+    for url in RPCS:
+        try:
+            req = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=2.5) as r:
+                out = json.load(r)
+            got = {}
+            for x in out:
+                if isinstance(x.get("result"), str) and len(x["result"]) > 2:
+                    got[calls[x["id"]]] = int(x["result"], 16) / 1e18
+            if len(got) < len(calls) // 2:
+                continue
+            for (k, a), v in got.items():
+                _BAL[(k, a.lower())] = (time.time(), v)
+            return
+        except Exception:  # noqa: BLE001
+            continue
+
+
 def balances(addrs, wait=5.0):
     """[(BNB, USDT)] of these wallets. A slow node is not waited for longer than `wait` seconds in all:
     the last known amount is shown instead."""
     end = time.time() + wait
+    if len(addrs) > 3:
+        todo = [(k, a) for a in addrs for k in ("bnb", "usdt") if a and time.time() - _BAL.get((k, a.lower()), (0,))[0] >= _BAL_TTL]
+        fs = [_POOL.submit(_bal_many, todo[i:i + 26]) for i in range(0, len(todo), 26)]
+        for x in fs:
+            try:
+                x.result(timeout=max(0.01, end - 1.5 - time.time()))
+            except Exception:  # noqa: BLE001
+                x.cancel()
     f = [[(k, a, _POOL.submit(_bal, k, a)) for k in ("bnb", "usdt")] for a in addrs]
 
     def got(k, a, x):
@@ -754,7 +788,7 @@ def act(user, body):
                                          " ORDER BY id", (tid,)) if r[0]]
         if a:
             _alive(tid, 60 if body.get("look") else 300)
-        return {"ok": True, "w": list(dict.fromkeys(a))[-20:]}
+        return {"ok": True, "w": list(dict.fromkeys(a))[-WMAX:]}
     now = time.time()
     if kind in ("cstat", "ccode"):
         rid = str(body.get("rid") or "")
@@ -783,7 +817,7 @@ def act(user, body):
         if r.get("addr"):
             out["addr"] = short(r["addr"])
             out["full"] = str(r["addr"]).lower()
-        if r.get("stage") == "qr":
+        if r.get("stage") == "qr" and not body.get("have"):    # sent once: slow phones wait for every KB
             try:
                 with open(os.path.join(SPOOL, "qr_%s.png" % rid), "rb") as fh:
                     out["qr"] = "data:image/png;base64," + base64.b64encode(fh.read()).decode()
@@ -833,7 +867,7 @@ def act(user, body):
         _RIDO[rid] = oid
         return {"ok": True, "rid": rid}
     if kind == "dev":   # Developer Mode of these wallets; run=1 asks the wallets again
-        want = [a for a in (str(x).lower() for x in (body.get("addrs") or [])[:20]) if re.match(r"^0x[0-9a-f]{40}$", a)]
+        want = [a for a in (str(x).lower() for x in (body.get("addrs") or [])[:WMAX]) if re.match(r"^0x[0-9a-f]{40}$", a)]
         if body.get("run") and want:
             with db() as c:
                 mine = {r[0] for r in c.execute("SELECT lower(address) FROM wallets WHERE tg_id=? AND active=1", (tid,))}
@@ -845,6 +879,19 @@ def act(user, body):
                 _spool(tid, {"kind": "dev", "addrs": go})
         ds = dev_state(tid)
         return {"ok": True, "now": now, "st": {a: ds[a] for a in want if a in ds}}
+    if kind == "conn":
+        # the phone closed the app while the user was in Binance: the QR or the code box is still open here
+        rid = (_CONN.get(tid) or ("",))[0]
+        try:
+            with open(os.path.join(SPOOL, "res_%s.json" % rid)) as fh:
+                r = json.load(fh)
+            if (int(r.get("tg_id") or 0) == tid and r.get("stage") in ("qr", "code", "checking")
+                    and (r["stage"] == "checking" or float(r.get("exp") or 0) > now + 10)
+                    and not os.path.exists(os.path.join(SPOOL, "cancel_%s.json" % rid))):
+                return {"ok": True, "rid": rid, "stage": r["stage"]}
+        except Exception:  # noqa: BLE001
+            pass
+        return {"ok": True}
     if kind == "ccancel":
         # the user left the QR screen: that QR is closed, the next one is new
         rid = str(body.get("rid") or "")
@@ -852,7 +899,9 @@ def act(user, body):
             _cancel_qr(tid, rid)
         return {"ok": True}
     if kind in ("connect_app", "payaddr"):
-        if now - _LAST_ACT.get(tid, 0) < 2:
+        # connecting has its own clock: what the user did just before must not hold up the QR
+        if now - (_CONN.get(tid, (0, 0))[1] if kind == "connect_app" else _LAST_ACT.get(tid, 0)) < (
+                1 if kind == "connect_app" else 2):
             return {"ok": False, "err": "busy"}
         with db() as c:
             u = c.execute("SELECT banned FROM users WHERE tg_id=?", (tid,)).fetchone()
@@ -860,14 +909,15 @@ def act(user, body):
                 return {"ok": False, "err": "blocked"}
             n = c.execute("SELECT COUNT(*) FROM wallets WHERE tg_id=? AND active=1", (tid,)).fetchone()[0]
         payload = {"kind": kind, "rid": os.urandom(8).hex()}
-        if kind == "connect_app" and n >= 20:
+        if kind == "connect_app" and n >= WMAX:
             return {"ok": False, "err": "max"}
         if kind == "payaddr":
             a = str(body.get("addr") or "").strip()
             if not re.match(r"^0x[0-9a-fA-F]{40}$", a):
                 return {"ok": False, "err": "badaddr"}
             payload["addr"] = a
-        _LAST_ACT[tid] = now
+        if kind == "payaddr":
+            _LAST_ACT[tid] = now
         if kind == "connect_app":
             prev = _CONN.get(tid)
             if prev:  # a new QR replaces the old one
@@ -1118,7 +1168,7 @@ def me(user):
         if a and a not in seen:
             seen.add(a)
             uniq.append(w)
-    uniq = uniq[-20:]
+    uniq = uniq[-WMAX:]
     used = {}
     with db() as c:
         for r in c.execute("SELECT DISTINCT lower(address) a, offer FROM orders WHERE status='done' AND NOT " + PRE_SQL + " AND lower(address) IN (%s)"

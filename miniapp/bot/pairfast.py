@@ -18,7 +18,7 @@ import wallet
 # beside the wallet folders (same disk, so moving is one step), never inside them
 ROOT = os.path.join(os.path.dirname((os.environ.get("AGENTBOT_SLOTS") or "/opt/data/home/baw-slots").rstrip("/")),
                     "baw-pairing")
-SPARE = 2           # tools waiting for the next user
+SPARE = 4           # tools waiting for the next user
 MAX_AGE = 3600      # a spare older than this is replaced
 _L = threading.Lock()
 _SP = []            # spare Pairs
@@ -170,7 +170,7 @@ def _keep():
                         _SP.append(p)
         except Exception as e:  # noqa: BLE001
             print("pairfast:", str(e)[:120], flush=True)
-        time.sleep(4)
+        time.sleep(1.5 if len(_SP) < SPARE else 4)
 
 
 def take(tid):

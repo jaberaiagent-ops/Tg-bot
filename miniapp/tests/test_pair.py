@@ -16,7 +16,7 @@ sys.modules['db']=types.ModuleType('db'); import bawfast; bawfast.g=W.__dict__
 import pairfast,devmode,appbridge as A
 rows=[]; ws=types.ModuleType('wallets'); ws.count=lambda t:sum(r['tg']==t for r in rows); ws.init=lambda:None; ws.add=lambda t,s,a:rows.append({'tg':t,'slot':s,'address':a}); ws.all_for=lambda t:[r for r in rows if r['tg']==t]; sys.modules['wallets']=ws
 A._fill_names=A._warm=lambda *a:None
-db=types.SimpleNamespace(bot_paused=lambda:False,claim_qr_slot=lambda t:(True,0,''),clear_qr=lambda t:None,upsert_user=lambda t,**k:None)
+db=types.SimpleNamespace(bot_paused=lambda:False,claim_qr_slot=lambda t,c=60:(True,0,''),meta_get=lambda k:None,meta_del=lambda k:None,clear_qr=lambda t:None,upsert_user=lambda t,**k:None)
 def nsf(t):
     k=1
     while os.path.isdir(T+'/slots/u%d_%d/.baw'%(t,k)): k+=1
@@ -38,9 +38,9 @@ def until(rid,stage,s=8,f=lambda r:True):
 def code(rid,t,c): json.dump({'tg_id':t,'code':c},open(T+'/spool/.c','w')); os.replace(T+'/spool/.c',T+'/spool/code_%s.json'%rid)
 live=lambda:sum(1 for x in os.listdir(pairfast.ROOT)) if os.path.isdir(pairfast.ROOT) else 0
 AD=lambda i:'0x'+('%x'%i)*40
-pairfast.start(); time.sleep(6.5); ok('two spares wait',len(pairfast._SP)==2 and all(p.w.ready.is_set() for p in pairfast._SP),len(pairfast._SP))
+pairfast.start(); time.sleep(9); ok('four spares wait',len(pairfast._SP)==4 and all(p.w.ready.is_set() for p in pairfast._SP),len(pairfast._SP))
 open(T+'/fake.json.log','w').close()
-F(dev=1,addr=AD(1)); r=go(7); a,j=until(r,'qr'); ok('QR at once (%.2fs)'%a,a<1 and j['url'],j); time.sleep(.3); ok('picture is there',os.path.exists(T+'/spool/qr_%s.png'%r)); ok('nothing in the wallet folders while pairing',os.listdir(T+'/slots')==[])
+F(dev=1,addr=AD(1)); r=go(7); a,j=until(r,'qr'); ok('QR at once (%.2fs)'%a,a<1 and j['url'],j); ok('the picture is there with the first answer',os.path.exists(T+'/spool/qr_%s.png'%r)); ok('nothing in the wallet folders while pairing',os.listdir(T+'/slots')==[])
 F(dev=1,addr=AD(1),scan=1); a,j=until(r,'code'); ok('code box',a<2 and j['tn']==0,j)
 code(r,7,'AAAAAA'); a,j=until(r,'code',f=lambda r:r.get('tn')==1); ok('wrong code: told',j.get('err')=='badcode',j)
 code(r,7,'NOTYET'); a,j=until(r,'code',f=lambda r:r.get('tn')==2); ok('not confirmed yet: told',j.get('err')=='confirm',j)
@@ -55,5 +55,5 @@ F(scan='cancel'); a,j=until(r2,'fail'); ok('cancelled in Binance: said so',j.get
 F(); r=go(8); until(r,'qr'); json.dump({'tg_id':8},open(T+'/spool/cancel_%s.json'%r,'w')); a,j=until(r,'fail'); ok('leaving the screen ends it (%.2fs)'%a,j.get('err')=='cancel' and a<1,j)
 F(noqr=1); r=go(9); a,j=until(r,'fail'); ok('Binance gives no QR: said',j.get('err')=='noqr',j)
 F(addr=AD(5),scan=1); R=[go(20+i) for i in range(5)]; X=[until(x,'code',20) for x in R]; [code(x,20+i,'AB12CD') for i,x in enumerate(R)]; Y=[until(x,'done',20) for x in R]; ok('five users at once',all(y[1].get('stage')=='done' for y in Y),Y)
-time.sleep(10); ok('nothing left over, two spares again',live()==2 and len(pairfast._SP)==2,(live(),len(pairfast._SP)))
+time.sleep(12); ok('nothing left over, four spares again',live()==4 and len(pairfast._SP)==4,(live(),len(pairfast._SP)))
 print('FAILED' if bad else 'ALL GOOD'); [p.close() for p in pairfast._SP]; os._exit(bad)
