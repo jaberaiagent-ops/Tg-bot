@@ -28,6 +28,7 @@ ERRORS = {"41aaf0fd": "mint refused: this wallet has no Binance .ai Agent ID",
           "093898ab": "event closed (SoldOut)", "93898ab": "event closed (SoldOut)",
           "61104228": "mint refused: the referrer is not accepted"}
 AGAIN = ("risk", "preview again", "simulation", "abnormal", "slippage")      # refused: nothing was sent
+SELL_SLIPS = (2, 4, 7, 10, 15)  # % a sale may bring less than its price right now, one step per refusal
 _KIND = {}
 
 
@@ -251,6 +252,41 @@ def install(g, offer):
             log("%s mint try %d: %s" % (offer, n, last))
         return no(last)
 
-    g.update(cost_of=cost_of, tokens_for=tokens_for, total_minted=total_minted, agent_id=agent_id,
+    # ---- the sale ----
+    def sell_fast(slot, address, tokens_raw, floor_bnb=0, gas=g["GAS_SWAP"], arm_timeout=20.0, cancel=None):
+        """Sell the moment the tokens arrive, at the price of that moment.
+
+        The lowest price used to be fixed before the mint: when the pool went down by more than
+        about 1 % in between, every try was refused for 12 to 20 s while the price kept falling
+        (2026-12-26: 0.0038 BNB instead of 0.0016). Every try asks for the price again now."""
+        no = lambda err: {"ok": False, "hash": None, "err": err, "armed_ms": None, "tries": n}  # noqa: E731
+        t0, n, last = time.time(), 0, "no tokens yet"
+        while time.time() - t0 < arm_timeout and not (cancel is not None and cancel.is_set()):
+            have = g["token_balance_raw"](address)
+            price = quote_out_raw(have) if have else None
+            if not price:
+                time.sleep(0.25)
+                continue
+            low = price * (1 - TAX / 100) * (1 - SELL_SLIPS[min(n, len(SELL_SLIPS) - 1)] / 100)
+            n += 1
+            pv = g["wallet"].preview(slot, address, g["ROUTER"], swap_data(have, int(low * 1e18), address), value="0", gas=gas)
+            rid = g["_rid_of"](pv)
+            if not rid:
+                last = "sell preview: " + str((pv or {}).get("__error") if isinstance(pv, dict) else pv)[:140]
+                log("%s sell try %d: %s" % (offer, n, last))
+                continue
+            ms = int((time.time() - t0) * 1000)
+            ex = g["wallet"].execute(slot, rid) or {}
+            d = ex.get("data") if isinstance(ex.get("data"), dict) else {}
+            h = next((v for v in (ex.get(k) or d.get(k) for k in ("txHash", "hash", "transactionHash")) if v), "")
+            if h:
+                return {"ok": True, "hash": h, "err": None, "armed_ms": ms, "amount_raw": have, "tries": n}
+            last = "execute: " + str(ex.get("__error") or ex)[:140]
+            log("%s sell try %d: %s" % (offer, n, last))
+            if not any(w in last.lower() for w in AGAIN):
+                break              # it may have gone out: the caller looks at the chain first
+        return no(last)
+
+    g.update(sell_fast=sell_fast, cost_of=cost_of, tokens_for=tokens_for, total_minted=total_minted, agent_id=agent_id,
              referrer_of=referrer_of, quote_out_raw=quote_out_raw, token_spot_bnb=spot, pool_bnb=pool_bnb,
              _swap_data=swap_data, mint_status=mint_status, mint=mint, mint_fast=mint, _precheck=lambda a, s: None, OWN_LEFT=True, _simulate=why_not)

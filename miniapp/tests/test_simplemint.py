@@ -22,8 +22,10 @@ def ok(n, x, e=""):
 SALE, TOK, PAIR, REF, REC = ("0x" + c * 40 for c in "12345")
 W64 = lambda *a: "0x" + "".join("%064x" % (int(x, 16) if isinstance(x, str) else int(x)) for x in a)
 L = threading.RLock()
+LAND, SOLD = {}, {}
 BNB, XT, QUOTA, ALLOW, NON, RCPT, MINTS, SELLS = {}, {}, {}, {}, {}, {}, [], []
-S = dict(total=5, paused=0, done=0, price=21_460_000_000_000_000, down=False, kind=True)
+POOL = {}    # wallet -> what its sale pays now, as a part of the price at the mint
+S = dict(drop=1.0, total=5, paused=0, done=0, price=21_460_000_000_000_000, down=False, kind=True)
 ISS, BUY, LIQ, COST = 2_829_727_895 * 10**18, 1_142_779_171 * 10**18, 108_914 * 10**18, 10 * 10**18
 rev = lambda x: {"__error": "{'code': 3, 'message': 'execution reverted: 0x%s', 'data': '0x%s'}" % (x, x)}
 def do_mint(frm, d, val, dry):
@@ -34,15 +36,16 @@ def do_mint(frm, d, val, dry):
     if val < S["price"] or a[2] < COST or a[3] > ISS or a[4] > BUY or a[5] > LIQ: return rev("7dd37f70")
     if val > BNB[frm]: return {"__error": "insufficient funds"}
     if not dry:
-        QUOTA[frm] -= 10; S["total"] += 10; BNB[frm] -= S["price"] + 10**13; XT[frm] = XT.get(frm, 0) + ISS; S["price"] += 2 * 10**12
+        QUOTA[frm] -= 10; S["total"] += 10; BNB[frm] -= S["price"] + 10**13; XT[frm] = XT.get(frm, 0) + ISS; POOL[frm] = S["drop"]; LAND[frm] = tm.time(); S["price"] += 2 * 10**12
         MINTS.append((frm, d, val, a))
     return "0x"
+def now_(frm): return POOL.get(frm, 1.0) * (1 - S.get("fall", 0) * max(0, tm.time() - LAND.get(frm, tm.time())))
 def do_sell(frm, d, dry):
     amt, mino = int(d[10:74], 16), int(d[74:138], 16); path = [d[-64:][24:], d[-128:-64][24:], d[-192:-128][24:]]
     if amt > XT.get(frm, 0) or ALLOW.get(frm, 0) < amt: return rev("08c379a0")
-    out = int(amt * 98 // 100 * S["price"] * 0.985 / ISS)
+    out = int(amt * 98 // 100 * S["price"] * 0.985 * now_(frm) / ISS)
     if out < mino or [p.lower() for p in path] != ["bb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c", "55d398326f99059ff775485246999027b3197955", TOK[2:]]: return rev("08c379a0")
-    if not dry: XT[frm] -= amt; BNB[frm] += out - 10**13; SELLS.append((frm, amt))
+    if not dry: XT[frm] -= amt; BNB[frm] += out - 10**13; SELLS.append((frm, amt)); SOLD[frm] = tm.time()
     return "0x"
 def rpc(m, p, timeout=20):
     RT.sleep(0.05 / FAST)
@@ -78,7 +81,7 @@ def rpc(m, p, timeout=20):
         if to == PAIR: return W64(18 * 10**29, 6292 * 10**18, 0) if s == "0902f1ac" else W64(TOK)
         if s == "d06ca61f":
             n = int(d[138:202], 16); amt = int(a, 16)
-            return W64(32, n, *([amt] * (n - 1)), int(amt * S["price"] * 0.985 / ISS) if n == 3 else amt * 466)
+            return W64(32, n, *([amt] * (n - 1)), int(amt * S["price"] * 0.985 * (now_(S["who"]) if S.get("who") else 1.0) / ISS) if n == 3 else amt * 466)
     return rev("")
 j = types.ModuleType("jager"); j.rpc = rpc; sys.modules["jager"] = j
 REQ, LOG, CPU, FAIL = {}, [], threading.Semaphore(2), {}
@@ -157,6 +160,21 @@ c = user(9); FAIL[("ex", c)] = "timeout"; n = len(MINTS); r = E.mint("s", c); ok
 c = user(10); FAIL[("pv", c)] = ["Developer mode is not enabled"]; ok("Developer Mode off: ends at once", "eveloper" in E.mint("s", c)["err"])
 c = user(11); FAIL[("pv", c)] = ["simulation"] * 9; GONE.add(c); ok("cancelled order stops", E.mint("s", c)["err"] == "order cancelled")
 S["paused"] = 1; ok("contract paused: closed", E.mint_status(True)["why"] == "paused"); S["paused"] = 0; E.mint_status(True)
+# ---- the price falls between the mint and the sale: the sale must still go at once ----
+def gap(i, **k):
+    a = S["who"] = user(i); S.update(k); r = E.mint_then_sell("s", a); S.update(drop=1.0, fall=0, who=None)
+    return r, SOLD.get(a, 1e12) - LAND[a], a
+for i, d in ((60, 1.0), (61, .985), (62, .96), (63, .85)):
+    r, dt, a = gap(i, drop=d); ok("price %.1f %% lower after the mint: sold at once" % (100 - 100 * d), r["ok"] and XT[a] == 0 and dt < 5, (dt, r)); print("   sold %.1f s after the mint" % dt)
+r, dt, a = gap(64, drop=.98, fall=.02); ok("price keeps falling 2 % a second: sold at once", r["ok"] and dt < 8, (dt, r)); print("   sold %.1f s after the mint" % dt)
+a = user(65); XT[a] = ISS; ALLOW[a] = 1 << 255; q = E.quote_out_raw(ISS); b0 = BNB[a]; LOG.clear(); r = E.sell_fast("s", a, ISS, q)
+ok("a calm market: first try", r["ok"] and sum(x[0] == "pv" for x in LOG) == 1, (r, LOG))
+mins = []; keep = w.preview
+def spy(sl, f, to, d, **k): mins.append(int(d[74:138], 16) / 1e18); return keep(sl, f, to, d, **k)
+a = user(66); XT[a] = ISS; ALLOW[a] = 0; q = E.quote_out_raw(ISS); w.preview = spy; r = E.sell_fast("s", a, ISS, q, arm_timeout=14); w.preview = keep
+ok("refused every time: gives up in time, nothing sent", not r["ok"] and not r["hash"], r)
+ok("floor starts 2 % under what the sale pays, never more than 15 %", abs(mins[0] / (q * .98) - .98) < 1e-6 and min(mins) > q * .98 * .849 and mins == sorted(mins, reverse=True), [m / q for m in mins])
+ev = threading.Event(); ev.set(); ok("mint reverted: stops at once", not E.sell_fast("s", user(67), ISS, q, cancel=ev)["ok"])
 # ---- fifty people at once, through the real line ----
 N = int(os.environ.get("CROWD", "50")); LANES = int(os.environ.get("LANES", "5")); line = of.Line(lambda: LANES, .3); out, start = {}, tm.time(); n0 = len(MINTS)
 def person(i):
