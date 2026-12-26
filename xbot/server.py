@@ -71,7 +71,6 @@ def badge(u, ver=False):
 def extra(t):
     b = []
     if t.get('refhit'): b.append('⭐ @%s এখানে আছে' % t['refhit'][0])
-    if t.get('vid'): b.append('🎥 ভিডিও দেখুন')
     return '\n'.join(b)
 
 def card(kind, who, sugg, bd='', style='a'):
@@ -81,10 +80,10 @@ def card(kind, who, sugg, bd='', style='a'):
         return head + '\n' + '\n'.join('<code>%s</code>' % E(e) for e, b in sugg) + '\n<blockquote expandable>' + '\n'.join('%d. %s' % (i + 1, E(b)) for i, (e, b) in enumerate(sugg)) + '</blockquote>'
     if style == 'c':  # one line each
         return head + '\n' + '\n'.join('<code>%s</code>  <i>%s</i>' % (E(e), E(b)) for e, b in sugg)
-    return head + '\n' + '\n'.join('<code>%s</code>\n↳ <i>%s</i>' % (E(e), E(b)) for e, b in sugg)
+    return head + '\n\n' + '\n\n'.join('<code>%s</code>\n↳ %s' % (E(e), E(b)) for e, b in sugg)
 
 def send(kind, who, url, sugg, bd=''):
-    sugg = [x for x in sugg if x[0]][:3]
+    sugg = [x for x in sugg if x[0]][:3 if kind == 'post' else 2]
     if not sugg or (url in sentu and kind != 'post'): return
     sentu.add(url)
     body = card(kind, who, sugg, bd, st.get('card', 'a'))
@@ -132,7 +131,7 @@ def parse(out):
 
 def llm(prompt):
     return parse(chat([{'role': 'system', 'content': SYS % (ME, rd('style.md'), ME, examples())},
-                       {'role': 'user', 'content': prompt + '\nDo not reuse any of these recent lines: ' + ' | '.join(recent[-25:]) + '\nReturn ONLY a JSON array of 3 objects: [{"en": "the reply", "bn": "its short meaning in Bangla"}]'}]))
+                       {'role': 'user', 'content': prompt + '\nDo not reuse any of these recent lines: ' + ' | '.join(recent[-25:]) + '\nReturn ONLY a JSON array of 2 objects: [{"en": "the reply", "bn": "its plain simple meaning in Bangla"}]'}]))
 
 def age(t):
     try: return time.time() - datetime.datetime.fromisoformat(t['time'].replace('Z', '+00:00')).timestamp()
@@ -155,7 +154,7 @@ def reply_job(t, parent='', oth=()):
     try:
         ctx = ('My post: """%s"""\n\n' % parent[:600]) if parent else ''
         if oth: ctx += 'Other replies under my post (only to understand the context):\n%s\n\n' % '\n'.join(oth[:6])
-        s = llm(ctx + '@%s replied to me: """%s"""\n\nWrite 3 short replies back as me, like crypto X people do (e.g. "yes boss", "still cooking 🔥", "appreciate it fam", or just "🫡🔥"). 1) 1-3 words or 1-2 emojis 2) 2-6 words 3) max 14 words, responds to what they actually said.' % (t['user'], t['text']))
+        s = llm(ctx + '@%s replied to me: """%s"""\n\nWrite 2 short replies back as me, like crypto X people do (e.g. "yes boss", "still cooking 🔥", "appreciate it fam"). 1) short: 1-4 words (may be with 1-2 emojis) 2) medium: 5-12 words, responds to what they actually said.' % (t['user'], t['text']))
         send('reply', t['user'], t['url'], s, badge(t['user'], t.get('ver'))); st['rep'] = st.get('rep', 0) + 1; log('reply sent', t['url'])
     except Exception as e: log('reply err', e)
 
@@ -165,10 +164,10 @@ def comment(t):
           'I want to connect with this author, be friendly and add value.' if u in targets() else \
           'Big/verified account or project, be sharp and relevant, never beg.' if t.get('ver') else ''
     ctx = ''
-    if t.get('vid'): ctx += '\nThe post has a VIDEO you cannot see%s. Only mention what the text or the comments make clear, never invent what is in the video.' % ((' (description: %s)' % t['alt'][:300]) if t.get('alt') else '')
+    if t.get('vid'): ctx += '\nThe post has a VIDEO you cannot see%s. Work out what it shows from the text and the comments, and only say things those make clear, never invent what is in the video.' % ((' (description: %s)' % t['alt'][:300]) if t.get('alt') else '')
     if t.get('others'): ctx += '\nWhat other people commented under it (ONLY to understand the post, do NOT copy them or sound like them):\n' + '\n'.join(t['others'])
     if t.get('refc'): ctx += '\nPeople whose style I copy also commented here, match their tone but do not copy:\n' + '\n'.join(t['refc'])
-    s = llm('Post by @%s:\n"""%s"""\n%s%s\n\nWrite 3 different replies I could post under it, SHORT like real X replies:\n1) 1-5 words\n2) 4-10 words\n3) 8-18 words, a small take or reaction\nReact like a human to what fits this post (gm -> casual, alpha/news -> sharp take, win -> hype, project update -> relevant take). Write like the example replies of the people I copy.' % (t['user'], t['text'][:1500], rel, ctx))
+    s = llm('Post by @%s:\n"""%s"""\n%s%s\n\nWrite 2 different replies I could post under it, SHORT like real X replies:\n1) short: 2-6 words\n2) medium: 7-15 words, a small take or reaction\nReact like a human to what fits this post (gm -> casual, alpha/news -> sharp take, win -> hype, project update -> relevant take). Write like the example replies of the people I copy.' % (t['user'], t['text'][:1500], rel, ctx))
     send('comment', t['user'], t['url'], s, '\n'.join(x for x in (badge(t['user'], t.get('ver')), extra(t), ago(t)) if x)); st['com'] = st.get('com', 0) + 1; log('comment sent', t['url'])
 
 def learn():
@@ -357,7 +356,7 @@ def loop():
                     for c in sorted(pool.values(), key=lambda x: (-prio(x), age(x))):
                         if not c.get('read'): continue
                         if st.get('authors', {}).get(c['user'].lower(), 0) >= 2: pool.pop(c['id']); continue
-                        if c.get('vid') and len(c.get('text', '')) < 15 and len(c.get('others') or []) < 2 and not c.get('alt'):
+                        if c.get('vid') and len(c.get('text', '')) < 40 and len(c.get('others') or []) < 3 and not c.get('alt'):
                             pool.pop(c['id']); seen[c['id']] = int(now); continue
                         t = c; break
                     if t:

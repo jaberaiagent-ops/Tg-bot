@@ -52,3 +52,4 @@ F. Reply rule confirmed: once per person per post (10 posts = 10 replies; 10 com
 - C done: 3 compact card styles (card(), st['card'], /card a|b|c). Samples sent to Telegram; the user picks.
 - D done: 20–25 comment cards per hour (random cap per hour, st['hn']/st['hcap']); the rest stay queued. Replies unlimited. The bot cannot know whether a card was seen in Telegram.
 - E done: memory.json 'x' keeps real "post => ref reply" pairs from with_replies pages; they go into the prompt and into style.md (per post type section).
+- 12-26 user feedback on samples: no "watch the video" badge. If a video post can't be understood from its text/comments (text < 40 chars, < 3 comments, no description), send nothing. 2 suggestions per card (short + medium), Bangla meaning plainly under each (style A with blank lines). The ↗️ button opens the post itself.
