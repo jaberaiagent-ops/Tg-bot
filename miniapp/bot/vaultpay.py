@@ -187,6 +187,7 @@ def operator_address():
     return address_of(_key())
 
 
+MAX_GAS_PRICE = 5 * 10 ** 9     # 5 gwei; BNB Chain normally takes 0.05 to 1
 SEL_PAYOUT = keccak(b"payout(uint256,address,uint256)")[:4]
 
 
@@ -213,15 +214,15 @@ def is_paid(vault, wid):
 TOPIC_PAYOUT = "0x" + keccak(b"Payout(uint256,address,uint256)").hex()
 
 
-def payout_tx(vault, wid, lookback=(4000, 40000)):
-    """Hash of the transaction that paid withdrawal `wid`, or None."""
+def payout_tx(vault, wid, back=4500, span=900):
+    """Hash of the transaction that paid withdrawal `wid`, or None. In short steps: the nodes refuse long ones."""
     try:
         tip = int(rpc("eth_blockNumber", []), 16)
     except Exception:  # noqa: BLE001
         return None
-    for back in lookback:
+    for end in range(tip, max(0, tip - back), -span):
         try:
-            logs = rpc("eth_getLogs", [{"address": vault, "fromBlock": hex(max(0, tip - back)), "toBlock": "latest",
+            logs = rpc("eth_getLogs", [{"address": vault, "fromBlock": hex(max(0, end - span + 1)), "toBlock": hex(end),
                                         "topics": [TOPIC_PAYOUT, "0x%064x" % int(wid)]}])
         except Exception:  # noqa: BLE001
             continue
@@ -235,14 +236,14 @@ def payout_tx(vault, wid, lookback=(4000, 40000)):
 _PAY_LOCK = threading.Lock()
 
 
-def pay(vault, wid, to, amount_usdt, wait_s=60):
+def pay(vault, wid, to, amount_usdt, wait_s=60, sent=None):
     """One payout at a time: two workers sending together would take the same nonce
     and one of the two transactions would be thrown away."""
     with _PAY_LOCK:
-        return _pay_one(vault, wid, to, amount_usdt, wait_s)
+        return _pay_one(vault, wid, to, amount_usdt, wait_s, sent)
 
 
-def _pay_one(vault, wid, to, amount_usdt, wait_s):
+def _pay_one(vault, wid, to, amount_usdt, wait_s, sent=None):
     """Send one payout. Returns {"ok", "hash", "err"}. Simulates first, so a
     payout the vault would refuse (paused, over max, already paid, empty) is
     never broadcast and costs no gas."""
@@ -255,8 +256,13 @@ def _pay_one(vault, wid, to, amount_usdt, wait_s):
     except Exception as e:  # noqa: BLE001
         return {"ok": False, "hash": None, "err": "refused: %s" % str(e)[:150]}
     nonce = int(rpc("eth_getTransactionCount", [me, "pending"]), 16)
-    gp = int(rpc("eth_gasPrice", []), 16)
+    gp = min(int(rpc("eth_gasPrice", []), 16), MAX_GAS_PRICE)      # a node that lies cannot burn our gas
     raw, h = signed_tx(priv, nonce, gp, GAS_LIMIT, vault, 0, data)
+    if sent:        # the hash is written down before the money moves
+        try:
+            sent(h)
+        except Exception:  # noqa: BLE001
+            pass
     try:
         rpc("eth_sendRawTransaction", [raw])
     except Exception as e:  # noqa: BLE001

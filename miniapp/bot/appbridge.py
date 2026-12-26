@@ -305,7 +305,7 @@ def _mint(bot, tid, oid, addr, tz=None, lang=None):
     import importlib
     import wallets as _w
     import wpick
-    if not bot.offerreg.is_live(oid):
+    if not bot.offerreg.is_live(oid) or bot.db.bot_paused():
         return
     ao = _auto_of(oid) or {}
     cbp = ao.get("cbp")
@@ -509,7 +509,7 @@ def _transfer(bot, j):
         err = str(r.get("__error") or "failed")
         low = err.lower()
         out = any(k in low for k in ("log in", "login", "logged in", "session"))
-        _result(rid, tid, {"ok": False, "err": "lowbal" if "nsufficient" in err else "session" if out else "fail"})
+        _result(rid, tid, {"ok": False, "err": "lowbal" if "nsufficient" in err else "session" if out else "timeout" if "timeout" in low or "timed out" in low else "fail"})
         if out:
             import sesswatch
             sesswatch.soon(bot.db, tid, [frm], True)
@@ -760,6 +760,11 @@ def _handle(bot, j):
         if int(j["tg_id"]) == int(bot.OWNER):
             _set_bot_tasks(bot, bool(j.get("off")))
         return
+    if kind == "wdsw":          # the owner's withdraw switch: the app itself may not write the bot's files
+        if int(j["tg_id"]) == int(bot.OWNER):
+            import vaultguard
+            vaultguard.switch(bool(j.get("on")))
+        return
     if kind == "elig":
         return threading.Thread(target=_elig, args=(bot, j), daemon=True).start()
     if kind == "eligwarm":
@@ -780,6 +785,24 @@ def _handle(bot, j):
         return threading.Thread(target=_disconnect, args=(bot, j), daemon=True).start()
     if kind != "withdraw":
         return
+    # reads the chain: in its own thread, so a slow node holds up nobody else's request
+    threading.Thread(target=_withdraw, args=(bot, j), daemon=True).start()
+
+
+_WDL, _WDL_L = {}, threading.Lock()
+
+
+def _withdraw(bot, j):
+    with _WDL_L:
+        lk = _WDL.setdefault(int(j["tg_id"]), threading.Lock())
+    with lk:            # one user's requests stay one after the other
+        try:
+            _withdraw1(bot, j)
+        except Exception:  # noqa: BLE001
+            traceback.print_exc()
+
+
+def _withdraw1(bot, j):
     tid = int(j["tg_id"])
     amt = round(float(j["amount"]), 2)
     if not (amt > 0):
@@ -800,6 +823,7 @@ def _handle(bot, j):
 
 
 _CLEAN = [0.0]
+_HOLD = []
 _OFFX = [0.0, 0.0]
 
 
@@ -817,6 +841,10 @@ def _loop(bot):
     import pairfast
     import sesswatch
     pairfast.start()
+    import vaultguard
+    _HOLD.append(bot.db.conn())     # one connection stays open: the app reads the database without write access,
+    _HOLD[0].execute("SELECT 1 FROM users LIMIT 1").fetchone()      # which needs its side files to exist
+    threading.Thread(target=vaultguard.run, args=(bot.db, bot.notify_owner), daemon=True).start()
     threading.Thread(target=sesswatch.scan, args=(bot.db,), daemon=True).start()
     threading.Thread(target=devmode.scan, args=(bot,), daemon=True).start()
     while True:
@@ -853,7 +881,13 @@ def _loop(bot):
                 os.remove(p)  # consume first: a request can never run twice
             except Exception:  # noqa: BLE001
                 continue
-            if not isinstance(j, dict) or time.time() - float(j.get("at", 0)) > MAX_AGE:
+            if not isinstance(j, dict):
+                continue
+            if time.time() - float(j.get("at", 0)) > MAX_AGE:       # too old to be done now: say so
+                try:
+                    _result(j.get("rid"), int(j.get("tg_id") or 0), {"ok": False, "err": "x", "stage": "fail"})
+                except Exception:  # noqa: BLE001
+                    traceback.print_exc()
                 continue
             try:
                 _handle(bot, j)

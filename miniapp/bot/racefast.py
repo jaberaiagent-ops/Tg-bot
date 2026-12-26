@@ -38,6 +38,8 @@ LINE = 600          # longest time in line, seconds
 KEEP = 20           # a retry this soon after the last try is the same order
 
 
+HOT = 5.0       # seconds: a send longer than this no longer holds the others up
+
 class Race:
     def __init__(self, g, offer):
         self.g, self.offer = g, offer
@@ -48,7 +50,7 @@ class Race:
         self.tm, self.at, self.seen = None, 0.0, 0.0
         self.rounds = []            # seconds each serial stayed open
         self.sends = []             # seconds the last sends took
-        self.sending = 0            # mints on their way: nobody starts a check meanwhile
+        self.sending = []           # when the mints on their way were sent: nobody starts a check meanwhile
         self.reading, self.until, self.began, self.known = False, 0.0, 0.0, False
 
     # ---- one reader for all: which serial is open, and since when
@@ -83,6 +85,11 @@ class Race:
                 for s in [s for s in self.claims if s <= tm]:
                     del self.claims[s]
             self.seen = now
+
+    def hot(self):
+        """A mint is being sent this moment. One that hangs (the tool may take minutes) stops nobody."""
+        now = time.time()
+        return any(now - t < HOT for t in list(self.sending))
 
     def busy(self):
         """Others are minting right now: a serial stays open for about two seconds."""
@@ -312,7 +319,7 @@ class Race:
                         rw = rw0
                     if rw0 and rw < rw0 * 0.8 - 0.01:
                         return no("reward changed from $%.2f to $%.2f, nothing was minted" % (rw0, rw))
-                if now >= next_at and not self.sending and len(left) < self.lanes(address) and self.quick(slot):
+                if now >= next_at and not self.hot() and len(left) < self.lanes(address) and self.quick(slot):
                     left.add(pool.submit(self.shot, slot, address, shares, bal))
                     shots += 1
                     dry += 1
@@ -364,12 +371,12 @@ class Race:
                         continue
                     age, t0 = time.time() - self.at, time.time()
                     with self.L:
-                        self.sending += 1
+                        self.sending.append(t0)
                     try:
                         ex = g["wallet"].execute(slot, rid)
                     finally:
                         with self.L:
-                            self.sending -= 1
+                            self.sending.remove(t0)
                     took = time.time() - t0
                     self.sends = (self.sends + [min(took, 3.0)])[-9:]
                     if not ex or (isinstance(ex, dict) and ex.get("__error")):

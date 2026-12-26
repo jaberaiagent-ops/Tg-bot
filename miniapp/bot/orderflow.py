@@ -253,3 +253,10 @@ class Kept(dict):
         if had:
             self._write()
         return v
+
+
+def broken(tg_id, offer, e):
+    """The task of this user's order ended in an error before it began: close the order."""
+    with db.conn() as c:
+        c.execute("UPDATE orders SET status='failed', err=?, updated=? WHERE tg_id=? AND offer=? AND status='running'"
+                  " AND mint_hash IS NULL", (("crash: %s" % e)[:200], int(time.time()), int(tg_id), str(offer)))

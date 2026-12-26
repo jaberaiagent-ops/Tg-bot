@@ -73,26 +73,16 @@ def wd_off():
 
 
 def wd_switch(on):
-    """Owner's switch. Works at once for the app and the bot, no restart. Only auto_max is touched;
-    requests already waiting stay waiting while off and are sent by themselves once on."""
-    p = os.path.join(BOT_DIR, "vault.json")
+    """Owner's switch. The bot changes its own file (this container cannot write there); requests
+    already waiting stay waiting while off and are sent by themselves once on."""
     with _WDSW:
-        with open(p) as f:
-            d = json.load(f)
-        if not re.fullmatch(r"0x[0-9a-fA-F]{40}", str(d.get("addr") or "")):
-            return False
-        if on:
-            if float(d.get("auto_max", WD_CAP)) <= 0:
-                d["auto_max"] = float(d.pop("auto_max_was", 0) or 0) or WD_CAP
-        elif float(d.get("auto_max", WD_CAP)) > 0:
-            d["auto_max_was"], d["auto_max"] = d.get("auto_max", WD_CAP), 0
-        tmp = "%s.%s.tmp" % (p, os.urandom(4).hex())
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        with os.fdopen(fd, "w") as f:
-            json.dump(d, f)
-        os.replace(tmp, p)
-    print("withdrawals switched", "ON" if on else "OFF", flush=True)
-    return True
+        _spool(OWNER_ID, {"kind": "wdsw", "on": bool(on)})
+        end = time.time() + 5
+        while time.time() < end:
+            if wd_off() == (not on):
+                return True
+            time.sleep(0.1)
+    return False
 
 
 MAX_OPEN_WD = 3                                    # same as the bot's db.MAX_OPEN_WD
@@ -170,6 +160,14 @@ def decorate(c, rows):
 def db():
     c = sqlite3.connect("file:%s?mode=ro" % DB, uri=True, timeout=5)
     c.row_factory = sqlite3.Row
+    try:
+        c.execute("SELECT 1 FROM users LIMIT 1").fetchone()
+    except sqlite3.OperationalError:    # the bot is just restarting: without its side files the database is whole
+        c.close()
+        if os.path.exists(DB + "-wal"):
+            raise
+        c = sqlite3.connect("file:%s?immutable=1" % DB, uri=True, timeout=5)
+        c.row_factory = sqlite3.Row
     return c
 
 
@@ -379,6 +377,39 @@ def bnb_balance(addr):
     return None
 
 
+_BAL = {}           # (kind, address) -> (when, last amount a node gave)
+_BAL_TTL = 6
+
+
+def _bal(kind, addr):
+    k = (kind, (addr or "").lower())
+    hit = _BAL.get(k)
+    if hit and time.time() - hit[0] < _BAL_TTL:
+        return hit[1]
+    v = (bnb_balance if kind == "bnb" else usdt_balance)(addr)
+    if v is not None:
+        if len(_BAL) > 20000:
+            _BAL.clear()
+        _BAL[k] = (time.time(), v)
+        return v
+    return hit[1] if hit and time.time() - hit[0] < 86400 else None
+
+
+def balances(addrs, wait=5.0):
+    """[(BNB, USDT)] of these wallets. A slow node is not waited for longer than `wait` seconds in all:
+    the last known amount is shown instead."""
+    end = time.time() + wait
+    f = [[(k, a, _POOL.submit(_bal, k, a)) for k in ("bnb", "usdt")] for a in addrs]
+
+    def got(k, a, x):
+        try:
+            return x.result(timeout=max(0.01, end - time.time()))
+        except Exception:  # noqa: BLE001
+            x.cancel()
+            return (_BAL.get((k, (a or "").lower())) or (0, None))[1]
+    return [tuple(got(*y) for y in p) for p in f]
+
+
 _LB = {"at": 0, "d": None, "w": None, "a": None}
 _LB_LOCK = threading.Lock()
 
@@ -478,7 +509,7 @@ KNOWN_AI = {"vondo.ai": "0x49fd56a94ed63e2e46182b8d64a0d688ced3461a"}
 _AIQ = {}  # address -> last time the bot was asked for its .ai name
 
 
-def ai_lookup(q):
+def ai_lookup(q, ask=True):
     """A .ai name <-> wallet address, from the wallets connected to Vondo Pay
     (and names the bot already looked up). Unknown names are never guessed."""
     q = str(q or "").strip().lower()
@@ -489,7 +520,9 @@ def ai_lookup(q):
                           " ORDER BY id DESC LIMIT 1", (q,)).fetchone()
         nm = (r["handle"].lower() if r else "") or next((k for k, v in KNOWN_AI.items() if v == q), "") \
             or next((k for k, v in names.items() if v == q), "")
-        if not nm and time.time() - _AIQ.get(q, 0) > 120:
+        if not nm and ask and time.time() - _AIQ.get(q, 0) > 120:
+            if len(_AIQ) > 5000:
+                _AIQ.clear()
             _AIQ[q] = time.time()
             _spool(0, {"kind": "ainame", "addr": q})
         return {"ok": True, "addr": q, "name": nm or None, "pending": not nm}
@@ -768,10 +801,10 @@ def act(user, body):
         _spool(tid, p)
         return {"ok": True}
     if kind == "ainame":
-        return ai_lookup(body.get("q"))
+        return ai_lookup(body.get("q"), few(tid, "ainame", 20))
     if kind == "elig":
         oid = str(body.get("offer") or "")
-        if not re.match(r"^[a-z0-9_]{1,40}$", oid):
+        if oid not in offers_meta():
             return {"ok": False, "err": "bad"}
         prev = _ELIG.get((tid, oid))
         if prev and now - prev[1] < 20:  # same answer for repeated opens
@@ -799,7 +832,7 @@ def act(user, body):
     if kind == "ccancel":
         # the user left the QR screen: that QR is closed, the next one is new
         rid = str(body.get("rid") or "")
-        if re.match(r"^[0-9a-f]{16}$", rid):
+        if re.match(r"^[0-9a-f]{16}$", rid) and few(tid, "ccancel", 20):
             _cancel_qr(tid, rid)
         return {"ok": True}
     if kind in ("connect_app", "payaddr"):
@@ -851,8 +884,16 @@ def act(user, body):
             return {"ok": False, "err": "nowallet"}
         busy = c.execute("SELECT 1 FROM orders WHERE tg_id=? AND lower(address)=? AND status IN (%s)"
                          % ",".join("?" * len(ACTIVE)), (tid, addr) + ACTIVE).fetchone()
+        # the bot runs one task per user, and one per wallet whoever connected it: say so now, not never
+        other = kind == "mint" and c.execute("SELECT 1 FROM orders WHERE status='running' AND (tg_id=? OR lower(address)=?)"
+                                             " LIMIT 1", (tid, addr)).fetchone()
+        off = kind == "mint" and c.execute("SELECT 1 FROM meta WHERE k='paused' AND v='1'").fetchone()
     if busy:
         return {"ok": False, "err": "walletbusy"}
+    if off:
+        return {"ok": False, "err": "paused"}
+    if other:
+        return {"ok": False, "err": "onetask"}
     payload = {"kind": kind, "addr": addr}
     if kind == "disconnect":
         payload["rid"] = os.urandom(8).hex()
@@ -954,6 +995,21 @@ _HITS_LOCK = threading.Lock()
 HITS_MAX, HITS_SEC = 150, 60  # the app itself stays well below this
 
 
+_FEW = {}
+
+
+def few(tid, what, n):
+    """True while this user asked for `what` no more than n times in the last minute."""
+    now = time.time()
+    if len(_FEW) > 5000:
+        _FEW.clear()
+    l = _FEW[(tid, what)] = [t for t in _FEW.get((tid, what), []) if now - t < 60]
+    if len(l) >= n:
+        return False
+    l.append(now)
+    return True
+
+
 def too_many(tid):
     now = time.time()
     with _HITS_LOCK:
@@ -1050,14 +1106,13 @@ def me(user):
         for r in c.execute("SELECT DISTINCT lower(address) a, offer FROM orders WHERE status='done' AND NOT " + PRE_SQL + " AND lower(address) IN (%s)"
                            % ",".join("?" * len(uniq)), [(w["address"] or "").lower() for w in uniq]) if uniq else []:
             used.setdefault(r[0], []).append(r[1])
-    bals = list(_POOL.map(lambda w: bnb_balance(w["address"]), uniq))
-    usdts = list(_POOL.map(lambda w: usdt_balance(w["address"]), uniq))
+    bals = balances([w["address"] for w in uniq])
     devs = dev_state(tid)
     wallets = [{"addr": short(w["address"]), "full": w["address"],
                 "dev": devs.get((w["address"] or "").lower(), [None])[0],
                 "name": w["handle"] or w["label"] or short(w["address"]),
                 "active": bool(w["active"]), "bnb": b, "usdt": us,
-                "used": used.get((w["address"] or "").lower(), [])} for w, b, us in zip(uniq, bals, usdts)]
+                "used": used.get((w["address"] or "").lower(), [])} for w, (b, us) in zip(uniq, bals)]
     hmap = {a: n for a, n in names_all.items() if n}
     hmap.update({w["full"].lower(): w["name"] for w in wallets})
 
@@ -1252,8 +1307,10 @@ class H(BaseHTTPRequestHandler):
             return self._send(404, '{"ok":false}')
         try:
             n = min(int(self.headers.get("Content-Length") or 0), 8192)
+            if n < 0:           # would read without end
+                raise ValueError
             body = json.loads(self.rfile.read(n) or b"{}")
-            if n < 0 or not isinstance(body, dict):
+            if not isinstance(body, dict):
                 raise ValueError
         except Exception:  # noqa: BLE001
             return self._send(400, '{"ok":false,"err":"bad"}')

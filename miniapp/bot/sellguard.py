@@ -29,6 +29,8 @@ _LOCK = threading.Lock()
 def _init(c):
     c.execute("CREATE TABLE IF NOT EXISTS mint_guard(hash TEXT PRIMARY KEY, offer TEXT, address TEXT,"
               " reward REAL, at INTEGER, state TEXT)")
+    if "ord" not in [r[1] for r in c.execute("PRAGMA table_info(mint_guard)")]:
+        c.execute("ALTER TABLE mint_guard ADD COLUMN ord INTEGER")     # the order this mint was sent for
 
 
 def _offer(oid):
@@ -36,18 +38,23 @@ def _offer(oid):
     return offerreg.get(oid) or {}
 
 
-def note(oid, address, h):
-    """Called right after a mint was sent. Must never disturb the task."""
+def note(oid, address, h, part=1.0, order=None):
+    """Called right after a mint was sent. Must never disturb the task.
+    part: how much of the job was really minted (0..1), order: its number when known."""
     try:
         h = str(h or "").lower()
         if not h.startswith("0x") or len(h) != 66:
             return
         import payrate
-        rw = float(payrate.reward(oid, address) or 0)
+        rw = round(float(payrate.reward(oid, address) or 0) * part, 2)
         with db.conn() as c:
             _init(c)
-            c.execute("INSERT OR IGNORE INTO mint_guard VALUES(?,?,?,?,?,'open')",
-                      (h, oid, str(address).lower(), rw, int(time.time())))
+            if order is None:
+                r = c.execute("SELECT id FROM orders WHERE offer=? AND lower(address)=? AND status IN"
+                              " ('running','queued') ORDER BY id LIMIT 1", (oid, str(address).lower())).fetchone()
+                order = r[0] if r else None
+            c.execute("INSERT OR IGNORE INTO mint_guard(hash,offer,address,reward,at,state,ord)"
+                      " VALUES(?,?,?,?,?,'open',?)", (h, oid, str(address).lower(), rw, int(time.time()), order))
     except Exception as e:  # noqa: BLE001
         print("sellguard note error", e, flush=True)
 
@@ -58,14 +65,24 @@ def _close(h, state):
 
 
 def _receipt(eng, h):
-    """True landed, False reverted, None not known (yet)."""
+    """True landed, False reverted, None not known (yet). A node that fails is not an answer: block -1."""
     r = eng.jager.rpc("eth_getTransactionReceipt", [h])
+    if isinstance(r, dict) and "__error" in r:
+        return None, -1
     if not isinstance(r, dict) or not r.get("status"):
         return None, None
     return int(r["status"], 16) == 1, int(r.get("blockNumber") or "0x0", 16)
 
 
 def _order(c, g):
+    """The order this mint was sent for. Never another user's order for the same wallet: that paid twice."""
+    if g.get("ord"):
+        r = c.execute("SELECT id, tg_id, status, mint_hash, err, updated FROM orders WHERE id=?", (g["ord"],)).fetchone()
+        return dict(r) if r else None
+    r = c.execute("SELECT id, tg_id, status, mint_hash, err, updated FROM orders WHERE lower(mint_hash)=? LIMIT 1",
+                  (g["hash"],)).fetchone()
+    if r:
+        return dict(r)
     r = c.execute("SELECT id, tg_id, status, mint_hash, err, updated FROM orders WHERE offer=? AND lower(address)=?"
                   " AND created BETWEEN ? AND ? ORDER BY id DESC LIMIT 1",
                   (g["offer"], g["address"], g["at"] - 7200, g["at"] + 5)).fetchone()
@@ -88,6 +105,8 @@ def _one(g, now):
     of = _offer(g["offer"])
     eng = importlib.import_module(of["stats"])
     ok, blk = _receipt(eng, g["hash"])
+    if blk == -1:
+        return None
     if ok is None:
         return _close(g["hash"], "never mined") if now - g["at"] > LOST else None
     if ok is False:
@@ -112,6 +131,8 @@ def _one(g, now):
     else:
         kw.update(status="done", step="s_done", sell_hash=sell)
     with db.conn() as c:     # only if nobody touched the order meanwhile
+        if c.execute("SELECT 1 FROM orders WHERE lower(mint_hash)=? AND id!=?", (g["hash"], o["id"])).fetchone():
+            return _close(g["hash"], "other order")
         n = c.execute("UPDATE orders SET %s, updated=? WHERE id=? AND status='failed'"
                       % ", ".join(k + "=?" for k in kw), (*kw.values(), int(now), o["id"])).rowcount
     if not n:
@@ -128,15 +149,40 @@ def _one(g, now):
         of.get("name"), o["id"], "টোকেন আছে, সেল চলছে" if left > 0 else "সেল আগেই হয়ে গেছে", rw))
 
 
-_SEEN = set()
+_SEEN, _TRY = set(), {}
+
+
+def _find_mint(of, eng, address, since, now):
+    """The mint of a wallet whose hash we never got (cut off, or the wallet tool did not answer)."""
+    import vaultpay as v        # its nodes serve logs
+    a = str(address).lower()
+    tip = int(v.rpc("eth_blockNumber", []), 16)
+    lo = tip - min(4500, int((now - since) / 0.44) + 200)
+    end = tip
+    while end > lo:
+        got = v.rpc("eth_getLogs", [{"address": eng.TOKEN, "fromBlock": hex(max(lo, end - 899)), "toBlock": hex(end),
+                                     "topics": [TRANSFER, None, "0x" + "0" * 24 + a[2:]]}])
+        for h in dict.fromkeys(str(g.get("transactionHash")) for g in reversed(got or [])):
+            t = v.rpc("eth_getTransactionByHash", [h]) or {}
+            if str(t.get("from") or "").lower() == a and str(t.get("to") or "").lower() == str(eng.MINT).lower():
+                b = v.rpc("eth_getBlockByNumber", [t["blockNumber"], False]) or {}
+                if int(b.get("timestamp") or "0x0", 16) >= since - 5:
+                    return h.lower()
+        end -= 900
+    return None
+
+
+TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
 
 
 def _orphans(now):
-    """Orders cut off by a restart with no mint written down: if tokens are there, sell them.
-    No reward is given here (no mint to prove it); the owner is told."""
+    """Orders that ended without a mint written down (a restart, or no answer from the wallet tool):
+    if tokens are there, the mint is looked up on the chain and the order is finished the normal way.
+    Not found: the tokens are sold, no reward is given (no mint to prove it) and the owner is told."""
     with db.conn() as c:
         rows = [dict(r) for r in c.execute(
-            "SELECT id, tg_id, address, offer, created FROM orders o WHERE status='failed' AND err LIKE 'interrupted%'"
+            "SELECT id, tg_id, address, offer, created FROM orders o WHERE status='failed'"
+            " AND (err LIKE 'interrupted%' OR err LIKE '%mint not confirmed%')"
             " AND updated>? AND NOT EXISTS (SELECT 1 FROM mint_guard g WHERE g.offer=o.offer"
             " AND g.address=lower(o.address) AND g.at>=o.created-5)", (now - 86400,))]
     for r in rows:
@@ -146,13 +192,27 @@ def _orphans(now):
         left = eng.token_balance_raw(r["address"])
         if left is None:
             continue
+        if left > 0:
+            try:
+                h = _find_mint(_offer(r["offer"]), eng, r["address"], r["created"], now)
+            except Exception as e:  # noqa: BLE001
+                _TRY[r["id"]] = _TRY.get(r["id"], 0) + 1
+                if _TRY[r["id"]] < 15:          # a minute for the nodes to answer
+                    continue
+                print("sellguard: mint not looked up", r["id"], str(e)[:100], flush=True)
+                h = None
+            if h:
+                _SEEN.add(r["id"])
+                print("sellguard: found the mint of order", r["id"], h, flush=True)
+                note(r["offer"], r["address"], h, order=r["id"])
+                continue
         _SEEN.add(r["id"])
         if left > 0:
             with db.conn() as c:
                 n = c.execute("UPDATE orders SET status='holding', step='s_hold', updated=? WHERE id=? AND status='failed'",
                               (int(now), r["id"])).rowcount
             if n:
-                _tell("🛟 রিস্টার্টে কাটা পড়া কাজ #%s: টোকেন আছে, সেল চলছে। রিওয়ার্ড দেওয়া হয়নি, মিন্টটা দেখে নিন।\n%s"
+                _tell("🛟 মাঝপথে কাটা পড়া কাজ #%s: টোকেন আছে, সেল চলছে। রিওয়ার্ড দেওয়া হয়নি, মিন্টটা দেখে নিন।\n%s"
                       % (r["id"], r["address"]))
 
 

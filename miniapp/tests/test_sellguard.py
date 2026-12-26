@@ -12,6 +12,7 @@ db.conn=conn;db.credit_once=co;sys.modules["db"]=db
 pr=types.ModuleType("payrate");pr.reward=lambda o,a:reg.get(o)["reward_usdt"];sys.modules["payrate"]=pr
 reg=types.ModuleType("offerreg");reg.get=lambda i:{"id":"x","name":"X","stats":"eng","reward_usdt":RW[0]} if i=="x" else None;RW=[1.9];sys.modules["offerreg"]=reg
 eng=types.ModuleType("eng");RC={};BAL={};eng.jager=types.SimpleNamespace(rpc=lambda m,a:RC.get(a[0]));eng.token_balance_raw=lambda a:BAL.get(a,0);eng._find_sell_tx=lambda a,b,s:"0xsell";sys.modules["eng"]=eng
+eng.TOKEN=eng.MINT="0x"+"7"*40;vp=types.ModuleType("vaultpay");vp.rpc=lambda m,p:"0x5f5e100" if m=="eth_blockNumber" else [];sys.modules["vaultpay"]=vp
 pt=types.ModuleType("partner");pm=[];pt.record_mint=lambda *a:pm.append(a);sys.modules["partner"]=pt
 bot=types.ModuleType("bot");told=[];bot.notify_owner=told.append;sys.modules["bot"]=bot
 sys.path.insert(0,"/home/user/Tg-bot/miniapp/bot");import sellguard as G
@@ -42,4 +43,7 @@ ok("restart before the hash was written: tokens still sold, no reward",S(9)["sta
 order(11,"failed",up=5);G.note("x",A(11),H(11));RC[H(11)]=L();G.tick();ok("just failed: waits a little",S(11)["status"]=="failed")
 order(12,"done",H(99));G.note("x",A(12),H(12));RC[H(12)]=L(0);G.tick();ok("reverted try of a finished order",GS(H(12))=="reverted")
 G.note("x",A(1),None);G.note("nope",A(1),"0x12");ok("bad notes ignored",True)
+RC[H(50)]=L();D.execute("INSERT INTO orders VALUES(50,1,?,'done','s',?,NULL,NULL,'',?,?,'x')",(A(50),H(50),now-90,now-60));D.execute("INSERT INTO orders VALUES(51,2,?,'failed','s',NULL,NULL,NULL,'used',?,?,'x')",(A(50),now-80,now-60))
+n=len(cred);D.execute("INSERT INTO mint_guard(hash,offer,address,reward,at,state) VALUES(?,'x',?,1.9,?,'open')",(H(50),A(50),now));G.tick();ok("same wallet in another account: never paid there",S(51)["status"]=="failed" and len(cred)==n and GS(H(50))=="ok",cred)
+order(60,"failed");G.note("x",A(60),H(60));RC[H(60)]={"__error":"down"};G.tick(now+4000);ok("node down: waits however long",GS(H(60))=="open")
 print("RESULT","FAIL" if bad else "PASS")

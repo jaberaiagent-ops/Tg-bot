@@ -24,7 +24,24 @@ def cfg():
 
 
 def on():
-    return cfg() is not None
+    """Is the contract in use? A file that is there but cannot be read still means yes:
+    then nothing is paid, instead of paying a second time from the old payout wallet."""
+    if cfg() is not None:
+        return True
+    try:
+        with open(CFG) as f:
+            json.load(f)
+        return False
+    except FileNotFoundError:
+        return False
+    except Exception:  # noqa: BLE001
+        return True
+
+
+def _remember(wid, h):
+    import db
+    with db.conn() as c:
+        c.execute("UPDATE withdrawals SET tx_hash=? WHERE id=? AND status='sending'", (h, int(wid)))
 
 
 def auto_max():
@@ -45,7 +62,8 @@ def state(fresh=False):
     return s
 
 
-def ready(need=0.0):
+def ready(need=0.0, one=None):
+    """Can `need` be paid now? `one`: the biggest single payment in it, for the per-payment limit."""
     import vaultpay
     try:
         s = state()
@@ -57,7 +75,7 @@ def ready(need=0.0):
         return False, "vault paused"
     if s["gas_bnb"] < MIN_GAS:
         return False, "gas wallet low: %.5f BNB" % s["gas_bnb"]
-    if need and float(need) > s["max"] + 1e-9:
+    if need and float(need if one is None else one) > s["max"] + 1e-9:
         return False, "over vault max %.2f" % s["max"]
     if need and s["balance"] + 1e-9 < float(need):
         return False, "short: %.2f / %.2f USDT" % (s["balance"], float(need))
@@ -107,7 +125,7 @@ def pay(wid, to, amount, out):
     if send_amt <= 0:
         out["err"] = "security: amount below fee"
         return out
-    r = vaultpay.pay(vault, wid, to, send_amt)
+    r = vaultpay.pay(vault, wid, to, send_amt, sent=lambda h: _remember(wid, h))
     out["hash"] = r.get("hash")
     if _full(r.get("hash")):
         _SENT.setdefault(int(wid), []).append(r["hash"])
@@ -289,7 +307,7 @@ def auto_retry(db, notify, enqueue, every=20):
     out = []
     for w in rows:
         amt = float(w["amount"])
-        ok, why = ready(need + amt)
+        ok, why = ready(need + amt, amt)
         if not ok:
             if _once("s:" + str(why).split(":")[0], 1800):
                 tot = sum(float(x["amount"]) for x in rows)

@@ -19,7 +19,7 @@
     "SPOOL": "/spool"
    },
    "volumes": [
-    "/docker/hermes-agent-buwz/data/agentbot:/bot",
+    "/docker/hermes-agent-buwz/data/agentbot:/bot:ro",
     "/dev/null:/bot/vault_operator.key:ro",
     "/docker/hermes-agent-buwz/data/vondoapp:/app:ro",
     "/docker/hermes-agent-buwz/data/vondoapp/spool:/spool"
@@ -50,7 +50,7 @@
     "PYTHONDONTWRITEBYTECODE": "1"
    },
    "volumes": [
-    "/docker/hermes-agent-buwz/data/agentbot:/bot",
+    "/docker/hermes-agent-buwz/data/agentbot:/bot:ro",
     "/dev/null:/bot/vault_operator.key:ro",
     "/docker/hermes-agent-buwz/data/vondoapp:/out",
     "/docker/hermes-agent-buwz/data/.env:/env/.env:ro"
