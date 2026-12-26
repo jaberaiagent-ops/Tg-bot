@@ -30,8 +30,10 @@ ERRORS = {"41aaf0fd": "mint refused: this wallet has no Binance .ai Agent ID",
 AGAIN = ("risk", "preview again", "simulation", "abnormal", "slippage")      # refused: nothing was sent
 SELL_SLIPS = (5, 8, 11, 15)     # % a sale may bring less than its price right now, one step per refusal
 WAIT = 600                      # a turn waits this long for a sale that takes mints at a fair price
-CALM, CALM_S, TOP = 0.50, 120, 0.70     # allowed loss, as a part of the reward: first CALM_S seconds, later
+CALM, CALM_S, TOP = 0.50, 120, 0.76     # allowed loss, as a part of the reward: first CALM_S seconds, later
 BASE = 0.058                    # mint fee + sale tax + swap fees, as a part of the price: never asked to be less
+TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+UNSOLD = 12                     # blocks: whoever minted in these and still holds the tokens sells before us
 HOLD = 12                       # one wallet keeps the pool for itself at most this long
 LATER = ("chain read failed", "balance read failed", "price moved", "reverted") + AGAIN  # worth another turn
 _KIND = {}
@@ -108,7 +110,7 @@ def install(g, offer):
     TOKEN, SALE, USDT, WBNB = g["TOKEN"], g["MINT"], g["USDT"], g["WBNB"]
     path = [TOKEN, USDT, WBNB]
     quotes, L = {}, threading.Lock()
-    gate, turn, wide = Gate(), {}, [1, 0.0]      # turn: wallet -> the loss it may take, while its order runs
+    gate, turn, wide, soon = Gate(), {}, [1, 0.0], [None, 0.0]      # turn: wallet -> the loss it may take, while its order runs
 
     def call(to, sel, *a, frm=None, value=None):
         r, e = g["_call"](to, "0x" + sel + "".join(word(x) for x in a), frm, value)
@@ -232,6 +234,51 @@ def install(g, offer):
             return None
         return (q[0] / 1e18 - out * (1 - TAX / 100) + g["GAS_TOTAL_BNB"]) * px
 
+    def unsold(least):
+        """Tokens minted in the last seconds, by anyone, that have not been sold yet; None when unknown.
+
+        Half of all minters sell within 5 blocks. Their sales fall between our mint and our sale, each
+        takes 1 % off the price, and the price of this moment does not show it (2026-12-26: at the same
+        limit the real cost was 1.60 USDT on average without this look, 1.23 with it)."""
+        if time.time() - soon[1] < 0.8:
+            return soon[0]
+        rpc, v = g["jager"].rpc, None
+        try:
+            n = int(rpc("eth_blockNumber", [], timeout=3), 16)
+            logs = rpc("eth_getLogs", [{"address": TOKEN, "fromBlock": hex(n - UNSOLD + 1), "toBlock": "latest",
+                                        "topics": [TRANSFER]}], timeout=3)
+            if isinstance(logs, list):
+                mine = {x.lower() for x in (SALE, g["PAIR"], g["ROUTER"], TOKEN)} | {"0x" + "0" * 40}
+                held = {}
+                for x in sorted(logs, key=lambda x: (int(x["blockNumber"], 16), int(x["logIndex"], 16))):
+                    a, b = ("0x" + t[-40:].lower() for t in x["topics"][1:3])
+                    if a in mine and a != g["PAIR"].lower() and b not in mine and int(x["data"], 16) >= least:
+                        held[b] = int(x["data"], 16)
+                    elif b in mine:
+                        held.pop(a, None)
+                v = sum(held.values())
+        except Exception as e:  # noqa: BLE001
+            log("%s unsold: %s" % (offer, str(e)[:100]))
+        soon[:] = v, time.time()
+        return v
+
+    def full_loss(q):
+        """loss_of() with the sales that will come before ours already taken off the price."""
+        seen = {}
+        t = threading.Thread(target=lambda: seen.update(p=unsold(q[1] // 2)), daemon=True)
+        t.start()
+        loss = loss_of(q)
+        t.join(4)
+        p, rv, px = seen.get("p"), None, g["bnb_usdt"]()
+        if loss is None or not p or not px:
+            return loss
+        rv, out = reserves(), quote_out_raw(q[1])
+        if not rv or not out or rv[0] <= 0:
+            return loss
+        keep, a, p, own = 1 - TAX / 100, rv[0], p / 1e18, q[1] / 1e18
+        left = a / (a + p * keep) * (a + own * keep) / (a + p * keep + own * keep)
+        return loss + out * keep * (1 - left) * px
+
     def limit(q, pay, took):
         """The loss in USDT an order may take now: half the reward, more after two minutes of waiting."""
         return max(pay * (CALM if took < CALM_S else TOP), min(BASE * q[4] / 1e18, pay * 0.85))
@@ -283,7 +330,7 @@ def install(g, offer):
             q = quote(int(shares), fresh=n > 1)
             if not q:
                 continue
-            if n > 1 and address in turn and (loss_of(q) or 0) > turn[address]:
+            if n > 1 and address in turn and (full_loss(q) or 0) > turn[address]:
                 return no("price moved")       # back to waiting, nothing was sent
             bal = int(float(g["bnb_of"](address)) * 1e18)
             value = min(q[0] * SLIP // 100, bal - int(GAS_KEEP * 1e18))
@@ -308,7 +355,7 @@ def install(g, offer):
             n0 = nonce(address)
             if address in turn:                # the last look: seconds have passed since the price was checked
                 q = quote(int(shares), fresh=True)
-                now = loss_of(q) if q else None
+                now = full_loss(q) if q else None
                 if now is None or now > turn[address]:
                     log("%s price moved before the mint: %s USDT, nothing sent" % (offer, now and round(now, 2)))
                     return no("price moved")
@@ -352,6 +399,8 @@ def install(g, offer):
             took = time.time() - t0
             q = quote(int(shares))
             loss, pay = loss_of(q) if q else None, pay_of(address)
+            if loss is not None and loss <= limit(q, pay, took):
+                loss = full_loss(q)
             if loss is None:
                 why, step = "the sale contract takes no mints right now - nothing sent", "no_read"
             elif loss > limit(q, pay, took):

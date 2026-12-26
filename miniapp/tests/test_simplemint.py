@@ -58,6 +58,11 @@ def rpc(m, p, timeout=20):
         if m == "eth_getTransactionReceipt":
             r = RCPT.get(p[0]); return None if not r or tm.time() < r[0] else {"status": r[1], "blockNumber": hex(int(r[0] / 0.45))}
         if m == "eth_getBlockByNumber": return {"transactions": []}
+        if m == "eth_getLogs":          # S["held"]: how many wallets minted just now and still hold; S["gone_"]: sold again
+            if S.get("nolog"): return {"__error": "limit exceeded"}
+            pad = lambda x: "0x" + x[2:].rjust(64, "0"); W = ["0x%040x" % (0xfff000 + i) for i in range(S.get("held", 0))]
+            row = lambda f, t, n: {"topics": [p[0]["topics"][0], pad(f), pad(t)], "data": hex(ISS), "blockNumber": p[0]["fromBlock"], "logIndex": hex(n)}
+            return [row(SALE, x, i) for i, x in enumerate(W)] + ([row(x, PAIR, 900 + i) for i, x in enumerate(W)] if S.get("sold") else []) + [row(SALE, PAIR, 990), row(PAIR, "0x" + "9" * 40, 991)]
         if m == "eth_getCode": return "0x" + "60" * 40
         to, d = p[0]["to"].lower(), p[0].get("data", ""); s, a = d[2:10], d[10:74]; who = "0x" + a[-40:]
         if to == SALE:
@@ -214,6 +219,12 @@ def moving(*a, **k):
     return x
 S["hit"] = 1; w.preview = moving; a = user(78); n = len(MINTS); t0 = tm.time(); r = E.mint_then_sell("s", a); w.preview = keep; dt = tm.time() - t0
 ok("price falls between the check and the mint: not sent, minted when it is back", r["ok"] and len(MINTS) == n + 1 and dt > 18, (dt, r))
+# ---- strangers who minted just now and will sell before us (26 Dec: 0.25 USDT each, in the smaller real pool); a wrong wait would last for minutes ----
+a = user(80); S["held"] = 25; n = len(MINTS); threading.Timer(15 / FAST, lambda: S.update(sold=1)).start(); t0 = tm.time(); r = E.mint_then_sell("s", a); dt = tm.time() - t0
+ok("others still have to sell: waited for them, then minted and sold", r["ok"] and len(MINTS) == n + 1 and 14 < dt < 32 and XT[a] == 0, (dt, r))
+a = user(81); t0 = tm.time(); r = E.mint_then_sell("s", a); ok("they have all sold: no waiting", r["ok"] and tm.time() - t0 < 20, (tm.time() - t0, r))
+a = user(82); S.update(sold=0, nolog=1); t0 = tm.time(); r = E.mint_then_sell("s", a); ok("the node gives no list: mints as before", r["ok"] and tm.time() - t0 < 20, (tm.time() - t0, r)); S.update(held=0, nolog=0)
+a = user(83); S["held"] = 1; t0 = tm.time(); r = E.mint_then_sell("s", a); ok("one of them in a big pool: no waiting", r["ok"] and tm.time() - t0 < 20, (tm.time() - t0, r)); S["held"] = 0
 g_ = simplemint.Gate(); al = lambda: True; g_.enter("x", lambda: 1, al); t0 = tm.time()
 ok("a stuck wallet does not hold the pool for ever", g_.enter("y", lambda: 1, al) and 11 < tm.time() - t0 < 14); t0 = tm.time()
 ok("a cancelled one leaves the line", not g_.enter("z", lambda: 1, lambda: False) and g_.line == [] and g_.enter("z", lambda: 2, al) and tm.time() - t0 < 2)
