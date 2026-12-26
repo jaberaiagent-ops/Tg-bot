@@ -1,4 +1,4 @@
-"""Channel posts: real cost, once each, private figures left out, owner as the fallback. PD=folder with the bot files."""
+"""Channel posts: the same card with the offer name on top, real cost, once each, owner as the fallback. PD=folder with the bot files."""
 import ast, os, re, sys, threading, time, types
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(H, "..", "bot"))
 import channelpost as cp, receipt
@@ -8,6 +8,9 @@ bad = []
 def ok(n, c, x=""):
     print("OK " if c else "BAD", n, "" if c else x); c or bad.append(n)
 class DB:
+    def conn(s):
+        import sqlite3
+        c = sqlite3.connect(":memory:"); c.execute("CREATE TABLE orders(id INTEGER PRIMARY KEY, offer, mint_hash)"); c.execute("INSERT INTO orders VALUES(1,'ximflow',?)", (M,)); return c
     def __init__(s): s.m = {}
     meta_get = lambda s, k, d=None: s.m.get(k, d)
     def meta_set(s, k, v): s.m[k] = v
@@ -31,6 +34,8 @@ B = types.ModuleType("botx"); sys.modules["botx"] = B
 B.__dict__.update(db=DB(), OWNER=1, send=send, send_photo=photo, sys=sys, traceback=__import__("traceback"), notify_owner=lambda t: out.append((1, t, None)),
     vaultwd=types.SimpleNamespace(on=lambda: True, fee_for=lambda a: .01 if a < 1 else 0.0))
 exec("\n".join(ast.get_source_segment(src, n) for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name in want), B.__dict__)
+import json, tempfile
+_h = cp.HERE; cp.HERE = tempfile.mkdtemp(); json.dump({"offers": [{"id": "ximflow", "name": "Xmf"}]}, open(cp.HERE + "/offers.json", "w"))
 def wait(n=1, t=6):
     e = time.time() + t
     while time.time() < e and len(out) + len(pics) < n: REAL(.02)
@@ -42,14 +47,15 @@ job = lambda m=M, **k: B.admin_receipt(777000111, A, "demo.ai", .0236, .0228, m,
 job(); wait(); c, t, _ = out[-1]
 ok("goes to the channel only", c == cp.CHANNEL and len(out) == 1, out)
 ok("cost comes from the chain", "0.00081 BNB" in t and "$0.49" in t and "0.03000 \u2192 0.02919" in t, t)
-ok("no id number, no bot balance", "777000111" not in t and "88.77" not in t and "balance" not in t.lower(), t)
+ok("the rest is the same card", "777000111" in t and "balance now: 88.77 USDT" in t, t)
+ok("offer name on top, bold", t.startswith("\u2705 *XMF \u00b7 JOB DONE*\n"), t)
 ok("name, wallet, reward, links", all(k in t for k in ("@Demo_user", A, "demo.ai", "+1.45", M, X, "sell after mint: 4s")), t); print(t)
 job(); REAL(.4); ok("the same task is posted once", len(out) == 1, len(out))
 out.clear(); V.update(cost_bnb=.0005, bal0=.02); job("0x" + "d" * 64); wait(); ok("several mints: counted from the first balance", "0.01050 BNB" in out[-1][1], out[-1][1])
 V.update(cost_bnb=-.001, bal0=.05); job("0x" + "7" * 64); wait(2); ok("a gain is shown as a gain", "+0.00100 BNB" in out[-1][1], out[-1][1])
 out.clear(); receipt.verify = lambda *a, **k: {"ok": False, "why": "tx failed x"}; job("0x" + "e" * 64); wait(); ok("chain says failed: owner only, full text", out[-1][0] == 1 and len(out) == 1 and "777000111" in out[-1][1], out)
 out.clear(); receipt.verify = lambda *a, **k: {"ok": False, "why": "not found on chain"}; job("0x" + "f" * 64); wait(); ok("chain silent: the bot's own figures", out[-1][0] == cp.CHANNEL and "0.00090 BNB" in out[-1][1], out)
-out.clear(); job("0x" + "1" * 64, credited=False); wait(); ok("nothing credited: owner only", out[-1][0] == 1, out)
+out.clear(); job("0x" + "1" * 64, credited=False); wait(); ok("nothing added again: says so, not in the owner's chat", out[-1][0] == cp.CHANNEL and "already paid" in out[-1][1], out)
 out.clear(); job(None); wait(); ok("no mint hash: owner only", out[-1][0] == 1, out)
 receipt.verify = lambda *a, **k: dict(V)
 out.clear(); fail.update(n=2, d={"parameters": {"retry_after": 1}}); job("0x" + "2" * 64); wait(); ok("told to slow down: waits, then posts", out[-1][0] == cp.CHANNEL and len(out) == 1, out)

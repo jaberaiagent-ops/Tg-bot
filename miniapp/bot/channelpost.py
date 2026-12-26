@@ -7,7 +7,7 @@ than Telegram's channel limit, so it can never hold up a mint, a sell or a payou
  - A withdrawal is posted as a picture with the amount that really arrived.
  - Each one is posted once. If the channel cannot be reached the owner gets the text, so
    nothing is lost. Problems of any kind still go to the owner only.
-The channel is public: no Telegram id numbers and no bot balances are written there.
+The task card is the owner's own card, unchanged, with the offer's name on top (owner's choice).
 """
 import collections
 import json
@@ -52,7 +52,7 @@ def _once(bot, key):
 
 
 def task(bot, d):
-    """d: text(cost_line) -> message, mint, sell, addr, b0, px, line (the bot's own figures), owner_text."""
+    """d: text(offer name, cost line) -> message, mint, sell, addr, b0, px, line (the bot's own figures), owner_text."""
     _put(bot, dict(d, kind="task"))
 
 
@@ -113,7 +113,7 @@ def _do(bot, d):
         line, ok = _real(d)
         if ok and not _once(bot, "m" + str(d.get("mint") or "")):
             return
-        if not (ok and _try(lambda: bot.send(CHANNEL, d["text"](line)))):
+        if not (ok and _try(lambda: bot.send(CHANNEL, d["text"](offer(bot, d.get("mint")), line)))):
             bot.send(bot.OWNER, d["owner_text"])
         return
     if not _once(bot, "w%s" % d["wid"]):
@@ -169,6 +169,22 @@ def aside(path, d):
 def short(a):
     a = str(a or "")
     return "%s\u2026%s" % (a[:6], a[-4:]) if len(a) > 12 else a
+
+
+def offer(bot, mint):
+    """The name of the offer this mint was made for."""
+    try:
+        with bot.db.conn() as c:
+            r = c.execute("SELECT offer FROM orders WHERE mint_hash=? ORDER BY id DESC LIMIT 1", (str(mint),)).fetchone()
+        oid = str((r[0] if r else "") or "")
+        with open(os.path.join(HERE, "offers.json"), encoding="utf-8") as fh:
+            for o in json.load(fh)["offers"]:
+                if o.get("id") == oid:
+                    return str(o.get("name") or oid).upper()
+        return oid.upper()
+    except Exception as e:  # noqa: BLE001
+        print("channelpost: offer name", str(e)[:120], flush=True)
+        return ""
 
 
 def label(bot, tg_id):

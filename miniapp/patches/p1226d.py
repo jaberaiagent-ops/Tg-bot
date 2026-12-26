@@ -8,17 +8,15 @@ def go(D):
         send(OWNER, text)
         return True
 ''', '''    text = "\\n".join(lines)
-    if credited and str(mint_hash or "").startswith("0x") and str(sell_hash or "").startswith("0x"):
-        try:  # owner 2026-12-26: this card goes to the channel; no id number and no bot balance there
+    if str(mint_hash or "").startswith("0x") and str(sell_hash or "").startswith("0x"):
+        try:  # owner 2026-12-26: this card goes to the channel, with the offer's name on top
             import channelpost
 
-            def _pub(line):
-                x = ["\\u2705 *JOB DONE*", "", who, "`%s`  (%s)" % (short, ai), "", line]
-                if secs is not None:
-                    x.append("   sell after mint: %ss" % secs)
-                return "\\n".join(x + ["", "\\U0001F381 *Reward paid:* +%.2f USDT" % (reward or 0), "",
-                                      "Mint: https://bscscan.com/tx/%s" % mint_hash,
-                                      "Sell: https://bscscan.com/tx/%s" % sell_hash])
+            def _pub(name, line):
+                x = list(lines)
+                x[0] = "\\u2705 *%s*" % ((name + " \\u00b7 " if name else "") + "JOB DONE")
+                x[5] = line
+                return "\\n".join(x)
             channelpost.task(sys.modules[__name__], {
                 "text": _pub, "mint": mint_hash, "sell": sell_hash, "addr": wallet_addr, "b0": b0, "px": px,
                 "line": _rc_line(b0, b1, px, _tr, cost_bnb, got_bnb), "owner_text": text})
