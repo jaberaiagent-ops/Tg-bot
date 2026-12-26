@@ -3,6 +3,8 @@
 
   * own(): what only the user can fix (Developer Mode, sign-in, daily limit) ends the order at once;
   * Line: only orders whose wallet is ready take a turn; a cancelled order leaves at once;
+  * an offer that closes ends every order that has not minted yet (owner 2026-12-26): it does not
+    go on by itself when the offer opens again, the user taps again. What is minted is still sold;
   * resume(): orders cut off by a restart before their mint went out go on by themselves,
     under the same order number.
 """
@@ -17,6 +19,7 @@ import db
 HERE = os.path.dirname(os.path.abspath(__file__))
 OWN = ("daily limit", "developer mode is not enabled", "session expired", "session has expired", "not logged in")
 CUT = "interrupted by a restart - safe to retry"
+SHUT = "offer closed: order cancelled, nothing was spent. Order again when it opens"
 MAX_AGE = 3600        # an order older than this is not picked up again
 MAX_TIMES = 6         # ... nor one that was cut off this many times (one restart can count twice)
 SETTLE = 10           # a mint sent just before the restart shows on chain by then
@@ -29,6 +32,61 @@ def own(err):
     """Can only the user solve this?"""
     e = str(err or "").lower()
     return any(w in e for w in OWN)
+
+
+# ---- an offer closes -------------------------------------------------------------------
+SHUT_AFTER = 5.0      # closed for this long (two reads of the site), so one odd answer cancels nobody
+_SHUT = {}            # offer -> when it was last seen closed
+_SINCE = {}           # offer -> closed since
+
+
+def closed(offer, created):
+    """Was the offer closed at some time after this order was made?"""
+    return float(created or 0) <= _SHUT.get(str(offer), -1)
+
+
+def gone(offer):
+    """Why the order of a wallet ended while it was still waiting."""
+    return SHUT if _SINCE.get(str(offer)) or time.time() - _SHUT.get(str(offer), 0) < 120 else "order cancelled"
+
+
+def look(offers, state, paused=False, now=None):
+    """Note which offers are closed; the waiting orders see it themselves (closed())."""
+    now = now or time.time()
+    for o in offers:
+        oid = str(o["id"])
+        st = "off" if paused else state(o)
+        if st in ("off", "end"):
+            if now - _SINCE.setdefault(oid, now) >= SHUT_AFTER or paused:
+                if oid not in _SHUT or _SHUT[oid] < _SINCE[oid]:
+                    print("orderflow: %s closed, its waiting orders end" % oid, flush=True)
+                _SHUT[oid] = now
+        elif st == "on":
+            _SINCE.pop(oid, None)
+
+
+def watch(every=2.0):
+    """One thread for all offers, also for those that come later."""
+    def run():
+        import offerpost
+        import offerreg
+        while True:
+            try:
+                look(offerreg.all(), offerpost.state, db.bot_paused())
+            except Exception as e:  # noqa: BLE001
+                print("orderflow watch", str(e)[:120], flush=True)
+            time.sleep(every)
+    threading.Thread(target=run, daemon=True, name="offerclosed").start()
+
+
+def _made(oid):
+    """(offer, created) of an order."""
+    try:
+        with db.conn() as c:
+            r = c.execute("SELECT offer, created FROM orders WHERE id=?", (oid,)).fetchone()
+        return (r[0], r[1]) if r else ("", time.time())
+    except Exception:  # noqa: BLE001
+        return "", time.time()
 
 
 # ---- the line --------------------------------------------------------------------------
@@ -50,10 +108,13 @@ class Line:
         me = [oid, ready or (lambda: True), time.time()]
         with self.L:
             self.wait.append(me)
-        shown, look = None, time.time() + 3
+        shown, look, made = None, time.time() + 3, _made(oid)
         try:
             while True:
                 if stop and stop():
+                    return False
+                if closed(*made):
+                    fail(oid, SHUT)
                     return False
                 now = time.time()
                 if now >= look:
@@ -105,12 +166,12 @@ def alive_order(oid):
 
 
 def alive_wallet(offer, address):
-    """Is there still an order behind this wallet's race?"""
+    """Is there still an order behind this wallet's race? Asked only before its mint."""
     try:
         with db.conn() as c:
-            r = c.execute("SELECT 1 FROM orders WHERE offer=? AND lower(address)=? AND status IN ('running','queued')"
-                          " LIMIT 1", (offer, str(address).lower())).fetchone()
-        return bool(r)
+            r = c.execute("SELECT created FROM orders WHERE offer=? AND lower(address)=? AND status IN"
+                          " ('running','queued') ORDER BY id DESC LIMIT 1", (offer, str(address).lower())).fetchone()
+        return bool(r) and not closed(offer, r[0])
     except Exception:  # noqa: BLE001
         return True
 
@@ -198,6 +259,8 @@ def resume(rows, press, wait=SETTLE, grace=60):
             try:
                 if _TAKE.get(k) != r["id"]:
                     continue                    # the user was quicker
+                if closed(r["offer"], r["created"]):
+                    continue                    # closed below
                 if _tokens(r["offer"], r["address"]) != 0:
                     with _L:                    # minted after all, or unknown: never mint twice
                         _TAKE.pop(k, None)
@@ -213,7 +276,7 @@ def resume(rows, press, wait=SETTLE, grace=60):
             with _L:
                 left = _TAKE.get(k) == r["id"] and _TAKE.pop(k)
             if left:
-                fail(r["id"])
+                fail(r["id"], SHUT if closed(r["offer"], r["created"]) else CUT)
     t = threading.Thread(target=run, daemon=True, name="resume")
     if rows:
         t.start()

@@ -272,13 +272,13 @@ def install(g, offer):
         if not g["_ref"]():
             return no(g["NO_REF_ERR"])
         if address in turn and address not in gate.inside and not gate.enter(address, width, lambda: alive(address)):
-            return no("price moved" if alive(address) else "order cancelled")
+            return no("price moved" if alive(address) else orderflow.gone(offer))
         end, last, n = time.time() + 90, "chain read failed", 0
         while time.time() < end:
             if n:
                 time.sleep(min(1.0 + 0.5 * n, 4))
                 if not alive(address):
-                    return no("order cancelled")
+                    return no(orderflow.gone(offer))
             n += 1
             q = quote(int(shares), fresh=n > 1)
             if not q:
@@ -304,7 +304,7 @@ def install(g, offer):
                 log("%s mint try %d: %s" % (offer, n, last))
                 continue
             if not alive(address):
-                return no("order cancelled")
+                return no(orderflow.gone(offer))
             n0 = nonce(address)
             if address in turn:                # the last look: seconds have passed since the price was checked
                 q = quote(int(shares), fresh=True)
@@ -379,7 +379,7 @@ def install(g, offer):
             if time.time() - t0 >= WAIT:
                 return end(why, step)
             if not alive(address):
-                return end("order cancelled", None)
+                return end(orderflow.gone(offer), None)
             if on_wait and time.time() - said > 5:
                 said = time.time()
                 try:

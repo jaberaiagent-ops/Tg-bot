@@ -588,6 +588,8 @@ def _less(oid, x, v=None):
 def _uerr(e):
     """A short reason a user can act on, never the raw error."""
     e = str(e or "").lower()
+    if "offer closed" in e:      # it closed while the order was waiting (bot/orderflow.py)
+        return "closed"
     if "settled" in e or "partner: rejected" in e or "already used" in e or "already mint" in e:   # this wallet already did the offer, here or elsewhere
         return "used"
     if "locked_other" in e:

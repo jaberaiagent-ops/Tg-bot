@@ -26,6 +26,11 @@ for t in (0.0, 0.5, 1.2, 2.5):
     r, s = run(new, t); ok("last mint lands after %.1f s: all in one sale at once" % t, r["ok"] and s[0] == 1000 and s[2] < t + 0.8, s)
 r, s = run(new, None); ok("last mint never lands: the 9 are sold after 4 s", r["ok"] and s[0] == 900 and 4 <= s[2] < 5.2, s)
 ok("floor follows the amount", s[1] == int(.9 * 10 ** 18), s[1])
+cut2 = new[new.index("    if 0 < int(m.get(\"minted\")"):new.index("    # `sell_secs` must measure")]
+def part(minted, shares=10, held=0):
+    g = dict(m={"minted": minted}, shares=shares, held_raw=held, want_raw=1000, sell_raw=held + 1000, pre_quote=2.0)
+    exec("if 1:\n" + cut2, g); return g["sell_raw"], round(g["pre_quote"], 6)
+ok("closed after 4 of 10 mints: exactly those 4 are sold, without waiting", part(4) == (400, .8) and part(10) == (1000, 2.0) and part(None) == (1000, 2.0) and part(5, held=1000) == (1500, 1.5), part(4))
 try: p1226f.apply(new); ok("patch only once", False)
 except AssertionError: ok("patch only once", True)
 print("FAILED" if bad else "ALL GOOD"); sys.exit(bool(bad))

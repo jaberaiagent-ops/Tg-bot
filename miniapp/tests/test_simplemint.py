@@ -174,6 +174,13 @@ for i, d in ((60, 1.0), (61, .985), (62, .96), (63, .85)):
 r, dt, a = gap(64, drop=.98, fall=.02); ok("price keeps falling 2 % a second: sold at once", r["ok"] and dt < 8, (dt, r)); print("   sold %.1f s after the mint" % dt)
 a = user(65); XT[a] = ISS; ALLOW[a] = 1 << 255; q = E.quote_out_raw(ISS); b0 = BNB[a]; LOG.clear(); r = E.sell_fast("s", a, ISS, q)
 ok("a calm market: first try", r["ok"] and sum(x[0] == "pv" for x in LOG) == 1, (r, LOG))
+# ---- the offer closes at the very moment of the mint: the sale must go at once all the same ----
+def shut_now(o, a_, h, **k): NOTE.append((o, a_, h)); GONE.add(a_); SITE.update(orders_closed=True, sale_paused=True); SHUT.add(a_); E.mint_status(True)
+sg.note, keepn = shut_now, sg.note
+for i in (90, 91, 92):
+    r, dt, a = gap(i, drop=.985 if i == 91 else 1.0); ok("offer closed right after the mint: still sold at once", r["ok"] and r["sell_hash"] and XT[a] == 0 and dt < 5 and not E.mint_status(True)["open"], (dt, r)); print("   sold %.1f s after the mint" % dt)
+    SITE.update(orders_closed=False, sale_paused=False); E.mint_status(True)
+sg.note = keepn
 mins = []; keep = w.preview
 def spy(sl, f, to, d, **k): mins.append(int(d[74:138], 16) / 1e18); return keep(sl, f, to, d, **k)
 a = user(66); XT[a] = ISS; ALLOW[a] = 0; q = E.quote_out_raw(ISS); w.preview = spy; r = E.sell_fast("s", a, ISS, q, arm_timeout=14); w.preview = keep

@@ -14,7 +14,7 @@ STUCK = 2700
 # the user's own reasons: nothing for the owner to fix
 OWN = ("not enough bnb", "insufficient", "no agent id", "no binance .ai", "developer mode", "session expired",
        "not logged in", "exceeds", "rejected", "locked_other", "mint quota", "already minted", "not eligible",
-       "soldout", "sold out")
+       "soldout", "sold out", "offer closed")
 _SAID = {}
 
 

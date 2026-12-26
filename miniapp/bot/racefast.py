@@ -307,7 +307,8 @@ class Race:
                 if now >= next_look:
                     next_look = now + 5
                     if not self.alive(address):
-                        return no("order cancelled")
+                        import orderflow
+                        return no(orderflow.gone(self.offer))
                 if now >= next_lock:
                     next_lock = now + 60
                     self.relock(address)
