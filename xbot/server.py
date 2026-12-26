@@ -44,7 +44,7 @@ for k, v in list(fans.items()):
 mem = jload('memory.json', {})
 if 'r' not in mem: mem = {'r': {k: v for k, v in mem.items() if isinstance(v, list)}, 'p': {}, 't': mem.get('_t', {}), 'l': mem.get('_l', 0)}
 pool, need, pend, vis, ping = jload('pool.json', {}), {}, {}, {}, [0]
-rq, circ, cids = jload('rq.json', []), jload('circle.json', {}), {}
+rq, circ, cids, myp = jload('rq.json', []), jload('circle.json', {}), {}, jload('myposts.json', {})
 for v in pool.values(): v.pop('asked', None)
 def qsave(): jsave('pool.json', pool); jsave('rq.json', rq)
 def enq(t, parent='', oth=()):
@@ -251,20 +251,49 @@ def ingest(d):
         elif k == 'mine':
             mine = sorted([t for t in items if t['user'].lower() == ME and not t.get('rep') and not t.get('repost')], key=age)[:6]
             for t in mine:
+                myp[t['id']] = int(now)
                 if now - vis.get(t['id'], 0) > 50 * 60: vis[t['id']] = now; need[t['url']] = ('thread', t['id'], now)
+            for x in sorted(myp, key=myp.get)[:-300]: myp.pop(x)
+            jsave('myposts.json', myp)
         elif k == 'ctx':
             pu, data, _ = need.pop(url, (None, None, 0))
-            if pu == 'reply':
+            api = any(a.get('conv') for a in items); by = {a['id']: a for a in items}
+            if pu == 'reply' and api:
+                t = by.get(data) or (pend.get(data) or (None,))[0]
+                if data not in by and data in pend and pend[data][0].get('_n', 0) < 3:
+                    pend[data][0]['_n'] = pend[data][0].get('_n', 0) + 1; need[url] = ('reply', data, now); log('reply page not loaded, retry', url)
+                elif t:
+                    pend.pop(data, None); root = by.get(t.get('conv'))
+                    mine = (root['user'].lower() == ME) if root else (t.get('conv') in myp)
+                    ans = any(a['user'].lower() == ME and a.get('rid') == data for a in items)
+                    if mine and not ans and once(t['conv'], t['user']):
+                        pv = by.get(t.get('rid')); par = pv['text'] if pv and pv['user'].lower() == ME else (root['text'] if root else '')
+                        enq(t, par, others([a for a in items if a.get('conv') == t['conv']], {data}))
+                    else: log('skip reply (%s)' % ('not my post' if not mine else 'answered' if ans else 'already suggested'), t['url'])
+            elif pu == 'reply':
                 ids = [a['id'] for a in items]; i = ids.index(data) if data in ids else -1
                 if i < 0 and data in pend and pend[data][0].get('_n', 0) < 3:
                     pend[data][0]['_n'] = pend[data][0].get('_n', 0) + 1; need[url] = ('reply', data, now); ids = None
                 t = None if ids is None else pend.pop(data, (items[i] if i >= 0 else None, 0))[0]
                 ans = 0 <= i < len(items) - 1 and items[i + 1]['user'].lower() == ME
-                if t and i > 0 and items[0]['user'].lower() == ME and not ans and once(items[0]['id'], t['user']):
+                if t and len(items) <= 1:  # old extension in a background tab sees only one post: decide from the search result
+                    if [h.lower() for h in re.findall(r'@(\w+)', t.get('rep', ''))] == [ME] and once('?' + t['id'], t['user']): enq(t)
+                elif t and i > 0 and items[0]['user'].lower() == ME and not ans and once(items[0]['id'], t['user']):
                     par = next((a['text'] for a in reversed(items[:i]) if a['user'].lower() == ME), '')
                     enq(t, par, others(items[1:], {data}))
                 elif t: log('skip reply (not my post or already done)', t['url'])
                 elif ids is None: log('reply page not loaded, retry', url)
+            elif pu == 'thread' and api and data in by and by[data]['user'].lower() == ME:
+                par, n = by[data]['text'], 0; myp[data] = int(now)
+                conv = [a for a in items if a.get('conv') == data and a['id'] != data and not a.get('ad')]
+                done = {a.get('rid') for a in conv if a['user'].lower() == ME}
+                for a in conv:
+                    if a['user'].lower() == ME or a.get('ruser', '').lower() != ME or age(a) > 3 * 86400: continue
+                    new = a['id'] not in seen; seen[a['id']] = int(now)
+                    if spam(a): continue
+                    if new: addfan(a['user'], 3)
+                    if a['id'] not in done and a['url'] not in sentu and n < 40 and once(data, a['user']):
+                        n += 1; pv = by.get(a.get('rid')); enq(a, pv['text'] if pv and pv['id'] != data else par, others(conv, {a['id']}))
             elif pu == 'thread' and items and items[0]['user'].lower() == ME:
                 par, done, n = items[0]['text'], set(), 0
                 for a in items[1:]:
@@ -280,15 +309,15 @@ def ingest(d):
                         n += 1; enq(a, par, others(items[1:], {a['id']}))
             elif pu == 'full' and data in pool:
                 c, rs = pool[data], refs_l()
-                if not any(a['id'] == data for a in items):
+                if data not in by:
                     c['tries'] = c.get('tries', 0) + 1; c.pop('asked', None)
                     if c['tries'] >= 2: pool.pop(data); seen[data] = int(now)
                     items = []
-                for a in items:
-                    if a['id'] == data: c['text'], c['vid'], c['alt'] = a['text'], a.get('vid'), a.get('alt', '')
-                rest = [a for a in items if a['id'] != data and a['user'].lower() != c['user'].lower()]
+                else:
+                    c['text'], c['vid'], c['alt'] = by[data]['text'], by[data].get('vid'), by[data].get('alt', '')
+                rest = [a for a in items if a['id'] != data and a['user'].lower() != c['user'].lower() and (not api or a.get('conv') == by[data].get('conv'))]
                 c['others'] = others(rest); c['read'] = bool(items)
-                if any(a['user'].lower() == ME for a in rest): pool.pop(data); seen[data] = int(now); log('skip, already commented', c['url'])
+                if any(a['user'].lower() == ME for a in rest): pool.pop(data, None); seen[data] = int(now); log('skip, already commented', c['url'])
                 c['refhit'] = list(dict.fromkeys(a['user'] for a in rest if a['user'].lower() in rs))
                 c['refc'] = ['@%s: %s' % (a['user'], a['text'][:200]) for a in rest if a['user'].lower() in rs][:3]
         elif k in ('home', 'post'):
@@ -306,7 +335,7 @@ def ingest(d):
             mem['p'][w] = list(dict.fromkeys(['@%s: %s' % (who, t['text'][:400]) for t in mine if not t.get('rep') and not t.get('repost')] + mem['p'].get(w, [])))[:30]
             prs = []
             for i, t in enumerate(items[1:], 1):
-                pv = items[i - 1]
+                pv = {a['id']: a for a in items}.get(t.get('rid')) or items[i - 1]
                 if t['user'].lower() == w and t.get('rep') and t.get('text') and pv['user'].lower() != w and pv.get('text') and pv['user'].lower() in t['rep'].lower():
                     prs.append('post by @%s: "%s" => @%s replied: "%s"' % (pv['user'], pv['text'][:160].replace('\n', ' '), who, t['text'][:160]))
             mem.setdefault('x', {})[w] = list(dict.fromkeys(prs + mem.get('x', {}).get(w, [])))[:30]
@@ -396,5 +425,5 @@ def loop():
 
 threading.Thread(target=loop, daemon=True).start()
 threading.Thread(target=tgpoll, daemon=True).start()
-log('server up v6')
+log('server up v7')
 ThreadingHTTPServer(('', 8080), H).serve_forever()

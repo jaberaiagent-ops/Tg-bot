@@ -55,10 +55,10 @@ async function run(server, url, kind) {
   await chrome.tabs.update(t.id, {url});
   for (let i = 0; i < 15; i++) { await sleep(1000); if ((await chrome.tabs.get(t.id)).status === 'complete') break; }
   await sleep(rnd(4500, 7000));
-  const [{result}] = await chrome.scripting.executeScript({target: {tabId: t.id}, func: scrape, args: [kind]});
+  const [{result}] = await chrome.scripting.executeScript({target: {tabId: t.id}, world: 'MAIN', func: scrape, args: [kind]});
   if (result && result.rl) return 'rl';
   const items = (result && result.items) || [];
-  const r = await fetch(server, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({kind, url, items})});
+  const r = await fetch(server, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({kind, url, items, api: !!(result && result.api), v: '1.5'})});
   const j = await r.json();
   const {need = []} = await chrome.storage.local.get('need');
   await chrome.storage.local.set({need: [...new Set([...need, ...(j.need || [])])].slice(0, 30), visit: j.visit || [], count: items.length});
@@ -72,6 +72,48 @@ async function scrape(kind) {
     const tab = [...document.querySelectorAll('[role="tab"]')].find(e => e.innerText.trim() === 'Following');
     if (tab && tab.getAttribute('aria-selected') !== 'true') { tab.click(); await sl(3500); }
   }
+  if (kind === 'home') {
+    // keep the feed moving a little so X loads the next page of the Following tab
+    for (let i = 0; i < 2; i++) { window.scrollBy(0, 1500); await sl(1200); }
+  }
+  // 1) preferred: the data X itself downloaded (works in a background tab, has the whole conversation)
+  const api = (() => {
+    const cap = window.__xcap || [], res = [], ids = new Set();
+    const pick = {home: /HomeLatestTimeline/, ctx: /TweetDetail/, reply: /SearchTimeline/, mine: /UserTweets\b/, post: /UserTweets\b/, sample: /UserTweetsAndReplies/}[kind];
+    if (!pick) return null;
+    let bodies = cap.filter(c => pick.test(c.u));
+    if (!bodies.length && kind === 'home') bodies = cap.filter(c => /HomeTimeline/.test(c.u));
+    if (!bodies.length) return null;
+    const walk = (o, ad, d) => {
+      if (!o || typeof o !== 'object' || d > 40) return;
+      if (Array.isArray(o)) { for (const x of o) walk(x, ad, d + 1); return; }
+      ad = ad || !!o.promotedMetadata;
+      const tw = o.tweet && o.tweet.legacy ? o.tweet : o, L = tw.legacy;
+      if (L && tw.rest_id && (L.full_text !== undefined) && tw.core) {
+        const ur = (tw.core.user_results || {}).result || {};
+        const user = (ur.core && ur.core.screen_name) || (ur.legacy && ur.legacy.screen_name);
+        if (user && !ids.has(tw.rest_id)) {
+          ids.add(tw.rest_id);
+          const note = tw.note_tweet && tw.note_tweet.note_tweet_results && tw.note_tweet.note_tweet_results.result;
+          let text = note && note.text ? note.text : String(L.full_text || '').slice((L.display_text_range || [0])[0]);
+          text = text.replace(/\s*https:\/\/t\.co\/\w+$/g, '').trim();
+          const media = ((L.extended_entities || {}).media) || [];
+          let time = ''; try { time = new Date(L.created_at).toISOString(); } catch (e) {}
+          res.push({user, id: tw.rest_id, url: 'https://x.com/' + user + '/status/' + tw.rest_id, time, text,
+            repost: !!(L.retweeted_status_result || L.retweeted_status_id_str), rep: L.in_reply_to_screen_name ? 'Replying to @' + L.in_reply_to_screen_name : '',
+            rid: L.in_reply_to_status_id_str || '', ruser: L.in_reply_to_screen_name || '', conv: L.conversation_id_str || '',
+            ad: !!ad, more: false, ver: !!ur.is_blue_verified, vid: media.some(m => m.type === 'video' || m.type === 'animated_gif'),
+            alt: media.map(m => m.ext_alt_text).filter(Boolean).join(' | ').slice(0, 400), likes: L.favorite_count || 0, nrep: L.reply_count || 0});
+        }
+        return; // do not descend into quoted / retweeted posts
+      }
+      for (const k in o) walk(o[k], ad, d + 1);
+    };
+    for (const b of bodies) walk(b.j, false, 0);
+    return res.length ? res : null;
+  })();
+  if (api) return {items: api, api: true};
+  // 2) fallback: read what is drawn on the page
   const out = {};
   const rounds = kind === 'ctx' ? 6 : kind === 'home' ? 5 : 3;
   for (let i = 0; i < rounds; i++) {

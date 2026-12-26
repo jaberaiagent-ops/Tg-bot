@@ -1,10 +1,35 @@
 {
   "manifest_version": 3,
   "name": "X Comment Helper",
-  "version": "1.4",
+  "version": "1.5",
   "description": "Reads new X posts/replies and sends them to your own server for comment suggestions.",
-  "permissions": ["alarms", "tabs", "scripting", "storage"],
-  "host_permissions": ["https://x.com/*", "https://srv2159311.hstgr.cloud/*"],
-  "background": {"service_worker": "bg.js"},
-  "action": {"default_popup": "popup.html", "default_title": "X Comment Helper"}
+  "permissions": [
+    "alarms",
+    "tabs",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://x.com/*",
+    "https://srv2159311.hstgr.cloud/*"
+  ],
+  "background": {
+    "service_worker": "bg.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "X Comment Helper"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://x.com/*"
+      ],
+      "js": [
+        "hook.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ]
 }
