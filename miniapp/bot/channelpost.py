@@ -124,7 +124,7 @@ def _slip(bot, d, oid, name, secs, cost):
     if f.get("cost_bnb") is None:
         return False
     f["at"] = receipt.when(f.pop("ts", d["at"]), 360, "en")
-    kb = {"inline_keyboard": [[{"text": "\U0001F50D Wallet on BscScan", "url": "https://bscscan.com/address/" + str(d["addr"])}]]}
+    kb = {"inline_keyboard": [[{"text": "\U0001F50D %s \u00b7 BscScan" % (f.get("wallet") or "Wallet"), "url": "https://bscscan.com/address/" + str(d["addr"])}]]}
     cap = "\u2705 %s \u00b7 JOB DONE\n%s" % (name or f.get("offer") or "", label(bot, d["tg"]))
     try:
         os.makedirs(OUT, exist_ok=True)

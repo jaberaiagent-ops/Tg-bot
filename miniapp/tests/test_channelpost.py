@@ -51,6 +51,7 @@ job(); wait(); c, sz, cap, kb = pics[-1]
 ok("the receipt picture goes to the channel only", c == cp.CHANNEL and sz > 9000 and not out, (pics, out))
 ok("offer name and user under it", cap == "\u2705 XMF \u00b7 JOB DONE\n@Demo_user", cap)
 ok("one button: the wallet on BscScan, no mint or sell link", str(kb).count("http") == 1 and "https://bscscan.com/address/" + A in str(kb), kb)
+ok("the button carries the .ai name", "demo.ai \u00b7 BscScan" in str(kb), kb)
 job(); REAL(.5); ok("the same task is posted once", len(pics) == 1, pics)
 receipt.render_aside = draw
 n = lambda: (out.clear(), pics.clear(), figs.clear())
