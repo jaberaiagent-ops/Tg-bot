@@ -125,6 +125,20 @@ def verify(init_data):
         return None
 
 
+def shut_out(user):
+    """A blocked account does not get into the app at all (owner 2026-12-27, bot/banwall.py)."""
+    try:
+        with db() as c:
+            u = c.execute("SELECT banned FROM users WHERE tg_id=?", (int(user["id"]),)).fetchone()
+            if u and u["banned"]:
+                return True
+            n = str(user.get("username") or "").strip().lower()
+            return bool(n and c.execute("SELECT 1 FROM name_bans WHERE lower(handle)=?", (n,)).fetchone())
+    except Exception as e:  # noqa: BLE001 - a fault here must not lock everybody out; every action checks again
+        print("shut_out:", type(e).__name__, str(e)[:80], flush=True)
+        return False
+
+
 def av_key(tid):
     """Unguessable file name for a user's photo (so ids can't be enumerated)."""
     return hmac.new(_secret(), b"av:%d" % int(tid), hashlib.sha256).hexdigest()[:20]
@@ -1509,6 +1523,8 @@ class H(BaseHTTPRequestHandler):
             return self._send(429, '{"ok":false,"err":"busy"}')
         if not OPEN_ALL and str(user["id"]) not in ALLOW:
             return self._send(200, '{"ok":false,"err":"soon"}')
+        if shut_out(user):
+            return self._send(200, '{"ok":false,"err":"blocked"}')
         try:
             if p == PREFIX + "/api/act":
                 return self._send(200, json.dumps(act(user, body)))

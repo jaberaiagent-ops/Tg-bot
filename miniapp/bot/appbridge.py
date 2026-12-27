@@ -725,6 +725,9 @@ def _connect_app(bot, j):
         addr = p.address()
         if not addr:
             return _cstat(rid, tid, stage="fail", err="cancel" if p.closed else "noaddr")
+        import banwall
+        if banwall.caught(tid, addr, "connect"):    # a blocked person's wallet: the login is thrown away below
+            return _cstat(rid, tid, stage="fail", err="blocked")
         dev, exp = devmode.said(p.settings())
         slot = bot.new_slot_for(tid)
         p.move(slot)
@@ -785,6 +788,9 @@ def _payaddr(bot, j):
     pend = [w for w in bot.db.user_withdrawals(tid, 5) if w.get("status") in ("queued", "sending")]
     if pend:
         return _result(j.get("rid"), tid, {"ok": False, "err": "locked"})
+    import banwall
+    if banwall.caught(tid, addr, "payout"):
+        return _result(j.get("rid"), tid, {"ok": False, "err": "bad"})
     try:
         addr = bot.guard.check_wd_address(addr, tid)
     except Exception as e:  # noqa: BLE001
@@ -870,6 +876,9 @@ def _handle(bot, j):
     if kind == "transfer":
         return threading.Thread(target=_transfer, args=(bot, j), daemon=True).start()
     if kind == "mint":
+        import banwall
+        if banwall.caught(int(j["tg_id"]), str(j["addr"]), "mint"):
+            return
         return _mint(bot, int(j["tg_id"]), str(j["offer"]), str(j["addr"]).lower(), j.get("tz"), j.get("lang"))
     if kind == "disconnect":
         return threading.Thread(target=_disconnect, args=(bot, j), daemon=True).start()
@@ -1035,6 +1044,11 @@ def _guard(bot):
 
 def start(bot):
     _guard(bot)
+    try:                     # blocked people and their wallets
+        import banwall
+        banwall.start(bot)
+    except Exception:  # noqa: BLE001
+        traceback.print_exc()
     threading.Thread(target=_loop, args=(bot,), daemon=True, name="appbridge").start()
     try:                     # tells the channel when an offer opens or closes
         import offerpost
