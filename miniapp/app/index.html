@@ -121,7 +121,7 @@ label{font-size:14px;font-weight:600;display:block;margin:14px 0 6px}
 input{width:100%;font:inherit;font-size:16px;min-height:50px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px}
 .amtrow{display:flex;gap:8px;margin-top:8px}
 .amtrow button{flex:1;min-height:40px;border-radius:10px;background:var(--card);font-weight:600;font-size:14px}
-.toast{position:absolute;left:18px;right:18px;bottom:calc(80px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--app);border-radius:14px;padding:14px 16px;font-weight:600;font-size:15px;z-index:9;transition:opacity .2s}
+.toast{position:fixed;left:18px;right:18px;bottom:calc(80px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--app);border-radius:14px;padding:14px 16px;font-weight:600;font-size:15px;z-index:1200;transition:opacity .2s}
 .toast[hidden]{display:none!important}
 .prof{display:flex;align-items:center;gap:14px;margin:4px 0 8px}
 .av{width:56px;height:56px;border-radius:50%;background:var(--acc);display:grid;place-items:center;font-weight:800;font-size:22px;color:var(--acc-ink)}
@@ -319,6 +319,14 @@ button.item{width:100%;text-align:left;color:inherit;font:inherit}
 .rc{background:var(--card);border-radius:18px;padding:4px 16px;margin-bottom:14px}
 .rc .r{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line,rgba(127,127,127,.15));font-size:14.5px}
 .rc .r:last-child{border-bottom:0}.rc .r span{color:var(--mute)}.rc .r b{font-weight:700;text-align:right}
+.pfb{--c:var(--ok);background:linear-gradient(100deg,color-mix(in srgb,var(--c) 17%,var(--card)),var(--card) 75%);border:1px solid color-mix(in srgb,var(--c) 32%,transparent);border-radius:18px;padding:11px 16px;margin-bottom:12px}.pfb.bad{--c:#ef4444}
+.pfb .pg{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px;font-weight:600;color:var(--mute)}
+.pfb .pv{font-size:30px;line-height:1.15;font-weight:800;letter-spacing:-.02em;color:var(--ok);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pfb .ps{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 12px;font-size:12.5px;color:var(--mute);margin-top:7px;padding-top:8px;border-top:1px solid color-mix(in srgb,var(--c) 22%,transparent)}.pfb .ps b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pfb p{margin:7px 0 0;font-size:12.5px;line-height:1.35;color:#ef4444;font-weight:600}
+.mwo{display:flex;align-items:center;gap:11px;background:var(--card);border-radius:16px;padding:10px 13px;margin:12px 0 10px}.mwo .tok{width:40px;height:40px;flex:none}.mwo .t{flex:1;min-width:0;line-height:1.3}.mwo .t b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mwo .t small{font-size:12.5px;color:var(--mute)}.mwo>span{flex:none;font-size:12.5px;font-weight:800;color:#22c55e;background:rgba(34,197,94,.13);border-radius:10px;padding:6px 10px}
+#mwp .pkl{max-height:52vh;margin:0 0 10px}#mwp .wdc{padding-top:18px}#mwp h3{margin-top:0}
+.btn .pz{display:inline-block;width:11px;height:13px;border:solid currentColor;border-width:0 4px;margin-right:9px;vertical-align:-1px;box-sizing:border-box}
 .neg2{color:#ef4444!important}.rc #olq:not(:last-child) .r:last-child{border-bottom:1px solid var(--line,rgba(127,127,127,.15))}.rc #olq .r{align-items:baseline}.rc .r b small{display:block;font-size:12px;color:var(--mute);font-weight:500}
 .res{border-radius:18px;padding:16px;text-align:center;margin-bottom:14px}
 .res.up{background:rgba(34,197,94,.14);color:#16a34a}.res.dn{background:rgba(227,32,42,.12);color:#e3202a}
@@ -508,12 +516,12 @@ function waitSub(o){const w=o.w;return o.at?soonTxt(o):w&&w.need?`${w.done.toLoc
 // The numbers of a waiting offer, a few seconds old at most, without loading the page again.
 function waitNow(w){if(w)for(const id in w){const o=OFFERS.find(x=>x.id===id&&x.st==="soon"),n=w[id];if(!o||!n||JSON.stringify(n)===JSON.stringify(o.w))continue;const k=known(o);o.w=n;if(!k&&S.tab==="offers"&&$("sheet").hidden){render();continue}
  document.querySelectorAll(".oc.so").forEach(e=>{if(e.dataset.open===id)e.outerHTML=offerCard(o)});if(cur&&cur.id===id&&!$("sheet").hidden){cur=o;$("sbody").innerHTML=waitView(o)}}}
-function waitView(o){const w=o.w||{},n=w.need,r=(k,v,c)=>`<div class="r"><span>${wt(k)}</span><b${c?` style="color:${c}"`:""}>${v}</b></div>`,p=o.at&&o.at>Date.now()?sop(o.at):null,rows=`${w.reward>0?r("rw",usd(w.reward),"var(--ok)"):""}${w.cost>0?`<div class="r"><span>${t("costl")}</span><b>${w.cost} BNB</b></div>`:""}${w.loss?r("ls",usd(w.loss[0])+" – "+usd(w.loss[1]),"var(--bad,#e5484d)"):""}${n?r("sh",w.done.toLocaleString()+" / "+n.toLocaleString()+" "+wt("sho")):""}${n&&wNum(w.pool)?r("pl",w.pool+" BNB"):""}`;
+function waitView(o){const w=o.w||{},n=w.need,r=(k,v,c)=>`<div class="r"><span>${wt(k)}</span><b${c?` style="color:${c}"`:""}>${v}</b></div>`,p=o.at&&o.at>Date.now()?sop(o.at):null,both=w.loss&&w.reward>0,rows=`${w.reward>0&&!both?r("rw",usd(w.reward),"var(--ok)"):""}${w.cost>0?`<div class="r"><span>${t("costl")}</span><b>${w.cost} BNB</b></div>`:""}${w.loss&&!both?r("ls",usd(w.loss[0])+" – "+usd(w.loss[1]),"var(--bad,#e5484d)"):""}${n?r("sh",w.done.toLocaleString()+" / "+n.toLocaleString()+" "+wt("sho")):""}${n&&wNum(w.pool)?r("pl",w.pool+" BNB"):""}`;
  return `${p?`<div class="sov"><div class="sobx" data-sob="${o.at}">${["sod","soh","som","sos"].map((k,i)=>`<div><b>${p[i]}</b><span>${t(k)}</span></div>`).join("")}</div><p class="sow">${t("soat")} <b>${soWhen(o.at)}</b></p></div>`:""}
  ${n?`<div class="devbox" id="wwarn"><b>⚠ ${wt("h").replace("{n}",n.toLocaleString())}</b><p>${wt("a")}</p></div>`:""}
- ${rows?`<div class="rc">${rows}</div>`:""}
+ ${both?pfBox(1,w.reward,pf("wh"),sgn(w.reward-w.loss[1])+" … "+sgn(w.reward-w.loss[0]),pf("wl"),"−"+usd(w.loss[0])+" … "+usd(w.loss[1]).slice(1),"").replace(t("perTask"),wt("rw")):""}${rows?`<div class="rc">${rows}</div>`:""}
  ${n?`<div class="${leftCls(100-w.done/n*100)}">${leftIn(Math.max(0,100-w.done/n*100)).replace((LFL[S.lang]||LFL.en).l,wt("lf"))}</div>`:""}
- <button class="btn y sm" disabled>⏸ ${wt("off")}</button><p class="note" style="color:#d97706">${wt(n?"b":"w")}</p>`}
+ <button class="btn y sm" disabled><i class="pz"></i>${wt("off")}</button><p class="note" style="color:#d97706${S.owner?";padding-bottom:70px":""}">${wt(n?"b":"w")}</p>`}
 function soonView(o){const p=o.at&&o.at>Date.now()?sop(o.at):null;return `<div class="sov"><div class="tok" style="background:${o.c}">${lgo(o)}</div><b class="son">${o.name}</b><span class="sopill">${t("soont")}</span>
  ${p?`<div class="sobx" data-sob="${o.at}">${["sod","soh","som","sos"].map((k,i)=>`<div><b>${p[i]}</b><span>${t(k)}</span></div>`).join("")}</div><p class="sow">${t("soat")} <b>${soWhen(o.at)}</b></p>`:o.at?`<p class="sow"><b>${t("opening")}</b></p>`:`<p class="sow">${t("sont")}</p>`}</div>`}
 let soR=0;setInterval(()=>{let hit=false;document.querySelectorAll("[data-so]").forEach(e=>{const at=+e.dataset.so;e.textContent=soCd(at);if(at<=Date.now())hit=true});
@@ -534,8 +542,15 @@ function offerCard(o,full){
  const sb=o.pz?t("pz"):o.st==="live"?(o.noSupply?t("liveNow"):`${(o.cap-o.done).toLocaleString()} ${t("shleft")}`):o.st==="soon"?(known(o)?waitSub(o):soonTxt(o)):`${o.date} · ${LIVE?nTasks(o.tasks):o.mine+" "+t("tasks")}`;
  const rw=o.st==="soon"?(LIVE&&o.w&&o.w.reward>0?`<b>${usd(o.w.reward)}</b><small>⏸ ${t("mof")}</small>`:`<span class="sopill">${known(o)?"⏸ "+t("mof"):t("soonp")}</span>`):o.st==="end"?(LIVE&&!o.mine?`<small>${({en:"You did not join",bn:"আপনি করেননি",zh:"未参与"})[S.lang]||""}</small>`:`<b>${usd(o.mine*o.earn)}</b><small>${t("youmade")}</small>`):`<b>${usd(o.earn)}</b><small>${t("pertask")}</small>`;
  return `<button class="oc ${cls}" data-open="${o.id}"><div class="tok" style="background:${o.c}">${lgo(o)}</div><div class="mid"><div class="nm">${o.name}</div><div class="sb"><i></i><span>${sb}</span></div></div><div class="rw">${rw}</div><span class="chev">›</span></button>`}
-function offerInfo(o){const left=o.cap-(o.done||0),pc=Math.round(left/o.cap*100);return `${leftBox(o)}<div class="rc">
- <div class="r"><span>${t("perTask")}</span><b class="pos">${usd(o.earn)}</b></div>
+const PFT={en:{h:"Avg profit ≈",hl:"Avg result ≈",r:"Reward",l:"Loss",w:"The loss is bigger than the reward now. Better wait a little.",wh:"Result ≈",wl:"Loss"},
+bn:{h:"গড় প্রফিট ≈",hl:"গড় ফল ≈",r:"রিওয়ার্ড",l:"লস",w:"এখন লস রিওয়ার্ডের চেয়ে বেশি। একটু পরে করলে ভালো।",wh:"হাতে থাকবে ≈",wl:"লস"},
+zh:{h:"平均利润 ≈",hl:"平均结果 ≈",r:"奖励",l:"损耗",w:"目前损耗高于奖励，建议稍等。",wh:"结果 ≈",wl:"亏损"}};
+const pf=k=>(PFT[S.lang]||PFT.en)[k],sgn=v=>(v<0?"−":"+")+usd(Math.abs(v)),hasLoss=o=>LIVE&&typeof (OFX[o.id]||{}).loss==="number";
+const pfBox=(bad,rw,h,v,ll,ls,n)=>`<div class="pfb${bad?" bad":""}"><div class="pg"><span>${t("perTask")}</span><b class="pv">${usd(rw)}</b></div><div class="ps"><span>${h} <b class="${bad?"neg2":"pos"}">${v}</b></span><span>${ll} <b class="neg2">${ls}</b></span></div>${n?`<p>${n}</p>`:""}</div>`;
+// One task in one look: the reward, less what mint + sale costs, is what stays (owner 2026-12-27).
+function pfIn(o){if(!hasLoss(o))return "";const l=OFX[o.id].loss,p=Math.round((o.earn-l)*100)/100,bad=p<0;return pfBox(bad,o.earn,pf(bad?"hl":"h"),sgn(p),pf("l"),"−"+usd(l),bad?pf("w"):"")}
+function offerInfo(o){const left=o.cap-(o.done||0),pc=Math.round(left/o.cap*100);return `${LIVE?`<div id="opf">${pfIn(o)}</div>`:""}${leftBox(o)}<div class="rc">
+ ${hasLoss(o)?"":`<div class="r"><span>${t("perTask")}</span><b class="pos">${usd(o.earn)}</b></div>`}
  <div class="r"><span>${t("costl")}</span><b id="ofc">${o.pay==="USDT"?o.cost+" USDT":o.bnb+" BNB"}</b></div>
  ${LIVE&&o.pay!=="USDT"?`<div class="r"><span>${(NDL[S.lang]||NDL.en)}</span><b id="ofn">${needTxt(o)}</b></div>`:""}
  ${LIVE?`<div id="olq">${liqIn(o)}</div>`:""}
@@ -691,9 +706,19 @@ function drawSheet(){
   <div class="bar" style="margin-top:10px"><div style="width:${run*20}%"></div></div></div>
   <div class="rc"><div class="r"><span>${t("pleft")}</span><b>${pc}%<small>${left.toLocaleString()} ${t("shleft")}</small></b></div></div>`;
  }else{
-  if(LIVE&&pick==="ask")dvNeed();h+=pick==="trk"?trkView():pick==="dev"&&WAL[dvI]?dvView(WAL[dvI]):offerInfo(o)+(pick==="ask"?`<h2>${t("pickw")}</h2>${WAL.map((w,i)=>{const U=o.pay==="USDT",need=U?o.cost:((eligOf(o.id).cost>0)?eligOf(o.id).cost:parseFloat(o.bnb))+((eligOf(o.id).extra>0)?eligOf(o.id).extra:0.001),okw=w.on&&(U?w.usdt>=need&&w.bnb>=0.001:w.bnb>=need);const EL=eligOf(o.id),usedw=(w.used||[]).includes(o.id)||(EL.used||[]).includes((w.full||"").toLowerCase());const st=!w.on?"off":usedw?"used":trkBusy(o.id,w.full)?"run":LIVE&&dvSt(w)===0?"dev":!EL.done||!(need>0)||(LIVE&&dvSt(w)==null)?"chk":okw?"ok":"low";return `<button class="w" ${st==="ok"?`data-pick="${i}"`:st==="dev"?`data-dev="${i}"`:`data-nopick="${st}"`}>${wNo(w,i)}<div class="t"><b>${w.aid}</b><small>${U?`<span class="cu">${w.usdt.toFixed(2)} USDT</span> · `:""}<span class="cb">${dn4(w.bnb)} BNB</span></small>${st==="low"?`<small class="exp">${t("need")} ${U?need.toFixed(2)+" USDT":up4(need)+" BNB"}</small>`:""}</div>${st==="low"?`<span class="wsts"><span class="wst ok">${t("ws_ok")}</span><span class="wst low">${t("ws_low")}</span></span>`:`<span class="wst ${st}">${t("ws_"+st)}</span>`}</button>`}).join("")}`:(o.pz?`<button class="btn y sm" disabled>⏸ ${t("pz")}</button><p class="note" style="color:#d97706">${t("pzn")}</p>`:`<button class="btn y sm" data-act="ask">${t("start")}</button>`)+`<p class="note">${t("disc")}</p>`);
+  if(LIVE&&pick==="ask")dvNeed();h+=pick==="trk"?trkView():pick==="dev"&&WAL[dvI]?dvView(WAL[dvI]):offerInfo(o)+(o.pz?`<button class="btn y sm" disabled><i class="pz"></i>${t("pz")}</button><p class="note" style="color:#d97706">${t("pzn")}</p>`:`<button class="btn y sm" data-act="ask">${t("start")}</button>`)+`<p class="note">${t("disc")}</p>`;
  }
- $("sbody").innerHTML=h}
+ $("sbody").innerHTML=h;mwDraw()}
+/* Mint + Sell: the wallets come up from below, like at a transfer; each one says whether it can do this offer. */
+const mwOn=()=>pick==="ask"&&!!cur&&cur.st==="live"&&!cur.pz&&!run&&seg==="task"&&!$("sheet").hidden,mwEl=t=>({en:"{n} ready",bn:"{n}টা রেডি",zh:"{n} 个可用"}[S.lang]||"{n} ready").replace("{n}",t);
+function mwRows(o){return WAL.map((w,i)=>{const U=o.pay==="USDT",need=U?o.cost:((eligOf(o.id).cost>0)?eligOf(o.id).cost:parseFloat(o.bnb))+((eligOf(o.id).extra>0)?eligOf(o.id).extra:0.001),okw=w.on&&(U?w.usdt>=need&&w.bnb>=0.001:w.bnb>=need);const EL=eligOf(o.id),usedw=(w.used||[]).includes(o.id)||(EL.used||[]).includes((w.full||"").toLowerCase());const st=!w.on?"off":usedw?"used":trkBusy(o.id,w.full)?"run":LIVE&&dvSt(w)===0?"dev":!EL.done||!(need>0)||(LIVE&&dvSt(w)==null)?"chk":okw?"ok":"low";return `<button class="w" ${st==="ok"?`data-pick="${i}"`:st==="dev"?`data-dev="${i}"`:`data-nopick="${st}"`}>${wNo(w,i)}<div class="t"><b>${w.aid}</b><small>${U?`<span class="cu">${w.usdt.toFixed(2)} USDT</span> · `:""}<span class="cb">${dn4(w.bnb)} BNB</span></small>${st==="low"?`<small class="exp">${t("need")} ${U?need.toFixed(2)+" USDT":up4(need)+" BNB"}</small>`:""}</div>${st==="low"?`<span class="wsts"><span class="wst ok">${t("ws_ok")}</span><span class="wst low">${t("ws_low")}</span></span>`:`<span class="wst ${st}">${t("ws_"+st)}</span>`}</button>`}).join("")}
+function mwDraw(){let m=$("mwp");if(!mwOn()){if(m)m.remove();return}
+ if(!m){m=document.createElement("div");m.id="mwp";m.className="wdm";m.addEventListener("click",e=>{if(e.target===m||e.target.closest("[data-mwx]"))mwShut()});document.body.appendChild(m)}
+ const o=cur,q=m.querySelector(".pkl"),y=q?q.scrollTop:0,h=mwRows(o),n=(h.match(/data-pick=/g)||[]).length,p=hasLoss(o)?o.earn-OFX[o.id].loss:null;
+ popIn(m,`<h3>${t("pickw")}</h3><div class="mwo"><div class="tok" style="background:${o.c}">${lgo(o)}</div><div class="t"><b>${o.name} · <span class="pos">${usd(o.earn)}</span></b><small>${p==null?"":`${pf(p<0?"hl":"h")} <b class="${p<0?"neg2":"pos"}" style="display:inline;font-size:inherit">${sgn(Math.round(p*100)/100)}</b>`}</small></div>${n?`<span>✓ ${mwEl(n)}</span>`:""}</div><div class="pkl">${h||`<button type="button" class="btn y" data-act="qr">+ ${wo("con")}</button>`}</div><button type="button" class="btn" data-mwx style="background:var(--card)">${wo("cl")}</button>`);
+ const z=m.querySelector(".pkl");if(z)z.scrollTop=y}
+function mwShut(){if(pick==="ask")pick=null;const m=$("mwp");if(m)m.remove()}
+document.addEventListener("click",()=>setTimeout(()=>{if($("mwp")&&!mwOn())mwDraw()},0));
 // The user's own Telegram photo: straight from Telegram, else the bot's copy, else the first letter.
 const AVX=new Set();
 function avIn(){const u=(S.avs||[])[0];return u?`<img src="${esc(u)}" alt="" data-av>`:esc((S.uname||"V").trim().charAt(0).toUpperCase())}
@@ -993,9 +1018,9 @@ let runAt=0,runLd=0,runWas=null;function runPoll(){if(!LIVE||document.hidden||TR
   if(!ch||Date.now()-runLd<12000)return;runLd=Date.now();const typing=/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"");
   reload(typing).then(()=>{if(!$("sheet").hidden&&cur&&pick==="ask")drawSheet()}).catch(()=>{})}).catch(()=>{})}
 setInterval(runPoll,2000);
-const LQT={en:{q:"Token liquidity",l:"Mint + Sell loss (approx.)",w:"More than the reward now. Better wait a little."},bn:{q:"টোকেনের লিকুইডিটি",l:"মিন্ট + সেলে লস (আনুমানিক)",w:"এখন লস রিওয়ার্ডের চেয়ে বেশি। একটু পরে করলে ভালো।"},zh:{q:"代币流动性",l:"铸造 + 卖出损耗（约）",w:"目前高于奖励，建议稍等。"}};
+const LQT={en:{q:"Token liquidity"},bn:{q:"টোকেনের লিকুইডিটি"},zh:{q:"代币流动性"}};
 // pool size and what mint + sale would cost right now; a number the bot could not read is not shown
-function liqIn(o){const x=OFX[o.id]||{},L=LQT[S.lang]||LQT.en,up=x.loss>=o.earn;return (x.liq>0?`<div class="r"><span>${L.q}</span><b>≈ $${Math.round(x.liq).toLocaleString("en-US")}</b></div>`:"")+(typeof x.loss==="number"?`<div class="r"><span>${L.l}</span><b class="${up?"neg2":""}">≈ $${x.loss.toFixed(2)}${up?`<small class="neg2">${L.w}</small>`:""}</b></div>`:"")}
+function liqIn(o){const x=OFX[o.id]||{},L=LQT[S.lang]||LQT.en;return x.liq>0?`<div class="r"><span>${L.q}</span><b>≈ $${Math.round(x.liq).toLocaleString("en-US")}</b></div>`:""}
 const NDL={en:"BNB needed in wallet",bn:"ওয়ালেটে BNB লাগবে",zh:"钱包需要 BNB"};
 const LFL={en:{l:"Tokens left",n:"Live",m:"minted"},bn:{l:"টোকেন বাকি আছে",n:"লাইভ",m:"মিন্ট হয়েছে"},zh:{l:"剩余代币",n:"实时",m:"已铸造"}};
 // % left on the offer's own site. Rounded down: it never shows more than there is.
@@ -1009,7 +1034,7 @@ function offNow(x){if(!x)return;for(const id in x){const n=x[id];if(!n)continue;
   if(first){if(S.tab==="home"&&$("sheet").hidden)render();else if(o===cur&&!$("sheet").hidden&&seg==="task"&&pick==null&&!run)drawSheet();continue}   // it has just opened
   if(typeof n.left==="number")document.querySelectorAll(".hlv").forEach(e=>{if(e.dataset.open!==id)return;e.className=hlCls(n.left)+(e.classList.contains("pz")?" pz":"");e.style.setProperty("--p",n.left+"%");e.querySelector(".hn small").textContent=pctTxt(n.left)+" "+(HMT[S.lang]||HMT.en).left});
   if(!o||o!==cur||$("sheet").hidden||seg!=="task")continue;const b=$("lft");if(b&&typeof n.left==="number"){b.className=leftCls(n.left);const i=b.querySelector(".lfb i"),was=i&&i.style.width;b.innerHTML=leftIn(n.left);const j=b.querySelector(".lfb i");if(was&&was!==j.style.width){const to=j.style.width;j.style.width=was;j.offsetWidth;j.style.width=to}}
-  const c=$("ofc"),d=$("ofn");if(c)c.textContent=o.bnb+" BNB";if(d)d.textContent=needTxt(o);const q=$("olq");if(q)q.innerHTML=liqIn(o)}}
+  const c=$("ofc"),d=$("ofn");if(c)c.textContent=o.bnb+" BNB";if(d)d.textContent=needTxt(o);const q=$("olq"),g=$("opf");if(q)q.innerHTML=liqIn(o);if(g){const was=!!g.innerHTML;g.innerHTML=pfIn(o);if(was!==!!g.innerHTML&&pick==null&&!run)drawSheet()}}}
 function needTxt(o){const e=eligOf(o.id);if(!e.done||!(e.extra>0)||!(e.cost>0||parseFloat(o.bnb)>0))return "…";return up4(((e.cost>0)?e.cost:parseFloat(o.bnb))+e.extra)+" BNB"}
 function liveBlock(b){const a=b.dataset.act;if(cw===-7&&(b.id==="back"||b.dataset.go||a==="mode"))cnClose();
  if(b.dataset.pick!=null){liveMint(+b.dataset.pick);return true}
