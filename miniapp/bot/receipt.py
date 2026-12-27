@@ -67,8 +67,6 @@ def lang_ok(lang):
     return lang == "zh"
 
 
-def bn_ok():
-    return lang_ok("bn")
 
 
 def _short(h):
