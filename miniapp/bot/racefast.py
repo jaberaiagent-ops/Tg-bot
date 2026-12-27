@@ -127,9 +127,11 @@ class Race:
     def phase(self, now=None):
         """How far ahead of the open serial to ask."""
         now = now or time.time()
-        if not self.busy():
+        if not self.busy() or self.tm is None:
             return 0
-        return self.g["SHARES"] if self.gone(now + 0.25) else 0
+        # A check for the open serial comes back when it is too late for it (2026-12-27: of 34 sends all four
+        # winners had asked for the NEXT one before it opened). So only in the first moment the open one.
+        return self.g["SHARES"] if 0.1 < now - self.at < 2.5 * self.typical() else 0
 
     # ---- who gets how much
     def _line(self):
@@ -200,18 +202,6 @@ class Race:
             return orderflow.number(self.offer, address)
         except Exception:  # noqa: BLE001
             return None
-
-    def relock(self, address):
-        """The rate fixed for this wallet runs out after a while: keep knowing the current one."""
-        def go():
-            try:
-                import partner
-                f = getattr(partner, "relock", None)
-                if f:
-                    f(self.offer, address)
-            except Exception:  # noqa: BLE001
-                pass
-        threading.Thread(target=go, daemon=True).start()
 
     def enter(self, address):
         now = time.time()
@@ -306,7 +296,7 @@ class Race:
         no = lambda err, **k: dict({"ok": False, "hash": None, "err": err}, **k)
         pool, left = cf.ThreadPoolExecutor(max_workers=EACH), set()
         shots = skipped = late = 0
-        last, next_at, next_rw, next_lock, next_look = "", 0.0, 0.0, time.time() + 60, time.time() + 5
+        last, next_at, next_rw, next_look = "", 0.0, 0.0, time.time() + 5
         try:
             if not g["_ref"]():
                 return no(g["NO_REF_ERR"])
@@ -344,9 +334,6 @@ class Race:
                         pass
                     if low >= 3:
                         return no(g["_short_err"](address, int(round(st[1] * 10 ** 18))))
-                if now >= next_lock:
-                    next_lock = now + 60
-                    self.relock(address)
                 if now >= next_rw:
                     next_rw = now + 1
                     try:

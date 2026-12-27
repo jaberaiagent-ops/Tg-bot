@@ -275,8 +275,22 @@ def _reap():
             pass
 
 
+def _files():
+    """Room for many open files: with 1024 the bot could open neither its database nor a wallet tool
+    once sixty users stood in line (2026-12-27: orders lost, channel cards missing)."""
+    try:
+        import resource
+        soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+        want = 65536 if hard == resource.RLIM_INFINITY else min(65536, hard)
+        if soft != resource.RLIM_INFINITY and soft < want:
+            resource.setrlimit(resource.RLIMIT_NOFILE, (want, hard))
+    except Exception as e:  # noqa: BLE001
+        print("bawfast files", str(e)[:100], flush=True)
+
+
 def install(names):
     global g
+    _files()
     g = names
     for k in ("run", "execute", "warm", "warm_exec"):
         OLD[k] = names[k]
