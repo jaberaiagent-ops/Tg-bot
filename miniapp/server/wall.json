@@ -1,0 +1,32 @@
+{
+ "services": {
+  "wall": {
+   "image": "docker:27-dind",
+   "restart": "always",
+   "init": true,
+   "network_mode": "host",
+   "cap_drop": [
+    "ALL"
+   ],
+   "cap_add": [
+    "NET_ADMIN",
+    "NET_RAW"
+   ],
+   "security_opt": [
+    "no-new-privileges:true"
+   ],
+   "mem_limit": "48m",
+   "pids_limit": 24,
+   "entrypoint": [
+    "sh",
+    "-c"
+   ],
+   "command": [
+    "# Only visitors of the web ports pass here; nothing else on the server is touched.\nbuild(){ T=$$1; M=$$2\n $$T -w 5 -N VWALL 2>/dev/null || $$T -w 5 -F VWALL\n [ $$T = iptables ] && for a in $$BAN; do $$T -w 5 -A VWALL -s $$a -j DROP; done\n $$T -w 5 -A VWALL -p tcp --syn -m connlimit --connlimit-above 150 --connlimit-mask $$M --connlimit-saddr -j DROP\n $$T -w 5 -A VWALL -p tcp --syn -m hashlimit --hashlimit-name vw$$M --hashlimit-mode srcip --hashlimit-srcmask $$M --hashlimit-above 40/second --hashlimit-burst 250 --hashlimit-htable-expire 60000 -j DROP\n $$T -w 5 -C INPUT -p tcp -m multiport --dports 80,443 -j VWALL 2>/dev/null || $$T -w 5 -I INPUT 1 -p tcp -m multiport --dports 80,443 -j VWALL\n}\nbuild iptables 32 && echo \"wall on (IPv4)\"; build ip6tables 64 && echo \"wall on (IPv6)\"\nn=0; old=\nwhile :; do sleep 20; n=$$((n+1))\n iptables -w 5 -C INPUT -p tcp -m multiport --dports 80,443 -j VWALL 2>/dev/null || { build iptables 32; echo \"wall put back\"; }\n [ $$((n%15)) = 0 ] && { s=$$(iptables -w 5 -nvxL VWALL | awk '/DROP/{printf \"%s %s; \",$$1,$$8}'); [ \"$$s\" = \"$$old\" ] || echo \"dropped so far: $$s\"; old=$$s; }\ndone\n"
+   ],
+   "environment": {
+    "BAN": ""
+   }
+  }
+ }
+}
