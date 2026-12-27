@@ -77,8 +77,8 @@ def _row(oid, address):
             if not r:
                 return None
             t = r[2]
-            if not t:           # written before this was kept: the wallet's newest order registered it
-                o = c.execute("SELECT MAX(created) FROM orders WHERE offer=? AND lower(address)=?", k).fetchone()
+            if not t:           # written before this was kept: the wallet's first order registered it
+                o = c.execute("SELECT MIN(created) FROM orders WHERE offer=? AND lower(address)=?", k).fetchone()
                 t = min(int(r[1]), int(o[0] or r[1]))
         v = (float(r[0]), int(r[1]), int(t))
     except Exception:  # noqa: BLE001
