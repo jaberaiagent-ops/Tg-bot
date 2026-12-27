@@ -1,23 +1,26 @@
 """A wallet that is registered in another bot: python3 tests/test_other.py"""
-import os, sys, re, tempfile, threading, time, types, json, importlib.util
+import urllib.error, os, sys, re, tempfile, threading, time, types, json, importlib.util
 H = os.path.dirname(os.path.abspath(__file__)); D = tempfile.mkdtemp(); os.environ["APP_SPOOL"] = D
 sys.path.insert(0, os.path.join(H, "..", "bot"))
 def load(n):
     sp = importlib.util.spec_from_file_location(n, os.path.join(H, "..", "patches", n + ".py")); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m); return m
 p = load("p1236"); A, B, C = ("0x" + x * 40 for x in "abc")
 src = "import threading\n_CLAIM = threading.Lock()\n\n\ndef _claim_ok():\n    pass\n\n\ndef prepare(oid, address):\n    if 1:\n        if 1:\n" + p.A + "            return st\n"
-new = p.patch(src); assert "_claim" not in new.lower() and "locked_other" not in new
+new = load("p1239").patch(p.patch(src)); assert "_claim" not in new.lower() and "locked_other" not in new
 calls = []; ANS = {A: "LOCKED_OTHER", B: "NOT_ELIGIBLE", C: "ALREADY_SETTLED"}; boom = [0]
 def http(url, body, timeout=8):
     calls.append(body["items_text"].split("\n"))
+    if boom[0] == 404: raise urllib.error.HTTPError("x", 404, "gone", {}, None)
     if boom[0]: raise OSError("429")
     return {"items": [{"address": a, "reason_code": ANS.get(a, "X")} for a in calls[-1]]}
-g = {"time": time, "threading": threading, "conf": lambda o: {"api": "x", "recipient": "r"} if o == "o" else {}, "_http": http, "_log": print,
+g = {"time": time, "threading": threading, "conf": lambda o: {"api": "x", "recipient": "r"} if o in ("o", "old") else {}, "_http": http, "_log": print,
      "_addr_ok": lambda a: bool(re.match("^0x[0-9a-f]{40}$", a))}
 exec(new, g); o = g["others"]
 assert o("o", [A, B, C.upper().replace("X", "x"), "bad"]) == {A: True, B: False, C: False} and len(calls) == 1
 assert o("o", [A, B])[A] and len(calls) == 1, "kept for five minutes"
 many = ["0x%040x" % i for i in range(1, 51)]; t = time.time(); assert len(o("o", many)) == 50 and [len(c) for c in calls[1:]] == [40, 10] and time.time() - t > .9
+boom[0] = 404; n4 = len(calls); assert o("old", [A]) == {} and o("old", [B]) == {} and len(calls) == n4 + 1; boom[0] = 0
+g["_OTHER"].clear(); assert o("o", [A])[A], "an offer that is over does not stop the others"; calls = calls[:3]
 boom[0] = 1; g["_OTHER"].clear(); assert o("o", [A]) == {} and o("o", [A]) == {} and len(calls) == 4, "refused: rests, the mints need the site"
 assert o("none", [A]) == {}
 q = load("p1237"); x = q.patch(q.A); clk = [0.0]; n = [0]
