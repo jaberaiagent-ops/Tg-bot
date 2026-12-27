@@ -18,10 +18,10 @@ sys.modules["offerreg"] = types.SimpleNamespace(get=lambda o: {"stats": "eng", "
 import orderflow as F
 F.HERE = T
 with conn() as c:
-    c.execute("CREATE TABLE orders(id INTEGER PRIMARY KEY, tg_id, address, offer, status, err, created, updated, mint_hash)")
+    c.execute("CREATE TABLE orders(id INTEGER PRIMARY KEY, tg_id, address, offer, status, err, created, updated, mint_hash, handle)")
     c.execute("CREATE TABLE mint_guard(offer, address, hash, at)")
 def new(i, st="running", age=5, h=None, offer="a"):
-    with conn() as c: c.execute("INSERT INTO orders VALUES(?,?,?,?,?,NULL,?,0,?)", (i, i, "0x%d" % i, offer, st, time.time() - age, h))
+    with conn() as c: c.execute("INSERT INTO orders(id,tg_id,address,offer,status,err,created,updated,mint_hash) VALUES(?,?,?,?,?,NULL,?,0,?)", (i, i, "0x%d" % i, offer, st, time.time() - age, h))
 def st(i):
     with conn() as c: r = c.execute("SELECT status, err FROM orders WHERE id=?", (i,)).fetchone(); return r[0], r[1] or ""
 
@@ -106,17 +106,28 @@ F.resume([r for r in rows if r["id"] == 306], lambda r: got.append(r), wait=0.05
 ok("restart while closed: not picked up", not got and st(306) == ("failed", F.SHUT), st(306))
 with conn() as c:
     c.execute("DELETE FROM mint_guard"); c.execute("INSERT INTO mint_guard VALUES('a','0x303','0xh',?)", (time.time(),))
-    c.execute("UPDATE orders SET updated=? WHERE status='failed'", (time.time() - 10,)); c.execute("INSERT INTO orders VALUES(310,310,'0x310','a','failed','mint: '||?,1,?,NULL)", (F.SHUT, time.time() - 10))
-    c.execute("INSERT INTO orders VALUES(311,311,'0x311','a','failed','not enough bnb',1,?,NULL)", (time.time() - 10,)); c.execute("INSERT INTO orders VALUES(312,312,'0x312','a','failed',?,1,?,NULL)", (F.SHUT, time.time()))
+    c.execute("UPDATE orders SET updated=? WHERE status='failed'", (time.time() - 10,)); c.execute("INSERT INTO orders(id,tg_id,address,offer,status,err,created,updated,mint_hash) VALUES(310,310,'0x310','a','failed','mint: '||?,1,?,NULL)", (F.SHUT, time.time() - 10))
+    c.execute("INSERT INTO orders(id,tg_id,address,offer,status,err,created,updated,mint_hash) VALUES(311,311,'0x311','a','failed','not enough bnb',1,?,NULL)", (time.time() - 10,)); c.execute("INSERT INTO orders(id,tg_id,address,offer,status,err,created,updated,mint_hash) VALUES(312,312,'0x312','a','failed',?,1,?,NULL)", (F.SHUT, time.time()))
 out = []; n = F.tell(lambda t, m: out.append((t, m))); F.tell(lambda t, m: out.append((t, m)))
-ok("each cancelled user is told once, nobody else", [t for t, _ in out] == [302, 304, 306, 310] and n == 4, [t for t, _ in out])
+ok("each cancelled user is told once, nobody else", [t for t, _ in out] == [302, 304, 306, 310, 311] and n == 5, [t for t, _ in out])
 ok("in their language, with number and name", "অর্ডার #302 ক্যান্সেল" in out[0][1] and "XMF" in out[0][1] and "Order #304 cancelled" in out[1][1], out[:2])
+# --- what only the user can put right is told too; ordered again, a lost serial or a lost sign-in is not
+with conn() as c:
+    for i, e in ((331, "mint: This transaction exceeds the developer mode daily limit."), (332, "no agent id"), (333, "mint: Developer mode is not enabled."),
+                 (334, "mint: not enough BNB: need 0.06105, wallet has 0.00010"), (335, "wallet session expired"), (336, "reverted"), (337, "no agent id")):
+        c.execute("INSERT INTO orders(id,tg_id,address,offer,status,err,created,updated,handle) VALUES(?,?,?,'a','failed',?,1,?,?)", (i, i, "0x%040d" % i, e, time.time() - 10, "x_%d.ai" % i if i == 331 else None))
+    c.execute("INSERT INTO orders(id,tg_id,address,offer,status,created,updated) VALUES(338,337,?,'a','running',1,1)", ("0x%040d" % 337,))
+o2 = []; F.tell(lambda t, m: o2.append((t, m))); F.tell(lambda t, m: o2.append((t, m)))
+ok("daily limit, Agent ID, Developer Mode, BNB: told once, with the wallet", [t for t, _ in o2] == [331, 332, 333, 334] and "daily limit of wallet `x_331.ai`" in o2[0][1]
+   and "no Agent ID" in o2[1][1] and "Developer Mode is off in wallet `0x0000\u20260333`" in o2[2][1] and "enough BNB" in o2[3][1], o2)
+with conn() as c: c.execute("DELETE FROM orders WHERE id>330")
+ok("every text fits in both languages", all(set(v) == {"en", "bn"} and all(t % (1, "X", "w") for t in v.values()) for v in F.WHYMSG.values()))
 ok("the closing text is never taken for a row that is closed already", "order cancelled" not in F.SHUT and "offer closed" in F.SHUT, F.SHUT)
 T0 = time.time()
 with conn() as c:
     c.execute("DELETE FROM orders WHERE status IN ('running', 'queued')")
     for i, o in ((320, "sw"), (321, "sw"), (322, "sx")):
-        c.execute("INSERT INTO orders VALUES(?,?,?,?,'running',NULL,?,1,NULL)", (i, i, "0x%d" % i, o, T0 - 50))
+        c.execute("INSERT INTO orders(id,tg_id,address,offer,status,err,created,updated,mint_hash) VALUES(?,?,?,?,'running',NULL,?,1,NULL)", (i, i, "0x%d" % i, o, T0 - 50))
     c.execute("INSERT INTO mint_guard VALUES('sw','0x321','0xh',?)", (T0 - 5,))
 F._SHUT["sw"] = T0
 a1, a2 = F.sweep(T0), F.sweep(T0 + 50)

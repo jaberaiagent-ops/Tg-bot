@@ -92,16 +92,46 @@ MSG = {"en": "\u274C *Order #%d cancelled*\n\n%s minting closed before your turn
              "আবার চালু হলে নতুন করে অর্ডার দিন।"}
 
 
+# what only the user can put right -> what they are told (a lost sign-in is told by sesswatch.py)
+WHY = (("no agent id", "agent"), ("daily limit", "limit"), ("developer mode is not enabled", "dev"), ("not enough bnb", "bnb"))
+WHYMSG = {
+    "bnb": {"en": "\u274C *Order #%d cancelled*\n\n%s: wallet `%s` does not have enough BNB for the mint.\n"
+                  "Add BNB, then place a new order.",
+            "bn": "\u274C *অর্ডার #%d ক্যান্সেল হয়েছে*\n\n%s: `%s` ওয়ালেটে মিন্টের জন্য যথেষ্ট BNB নেই।\n"
+                  "BNB নিয়ে নতুন করে অর্ডার দিন।"},
+    "limit": {"en": "\u274C *Order #%d cancelled*\n\n%s: the Developer Mode daily limit of wallet `%s` is used up.\n"
+                    "Raise the limit in the Binance app, then place a new order.",
+              "bn": "\u274C *অর্ডার #%d ক্যান্সেল হয়েছে*\n\n%s: `%s` ওয়ালেটের Developer Mode-এর আজকের লিমিট শেষ।\n"
+                    "Binance অ্যাপে লিমিট বাড়িয়ে নতুন করে অর্ডার দিন।"},
+    "dev": {"en": "\u274C *Order #%d cancelled*\n\n%s: Developer Mode is off in wallet `%s`.\n"
+                  "Turn it on in the Binance app, then place a new order.",
+            "bn": "\u274C *অর্ডার #%d ক্যান্সেল হয়েছে*\n\n%s: `%s` ওয়ালেটের Developer Mode বন্ধ আছে।\n"
+                  "Binance অ্যাপে চালু করে নতুন করে অর্ডার দিন।"},
+    "agent": {"en": "\u274C *Order #%d cancelled*\n\n%s: wallet `%s` has no Agent ID yet.\n"
+                    "Get the Agent ID first, then place a new order.",
+              "bn": "\u274C *অর্ডার #%d ক্যান্সেল হয়েছে*\n\n%s: `%s` ওয়ালেটে এখনো Agent ID নেই।\n"
+                    "আগে Agent ID নিন, তারপর নতুন করে অর্ডার দিন।"}}
+
+
+def why(err):
+    e = str(err or "").lower()
+    return next((k for w, k in WHY if w in e), None)
+
+
 def tell(send, now=None):
-    """Every user whose order ended because the offer closed gets one message in the bot, once."""
+    """Every user whose order ended before the mint, because the offer closed or for a reason only they
+    can put right, gets one message in the bot, once. The app's own work is silent in the chat."""
     import offerreg
     now = now or time.time()
     with db.conn() as c:
         rows = [dict(r) for r in c.execute(
-            "SELECT id, tg_id, address, offer, created FROM orders WHERE status='failed' AND mint_hash IS NULL"
+            "SELECT id, tg_id, address, handle, offer, created, err FROM orders WHERE status='failed' AND mint_hash IS NULL"
             " AND (err LIKE '%offer closed%' OR err LIKE '%partner: closed%'"
-            " OR err LIKE '%gate: closed%' OR err LIKE '%event closed (SoldOut)%') AND updated BETWEEN ? AND ? ORDER BY id", (now - 900, now - 6))]
-        rows = [r for r in rows if not _sent(c, r)]
+            " OR err LIKE '%gate: closed%' OR err LIKE '%event closed (SoldOut)%'"
+            + "".join(" OR err LIKE '%%%s%%'" % w for w, _ in WHY) + ") AND updated BETWEEN ? AND ? ORDER BY id", (now - 900, now - 6))]
+        rows = [r for r in rows if not _sent(c, r) and not (why(r["err"]) and c.execute(   # ordered again already
+            "SELECT 1 FROM orders WHERE id>? AND lower(address)=lower(?) AND offer=? AND status!='failed' LIMIT 1",
+            (r["id"], r["address"], r["offer"])).fetchone())]
     n = 0
     for r in rows:
         if db.meta_get(TOLD % r["id"]):
@@ -109,8 +139,15 @@ def tell(send, now=None):
         db.meta_set(TOLD % r["id"], int(now))         # first, so a failed send is never repeated for ever
         name = str((offerreg.get(r["offer"]) or {}).get("name") or r["offer"]).upper()
         lang = (db.get_user(r["tg_id"]) or {}).get("lang")
+        k = why(r["err"])
+        if k:
+            a = str(r["address"])
+            text = WHYMSG[k].get(lang, WHYMSG[k]["en"]) % (
+                r["id"], name, str(r.get("handle") or "").replace("`", "") or a[:6] + "\u2026" + a[-4:])
+        else:
+            text = MSG.get(lang, MSG["en"]) % (r["id"], name)
         try:
-            send(r["tg_id"], MSG.get(lang, MSG["en"]) % (r["id"], name))
+            send(r["tg_id"], text)
             n += 1
         except Exception as e:  # noqa: BLE001
             print("orderflow tell", r["id"], str(e)[:100], flush=True)
