@@ -1,8 +1,8 @@
 """Was an attacker also a user? (owner 2026-12-27)
 
 The app writes down which address each user comes from and which address misbehaves (server/ipbook.py), the wall
-writes down whom it shut out (server/wall.json). Every minute the two are compared; a match goes to the owner with
-the user's name and wallets. NOBODY is blocked here: the owner decides (/ban), because people on one phone network
+writes down whom it shut out (server/wall.json). Every minute each new attacker's address goes to the owner, and the two
+lists are compared; a match goes to the owner too, with the user's name and wallets. NOBODY is blocked here: the owner decides (/ban), because people on one phone network
 share an address. A home line keeps its address, so a match on one that few people use says the most.
 
 Owner, in the bot chat:  /ip            the addresses that attacked, and who was seen on them
@@ -140,6 +140,35 @@ def _tell(msg):
     return bool((r or {}).get("ok"))
 
 
+def attacks(now=None):
+    """Every address that attacked, once a day at most, whether a user came from there or not. All new ones in one message."""
+    now = int(now or time.time())
+    with db.conn() as c:
+        told = {r[0]: r[1] for r in c.execute("SELECT ip, at FROM ip_told WHERE tg_id=0")}
+    new = [(ip, v) for ip, v in bad(now).items() if v[2] > told.get(ip, 0) and now - told.get(ip, 0) > 86400]
+    if not new:
+        return 0
+    M = {}
+    for tid, ip, src, exact, _ in matches(now):
+        M.setdefault(src, []).append(tid)
+    new.sort(key=lambda x: -x[1][2])
+    out = ["🚨 আমাদের বটে আক্রমণ হয়েছে, আইপি %d টা" % len(new)]
+    for ip, v in new[:15]:
+        out.append("\n🌐 %s\n%s (%s)\n%s\n%s" % (
+            ip, WHY[v[0]], _when(v[2]),
+            "দেয়াল আটকে দিয়েছে" if v[0] == "wall" else "রিকোয়েস্টগুলো ফেরত দেওয়া হয়েছে",
+            "⚠️ এই আইপির সাথে %d জন ইউজারের মিল আছে, নাম আলাদা মেসেজে" % len(set(M[ip])) if ip in M
+            else "কোনো ইউজারের সাথে মিল নেই"))
+    if len(new) > 15:
+        out.append("\nআরও %d টা, দেখতে লিখুন /ip" % (len(new) - 15))
+    if not _tell("\n".join(out)):
+        return 0
+    with db.conn() as c:
+        c.executemany("INSERT OR REPLACE INTO ip_told VALUES(?,0,?)", [(ip, now) for ip, _ in new])
+    print("ipwatch: told the owner about", len(new), "addresses", flush=True)
+    return len(new)
+
+
 def look(now=None):
     """One comparison. A pair is told once, and counts as told only when the message went out."""
     now = int(now or time.time())
@@ -199,6 +228,7 @@ def _loop():
     while True:
         time.sleep(60)
         try:
+            attacks()
             look()
         except Exception:  # noqa: BLE001
             traceback.print_exc()
