@@ -44,3 +44,4 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
     Mint + Sell visible but off, a warning about the first 10,000 shares, how many are gone, what is in the pool, the
     site's reward and the likely loss. When the first sale is over and the pool is open, the reward is read again (the same
     twice) and Mint + Sell goes on by itself. All numbers come from the offer's site and follow it within seconds.
+    "Coming soon" is shown only for a project that has no details yet.

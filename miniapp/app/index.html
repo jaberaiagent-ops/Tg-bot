@@ -502,9 +502,11 @@ const WTT={en:{h:"Do not mint the first {n} shares",a:"Shares minted now cannot 
 bn:{h:"প্রথম {n} শেয়ার মিন্ট করবেন না",a:"এখন মিন্ট করলে পুল না খোলা পর্যন্ত সেল করা যাবে না। পুল খুললে সবাই একসাথে সেল করে, দাম পড়ে যায়, বেশিরভাগ মানুষের লস হয়।",b:"পুল খুললে এখানে Mint + Sell নিজে থেকে চালু হবে। তখনকার রিওয়ার্ড, খরচ আর লস দেখানো হবে।",rw:"এখনকার রিওয়ার্ড",ls:"এখন মিন্ট করলে লস",lf:"পুল খুলতে বাকি",sh:"মিন্ট হয়েছে",pl:"পুলে আছে",off:"Mint + Sell বন্ধ আছে",sho:"শেয়ার",w:"অফার খুললে এখানে Mint + Sell নিজে থেকে চালু হবে।"},
 zh:{h:"请勿铸造前 {n} 份",a:"现在铸造的份额在开池前无法卖出。开池时大家同时卖出，价格下跌，多数人会亏损。",b:"开池后，这里的铸造 + 卖出会自动开启，并显示新的奖励、花费和亏损。",rw:"当前奖励",ls:"现在铸造的亏损",lf:"距开池剩余",sh:"已铸造",pl:"池内资金",off:"铸造 + 卖出已关闭",sho:"份",w:"任务开放后，这里的铸造 + 卖出会自动开启。"}};
 const wt=k=>(WTT[S.lang]||WTT.en)[k],wNum=v=>typeof v==="number";
+// "Coming soon" is only for a project that tells nothing yet; as soon as there are details, the offer itself is shown.
+const known=o=>LIVE&&!!(o.w&&(o.w.need||o.w.cost>0||o.w.reward>0));
 function waitSub(o){const w=o.w;return o.at?soonTxt(o):w&&w.need?`${w.done.toLocaleString()} / ${w.need.toLocaleString()} ${wt("sho")}`:wt("off")}
 // The numbers of a waiting offer, a few seconds old at most, without loading the page again.
-function waitNow(w){if(w)for(const id in w){const o=OFFERS.find(x=>x.id===id&&x.st==="soon"),n=w[id];if(!o||!n||JSON.stringify(n)===JSON.stringify(o.w))continue;o.w=n;
+function waitNow(w){if(w)for(const id in w){const o=OFFERS.find(x=>x.id===id&&x.st==="soon"),n=w[id];if(!o||!n||JSON.stringify(n)===JSON.stringify(o.w))continue;const k=known(o);o.w=n;if(!k&&S.tab==="offers"&&$("sheet").hidden){render();continue}
  document.querySelectorAll(".oc.so").forEach(e=>{if(e.dataset.open===id)e.outerHTML=offerCard(o)});if(cur&&cur.id===id&&!$("sheet").hidden){cur=o;$("sbody").innerHTML=waitView(o)}}}
 function waitView(o){const w=o.w||{},n=w.need,r=(k,v,c)=>`<div class="r"><span>${wt(k)}</span><b${c?` style="color:${c}"`:""}>${v}</b></div>`,p=o.at&&o.at>Date.now()?sop(o.at):null,rows=`${w.reward>0?r("rw",usd(w.reward),"var(--ok)"):""}${w.cost>0?`<div class="r"><span>${t("costl")}</span><b>${w.cost} BNB</b></div>`:""}${w.loss?r("ls",usd(w.loss[0])+" – "+usd(w.loss[1]),"var(--bad,#e5484d)"):""}${n?r("sh",w.done.toLocaleString()+" / "+n.toLocaleString()+" "+wt("sho")):""}${n&&wNum(w.pool)?r("pl",w.pool+" BNB"):""}`;
  return `${p?`<div class="sov"><div class="sobx" data-sob="${o.at}">${["sod","soh","som","sos"].map((k,i)=>`<div><b>${p[i]}</b><span>${t(k)}</span></div>`).join("")}</div><p class="sow">${t("soat")} <b>${soWhen(o.at)}</b></p></div>`:""}
@@ -529,8 +531,8 @@ function offerCard(o,full){
  const sub=o.st==="soon"?soonTxt(o):o.st==="live"?t("liveNow"):`${t("endon")} ${o.date} · ${o.workers} ${t("workers")}`;
  const left=o.pool?`$${Math.round(o.pool-o.done*o.earn).toLocaleString()}`:(o.cap-(o.done||0)).toLocaleString();
  const cls=o.pz?"so":o.st==="live"?"lv":o.st==="soon"?"so":"en";
- const sb=o.pz?t("pz"):o.st==="live"?(o.noSupply?t("liveNow"):`${(o.cap-o.done).toLocaleString()} ${t("shleft")}`):o.st==="soon"?(LIVE?waitSub(o):soonTxt(o)):`${o.date} · ${LIVE?nTasks(o.tasks):o.mine+" "+t("tasks")}`;
- const rw=o.st==="soon"?(LIVE&&o.w&&o.w.reward>0?`<b>${usd(o.w.reward)}</b><small>⏸ ${t("mof")}</small>`:`<span class="sopill">${LIVE?"⏸ "+t("mof"):t("soonp")}</span>`):o.st==="end"?(LIVE&&!o.mine?`<small>${({en:"You did not join",bn:"আপনি করেননি",zh:"未参与"})[S.lang]||""}</small>`:`<b>${usd(o.mine*o.earn)}</b><small>${t("youmade")}</small>`):`<b>${usd(o.earn)}</b><small>${t("pertask")}</small>`;
+ const sb=o.pz?t("pz"):o.st==="live"?(o.noSupply?t("liveNow"):`${(o.cap-o.done).toLocaleString()} ${t("shleft")}`):o.st==="soon"?(known(o)?waitSub(o):soonTxt(o)):`${o.date} · ${LIVE?nTasks(o.tasks):o.mine+" "+t("tasks")}`;
+ const rw=o.st==="soon"?(LIVE&&o.w&&o.w.reward>0?`<b>${usd(o.w.reward)}</b><small>⏸ ${t("mof")}</small>`:`<span class="sopill">${known(o)?"⏸ "+t("mof"):t("soonp")}</span>`):o.st==="end"?(LIVE&&!o.mine?`<small>${({en:"You did not join",bn:"আপনি করেননি",zh:"未参与"})[S.lang]||""}</small>`:`<b>${usd(o.mine*o.earn)}</b><small>${t("youmade")}</small>`):`<b>${usd(o.earn)}</b><small>${t("pertask")}</small>`;
  return `<button class="oc ${cls}" data-open="${o.id}"><div class="tok" style="background:${o.c}">${lgo(o)}</div><div class="mid"><div class="nm">${o.name}</div><div class="sb"><i></i><span>${sb}</span></div></div><div class="rw">${rw}</div><span class="chev">›</span></button>`}
 function offerInfo(o){const left=o.cap-(o.done||0),pc=Math.round(left/o.cap*100);return `${leftBox(o)}<div class="rc">
  <div class="r"><span>${t("perTask")}</span><b class="pos">${usd(o.earn)}</b></div>
@@ -614,7 +616,7 @@ home:()=>{const h=HMT[S.lang]||HMT.en,L=VIS().filter(o=>o.st==="live").sort((a,b
  ${runCard()}<h2 class="hh">${h.act}${R.length?`<button type="button" data-qt="wallet" data-qs="hist">${t("seeall")} ›</button>`:""}</h2>
  ${R.length?`<div class="hrl">${R.map((_,i)=>homeRec(i)).join("")}</div>`:`<div class="hno">${h.no}</div>`}${LIVE?"":`<p class="note">${t("sample")}</p>`}`},
 agent:()=>agentPage(),
-offers:()=>`<h1>${t("all")}</h1>${(LIVE?[["live","grpl"],["end","grpe"]]:[["live","grpl"],["soon","grps"],["end","grpe"]]).map(([st,k])=>{const L=VIS().filter(o=>o.st===st||LIVE&&st==="live"&&o.st==="soon");return L.length?`<div class="grp">${t(k)} · ${L.length}</div>${L.map(o=>offerCard(o)).join("")}`:""}).join("")}<p class="note">${t("disc")}</p>`,
+offers:()=>`<h1>${t("all")}</h1>${[["live","grpl"],["soon","grps"],["end","grpe"]].map(([st,k])=>{const L=VIS().filter(o=>(o.st==="soon"&&known(o)?"live":o.st)===st);return L.length?`<div class="grp">${t(k)} · ${L.length}</div>${L.map(o=>offerCard(o)).join("")}`:""}).join("")}<p class="note">${t("disc")}</p>`,
 wallet:()=>{const b=usd(S.bal);if(S.bsub==="wd")return `<div class="wdh"><button type="button" data-act="wdback" aria-label="${bx("back")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1>${t("wd")}</h1></div>
  ${LIVE?wdLive():`<form id="wdf" novalidate><label for="addr">${t("to")}</label><input id="addr" placeholder="${t("aiph")}" autocomplete="off" autocapitalize="off"><p class="note" id="ares" style="text-align:left;margin:6px 0 0"></p>
  <label for="amt">${t("amount")}</label><input id="amt" inputmode="decimal" placeholder="0.00">
@@ -670,7 +672,7 @@ function openOffer(id,keep){
  $("stitle").textContent=cur.name;$("sheet").hidden=false;drawSheet()}
 let pick=null;
 function drawSheet(){
- if(cur.st==="soon"){$("sbody").innerHTML=LIVE?waitView(cur):soonView(cur);return}
+ if(cur.st==="soon"){$("sbody").innerHTML=known(cur)?waitView(cur):soonView(cur);return}
  const o=cur,E=o.st==="end";if(o.pz&&pick==="ask")pick=null;let h=`<div class="seg" role="tablist"><button role="tab" data-seg="task" aria-selected="${seg==="task"}">${E?t("mytasks"):t("task_tab")}</button><button role="tab" data-seg="board" aria-selected="${seg==="board"}">${E?t("final"):t("board")}</button></div>`;
  if(E&&seg==="task"){
   h+=`<div class="kv" style="margin-bottom:12px"><div class="earn"><b>${o.mine}</b><span>${t("mytasks")}</span></div><div><b>${usd(o.mine*o.earn)}</b><span>${t("myearn")}</span></div><div><b>${o.tasks}</b><span>${t("alltasks")}</span></div></div>`+
