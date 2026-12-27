@@ -279,7 +279,7 @@ def _waiting(w):
     if not isinstance(w, dict):
         return None
     num = lambda v: v if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v < 1e12 else None
-    out = {k: num(w.get(k)) for k in ("reward", "cost", "done", "need", "pool")}
+    out = {k: num(w.get(k)) for k in ("reward", "cost", "done", "need", "pool", "left")}
     ls = w.get("loss")
     out["loss"] = ls if isinstance(ls, list) and len(ls) == 2 and None not in [num(x) for x in ls] else None
     return out

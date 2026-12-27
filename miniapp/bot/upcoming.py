@@ -178,6 +178,9 @@ def first_sale(c):
     s, px, tax = shape(c.get("sale_contract")), _f(c.get("bnb_usdt")), _f(c.get("sell_tax_bps")) / 10000
     need = int(round(s[2] / s[1])) if s else FIRST
     out.update(done=min(need, int(_f(c.get("total_minted")))), need=need, pool=round(_f(c.get("pool_bnb")), 3))
+    top = _f(c.get("token_max_supply"))
+    if top > 0 and _f(c.get("token_total_supply")) > 0:     # owner 2026-12-27: % of the token's whole supply
+        out["left"] = round(min(100.0, max(0.0, 100 - 100 * _f(c["token_total_supply"]) / top)), 3)
     if s and px and out["cost"]:
         mine, keep = 10 * s[0], 1 - tax - 0.0025
         back = []
