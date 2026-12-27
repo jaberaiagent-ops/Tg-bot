@@ -45,3 +45,6 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
     site's reward and the likely loss. When the first sale is over and the pool is open, the reward is read again (the same
     twice) and Mint + Sell goes on by itself. All numbers come from the offer's site and follow it within seconds.
     "Coming soon" is shown only for a project that has no details yet.
+12. **The reward is what arrives on the chain, less 20 cents** (`bot/payrate.py`, 27 Dec 2026). It goes up and down with the
+    site within seconds, but the chain has the last word. The first users of the 27 Dec offer were counted 10 cents too
+    low: the owner knows and said NOT to pay the difference. Only the owner decides that, if ever; never credit it unasked.
