@@ -50,6 +50,21 @@ def paid(c, tid=None, since=0):
         v = out.setdefault((r[0], key(r[1])), [0.0, 0])
         v[0] += float(r[2] or 0)
         v[1] = max(v[1], r[3] or 0)
+    # three early credits carry the sale's hash or a cut-off mint hash: put them on their own task,
+    # or the task counts once as an order and once more as a credit
+    ensure(c)
+    mints, other = {}, {}
+    for t, m, *h in c.execute("SELECT tg_id, lower(mint_hash), lower(sell_hash), lower(claim_hash) FROM done_orders WHERE mint_hash IS NOT NULL"):
+        mints.setdefault(t, set()).add(m)
+        other.update({(t, x): m for x in h if x})
+    for t, k in [x for x in out if x[1] not in mints.get(x[0], ())]:
+        m = other.get((t, k))
+        if not m and k.startswith("0x") and 20 <= len(k) < 66:
+            m = next((x for x in mints.get(t, ()) if x.startswith(k)), None)
+        if m:
+            v, w = out.pop((t, k)), out.setdefault((t, m), [0.0, 0])
+            w[0] += v[0]
+            w[1] = max(w[1], v[1])
     return out
 
 
