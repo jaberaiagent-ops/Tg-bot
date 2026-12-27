@@ -1,8 +1,9 @@
-"""Offers that are announced but not open yet, for the app's "Coming soon" cards.
+"""Offers that are announced but not open yet: the app shows them with Mint + Sell switched off.
 
 classify() decides what a listed project is right now:
   "open" - its sale is open: the bot may build it and put it live
-  "soon" - announced, not open yet: shown as coming soon (with the time if one is given)
+  "soon" - announced, or its first sale is still running: shown, minting off (owner 2026-12-27:
+           whoever mints before the pool opens loses money, so the bot waits for the pool)
   "skip" - ended, sold out, paused for good, or not approved: never shown, never built
 
 publish() writes the short public list the app server reads. It holds only an id, a
@@ -12,6 +13,7 @@ import calendar
 import json
 import os
 import re
+import threading
 import time
 import urllib.parse
 import urllib.request
@@ -22,6 +24,7 @@ LOGOS = os.environ.get("APP_LOGOS", "/opt/data/vondoapp/logos")
 OPENISH = {"", "live", "active", "open", "opened", "running", "online", "started", "ongoing"}
 SOONISH = {"soon", "upcoming", "coming", "coming_soon", "coming-soon", "scheduled", "preview",
            "prelaunch", "pre-launch", "pre_launch", "presale", "preparing", "announced", "not_started"}
+FIRST = 10000                # shares of a first sale when the contract does not tell
 SIMPLE = ("ximflow",)        # sold unit by unit, see simplemint.py; its supply is not in the feed
 DEAD_FLAGS = ("archived", "supply_sold_out")
 _TKEY = re.compile(r"^(sale_|mint_)?(open|opens|start|starts|launch|begin)(s|ing)?_?(at|ts|time|unix)?(_?ms)?$")
@@ -93,8 +96,8 @@ def shut(c):
     """No new task may start on this offer now."""
     if any(c.get(k) is True for k in DEAD_FLAGS + ("orders_closed",)):
         return True
-    if pre_open(c):
-        return False
+    if pre_open(c):                 # owner 2026-12-27: nobody mints before the pool is open
+        return True
     return c.get("sale_paused") is True or c.get("pool_stopped") is True
 
 
@@ -120,18 +123,69 @@ def classify(p, c, now=None):
     if any(c.get(k) is True for k in DEAD_FLAGS):
         return "skip", None
     t = open_time(p, c, now)
-    if s in SOONISH or (t and not pre_open(c)):
+    if s in SOONISH or t or pre_open(c):
         return "soon", t
     if not c:
         return "soon", None
     if shut(c):
-        return ("soon", None) if _never_started(p, c) else ("skip", None)
-    if c.get("sale_opened") is False and not pre_open(c):
+        return ("soon", None) if c.get("sale_opened") is False or _never_started(p, c) else ("skip", None)
+    if c.get("sale_opened") is False:
         return "soon", None
     if not (c.get("sale_contract") and c.get("token_contract")
             and (c.get("token_max_supply") or (c.get("ui_caps") or {}).get("family") in SIMPLE)):
         return "soon", None
     return "open", None
+
+
+_SHAPE, _TRIED, _LOCK = {}, {}, threading.Lock()
+
+
+def _f(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def shape(sale):
+    """The first sale as the contract has it, read once: tokens a buyer gets per share, tokens put
+    aside for the pool per share, tokens and BNB the pool opens with. None when it does not say."""
+    k = str(sale or "").lower()
+    if k in _SHAPE or not re.fullmatch(r"0x[0-9a-f]{40}", k) or time.time() - _TRIED.get(k, 0) < 60:
+        return _SHAPE.get(k)
+    _TRIED[k] = time.time()
+    try:
+        import jager
+        v = []
+        for sel in ("0xa10eaa89", "0x6ac924a2", "0x9ba7897f", "0xacd6474f"):
+            r = jager.rpc("eth_call", [{"to": k, "data": sel}, "latest"])
+            v.append(int(r, 16) / 1e18 if isinstance(r, str) and len(r) == 66 else 0.0)
+        if all(x > 0 for x in v):
+            _SHAPE[k] = tuple(v)
+    except Exception:  # noqa: BLE001
+        pass
+    return _SHAPE.get(k)
+
+
+def first_sale(c):
+    """What the app shows while minting is off: how much of the first sale is gone, what is in the
+    pool, the rate now, and what a mint of today would lose when the pool opens."""
+    if not c:
+        return None
+    out = {"reward": round(_f(c.get("unit_usdt")), 2), "cost": round(_f(c.get("mint_cost10_bnb")), 5)}
+    if c.get("sale_opened") is not False:
+        return out
+    s, px, tax = shape(c.get("sale_contract")), _f(c.get("bnb_usdt")), _f(c.get("sell_tax_bps")) / 10000
+    need = int(round(s[2] / s[1])) if s else FIRST
+    out.update(done=min(need, int(_f(c.get("total_minted")))), need=need, pool=round(_f(c.get("pool_bnb")), 3))
+    if s and px and out["cost"]:
+        mine, keep = 10 * s[0], 1 - tax - 0.0025
+        back = []
+        for sold in (0.0, need * s[0] * (1 - tax)):     # the first one to sell, and the last one
+            t = s[2] + sold
+            back.append(s[3] * s[2] / t * mine * keep / (t + mine * keep))
+        out["loss"] = [round(max(0.0, out["cost"] - b) * px, 2) for b in back]
+    return out
 
 
 def _slug(pid):
@@ -240,11 +294,19 @@ def over(sites, listed, now=None):
     return sorted(set(sold) | {k for k, t in gone.items() if now - t >= GONE_SECS})
 
 
-def publish(base, projects, kinds, closed=(), hide=()):
+def _rows():
+    try:
+        with open(os.path.join(SPOOL, "upcoming.json"), encoding="utf-8") as h:
+            return {str(r.get("id")): r for r in json.load(h).get("rows") or []}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def publish(base, projects, kinds, closed=(), hide=(), info=None):
     """kinds: {project id: (kind, time)} from classify(). closed: live offers whose sale is
     over. hide: words that must never reach the app. Returns the list written."""
     skip = _known() | _old()
-    out = []
+    was, out = _rows(), []
     for p in projects:
         pid = str(p.get("id") or "")
         kind, t = kinds.get(pid) or ("skip", None)
@@ -252,16 +314,40 @@ def publish(base, projects, kinds, closed=(), hide=()):
         if kind not in ("soon", "open") or pid in skip or not oid or not name:
             continue
         _logo(base, p, oid)
-        out.append({"id": oid, "name": name, "at": t})
+        w = (info or {}).get(pid) or (was.get(oid) or {}).get("w")     # one missed read changes nothing
+        out.append(dict({"id": oid, "name": name, "at": t}, **({"w": w} if w else {})))
+    with _LOCK:
+        _write({"at": int(time.time()), "rows": out[:12], "closed": list(closed)})
+    return out
+
+
+def _write(d):
     f = os.path.join(SPOOL, "upcoming.json")
     with open(f + ".tmp", "w", encoding="utf-8") as h:
-        json.dump({"at": int(time.time()), "rows": out[:12], "closed": list(closed)}, h)
+        json.dump(d, h)
     try:
         os.chmod(f + ".tmp", 0o664)
     except Exception:  # noqa: BLE001
         pass
     os.replace(f + ".tmp", f)
-    return out
+
+
+def touch(pid, c):
+    """New numbers for one waiting card (fastwatch has just read them); nothing else changes."""
+    w = first_sale(c)
+    if not w:
+        return
+    try:
+        with _LOCK:
+            with open(os.path.join(SPOOL, "upcoming.json"), encoding="utf-8") as h:
+                d = json.load(h)
+            for r in d.get("rows") or []:
+                if r.get("id") == _slug(pid) and r.get("w") != w:
+                    r["w"] = w
+                    _write(d)
+                    break
+    except Exception:  # noqa: BLE001
+        pass
 
 
 # ---- called by the bot's project watcher (w = that module) ----------------------
@@ -271,7 +357,7 @@ def hold(w, p, c):
     kind, t = classify(p, c)
     if kind == "soon":
         when = " (%s)" % time.strftime("%d %b, %I:%M %p", time.gmtime(t + 6 * 3600)) if t else ""
-        return "\u23F3 এখনো খোলেনি%s - মিনি অ্যাপে Coming soon দেখাচ্ছে, খুললেই নিজে থেকে লাইভ হবে" % when
+        return "\u23F3 এখনো খোলেনি%s - মিনি অ্যাপে দেখাচ্ছে, মিন্ট বন্ধ আছে। প্রথম শেয়ারগুলো শেষ হয়ে পুল খুললে নিজে থেকে মিন্ট চালু হবে" % when
     if kind != "open":
         return "\U0001F512 অফারটা এখন বন্ধ/সোল্ড আউট - বটে যোগ করা হয়নি"
     if w._same_engine(c["sale_contract"]) is None:  # the chain not answering is not "different"
@@ -284,7 +370,17 @@ def feed(w, hide=()):
     import offerreg
     ps, mine = w.projects(), offerreg.all()
     have = {str(o.get("id")) for o in mine}
-    kinds = {str(p["id"]): classify(p, w.details(str(p["id"]))) for p in ps if str(p["id"]) not in have}
+    kinds, info, was = {}, {}, _rows()
+    for p in ps:
+        pid = str(p["id"])
+        if pid in have:
+            continue
+        c = w.details(pid)
+        k = classify(p, c)
+        if k[0] == "skip" and _slug(pid) in was and str(p.get("status") or "").lower() in OPENISH \
+                and not any(c.get(f) is True for f in DEAD_FLAGS):
+            k = ("soon", None)          # the short stop between the first sale and the pool
+        kinds[pid], info[pid] = k, first_sale(c) if k[0] != "skip" else None
     closed, sites = [], {}
     for o in mine:
         if o.get("live") and not o.get("hidden") and (o.get("partner") or {}).get("api"):
@@ -292,4 +388,4 @@ def feed(w, hide=()):
             if shut(c):
                 closed.append(str(o["id"]))
     closed += [x for x in over(sites, {str(p["id"]) for p in ps}) if x not in closed]
-    return publish(w.BASE, ps, kinds, closed, hide)
+    return publish(w.BASE, ps, kinds, closed, hide, info)

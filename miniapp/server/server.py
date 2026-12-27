@@ -274,8 +274,19 @@ def _feed():
         return {}
 
 
+def _waiting(w):
+    """Only the numbers the page shows, and only when they are numbers."""
+    if not isinstance(w, dict):
+        return None
+    num = lambda v: v if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v < 1e12 else None
+    out = {k: num(w.get(k)) for k in ("reward", "cost", "done", "need", "pool")}
+    ls = w.get("loss")
+    out["loss"] = ls if isinstance(ls, list) and len(ls) == 2 and None not in [num(x) for x in ls] else None
+    return out
+
+
 def upcoming(om):
-    """Offers that are announced but not open yet: name, logo and opening time (or None)."""
+    """Offers that are not open yet: name, logo, opening time (or None) and the first sale's numbers (w)."""
     rows = [{"id": k, "name": o["name"], "at": o["_at"]} for k, o in om.items() if o["_soon"]]
     fr = _feed().get("rows")
     rows += [r for r in (fr if isinstance(fr, list) else []) if isinstance(r, dict) and str(r.get("id")) not in om]
@@ -288,11 +299,11 @@ def upcoming(om):
         oid = str(r.get("id") or "")
         if re.match(r"^[a-z0-9_]{1,40}$", oid):
             out.append({"id": oid, "name": str(r.get("name") or oid.upper())[:24], "logo": logo_url(oid),
-                        "at": at if at > now else None})
+                        "at": at if at > now else None, "w": _waiting(r.get("w"))})
     return sorted(out, key=lambda r: (r["at"] is None, r["at"] or 0))[:12]
 
 
-_UPV = {"at": 0.0, "v": ""}
+_UPV = {"at": 0.0, "v": "", "w": {}}
 
 
 def offers_version():
@@ -300,14 +311,15 @@ def offers_version():
     if time.time() - _UPV["at"] > 1:
         om = offers_meta()
         rows = sorted((k, o["live"], o["reward"], bool(o.get("paused"))) for k, o in om.items() if o["_on"] or o["_soon"])
-        soon = [(r["id"], r["at"]) for r in upcoming(om)]
-        _UPV.update(at=time.time(), v=hashlib.sha256(repr((rows, soon)).encode()).hexdigest()[:12])
+        up = upcoming(om)
+        soon = [(r["id"], r["at"]) for r in up]
+        _UPV.update(at=time.time(), w={r["id"]: r["w"] for r in up if r["w"]}, v=hashlib.sha256(repr((rows, soon)).encode()).hexdigest()[:12])
     return _UPV["v"]
 
 
 def offers_now():
     """What moves all the time on an open offer page: % left, mint price, BNB extra."""
-    if time.time() - _NOW["at"] > 2:
+    if time.time() - _NOW["at"] > 1:
         om = offers_meta()
         _NOW.update(at=time.time(), d={
             k: {"left": v.get("left"), "cost": v.get("cost"), "extra": _less(k, v.get("extra"), v.get("xv")),
@@ -1514,7 +1526,7 @@ class H(BaseHTTPRequestHandler):
         if m:
             return self._qr(m.group(1))
         if p == PREFIX + "/api/up":     # changes when an offer opens, closes or gets a new reward
-            return self._send(200, json.dumps({"v": offers_version(), "x": offers_now()}))
+            return self._send(200, json.dumps({"v": offers_version(), "x": offers_now(), "w": _UPV["w"]}))
         if p == PREFIX + "/api/px":     # the price of BNB, for an open wallet page
             return self._send(200, json.dumps({"p": bnb_live()}))
         if p == PREFIX + "/health":

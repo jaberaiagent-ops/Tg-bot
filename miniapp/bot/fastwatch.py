@@ -21,6 +21,7 @@ DEAD = ("ended", "archived", "closed")
 class Watch:
     def __init__(self, src, notify, btn=None, clock=time.time):
         self.S, self.notify, self.btn, self.clock = src, notify, btn, clock
+        self.first, self.rate, self.done = set(), {}, {}
         self.ps, self.at, self.sig, self.ready, self.wait, self.slow = [], {}, {}, {}, 0.0, 0.0
 
     def due(self, k, every):
@@ -88,11 +89,25 @@ class Watch:
                 self._feed()
 
     def _soon(self, pid, p, c):
+        if c.get("sale_opened") is False:
+            self.first.add(pid)
         if upcoming.classify(p, c)[0] == "open" and not upcoming.shut(c):
+            # The pool has just opened and the rate falls with it: the same rate twice, then live.
+            r = str(c.get("unit_usdt"))
+            if pid in self.first and self.rate.get(pid) != r:
+                self.rate[pid] = r
+                return
             if self.due("open:" + pid, 10):
+                import partner
+                partner.put(pid, c)         # what was just read counts for the first orders too
                 self.S.check(self.notify, self.btn, self.ps)
                 self._feed()
             return
+        self.rate.pop(pid, None)
+        d = (c.get("total_minted"), c.get("unit_usdt"), c.get("orders_closed"))
+        if d != self.done.get(pid):         # the numbers on the waiting card, at once
+            self.done[pid] = d
+            upcoming.touch(pid, c)
         key = tuple(str(c.get(k)) for k in ("sale_contract", "token_contract", "token_max_supply", "required_ref_addr")
                     if k != "token_max_supply" or (c.get("ui_caps") or {}).get("family") not in upcoming.SIMPLE)
         if "None" in key or self.ready.get(pid) == key or not self.due("make:" + pid, 60):

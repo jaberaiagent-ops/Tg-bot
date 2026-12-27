@@ -245,6 +245,32 @@ def _offx_run(bot):
     os.replace(p + ".tmp", p)
 
 
+def _left_fast():
+    """Only the % left, from the site's numbers that fastwatch has just read: no network at all."""
+    import partner
+    if not _OFFX_BUSY.acquire(blocking=False):
+        return
+    try:
+        p = os.path.join(SPOOL, "offerx.json")
+        with open(p) as fh:
+            d = json.load(fh)
+        new = False
+        for oid, v in d.items():
+            hit = partner._SITE.get(oid)
+            n = left_pct(hit[1]) if hit and time.time() - hit[0] < 30 else None
+            if n is not None and isinstance(v.get("left"), (int, float)) and n < v["left"]:   # it only goes down
+                v["left"], new = n, True
+        if new:
+            with open(p + ".tmp", "w") as fh:
+                json.dump(d, fh)
+            os.chmod(p + ".tmp", 0o664)
+            os.replace(p + ".tmp", p)
+    except Exception:  # noqa: BLE001
+        pass
+    finally:
+        _OFFX_BUSY.release()
+
+
 def _elig(bot, j):
     """The bot's own 'already did this offer' check (same as its wallet list) for each wallet."""
     import importlib
@@ -923,7 +949,7 @@ def _withdraw1(bot, j):
 
 _CLEAN = [0.0]
 _HOLD = []
-_OFFX = [0.0, 0.0]
+_OFFX = [0.0, 0.0, 0.0]
 
 
 def _watch(bot):
@@ -959,6 +985,9 @@ def _loop(bot):
         if time.time() - _OFFX[1] > 12:
             _OFFX[1] = time.time()
             threading.Thread(target=_offx, args=(bot,), daemon=True).start()
+        elif time.time() - _OFFX[2] > 1.5:
+            _OFFX[2] = time.time()
+            _left_fast()
         if time.time() - _OFFX[0] > 60:
             _OFFX[0] = time.time()
             threading.Thread(target=_watch, args=(bot,), daemon=True).start()

@@ -40,3 +40,7 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
 10. **An address is a hint, not a proof** (`server/ipbook.py`, `bot/ipwatch.py`, 27 Dec 2026). The app notes from which
     address each user comes (45 days); a match with an attacker's address goes to the owner with name and wallets.
     Nobody is blocked by it: the owner says so first. People on one phone network share an address.
+11. **Nobody mints before the pool opens** (`bot/upcoming.py`, 27 Dec 2026). A new offer is listed with the others at once:
+    Mint + Sell visible but off, a warning about the first 10,000 shares, how many are gone, what is in the pool, the
+    site's reward and the likely loss. When the first sale is over and the pool is open, the reward is read again (the same
+    twice) and Mint + Sell goes on by itself. All numbers come from the offer's site and follow it within seconds.
