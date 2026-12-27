@@ -92,4 +92,26 @@ for u, w in (({"username": "x_1"}, "@x_1"), ({"name": "Md Demo"}, "Md Demo"), ({
     B.db.get_user = lambda t, u=u: u
     ok("name on the card: " + w, cp.label(B, 1) == w, cp.label(B, 1))
 ok("loss, gain and nothing", [receipt.result(x) for x in (2.42, -.3, .004, None)] == [("loss", "$2.42"), ("gain", "$0.30"), ("even", "$0.00"), ("even", "$0.00")])
+# the watchman: cards lost by a restart or an error
+import sqlite3
+P = tempfile.mktemp(); now = time.time(); hx = lambda i: "0x%064x" % (i + 7000)
+c = sqlite3.connect(P); c.execute("CREATE TABLE orders(id INTEGER PRIMARY KEY,tg_id,address,mint_hash,sell_hash,handle,offer,status,created,updated)")
+c.execute("CREATE TABLE withdrawals(id INTEGER PRIMARY KEY,tg_id,address,amount,tx_hash,status,updated)"); c.execute("CREATE TABLE ledger(tg_id,delta,ref)")
+for i, st, sell, age, paid in ((1, "done", X, 900, 1), (2, "done", X, 900, 1), (3, "done", None, 900, 1), (4, "failed", X, 900, 1), (5, "done", X, 60, 1), (6, "done", X, 9000, 1), (7, "done", X, 900, 0), (8, "done", X, 900, 1)):
+    c.execute("INSERT INTO orders VALUES(?,?,?,?,?,?,?,?,?,?)", (i, 5, A, hx(i), sell, "demo.ai", "ximflow", st, now - age - 9, now - age))
+    if paid: c.execute("INSERT INTO ledger VALUES(5,1.9,?)", (hx(i),))
+c.execute("INSERT INTO withdrawals VALUES(70,5,?,3,?,'done',?)", (A, X, now - 900)); c.execute("INSERT INTO withdrawals VALUES(71,5,?,3,?,'done',?)", (A, X, now - 900)); c.commit(); c.close()
+B.db.conn = lambda: sqlite3.connect(P); B.db.meta_set("chpost:m" + hx(2), "1"); B.db.meta_set("chpost:w71", "1"); B.db.get_user = lambda t: {"username": "Demo_user"}
+cp._Q.append({"kind": "task", "mint": hx(8), "nb": time.time() + 99, "at": 0}); l = cp.missing(B); cp._Q.clear()
+ok("only finished, sold, paid tasks without a card, and the withdrawal", [d.get("wid") or d["mint"] for d in l] == [hx(1), 70], l)
+n(); cp._price = lambda o: 600.0; S0 = time.sleep; R1 = cp.missing; R = [l]
+cp.missing = lambda b: R.pop() if R else []; cp.watch(B); wait(2, 9); ok("both are in the channel", len(pics) == 2 and not out and figs[-1]["reward"] == 1.9 and figs[-1]["order"] == 1, (pics, out, figs))
+ok("no second time", not [d for d in R1(B) if d.get("wid") == 70 or d.get("mint") == hx(1)])
+n(); o0, cnt = B.db.meta_get, []
+def shaky(k, d=None):
+    cnt.append(1)
+    if len(cnt) < 3: raise sqlite3.OperationalError("unable to open database file")
+    return o0(k, d)
+B.db.meta_get = shaky; T0 = time.time; cp.time = types.SimpleNamespace(**{k: getattr(time, k) for k in ("sleep", "strftime", "gmtime")}, time=lambda b=T0(): b + (T0() - b) * 60)
+job("0x" + "5d" * 32); wait(1, 9); ok("database busy twice: the card still comes, once", len(pics) == 1, (pics, out))
 print("FAILED " + str(bad) if bad else "ALL GOOD"); os._exit(bool(bad))

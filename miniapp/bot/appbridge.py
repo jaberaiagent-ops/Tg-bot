@@ -483,7 +483,9 @@ def _most(addr, coin):
 def _why_not(err, addr, coin):
     """A transfer that was refused -> what the user is told; "amount" = the most that can go."""
     low = err.lower()
-    if "developer mode" in low:
+    if "(waiting)" in low or "too many req" in low:
+        return {"err": "busy"}
+    if "developer mode" in low and "limit" not in low:
         return {"err": "devoff"}
     if any(k in low for k in ("log in", "login", "logged in", "session")):
         return {"err": "session"}
@@ -565,10 +567,15 @@ def _transfer(bot, j):
         _TX_BUSY.add(frm)
     t0 = time.time()
     try:
-        if coin == "USDT":
-            r = wallet.usdt_transfer(row["slot"], to, amount, frm=row["address"])
-        else:
-            r = _bnb_send(wallet, row["slot"], row["address"], to, amount)
+        while True:
+            if coin == "USDT":
+                r = wallet.usdt_transfer(row["slot"], to, amount, frm=row["address"])
+            else:
+                r = _bnb_send(wallet, row["slot"], row["address"], to, amount)
+            # "(waiting)": we did not even ask, because Binance wants a pause. Nothing was sent: try again soon.
+            if "(waiting)" not in str(r.get("__error") or "") or time.time() - t0 > 40:
+                break
+            time.sleep(1)
     except Exception as e:  # noqa: BLE001
         traceback.print_exc()
         r = {"__error": str(e)[:200]}
@@ -1084,6 +1091,11 @@ def start(bot):
     except Exception:  # noqa: BLE001
         traceback.print_exc()
     threading.Thread(target=_loop, args=(bot,), daemon=True, name="appbridge").start()
+    try:
+        import channelpost
+        channelpost.watch(bot)
+    except Exception as e:  # noqa: BLE001
+        print("appbridge: cardwatch", str(e)[:100], flush=True)
     try:                     # tells the channel when an offer opens or closes
         import offerpost
         offerpost.start(bot)

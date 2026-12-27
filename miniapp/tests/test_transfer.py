@@ -32,4 +32,10 @@ def dead(m, p): raise RuntimeError("no node")
 b._rpc = dead; r = go("d" * 16, coin="BNB", amount="0.05"); ok("balance not readable: the plain words", r["err"] == "lowbal" and r["amount"] == "", r)
 R["r"] = {"__error": "Developer mode is not enabled for this wallet"}; ok("Developer Mode off: says so", go("e" * 16)["err"] == "devoff"); R["r"] = {"__error": "preview timeout"}; ok("no answer: may have gone out", go("f" * 16)["err"] == "timeout" and not soon)
 b._warm_tx(bot, {"tg_id": 1, "addr": A}); b._warm_tx(bot, {"tg_id": 2, "addr": A}); O[0] = 1; b._warm_tx(bot, {"tg_id": 1, "addr": A}); ok("tool started ahead, not for others, not while orders run", warm == ["s1"], warm)
+# Binance wants a pause: nothing was asked, so it goes on by itself; a real 429 only says "wait"
+q = ["(waiting)", "(waiting)"]
+def ut2(slot, to, amount, token="", frm=None): return {"__error": "HTTP Status Code 429, Too Many Requests " + q.pop()} if q else {"hash": "0x" + "2" * 64}
+wallet.usdt_transfer = ut2; r = go("e1" * 8); ok("pause: waits and then sends, once", r["ok"] and not q, r)
+wallet.usdt_transfer = lambda *a, **k: (q.append(1), {"__error": "HTTP Status Code 429, Too Many Requests"})[1]; r = go("e2" * 8); ok("refused by Binance: asked once only, says wait", r["err"] == "busy" and len(q) == 1, (r, q))
+R["r"] = 0; wallet.usdt_transfer = lambda *a, **k: {"__error": "This transaction exceeds the developer mode daily limit (1000 USDT)."}; r = go("e3" * 8); ok("daily limit is not 'Developer Mode is off'", r["err"] != "devoff", r)
 print("FAILED" if bad else "ALL GOOD"); sys.exit(bad)

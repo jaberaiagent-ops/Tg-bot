@@ -187,19 +187,23 @@ def _do(bot, d):
             line, ok, cost = d["line"], True, None     # already checked on the chain for the user
         else:
             line, ok, cost = _real(d)
-        if ok and not d.get("again") and not _once(bot, "m" + str(d.get("mint") or "")):
-            return
+        if ok and not d.get("again") and not d.get("mine"):
+            if not _once(bot, "m" + str(d.get("mint") or "")):
+                return
+            d["mine"] = True
         oid, off, secs = order(bot, d.get("mint"))
         name = offer(off) if off else ""
         if ok and d.get("credited", True):
             r = _slip(bot, d, oid, name, secs, cost)
             if r or (r is None and _later(d)):
                 return
-        if not (ok and _try(lambda: _brief(bot, d, name, cost))):
+        if not (ok and _try(lambda: _brief(bot, d, name, cost))) and not d.get("found"):
             bot.send(bot.OWNER, d["owner_text"])
         return
-    if not _once(bot, "w%s" % d["wid"]):
-        return
+    if not d.get("mine"):
+        if not _once(bot, "w%s" % d["wid"]):
+            return
+        d["mine"] = True
     got = d["amount"]
     try:
         got = round(got - bot.vaultwd.fee_for(got), 2) if bot.vaultwd.on() else got
@@ -226,8 +230,67 @@ def _do(bot, d):
         bot.send(bot.OWNER, "withdraw ok #%s %.2f USDT to %s tx %s" % (d["wid"], d["amount"], d["addr"], d["tx"]))
 
 
+_FOUND = {}         # key -> how often it was looked up
+
+
+def missing(bot, now=None):
+    """Finished tasks and withdrawals of the last two hours without a card: a restart or an error lost them
+    (owner 2026-12-27: nobody may be missing in the channel)."""
+    now, out = now or time.time(), []
+    wait = {str(d.get("mint") or "w%s" % d.get("wid")) for d in list(_Q)}
+    with bot.db.conn() as c:
+        jobs = c.execute("SELECT id,tg_id,address,mint_hash,sell_hash,handle,offer,updated FROM orders WHERE status='done'"
+                         " AND sell_hash LIKE '0x%' AND mint_hash LIKE '0x%' AND updated>? AND updated<? ORDER BY id",
+                         (now - 7200, now - 240)).fetchall()
+        wds = c.execute("SELECT id,tg_id,address,amount,tx_hash,updated FROM withdrawals WHERE status='done' AND updated>?"
+                        " AND updated<? ORDER BY id", (now - 7200, now - 240)).fetchall()
+        for i, tg, a, m, s, h, off, at in map(tuple, jobs):
+            if m in wait or _FOUND.get(m, 0) >= 3 or bot.db.meta_get("chpost:m" + m):
+                continue
+            _FOUND[m] = _FOUND.get(m, 0) + 1
+            rw = c.execute("SELECT SUM(delta) FROM ledger WHERE tg_id=? AND delta>0 AND lower(ref)=lower(?)", (tg, m)).fetchone()[0]
+            if rw:
+                out.append({"kind": "task", "mint": m, "sell": s, "addr": a, "tg": tg, "ai": h or "", "reward": rw,
+                            "credited": True, "line": "", "at": at, "off": off, "found": True, "owner_text": ""})
+        for i, tg, a, amt, tx, at in map(tuple, wds):
+            k = "w%s" % i
+            if k in wait or _FOUND.get(k, 0) >= 3 or bot.db.meta_get("chpost:" + k):
+                continue
+            _FOUND[k] = _FOUND.get(k, 0) + 1
+            out.append({"kind": "wd", "tg": tg, "wid": i, "addr": a, "amount": float(amt), "tx": str(tx or ""), "at": at})
+    return out
+
+
+def _price(off):
+    import importlib
+    with open(os.path.join(HERE, "offers.json"), encoding="utf-8") as fh:
+        o = next(o for o in json.load(fh)["offers"] if o.get("id") == off)
+    return float(importlib.import_module(o["stats"]).bnb_usdt())
+
+
+def look(bot):
+    """The channel's own watchman: every two minutes, one card after the other."""
+    while True:
+        time.sleep(120)
+        try:
+            for d in missing(bot):
+                if d["kind"] == "task":
+                    d["px"] = _price(d["off"])
+                print("channelpost: card was missing", d.get("wid") or d["mint"][:12], flush=True)
+                _Q.append(d)
+                _start(bot)
+                _EV.set()
+        except Exception as e:  # noqa: BLE001
+            print("channelpost: look", str(e)[:150], flush=True)
+
+
+def watch(bot):
+    threading.Thread(target=look, args=(bot,), daemon=True, name="cardwatch").start()
+
+
 def _loop(bot):
     while True:
+        d = None
         try:
             if not _Q:
                 _EV.wait(5)
@@ -242,6 +305,9 @@ def _loop(bot):
             _do(bot, d)
         except Exception as e:  # noqa: BLE001
             print("channelpost error", str(e)[:200], flush=True)
+            if d is not None and d.get("err", 0) < 5:       # e.g. the database was busy: this card is not lost
+                d["err"], d["nb"] = d.get("err", 0) + 1, time.time() + 20
+                _Q.append(d)
         time.sleep(GAP)
 
 

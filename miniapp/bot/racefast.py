@@ -26,7 +26,7 @@ import time
 CHECKS = 10         # checks at once, all users together
 EACH = 4            # checks at once for one user
 FRONT = 4           # users checking at the same time, the others wait in line
-STUCK = 40          # checks in a row without one that passed: ...
+STUCK = 150         # checks in a row without one that passed: ...
 REST = 6            # ... lets the next one try for so many seconds, then has its old place again
 GAP = 0.07
 LATE = 180          # ms, a serial this young is always worth a try
@@ -131,7 +131,7 @@ class Race:
             return 0
         # A check for the open serial comes back when it is too late for it (2026-12-27: of 34 sends all four
         # winners had asked for the NEXT one before it opened). So only in the first moment the open one.
-        return self.g["SHARES"] if 0.1 < now - self.at < 2.5 * self.typical() else 0
+        return self.g["SHARES"] if 0.15 < now - self.at < 2.5 * self.typical() else 0
 
     # ---- who gets how much
     def _line(self):
@@ -174,7 +174,9 @@ class Race:
         if not self.busy() or self.tm is None:
             return True
         age, t = (now or time.time()) - self.at, self.typical()
-        return age > 2.5 * t or age >= t - 0.65
+        # measured: Binance looks at the chain about 0.25 s after we ask. For the next serial that has to be
+        # after it opened; for the one that opened this moment there is just time enough.
+        return age > 2.5 * t or age >= t - 0.4 or age <= 0.15
 
     def claim(self, start, address):
         """At most SAME of our users for one serial, each of them once."""
