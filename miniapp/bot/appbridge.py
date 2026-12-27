@@ -757,6 +757,26 @@ def _connect_app(bot, j):
                 pass
 
 
+def _payaddr_told(bot, tid, u, addr):
+    """The payout address was changed: its user hears it in the bot chat (owner 2026-12-27), so a
+    stolen Telegram account cannot do it unseen. The first address is no change."""
+    old = str(u.get("wd_addr") or "").strip().lower()
+    if not old or old == addr.lower():
+        return
+    a = addr[:6] + "\u2026" + addr[-4:]
+    if u.get("lang") == "bn":
+        m = ("\u26a0\ufe0f আপনার টাকা তোলার ঠিকানা বদলানো হয়েছে।\nনতুন ঠিকানা: %s\n\n"
+             "এটা আপনি না করে থাকলে এখনই টেলিগ্রামের Settings \u2192 Devices থেকে অচেনা ফোন বের করে দিন।")
+    else:
+        m = ("\u26a0\ufe0f Your withdrawal address was changed.\nNew address: %s\n\n"
+             "If this was not you, open Telegram Settings \u2192 Devices now and remove any phone you do not know.")
+    try:
+        bot.send(tid, m % a)
+        print("appbridge: payout address changed, user told", tid, flush=True)
+    except Exception:  # noqa: BLE001
+        traceback.print_exc()
+
+
 def _payaddr(bot, j):
     tid = int(j["tg_id"])
     addr = str(j.get("addr") or "")
@@ -769,8 +789,10 @@ def _payaddr(bot, j):
         addr = bot.guard.check_wd_address(addr, tid)
     except Exception as e:  # noqa: BLE001
         return _result(j.get("rid"), tid, {"ok": False, "err": "dup" if "another account" in str(e) else "bad"})
+    u = dict(bot.db.get_user(tid) or {})
     bot.db.upsert_user(tid, wd_addr=addr, wd_at=int(time.time()))
     _result(j.get("rid"), tid, {"ok": True})
+    _payaddr_told(bot, tid, u, addr)
 
 
 def _disconnect(bot, j):
