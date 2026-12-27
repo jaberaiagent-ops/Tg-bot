@@ -222,6 +222,7 @@ class Line:
     (owner 2026-12-27), also after a restart, not who got through the checks before the line first."""
     ALL = []
     READY_BY = 60     # an approval that takes longer than this no longer holds anybody up
+    FIRST = ()        # after a restart: orders not pressed again yet; nobody with a higher number passes them
     HOLD = 720        # a turn is never kept longer than this
 
     def __init__(self, qmax, gap=0.3, alive=None):
@@ -264,7 +265,7 @@ class Line:
                     if me not in self.wait:
                         return False
                     ok = [w for w in self.wait if now - w[2] > self.READY_BY or w[1]()]
-                    if ok and ok[0] is me and len(self.active) < self.qmax() and now - self.last >= self.gap:
+                    if ok and ok[0] is me and not any(o < oid for o in Line.FIRST) and len(self.active) < self.qmax() and now - self.last >= self.gap:
                         self.wait.remove(me)
                         self.active[oid] = self.last = now
                         return True
@@ -406,9 +407,14 @@ def _tokens(offer, address):
 
 def resume(rows, press, wait=SETTLE, grace=60):
     """Press the button again for each of them, in the old order."""
+    todo = {r["id"] for r in rows}
+    Line.FIRST = tuple(todo)        # set before anybody can tap (2026-12-27: two new ones passed 68 old ones)
+
     def run():
         time.sleep(wait)
         for r in rows:
+            Line.FIRST = tuple(todo)
+            todo.discard(r["id"])
             k = _key(r["tg_id"], r["address"], r["offer"])
             try:
                 if _TAKE.get(k) != r["id"]:
@@ -423,7 +429,9 @@ def resume(rows, press, wait=SETTLE, grace=60):
                 press(r)
             except Exception as e:  # noqa: BLE001
                 print("orderflow resume", r["id"], str(e)[:120], flush=True)
-            time.sleep(0.3)
+            time.sleep(0.3 if len(rows) - len(todo) <= 12 else 0.8)     # the payer's site refuses a burst
+        time.sleep(2)               # the last one pressed gets into the line first
+        Line.FIRST = ()
         time.sleep(grace)
         for r in rows:                          # whoever could not start is told so
             k = _key(r["tg_id"], r["address"], r["offer"])

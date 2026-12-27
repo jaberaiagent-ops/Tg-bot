@@ -149,4 +149,11 @@ with conn() as c:
         return F._sent(c, {"offer": "a", "address": "0x500", "created": 100})
     q = [snt(), snt(("0xa", "reverted"), ("0xb", "reverted")), snt(("0xlost", "open")), snt(("0xlost", "open"), ("0xwon", "open")), snt(("0xroad", "open")), snt(("0xz", "ok")), snt(("0xz", "rescued"))]
 ok("lost: goes on, won or on its way: closed", q == [False, False, False, True, True, True, True], q)
+# --- after a restart nobody with a higher number passes the old ones, not even before they are pressed again
+with conn() as c: c.execute("DELETE FROM orders")
+F._SHUT.clear(); [new(i, offer="q") for i in (401, 402, 403)]; rows = F.boot(lambda o: True, None); L3 = F.Line(lambda: 9, 0.01); came = []
+go = lambda i: threading.Thread(target=lambda: (L3.enter(i), came.append(i)), daemon=True).start()
+t3 = F.resume(rows, lambda r: go(r["id"]), wait=0.6, grace=0.1); new(404, offer="q"); go(404); time.sleep(0.4)
+early = list(came); time.sleep(4.5); ok("a new order waits for the old ones after a restart", early == [] and came == [401, 402, 403, 404], (early, came))
+ok("... and only until they are back", F.Line.FIRST == ())
 print("FAILED" if bad else "ALL GOOD", bad); sys.exit(bool(bad))
