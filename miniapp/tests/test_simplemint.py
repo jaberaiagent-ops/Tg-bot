@@ -190,6 +190,9 @@ for i, d in ((60, 1.0), (61, .985), (62, .96), (63, .85)):
 r, dt, a = gap(64, drop=.98, fall=.02); ok("price keeps falling 2 % a second: sold at once", r["ok"] and dt < 8, (dt, r)); print("   sold %.1f s after the mint" % dt)
 a = user(65); XT[a] = ISS; ALLOW[a] = 1 << 255; q = E.quote_out_raw(ISS); b0 = BNB[a]; LOG.clear(); r = E.sell_fast("s", a, ISS, q)
 ok("a calm market: first try", r["ok"] and sum(x[0] == "pv" for x in LOG) == 1, (r, LOG))
+a = user(68); XT[a] = 57746 * 10 ** 18 if ISS > 10 ** 24 else ISS // 1000; ALLOW[a] = 1 << 255; LOG.clear()
+threading.Timer(2 / FAST, lambda: XT.__setitem__(a, XT[a] + ISS)).start(); r = E.sell_fast("s", a, ISS, q)
+ok("a crumb from an earlier sale is not taken for the mint", r["ok"] and r["amount_raw"] > ISS and XT[a] == 0 and sum(x[0] == "pv" for x in LOG) == 1, (r, LOG))
 # ---- the offer closes at the very moment of the mint: the sale must go at once all the same ----
 def shut_now(o, a_, h, **k): NOTE.append((o, a_, h)); GONE.add(a_); SITE.update(orders_closed=True, sale_paused=True); SHUT.add(a_); E.mint_status(True)
 sg.note, keepn = shut_now, sg.note

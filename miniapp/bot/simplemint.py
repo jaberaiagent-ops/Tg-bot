@@ -477,7 +477,9 @@ def install(g, offer):
         t0, n, last, seen, got = time.time(), 0, "no tokens yet", (0, 0), 0
         while time.time() - t0 < arm_timeout and not (cancel is not None and cancel.is_set()):
             have = g["token_balance_raw"](address)
-            if not have:                       # the price is kept ready while the mint is on its way
+            if not have or (tokens_raw and have < tokens_raw // 2 and time.time() - t0 < arm_timeout * 0.75):
+                # the price is kept ready while the mint is on its way; a crumb left from an earlier sale is not
+                # the mint (2026-12-27: it was sold first, the receipt then showed the whole price as lost)
                 seen = (quote_out_raw(tokens_raw) or 0, time.time()) if tokens_raw else seen
                 time.sleep(0.05)
                 continue
