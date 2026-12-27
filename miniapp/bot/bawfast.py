@@ -16,8 +16,9 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MAX = 32            # workers in all, about 50 MB each
-KEEP = 20           # seconds a wish for workers counts; the race repeats it every 5
-MAX_USES = 120      # a worker is replaced after this many commands (memory)
+KEEP = 20           # seconds a wish for workers counts; the race repeats it every 5. Never close them when a
+                    # race ends: who lost the serial is back in 4 s and starting them anew ate the processor
+MAX_USES = 240      # a worker is replaced after this many commands (memory)
 IDLE = 100          # seconds a worker nobody asked for stays open
 CMDS = ("contract-call", "wallet", "tracker")
 
@@ -264,22 +265,6 @@ def free(slot):
     with _L:
         l = _alive(slot) if on() else []
         return sum(1 for w in l if w.ready.is_set() and not w.busy and not w.dead), len(l)
-
-
-def leave(slot, n=2):
-    """Out of the race: the sale needs two, the others make room for the next in line at once.
-    (2026-12-27: winners kept theirs for a minute, so newcomers started a new program for every question.)"""
-    out = []
-    with _L:
-        if slot in _W:
-            _W[slot] = (min(n, _W[slot][0]), time.time())
-        l = _alive(slot)
-        idle = sorted((w for w in l if not w.busy), key=lambda w: w.last)
-        for w in idle[:max(0, len(l) - n)]:
-            w.dead = True
-            out.append(w)
-    for w in out:
-        w.kill()
 
 
 def drop(slot):

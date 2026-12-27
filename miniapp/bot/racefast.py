@@ -443,9 +443,6 @@ class Race:
                     self.release(start, address)
             return no("mint race lost for %ds (%d tries): %s" % (g["FAST_WINDOW"], shots, last))
         finally:
-            f = getattr(sys.modules.get("bawfast"), "leave", None)
-            if f:
-                threading.Thread(target=f, args=(slot,), daemon=True).start()
             self.leave(address)
             pool.shutdown(wait=False, cancel_futures=True)
 

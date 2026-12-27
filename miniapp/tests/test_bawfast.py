@@ -49,9 +49,6 @@ for i in range(6): warm("/tmp/m%d"%i,4)
 ok("never more than MAX",B._total()<=B.MAX,B._total())
 with F.ThreadPoolExecutor(6) as p: q=list(p.map(lambda i:run("/tmp/m%d"%(i%6),"contract-call","preview",str(i)),range(24)))
 ok("many users at once",all(x["data"]["home"]=="/tmp/m%d"%(i%6) for i,x in enumerate(q)))
-B._P.clear() if 0 else None
-warm("/tmp/z",4); time.sleep(.9); B.leave("/tmp/z"); ok("out of the race: two stay for the sale",len(B._alive("/tmp/z"))==2 and B._W["/tmp/z"][0]==2)
-B.leave("/tmp/nobody"); r=run("/tmp/z","contract-call","preview","y"); ok("... and they work",r["data"]["home"]=="/tmp/z")
 json.dump({"bawfast":0},open(H+"/tune.json","w")); n=len(colds); run("/tmp/a","wallet","status"); ok("switch off",len(colds)==n+1); os.remove(H+"/tune.json")
 B.MAX_USES=3; s="/tmp/a"; [run(s,"wallet","status") for _ in range(12)]; time.sleep(1.2); ok("replaced after many uses",all(w.uses<=5 for w in B._alive(s)) and len(B._alive(s))>=3)
 for l in list(B._P.values()): [w.kill() for w in l]
