@@ -3,8 +3,10 @@
 The contract accepts a mint only when its start is exactly totalMinted + 1, so there is one
 winner per serial and everybody else's transaction fails. What this adds:
 
-  * our own users never race each other: a serial is claimed by the first of them whose check
-    passes, the others go for the next one;
+  * a few of our own users go for the same serial (SAME). Measured 2026-12-27: everybody uses the same tool and
+    pays the same gas, 5 to 10 mints for one serial arrive in the same block and one of them wins by luck; the
+    others send 4 or 5 wallets at once, we sent one and lost three of four. A mint that comes too late costs
+    less than a cent of gas;
   * only the few who have waited longest check at once, the rest stand in line: one serial has
     one winner, and with 14 users checking together the server needed 1.0 s to send a mint
     instead of 0.4 s, which lost every race;
@@ -21,9 +23,9 @@ import sys
 import threading
 import time
 
-CHECKS = 6          # checks at once, all users together
+CHECKS = 10         # checks at once, all users together
 EACH = 4            # checks at once for one user
-FRONT = 3           # users checking at the same time, the others wait in line
+FRONT = 4           # users checking at the same time, the others wait in line
 STUCK = 40          # checks in a row without one that passed: ...
 REST = 6            # ... lets the next one try for so many seconds, then has its old place again
 GAP = 0.07
@@ -39,7 +41,8 @@ LINE = 600          # longest time in line, seconds
 KEEP = 20           # a retry this soon after the last try is the same order
 
 
-HOT = 5.0       # seconds: a send longer than this no longer holds the others up
+HOT = 0.35      # seconds a send holds back new checks; longer, and the next serial is missed ("race_hot" in ms)
+SAME = 3        # users of ours for one serial ("race_same")
 
 class Race:
     def __init__(self, g, offer):
@@ -49,7 +52,7 @@ class Race:
         self.since = {}             # address -> [first try, last seen, reward then]
         self.num = {}               # address -> order number: the lower one is in front (owner 2026-12-27)
         self.rest = {}              # address -> lets others pass until then
-        self.claims = {}            # start -> (address, time)
+        self.claims = {}            # start -> {address: time}
         self.tm, self.at, self.seen = None, 0.0, 0.0
         self.rounds = []            # seconds each serial stayed open
         self.sends = []             # seconds the last sends took
@@ -92,7 +95,7 @@ class Race:
     def hot(self):
         """A mint is being sent this moment. One that hangs (the tool may take minutes) stops nobody."""
         now = time.time()
-        return any(now - t < HOT for t in list(self.sending))
+        return any(now - t < self.g["_tune"]("race_hot", int(HOT * 1000)) / 1000.0 for t in list(self.sending))
 
     def busy(self):
         """Others are minting right now: a serial stays open for about two seconds."""
@@ -164,17 +167,20 @@ class Race:
             self.rest[address] = time.time() + REST
 
     def claim(self, start, address):
+        """At most SAME of our users for one serial, each of them once."""
+        now = time.time()
         with self.L:
-            c = self.claims.get(start)
-            if c and c[0] != address and time.time() - c[1] < 5:
+            c = self.claims.setdefault(start, {})
+            for a in [a for a, t in c.items() if now - t >= 5]:
+                del c[a]
+            if address in c or len(c) >= max(1, self.g["_tune"]("race_same", SAME)):
                 return False
-            self.claims[start] = (address, time.time())
+            c[address] = now
             return True
 
     def release(self, start, address):
         with self.L:
-            if self.claims.get(start, ("",))[0] == address:
-                del self.claims[start]
+            self.claims.get(start, {}).pop(address, None)
 
     def reward(self, address):
         import payrate
@@ -273,27 +279,26 @@ class Race:
     # ---- one user's race
     def shot(self, slot, address, shares, bal):
         g = self.g
-        with g["_BAW_SEM"]:
-            st = g["_chain_state"](shares)
-            if not st:
-                return {"__error": "chain read failed"}
-            tm, cost = st
-            with self.L:
-                if self.tm is not None:
-                    tm = max(tm, self.tm)
-            cw = int(round(cost * 10 ** 18))
-            mc = g["_cap_mc"](address, cw, 101, bal)
-            if mc is None:
-                mc = g["_cap_mc"](address, cw, 101)
-            if mc is None:
-                return {"__short": g["_short_err"](address, cw)}
-            ph = self.phase()
-            t = time.time()
-            pv = g["wallet"].preview(slot, address, g["MINT"], g["_mint_data"](shares, mc, tm + 1 + ph, address),
-                                     str(mc), g["GAS_MINT"])
-            if isinstance(pv, dict):
-                pv["_ph"], pv["_tm"], pv["_dt"] = ph, tm, time.time() - t
-            return pv
+        st = g["_chain_state"](shares)
+        if not st:
+            return {"__error": "chain read failed"}
+        tm, cost = st
+        with self.L:
+            if self.tm is not None:
+                tm = max(tm, self.tm)
+        cw = int(round(cost * 10 ** 18))
+        mc = g["_cap_mc"](address, cw, 101, bal)
+        if mc is None:
+            mc = g["_cap_mc"](address, cw, 101)
+        if mc is None:
+            return {"__short": g["_short_err"](address, cw)}
+        ph = self.phase()
+        t = time.time()
+        pv = g["wallet"].preview(slot, address, g["MINT"], g["_mint_data"](shares, mc, tm + 1 + ph, address),
+                                 str(mc), g["GAS_MINT"])
+        if isinstance(pv, dict):
+            pv["_ph"], pv["_tm"], pv["_dt"] = ph, tm, time.time() - t
+        return pv
 
     def run(self, slot, address, shares):
         g, log = self.g, self.g["log"]

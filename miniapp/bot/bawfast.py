@@ -15,7 +15,7 @@ import threading
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MAX = 14            # workers in all
+MAX = 22            # workers in all (2026-12-27: more of our users race at once)
 MAX_USES = 120      # a worker is replaced after this many commands (memory)
 IDLE = 100          # seconds a worker nobody asked for stays open
 CMDS = ("contract-call", "wallet", "tracker")

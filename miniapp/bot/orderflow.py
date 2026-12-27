@@ -337,12 +337,24 @@ def _times(oid):
 
 
 def _sent(c, r):
-    """A mint of this order is already out: the sell guard looks after it."""
+    """A mint of this order is out and may have worked: the sell guard looks after it. One that lost
+    its serial minted nothing (2026-12-27: most orders in line had lost one, a restart closed them)."""
     try:
-        return bool(c.execute("SELECT 1 FROM mint_guard WHERE offer=? AND address=? AND at>=? LIMIT 1",
-                              (r["offer"], str(r["address"]).lower(), r["created"] - 5)).fetchone())
+        rows = [dict(x) for x in c.execute("SELECT * FROM mint_guard WHERE offer=? AND address=? AND at>=?",
+                                           (r["offer"], str(r["address"]).lower(), r["created"] - 5))]
     except Exception:  # noqa: BLE001
         return False      # the table is made with the first mint
+    return any(x.get("state") != "reverted" and not _lost(x["hash"]) for x in rows)
+
+
+def _lost(h):
+    """Does the chain say that this mint failed?"""
+    try:
+        import jager
+        a = jager.rpc("eth_getTransactionReceipt", [h])
+        return isinstance(a, dict) and bool(a.get("blockNumber")) and int(str(a.get("status") or "0x1"), 16) == 0
+    except Exception:  # noqa: BLE001
+        return False
 
 
 def fail(oid, err=CUT):

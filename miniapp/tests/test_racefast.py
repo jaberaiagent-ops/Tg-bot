@@ -72,9 +72,8 @@ for key, n in (("one", 1), ("five", 5), ("quiet", 3)):
     ch, g, out = res[key]
     ok(key + ": everybody minted", len(out) == n and all(v[0] for v in out.values()), {a: v[:2] for a, v in out.items()})
     s = [x[1] for x in ch.sent]
-    ok(key + ": never two of ours for one serial", len(s) == len(set(s)), "sent %d ok %d failed %d" % (len(s), len(ch.ok), len(ch.fail)))
-    ok(key + ": each user minted once", sorted(ch.ok.values()) == sorted(out)); ok(key + ": at most 6 checks at once", ch.maxp <= 6, ch.maxp)
-ok("quiet: nothing failed", not res["quiet"][0].fail)
+    ok(key + ": no more than SAME of ours for one serial, nobody twice", max(map(s.count, s)) <= R.SAME and len({(x[0], x[1]) for x in ch.sent}) == len(s), "sent %d ok %d failed %d" % (len(s), len(ch.ok), len(ch.fail)))
+    ok(key + ": each user minted once", sorted(ch.ok.values()) == sorted(out)); ok(key + ": at most 10 checks at once", ch.maxp <= 10, ch.maxp)
 ok("every sent mint written down", len(NOTES) >= sum(len(r[0].sent) for r in res.values()))
 # reward falls while racing: nothing is sent
 ch = Chain(others=False); ch.preview = lambda *a: (time.sleep(0.1), {"__error": "x"})[1]; g = engine(ch); o = {}
@@ -98,9 +97,9 @@ g["jager"].rpc = lambda m, p: "0x"; ok("a fresh wallet goes on", g["mint"]("s", 
 r = R.Race(dict(SHARES=10, _tune=lambda k, d: d), "o")
 r.since = {a: [i, 0, 0] for i, a in enumerate("abcdefg")}
 def L(s): r.now_in = list(s); return [r.lanes(a) for a in s]
-ok("shares of the checks", (L("a"), L("ab"), L("abc"), L("abcd"), L("abcdefg")) == ([4], [3, 3], [2, 2, 2], [2, 2, 2, 0], [2, 2, 2, 0, 0, 0, 0]), (L("a"), L("ab"), L("abcd")))
-ok("the next in line gets ready, the others wait", [r.near(a) for a in "abcdefg"] == [True] * 4 + [False] * 3)
-r.back("a"); ok("a stuck wallet goes to the end of the line", r.lanes("a") == 0 and r.lanes("b") == 2)
+ok("shares of the checks", (L("a"), L("ab"), L("abc"), L("abcd"), L("abcdefg")) == ([4], [4, 4], [4, 3, 3], [3, 3, 2, 2], [3, 3, 2, 2, 0, 0, 0]), (L("a"), L("ab"), L("abcd")))
+r.now_in = list("abcdefg"); ok("the next in line gets ready, the others wait", [r.near(a) for a in "abcdefg"] == [True] * 5 + [False] * 2, [r.near(a) for a in "abcdefg"])
+r.back("a"); ok("a stuck wallet goes to the end of the line", r.lanes("a") == 0 and r.lanes("b") == 3)
 r.tm, r.known, r.rounds, r.at = 5, True, [1.36] * 5, 100.0
 r.sends = [0.45] * 5; q = [r.gone(100.4), r.gone(100.6)]; r.sends = [0.9] * 5; q += [r.gone(100.15), r.gone(100.3)]
 ok("a slow server sends only what can still win", q == [False, True, False, True], q)

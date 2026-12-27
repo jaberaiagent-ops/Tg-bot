@@ -14,7 +14,11 @@ and 1.45 -> 1.25 arrived), so the two public numbers, before and after the cut, 
 And the chain has the very last one (owner 2026-12-27: "the site often shows more than it gives"):
 every payment that arrives is laid next to what was expected for that mint. Three short ones in a
 row, and the reward shown and paid goes down by that much; one that is right again, and it is back.
-payrate-v4
+A fixed rate does not hold for ever (2026-12-27, 34 mints laid next to their payments): up to 16.5
+minutes after the registration the fixed one arrived, from 17.4 minutes on the public one of that
+moment, although the payer goes on naming the old rate. Users who stood in line that long were paid
+$1.60 for mints that brought in $2.25. So: a rate older than HOLD counts no more.
+payrate-v5
 """
 import math
 import threading
@@ -24,8 +28,9 @@ import db
 
 CUT = 0.20
 KEEP = 3 * 86400
+HOLD = 1040     # seconds
 _L = threading.Lock()
-_M = {}         # (offer, address) -> (rate, time)
+_M = {}         # (offer, address) -> (rate, last told, first told)
 _READY = [False]
 
 
@@ -33,6 +38,8 @@ def _init(c):
     if not _READY[0]:
         c.execute("CREATE TABLE IF NOT EXISTS mint_rate(offer TEXT, address TEXT, unit REAL, at INTEGER,"
                   " PRIMARY KEY(offer, address))")
+        if "since" not in [r[1] for r in c.execute("PRAGMA table_info(mint_rate)")]:
+            c.execute("ALTER TABLE mint_rate ADD COLUMN since INTEGER")
         _READY[0] = True
 
 
@@ -42,33 +49,54 @@ def put(oid, address, unit):
         u, k = float(unit or 0), (str(oid), str(address or "").lower())
         if not 0 < u < 1000:
             return
-        now = int(time.time())
+        now, old = int(time.time()), _row(*k)
+        same = bool(old) and abs(old[0] - u) < 1e-9 and now - old[1] < KEEP
+        since = old[2] if same else now         # the payer repeats the old rate: it is not fixed anew
         with _L:
-            old = _M.get(k)
-            _M[k] = (u, now)
-        if old and abs(old[0] - u) < 1e-9 and now - old[1] < 600:
+            _M[k] = (u, now, since)
+        if same and now - old[1] < 600:
             return
         with db.conn() as c:
             _init(c)
-            c.execute("INSERT OR REPLACE INTO mint_rate VALUES(?,?,?,?)", (*k, u, now))
+            c.execute("INSERT OR REPLACE INTO mint_rate(offer, address, unit, at, since) VALUES(?,?,?,?,?)", (*k, u, now, since))
     except Exception as e:  # noqa: BLE001
         print("payrate put", str(e)[:120], flush=True)
 
 
-def fixed(oid, address):
-    """The rate fixed for this wallet, None when it was never told."""
+def _row(oid, address):
+    """(rate, last told, first told) or None."""
     k = (str(oid), str(address or "").lower())
     with _L:
         v = _M.get(k)
-    if not v:
-        try:
-            with db.conn() as c:
-                _init(c)
-                r = c.execute("SELECT unit, at FROM mint_rate WHERE offer=? AND address=?", k).fetchone()
-            v = (float(r[0]), int(r[1])) if r else None
-        except Exception:  # noqa: BLE001
-            v = None
+    if v:
+        return v
+    try:
+        with db.conn() as c:
+            _init(c)
+            r = c.execute("SELECT unit, at, since FROM mint_rate WHERE offer=? AND address=?", k).fetchone()
+            if not r:
+                return None
+            t = r[2]
+            if not t:           # written before this was kept: the wallet's newest order registered it
+                o = c.execute("SELECT MAX(created) FROM orders WHERE offer=? AND lower(address)=?", k).fetchone()
+                t = min(int(r[1]), int(o[0] or r[1]))
+        v = (float(r[0]), int(r[1]), int(t))
+    except Exception:  # noqa: BLE001
+        return None
+    with _L:
+        return _M.setdefault(k, v)
+
+
+def fixed(oid, address):
+    """The rate fixed for this wallet, None when it was never told."""
+    v = _row(oid, address)
     return v[0] if v and time.time() - v[1] < KEEP else None
+
+
+def over(oid, address):
+    """Is the fixed rate too old to count? Then the public one of the moment is paid."""
+    v = _row(oid, address)
+    return bool(v) and time.time() - v[2] > HOLD
 
 
 _CH = {}        # offer -> {"wait": [[time, unit expected]], "short": [last differences], "off": what is missing}
@@ -156,6 +184,8 @@ def earned(oid, address):
         return None
     import partner
     n, pub = real(oid, n), float(partner.unit(oid) or 0)        # unit() is without the missing part already
+    if pub > 0 and over(oid, address):
+        return pub
     return min(n, pub) if pub > 0 else n
 
 

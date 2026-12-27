@@ -56,4 +56,19 @@ feed(Z,1.2);ok("right again: back",(P.off(Z),P.real(Z,1.2)),(0.0,1.2))
 P._CH.clear();feed(Z,1.0);ok("payment nobody waits for",P.off(Z),0.0)
 D.execute("UPDATE meta SET v='1.0'");O["b"]["reward_usdt"]=.9;G[0]={"unit_usdt":1.4,"genesis_pool":{"enabled":True,"new_user_cut_pct":20,"new_user_unit_usdt":1.2}}
 D.execute("UPDATE meta SET v='0.9'");P._ch("b")["off"]=.1;U["b"]=P.real("b",1.2);P.put("b","0x9",1.4);ok("user gets 20 cents less than what arrives",(round(P.earned("b","0x9"),2),P.reward("b","0x9")),(1.1,.9))
+# 2026-12-27: how long a fixed rate holds (minutes in line, fixed, public then, what arrived)
+D.execute("UPDATE meta SET v='2.05'");O["b"]["reward_usdt"]=2.05;P._CH.clear()
+D.execute("CREATE TABLE orders(offer TEXT,address TEXT,created INTEGER)")
+G[0]={"unit_usdt":3.25,"genesis_pool":{"enabled":True,"new_user_cut_pct":30,"new_user_unit_usdt":2.25}}
+for i,(m,fx,pub,came) in enumerate(((7.7,2.6,2.15,1.8),(14.1,2.5,2.15,1.75),(14.8,2.6,2.2,1.8),(16.4,2.55,2.2,1.75),(16.5,2.35,1.75,1.6),(17.4,2.4,1.75,1.75),(17.5,2.6,2.2,2.2),(19.1,2.4,2.1,2.1),(19.4,2.6,2.25,2.25),(20.5,2.4,2.1,2.1),(18,3.2,1.9,1.9))):
+    a="0xc%d"%i;U["b"]=pub;real=P.time;P.time=types.SimpleNamespace(time=lambda:real.time()-m*60)
+    P.put("b",a,fx);P.time=real;P.put("b",a,fx)      # the payer repeats the old rate
+    if i%2: P._M.clear()                              # restart
+    ok("%.1f minutes: %.2f arrives, user %.2f"%(m,came,came-.2),(round(P.earned("b",a),2),P.reward("b",a)),(came,round(came-.2,2)))
+P.put("b","0xc9",3.25);U["b"]=2.25;ok("a new rate counts from now",P.over("b","0xc9"),False)
+now=int(_t.time());D.execute("INSERT INTO orders VALUES('b','0xOld',?)",(now-1200,));D.execute("INSERT INTO mint_rate(offer,address,unit,at) VALUES('b','0xold',2.6,?)",(now-60,))
+D.execute("INSERT INTO mint_rate(offer,address,unit,at) VALUES('b','0xnew',2.6,?)",(now-60,))
+ok("written before: age of its order",(P.reward("b","0xOld"),P.reward("b","0xnew")),(2.05,1.6))
+E2=sqlite3.connect(":memory:");E2.execute("CREATE TABLE mint_rate(offer TEXT, address TEXT, unit REAL, at INTEGER, PRIMARY KEY(offer, address))");P._READY[0]=False;P._init(E2)
+ok("old table gets the new column",[r[1] for r in E2.execute("PRAGMA table_info(mint_rate)")][-1],"since")
 print("RESULT","FAIL" if bad else "PASS")

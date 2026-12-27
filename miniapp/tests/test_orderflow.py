@@ -139,4 +139,14 @@ def turn(i):
 ths = [threading.Thread(target=turn, args=(i,)) for i in (414, 412, 413)]; [(t.start(), time.sleep(0.05)) for t in ths]
 ok("in line", [r["id"] for r in F.in_line()] == [412, 413, 414], F.in_line()); L.leave(411); [t.join(5) for t in ths]
 ok("turns by number", got == [412, 413, 414], got)
+# --- a lost serial is no mint: the order goes on after a restart
+RC = {"0xlost": {"blockNumber": "0x1", "status": "0x0"}, "0xwon": {"blockNumber": "0x1", "status": "0x1"}, "0xroad": None}
+sys.modules["jager"] = types.SimpleNamespace(rpc=lambda m, p: RC.get(p[0]))
+with conn() as c:
+    c.execute("DROP TABLE mint_guard"); c.execute("CREATE TABLE mint_guard(offer, address, hash, at, state)")
+    def snt(*rows):
+        c.execute("DELETE FROM mint_guard"); [c.execute("INSERT INTO mint_guard VALUES('a','0x500',?,?,?)", (h, 100, s)) for h, s in rows]
+        return F._sent(c, {"offer": "a", "address": "0x500", "created": 100})
+    q = [snt(), snt(("0xa", "reverted"), ("0xb", "reverted")), snt(("0xlost", "open")), snt(("0xlost", "open"), ("0xwon", "open")), snt(("0xroad", "open")), snt(("0xz", "ok")), snt(("0xz", "rescued"))]
+ok("lost: goes on, won or on its way: closed", q == [False, False, False, True, True, True, True], q)
 print("FAILED" if bad else "ALL GOOD", bad); sys.exit(bool(bad))
