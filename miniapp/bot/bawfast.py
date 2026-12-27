@@ -27,6 +27,98 @@ g = None            # wallet module's names
 OLD = {}
 
 
+# ---- Binance says "429, too many requests" (2026-12-27: we kept asking 10 times a second, so for minutes
+# nobody could mint, sell, connect or send). Now one place counts every question to Binance: after a 429
+# nobody asks for a while (5, 10, 20 ... 60 s), then ONE question looks whether it is over, and from then on
+# we ask more slowly; the speed comes back by itself as long as Binance is content.
+MANY = {"success": False, "error": {"name": "BUSY", "message": "HTTP Status Code 429, Too Many Requests (waiting)"}}
+RATE = 8.0          # questions a second at most ("baw_rate" in tune.json)
+LOW = 2.0
+_R = {"until": 0.0, "n": 0, "probe": 0.0, "rate": 5.0, "tok": 5.0, "at": 0.0, "up": 0.0}
+_RL = threading.Lock()
+
+
+def _top():
+    try:
+        with open(os.path.join(HERE, "tune.json")) as f:
+            return max(1.0, float(json.load(f).get("baw_rate", RATE)))
+    except Exception:  # noqa: BLE001
+        return RATE
+
+
+def _tick(now):
+    if now - _R["up"] >= 10:
+        top = _top()
+        _R["rate"] = min(top, _R["rate"] + (0.5 if _R["up"] and not _R["n"] else 0))
+        _R["up"] = now
+    _R["tok"] = min(max(3.0, _R["rate"]), _R["tok"] + (now - (_R["at"] or now)) * _R["rate"])
+    _R["at"] = now
+
+
+def held():
+    """Seconds nobody should ask Binance. While one question is looking, the others still wait."""
+    now = time.time()
+    with _RL:
+        if now < _R["until"]:
+            return _R["until"] - now
+        return max(0.0, 5 - (now - _R["probe"])) if _R["n"] and _R["probe"] else 0.0
+
+
+def room():
+    """For questions that can be left out (the mint race): is there still room this second?
+    One second's worth stays free for sales and for people who connect or send."""
+    if held():
+        return False
+    with _RL:
+        _tick(time.time())
+        return _R["tok"] >= 2
+
+
+def ask():
+    """Called before every question. False = not now."""
+    if held():
+        return False
+    now = time.time()
+    with _RL:
+        if _R["n"]:
+            if now < _R["until"] or now - _R["probe"] < 5:
+                return False
+            _R["probe"] = now
+        _tick(now)
+        _R["tok"] = max(-20.0, _R["tok"] - 1)
+        return True
+
+
+def wait(sec):
+    """For a person who is waiting: ask as soon as it is possible again."""
+    end = time.time() + sec
+    while not ask():
+        if time.time() > end:
+            return False
+        time.sleep(0.2)
+    return True
+
+
+def heard(out):
+    """Every answer comes through here."""
+    s = out if isinstance(out, str) else json.dumps(out or "")
+    now = time.time()
+    if "429" in s[:600] and "oo many" in s[:600].lower():
+        with _RL:
+            if now >= _R["until"]:          # answers to questions already on their way count once
+                _R["n"] += 1
+                _R["until"] = now + min(60, 5 * 2 ** (_R["n"] - 1))
+                _R["rate"], _R["up"], _R["tok"] = max(LOW, _R["rate"] / 2), now, 0.0
+                print("bawfast: Binance says too many requests, quiet for %ds, then %.1f a second"
+                      % (_R["until"] - now, _R["rate"]), flush=True)
+            _R["probe"] = 0.0
+    elif _R["n"] and s and now >= _R["until"] and _R["probe"] and "timeout" not in s[:200]:
+        with _RL:
+            _R["n"], _R["probe"], _R["up"], _R["tok"] = 0, 0.0, now, 1.0
+        print("bawfast: Binance answers again", flush=True)
+    return out
+
+
 class Dead(Exception):
     """args[0]: the command had already reached the worker."""
 
@@ -83,7 +175,7 @@ class Worker:
                 raise Dead(True)
             if m.get("id") == i:
                 self.last = time.time()
-                return m.get("out") or ""
+                return heard(m.get("out") or "")
 
     def kill(self):
         self.dead = True
@@ -193,6 +285,8 @@ def _give(slot, w):
 def run(slot, *args, timeout=180):
     if not args or args[0] not in CMDS or not on():
         return OLD["run"](slot, *args, timeout=timeout)
+    if not ask():
+        return json.loads(json.dumps(MANY))
     w = _take(slot)
     if w is None:
         if args[0] == "contract-call":
@@ -219,6 +313,8 @@ def execute(slot, request_id):
     if not on():
         return OLD["execute"](slot, request_id)
     args = ("contract-call", "execute", "--requestId", request_id)
+    if not ask():
+        return {"__error": MANY["error"]["message"]}
     w = _take(slot, newest=True, wait=0.5)
     if w is None:
         d = g["_run_cold"](slot, *args, timeout=240)
@@ -294,5 +390,6 @@ def install(names):
     g = names
     for k in ("run", "execute", "warm", "warm_exec"):
         OLD[k] = names[k]
-    names.update(run=run, execute=execute, warm=warm, warm_exec=warm_exec)
+    cold = names["_run_cold"]
+    names.update(_run_cold=lambda *a, **k: heard(cold(*a, **k)), run=run, execute=execute, warm=warm, warm_exec=warm_exec)
     threading.Thread(target=_reap, daemon=True).start()

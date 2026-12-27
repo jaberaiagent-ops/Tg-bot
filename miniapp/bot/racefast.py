@@ -168,6 +168,14 @@ class Race:
         with self.L:
             self.rest[address] = time.time() + REST
 
+    def due(self, now=None):
+        """Is a check worth it now? One that comes back long before the next serial opens can only say no,
+        and Binance answers only so many of them (2026-12-27)."""
+        if not self.busy() or self.tm is None:
+            return True
+        age, t = (now or time.time()) - self.at, self.typical()
+        return age > 2.5 * t or age >= t - 0.65
+
     def claim(self, start, address):
         """At most SAME of our users for one serial, each of them once."""
         now = time.time()
@@ -260,9 +268,12 @@ class Race:
     @staticmethod
     def quick(slot):
         """A check that has to wait for a wallet worker would ask for an old serial."""
-        f = getattr(sys.modules.get("bawfast"), "free", None)
+        b = sys.modules.get("bawfast")
+        f = getattr(b, "free", None)
         if not f:
             return True
+        if hasattr(b, "room") and not b.room():     # Binance wants fewer questions
+            return False
         ready, alive = f(slot)
         return ready > 0 or not alive
 
@@ -342,7 +353,7 @@ class Race:
                         rw = rw0
                     if rw0 and rw < rw0 * 0.8 - 0.01:
                         return no("reward changed from $%.2f to $%.2f, nothing was minted" % (rw0, rw))
-                if now >= next_at and not self.hot() and len(left) < self.lanes(address) and self.quick(slot):
+                if now >= next_at and self.due() and not self.hot() and len(left) < self.lanes(address) and self.quick(slot):
                     left.add(pool.submit(self.shot, slot, address, shares, bal))
                     shots += 1
                     dry += 1

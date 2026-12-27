@@ -19,6 +19,7 @@ Only the list entry goes: history, balance and the wallet's folder stay. The use
 import json
 import os
 import subprocess
+import sys
 import threading
 import time
 import traceback
@@ -47,12 +48,17 @@ def ask(slot):
         return -1
     if not os.path.isdir(os.path.join(slot, ".baw")):
         return 0
+    b = sys.modules.get("bawfast")
+    if b and not b.ask():       # Binance asked for a pause: no answer
+        return -1
     e = dict(os.environ, HOME=slot, NO_COLOR="1")
     e["PATH"] = os.path.dirname(BAW) + ":" + e.get("PATH", "")
     try:
         r = subprocess.run(["nice", "-n", "15", BAW, "wallet", "status", "--json"],
                            capture_output=True, text=True, timeout=45, env=e)
         out = r.stdout or ""
+        if b:
+            b.heard(out)
         d = json.loads(out[out.index("{"):])
     except Exception:  # noqa: BLE001
         return -1

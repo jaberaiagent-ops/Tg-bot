@@ -56,6 +56,8 @@ class Pair:
         w = self.w
         if self.closed:
             return {"success": False, "error": {"message": "closed"}}
+        if not bawfast.wait(12):        # Binance asked for a pause: a person waits a moment, nobody hammers
+            return dict(bawfast.MANY)
         if w is not None and not w.dead:
             try:
                 out = w.call(args, timeout)
