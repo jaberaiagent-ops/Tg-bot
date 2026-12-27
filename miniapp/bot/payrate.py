@@ -9,7 +9,12 @@ The fixed rate is told BEFORE the payer's own cut (30 % for wallets like ours, t
 next 5 cents): fixed 2.50 -> paid 1.75, fixed 3.20 -> paid 2.20. Every use goes through net().
 The payer uses the LOWER of the fixed rate and the public one at the mint (2026-12-25: fixed
 3.35 = 2.30, public fallen to 1.95 -> 1.95 arrived; fixed 2.50 = 1.75, public 2.20 -> 1.75).
-payrate-v3
+The announced cut is not always the one taken (2026-12-27: "20 %", but 1.30 -> 1.10, 1.40 -> 1.20
+and 1.45 -> 1.25 arrived), so the two public numbers, before and after the cut, have the last word.
+And the chain has the very last one (owner 2026-12-27: "the site often shows more than it gives"):
+every payment that arrives is laid next to what was expected for that mint. Three short ones in a
+row, and the reward shown and paid goes down by that much; one that is right again, and it is back.
+payrate-v4
 """
 import math
 import threading
@@ -66,6 +71,62 @@ def fixed(oid, address):
     return v[0] if v and time.time() - v[1] < KEEP else None
 
 
+_CH = {}        # offer -> {"wait": [[time, unit expected]], "short": [last differences], "off": what is missing}
+
+
+def _ch(oid):
+    return _CH.setdefault(str(oid), {"wait": [], "short": [], "off": 0.0})
+
+
+def off(oid):
+    """How much less than announced really arrives now."""
+    return _CH.get(str(oid), {}).get("off", 0.0)
+
+
+def real(oid, v):
+    """An announced rate, less what is missing on the chain."""
+    d = off(oid)
+    return v if d <= 0 or not v else max(min(0.05, v), round(v - d, 2))
+
+
+def expect(oid, unit):
+    """A mint was done: this much (already without the missing part) should arrive for it."""
+    try:
+        with _L:
+            c = _ch(oid)
+            c["wait"] = [w for w in c["wait"] if time.time() - w[0] < 900][-60:] + [[time.time(), float(unit) + c["off"]]]
+    except Exception as e:  # noqa: BLE001
+        print("payrate expect", str(e)[:120], flush=True)
+
+
+def came(oid, amounts):
+    """Payments that arrived, oldest first. Others' payments and odd sums are left alone."""
+    try:
+        with _L:
+            c = _ch(oid)
+            for a in amounts:
+                w, n = c["wait"], 0
+                i = next((i for i, x in enumerate(w) if abs(x[1] - a) < 0.03), None)
+                if i is not None:
+                    del w[i]
+                    n = 1
+                else:                                   # several mints paid in one go
+                    n = next((k for k in range(2, min(8, len(w)) + 1) if abs(sum(x[1] for x in w[:k]) - a) < 0.03), 0)
+                    del w[:n]
+                if n:
+                    c["short"] = [0.0]
+                elif w and 0.04 <= w[0][1] - a <= 0.5 * w[0][1]:
+                    c["short"] = (c["short"] + [w.pop(0)[1] - a])[-3:]
+                else:
+                    continue
+                d = round(min(c["short"]) / 0.05) * 0.05 if len(c["short"]) == 3 else 0.0 if n else c["off"]
+                if abs(d - c["off"]) > 0.001:
+                    print("payrate chain", oid, "arrives %.2f less than announced" % d, flush=True)
+                    c["off"] = round(d, 2)
+    except Exception as e:  # noqa: BLE001
+        print("payrate came", str(e)[:120], flush=True)
+
+
 def net(oid, u, c=None):
     """What really arrives for a fixed rate u."""
     import partner
@@ -75,13 +136,16 @@ def net(oid, u, c=None):
         return None                     # cut unknown: the caller stays with the public rate
     if not gp.get("enabled"):
         return u
+    step = lambda x: math.floor(x / 0.05 + 1e-6) * 0.05
     cut = float(gp.get("new_user_cut_pct") or 0) / 100
-    if cut <= 0:                        # not told: the proportion of the two public rates
-        full, new = float(c.get("unit_usdt") or 0), float(gp.get("new_user_unit_usdt") or 0)
-        if full <= 0 or new <= 0:
-            return None
-        cut = max(0.0, 1 - new / full)
-    return math.floor(u * (1 - cut) / 0.05 + 1e-6) * 0.05
+    full, new = float(c.get("unit_usdt") or 0), float(gp.get("new_user_unit_usdt") or 0)
+    both = full > 0 and 0 < new <= full
+    if both and abs(u - full) < 0.005:
+        return new
+    if both and (cut <= 0 or abs(step(full * (1 - cut)) - new) > 0.005):    # the announced cut is not the real one
+        near = abs(u - full) <= 0.2 * full and u > full - new
+        return step(u - (full - new) if near else u * new / full)
+    return step(u * (1 - cut)) if cut > 0 else None
 
 
 def earned(oid, address):
@@ -91,7 +155,7 @@ def earned(oid, address):
     if n is None:
         return None
     import partner
-    pub = float(partner.unit(oid) or 0)
+    n, pub = real(oid, n), float(partner.unit(oid) or 0)        # unit() is without the missing part already
     return min(n, pub) if pub > 0 else n
 
 

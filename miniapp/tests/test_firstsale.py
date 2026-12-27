@@ -46,7 +46,7 @@ s = 'x = {' + p1232.A + '}'; ok("name patch", p1232.name(s, ("zz",)) == 'x = {' 
 ok("full name", U._name({"id": "a", "name": "AI\u5e01\u5b89\u4eba\u751f"}) == "AI\u5e01\u5b89\u4eba\u751f")
 import server as V
 f = V._waiting
-ok("server: numbers only", f({"reward": 2.1, "done": "<b>", "need": 10000, "pool": 0, "loss": [1, "x"], "who": "y"}) == {"reward": 2.1, "cost": None, "done": None, "need": 10000, "pool": 0, "loss": None})
+ok("server: numbers only", f({"reward": 2.1, "done": "<b>", "need": 10000, "pool": 0, "loss": [1, "x"], "who": "y"}) == {"reward": 2.1, "cost": None, "done": None, "need": 10000, "pool": 0, "left": None, "loss": None})
 ok("server: nothing", f(None) is None and f("x") is None)
 sys.modules["db"] = types.SimpleNamespace(conn=None, meta_get=lambda k, d=None: d)
 import appbridge as B

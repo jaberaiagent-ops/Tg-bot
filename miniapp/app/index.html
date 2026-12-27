@@ -529,7 +529,7 @@ function soonView(o){const p=o.at&&o.at>Date.now()?sop(o.at):null;return `<div c
 let soR=0;setInterval(()=>{let hit=false;document.querySelectorAll("[data-so]").forEach(e=>{const at=+e.dataset.so;e.textContent=soCd(at);if(at<=Date.now())hit=true});
  document.querySelectorAll("[data-sob]").forEach(e=>{const at=+e.dataset.sob,p=sop(at);e.querySelectorAll("b").forEach((b,i)=>{if(b.textContent!==p[i])b.textContent=p[i]});if(at<=Date.now())hit=true});
  if(hit&&LIVE&&Date.now()-soR>30000&&!document.hidden){soR=Date.now();reload().then(()=>{if(cur&&cur.st==="soon"&&!$("sheet").hidden){const n=OFFERS.find(x=>x.id===cur.id);if(n)openOffer(n.id)}}).catch(()=>{})}},1000);
-let upV=null,upN=0;setInterval(()=>{if(!LIVE||document.hidden)return;const soon=OFFERS.some(o=>o.st==="soon"||o.pz)||cur&&cur.st==="live"&&!$("sheet").hidden;if(++upN%(soon?1:4))return;
+let upV=null,upN=0;setInterval(()=>{if(!LIVE||document.hidden)return;const soon=OFFERS.some(o=>o.st==="soon"||o.pz)||cur&&cur.st==="live"&&!$("sheet").hidden;if(++upN%(soon?1:2))return;
  fetch(API.replace(/me$/,"up")).then(r=>r.json()).then(d=>{if(!d||!d.v)return;offNow(d.x);waitNow(d.w);const was=upV;upV=d.v;if(was===null||was===d.v)return;const typing=/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"");
   reload(typing).then(()=>{if(cur&&cur.st==="live"&&!$("sheet").hidden){const n=OFFERS.find(x=>x.id===cur.id);if(n&&!!n.pz!==!!cur.pz){cur.pz=n.pz;drawSheet()}}if(cur&&cur.st==="soon"&&!$("sheet").hidden){const n=OFFERS.find(x=>x.id===cur.id);if(n)openOffer(n.id,n.st==="soon")}})}).catch(()=>{})},3000);
 function soonHome(){const L=VIS().filter(o=>o.st==="soon");return L.length?`<h2>${t("soup")}</h2>${L.slice(0,3).map(o=>offerCard(o)).join("")}`:""}
