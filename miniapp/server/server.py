@@ -28,6 +28,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import door
+import ipbook
 import taskbook
 import walorder   # bot/walorder.py, installed next to this file
 
@@ -123,6 +124,18 @@ def verify(init_data):
         return json.loads(d.get("user", "{}"))
     except Exception:  # noqa: BLE001
         return None
+
+
+def forged(init_data):
+    """A login somebody changed. One that is only old, or missing, is no attack."""
+    try:
+        d = dict(urllib.parse.parse_qsl(init_data[:8192], keep_blank_values=True))
+        got = d.pop("hash", "")
+        dcs = "\n".join("%s=%s" % (k, d[k]) for k in sorted(d))
+        return bool(got and d) and not hmac.compare_digest(
+            got.encode(), hmac.new(_secret(), dcs.encode(), hashlib.sha256).hexdigest().encode())
+    except Exception:  # noqa: BLE001
+        return False
 
 
 def shut_out(user):
@@ -1368,6 +1381,7 @@ class H(BaseHTTPRequestHandler):
         ip = door.address(self)
         if not door.come(ip):
             door.refused(ip)
+            ipbook.bad(ip, "flood")
             return self._send(429, '{"ok":false,"err":"busy"}')
         try:
             return fn()
@@ -1453,6 +1467,7 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         if door.size(self) < 0:     # nothing of ours is that big: refused before it is read
             door.refused(door.address(self))
+            ipbook.bad(door.address(self), "flood")
             return self._send(413, '{"ok":false,"err":"bad"}')
         return self._door(self._post)
 
@@ -1518,8 +1533,12 @@ class H(BaseHTTPRequestHandler):
             return self._send(400, '{"ok":false,"err":"bad"}')
         user = verify(str(body.get("initData") or ""))
         if not user or not user.get("id"):
+            if forged(str(body.get("initData") or "")):
+                ipbook.bad(door.address(self), "fake")
             return self._send(401, '{"ok":false,"err":"auth"}')
+        ipbook.seen(door.address(self), int(user["id"]))
         if too_many(int(user["id"])):
+            ipbook.bad(door.address(self), "busy", int(user["id"]))
             return self._send(429, '{"ok":false,"err":"busy"}')
         if not OPEN_ALL and str(user["id"]) not in ALLOW:
             return self._send(200, '{"ok":false,"err":"soon"}')
@@ -1527,7 +1546,10 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, '{"ok":false,"err":"blocked"}')
         try:
             if p == PREFIX + "/api/act":
-                return self._send(200, json.dumps(act(user, body)))
+                r = act(user, body)
+                if r.get("ok") and body.get("kind") in ("connect_app", "mint"):
+                    ipbook.seen(door.address(self), int(user["id"]), body["kind"])
+                return self._send(200, json.dumps(r))
             if p == PREFIX + "/api/withdraw":
                 return self._send(200, json.dumps(withdraw(user, body.get("amount"))))
             return self._send(200, json.dumps(me(user)))

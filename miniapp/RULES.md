@@ -37,3 +37,6 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
 9. **Blocked people stay out** (`bot/banwall.py`, 27 Dec 2026). A blocked account opens neither the bot nor the app;
    every wallet it ever used is blocked for every other account, and an account that comes with one is blocked too
    and shown to the owner. This is the one case where a wallet leaves the list without its user (rule 1).
+10. **An address is a hint, not a proof** (`server/ipbook.py`, `bot/ipwatch.py`, 27 Dec 2026). The app notes from which
+    address each user comes (45 days); a match with an attacker's address goes to the owner with name and wallets.
+    Nobody is blocked by it: the owner says so first. People on one phone network share an address.

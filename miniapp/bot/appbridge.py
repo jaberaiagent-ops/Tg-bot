@@ -1049,6 +1049,11 @@ def start(bot):
         banwall.start(bot)
     except Exception:  # noqa: BLE001
         traceback.print_exc()
+    try:                     # an attacker's address that a user came from too
+        import ipwatch
+        ipwatch.start(bot)
+    except Exception:  # noqa: BLE001
+        traceback.print_exc()
     threading.Thread(target=_loop, args=(bot,), daemon=True, name="appbridge").start()
     try:                     # tells the channel when an offer opens or closes
         import offerpost
