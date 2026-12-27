@@ -814,7 +814,7 @@ def elig_cache(tid, live_ids, addrs):
     need = False
     for oid in live_ids:
         e = d.get(oid) or {}
-        if now - float(e.get("at") or 0) > 1800 or not set(addrs) <= set(e.get("checked") or []):
+        if now - float(e.get("at") or 0) > (300 if e.get("other") else 1800) or not set(addrs) <= set(e.get("checked") or []):
             need = True
     if need and now - _WARM.get(tid, 0) > 60:
         _WARM[tid] = now
@@ -822,7 +822,15 @@ def elig_cache(tid, live_ids, addrs):
             _spool(tid, {"kind": "eligwarm"})
         except Exception:  # noqa: BLE001
             pass
-    return {k: {"used": v.get("used") or [], "checked": v.get("checked") or []}
+    try:        # an order that was refused for it a moment ago says so before the next check does
+        with db() as c:
+            for oid, a in c.execute("SELECT DISTINCT offer, lower(address) FROM orders WHERE tg_id=? AND status='failed'"
+                                    " AND err LIKE '%locked_other%' AND updated>?", (tid, now - 600)).fetchall():
+                if isinstance(d.get(oid), dict):
+                    d[oid]["other"] = sorted(set(d[oid].get("other") or []) | {a})
+    except Exception:  # noqa: BLE001
+        pass
+    return {k: {"used": v.get("used") or [], "checked": v.get("checked") or [], "other": v.get("other") or []}
             for k, v in d.items() if k in live_ids and isinstance(v, dict)}
 
 
@@ -925,7 +933,7 @@ def act(user, body):
             return {"ok": True, "done": False}
         if int(r.get("tg_id") or 0) != tid:
             return {"ok": False, "err": "bad"}
-        out = {k: r.get(k) for k in ("ok", "hash", "err", "used", "extra", "mined", "amount")}
+        out = {k: r.get(k) for k in ("ok", "hash", "err", "used", "other", "extra", "mined", "amount")}
         out["extra"] = _less(_RIDO.get(rid), out["extra"], r.get("xv"))
         return {"ok": True, "done": True, "res": out}
     if kind == "track":
@@ -1020,6 +1028,9 @@ def act(user, body):
             if len(_DEVQ) > 5000:
                 _DEVQ.clear()
             go = [a for a in want if a in mine and now - _DEVQ.get((tid, a), 0) > 5]
+            if body.get("soft"):    # a wallet was tapped: ask only when the last answer is old
+                old = dev_state(tid)
+                go = [a for a in go if now - old.get(a, [0, 0])[1] > 1800]
             if go:
                 _DEVQ.update({(tid, a): now for a in go})
                 _spool(tid, {"kind": "dev", "addrs": go})

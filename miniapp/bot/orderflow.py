@@ -93,7 +93,8 @@ MSG = {"en": "\u274C *Order #%d cancelled*\n\n%s minting closed before your turn
 
 
 # what only the user can put right -> what they are told (a lost sign-in is told by sesswatch.py)
-WHY = (("no agent id", "agent"), ("daily limit", "limit"), ("developer mode is not enabled", "dev"), ("not enough bnb", "bnb"))
+WHY = (("no agent id", "agent"), ("daily limit", "limit"), ("developer mode is not enabled", "dev"), ("not enough bnb", "bnb"),
+       ("locked_other", "other"), ("rejected settled", "used"), ("already used", "used"))
 WHYTOLD, WHYGAP = "whymsg:%s:%s", 1800
 WHYMSG = {
     "bnb": {"en": "\u274C *Order #%d cancelled*\n\n%s: wallet `%s` does not have enough BNB for the mint.\n"
@@ -111,7 +112,15 @@ WHYMSG = {
     "agent": {"en": "\u274C *Order #%d cancelled*\n\n%s: wallet `%s` has no Agent ID yet.\n"
                     "Get the Agent ID first, then place a new order.",
               "bn": "\u274C *অর্ডার #%d ক্যান্সেল হয়েছে*\n\n%s: `%s` ওয়ালেটে এখনো Agent ID নেই।\n"
-                    "আগে Agent ID নিন, তারপর নতুন করে অর্ডার দিন।"}}
+                    "আগে Agent ID নিন, তারপর নতুন করে অর্ডার দিন।"},
+    "other": {"en": "\u274C *Order #%d cancelled*\n\n%s: wallet `%s` is registered for this offer in another bot.\n"
+                    "It cannot do this offer here. Nothing was spent. Use another wallet.",
+              "bn": "\u274C *অর্ডার #%d ক্যান্সেল হয়েছে*\n\n%s: `%s` ওয়ালেট এই অফারের জন্য অন্য বটে রেজিস্টার করা।\n"
+                    "তাই এখানে এই অফার করা যাবে না। কোনো টাকা কাটেনি। অন্য ওয়ালেট দিন।"},
+    "used": {"en": "\u274C *Order #%d cancelled*\n\n%s: wallet `%s` has already done this offer, here or in another bot.\n"
+                   "Nothing was spent. Use another wallet.",
+             "bn": "\u274C *অর্ডার #%d ক্যান্সেল হয়েছে*\n\n%s: `%s` ওয়ালেট এই অফার আগেই করেছে, এখানে বা অন্য বটে।\n"
+                   "কোনো টাকা কাটেনি। অন্য ওয়ালেট দিন।"}}
 
 
 def why(err):

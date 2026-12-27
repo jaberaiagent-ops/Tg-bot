@@ -52,3 +52,11 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
 13. **When many people come at once** (owner 2026-12-27): the sample pages and the sample admin panel are never drawn
     for a visitor whose data has not loaded, only "Loading" or "Try again". The public channel never gets the long text
     receipt: a card that cannot be drawn is tried again, then a short text without the user's number, address or balance.
+14. **A wallet registered in another bot does not work here** (owner 2026-12-27). It minted for somebody else's reward, so
+    neither we nor the user would be paid. The wallet list shows "In another bot" and it cannot be picked; an order that
+    comes anyway is refused before the mint (asked twice, 5 s apart) and the user is told why. There is no way around it.
+15. **Developer Mode off = no order** (owner 2026-12-26/27). The wallet cannot be tapped. An "on" older than 30 minutes is
+    asked again when the wallet is tapped, so one that was switched off meanwhile is noticed before the order.
+16. **Small helpers, each with one job** (owner 2026-12-27): `sellguard` sells what is still unsold, `orderflow` ends orders that
+    cannot go on (closed, BNB gone) and says why, `channelpost` sends every card that is missing, `bawfast` keeps us below
+    Binance's limit, `fastwatch` follows the offers. After a restart the old orders go first, by number.

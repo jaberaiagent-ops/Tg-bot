@@ -13,9 +13,11 @@ import time
 
 SPOOL = os.environ.get("APP_SPOOL", "/opt/data/vondoapp/spool")
 KEEP = 12 * 3600          # an "on" without an end date is believed this long
+STALE = 1800             # an "on" older than this is asked again before an order: it may have been switched off
 UNREAD = 600              # an unreadable wallet may go on this long; the mint itself still checks
 _L = threading.Lock()
 _S = threading.Semaphore(3)
+_ASK = {}                 # address -> the question that is on its way
 
 
 def _path(tid):
@@ -85,6 +87,7 @@ def ask(tid, slot, addr, wait=45):
     st = exp = -1
     if not _S.acquire(timeout=wait):
         return -1
+    ev = _ASK[str(addr).lower()] = threading.Event()
     try:
         import wallet
         s = wallet.settings(slot) or {}
@@ -93,14 +96,28 @@ def ask(tid, slot, addr, wait=45):
         print("devmode ask", str(e)[:100], flush=True)
     finally:
         _S.release()
-    put(tid, addr, st, max(0, exp))
+    if st == -1 and known(tid, addr) == 1:      # no answer this time says nothing about the last one
+        st = 1
+    else:
+        put(tid, addr, st, max(0, exp))
+    if _ASK.get(str(addr).lower()) is ev:
+        _ASK.pop(str(addr).lower(), None)
+    ev.set()
     return st
 
 
 def off(tid, slot, addr):
-    """True: no order may be opened for this wallet."""
-    k = known(tid, addr)
-    return (ask(tid, slot, addr, wait=8) if k in (None, 0) else k) == 0
+    """True: no order may be opened for this wallet (owner 2026-12-27: also when it was switched off a
+    moment ago). The app asks when the wallet is tapped, so the answer is mostly here already."""
+    k, a = known(tid, addr), str(addr).lower()
+    if k in (None, 0):
+        return ask(tid, slot, addr, wait=8) == 0
+    ev = _ASK.get(a)
+    if ev:
+        ev.wait(4)
+    elif k == 1 and time.time() - read(tid)[a][2] > STALE:
+        ask(tid, slot, addr, wait=0.5)          # many orders at once: the mint itself still notices
+    return known(tid, addr) == 0
 
 
 def failed(tid, addr, err):

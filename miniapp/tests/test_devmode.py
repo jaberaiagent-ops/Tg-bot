@@ -25,6 +25,17 @@ ANS["v"] = {}; assert not d.off(3, "s", A), "unreadable: the mint itself decides
 assert d.known(3, A) == -1
 got = [d._S.acquire() for _ in range(3)]; t = time.time(); assert d.ask(4, "s", A, wait=.2) == -1 and time.time() - t < 1
 assert d.known(4, A) is None; [d._S.release() for _ in range(3)]
+# switched off since we last heard (2026-12-27): an old "on" is asked again before the order
+def age(sec):
+    v = d.read(1); v[A][2] -= sec; __import__("json").dump(v, open(d._path(1), "w"))
+ANS["v"] = ON(); d.ask(1, "s", A); n = len(calls); assert not d.off(1, "s", A) and len(calls) == n
+ANS["v"] = OFF; age(1801); assert d.off(1, "s", A) and len(calls) == n + 1 and d.known(1, A) == 0
+ANS["v"] = ON(); d.ask(1, "s", A); ANS["v"] = {}; age(1801); assert not d.off(1, "s", A) and d.known(1, A) == 1, "no answer: stays on"
+ANS["v"] = OFF; [d._S.acquire() for _ in range(3)]; t = time.time(); assert not d.off(1, "s", A) and time.time() - t < 1, "rush: no waiting"
+[d._S.release() for _ in range(3)]
+def slow(slot): time.sleep(.4); return OFF
+wallet.settings = slow; __import__("threading").Thread(target=d.ask, args=(1, "s", A)).start(); time.sleep(.1)
+assert d.off(1, "s", A), "the question the app asked at the tap is waited for"; wallet.settings = settings
 src = open(os.path.join(H, "..", "server", "server.py"), encoding="utf-8").read()
 i = src.index("def _jread"); j = src.index("def dev_state"); g = {"os": os, "json": __import__("json"), "time": time, "SPOOL": D}
 exec(src[i:src.index("\n\n\n", i)], g); exec(src[j:src.index("\n\n\n", j)], g)

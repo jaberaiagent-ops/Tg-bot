@@ -271,6 +271,18 @@ def _left_fast():
         _OFFX_BUSY.release()
 
 
+def _other(oid, addrs, was):
+    """The wallets that are registered for this offer in another bot (owner 2026-12-27: they cannot do it
+    here). What could not be asked now stays as it was, for an hour."""
+    try:
+        import partner
+        got = partner.others(oid, addrs)
+    except Exception:  # noqa: BLE001
+        got = {}
+    old = set(was.get("other") or []) if time.time() - float(was.get("at") or 0) < 3600 else set()
+    return sorted(a for a in addrs if got.get(a, a in old))
+
+
 def _elig(bot, j):
     """The bot's own 'already did this offer' check (same as its wallet list) for each wallet."""
     import importlib
@@ -286,8 +298,9 @@ def _elig(bot, j):
         uim = importlib.import_module(ao["ui"])
         rows = _w.all_for(tid)[:WMAX]
         known = set((_eligc_read(tid).get(oid) or {}).get("used") or [])   # kept when it cannot be read now
-        used = []
-        with cf.ThreadPoolExecutor(max_workers=min(20, max(1, len(rows)))) as ex:
+        used, was = [], _eligc_read(tid).get(oid) or {}
+        with cf.ThreadPoolExecutor(max_workers=min(20, len(rows) + 1)) as ex:
+            oth = ex.submit(_other, oid, [(r.get("address") or "").lower() for r in rows], was)
             fm = {ex.submit(bot._real_used, uim, tid, r.get("address") or "", oid, r.get("handle") or ""):
                   (r.get("address") or "").lower() for r in rows}
             for fu in fm:
@@ -297,6 +310,7 @@ def _elig(bot, j):
                 except Exception:  # noqa: BLE001
                     if fm[fu] in known:
                         used.append(fm[fu])
+        other = [a for a in oth.result() if a not in used]
         extra = cost = None
         br = getattr(uim, "bianren", None)
         try:  # the same buffer the bot asks for before a mint (extra BNB + gas reserve)
@@ -308,9 +322,9 @@ def _elig(bot, j):
         except Exception:  # noqa: BLE001
             cost = None
         checked = sorted(set(used) | {a for a in fm.values()})
-        _eligc_write(tid, oid, {"used": sorted(set(used)), "checked": checked, "at": time.time()})
+        _eligc_write(tid, oid, {"used": sorted(set(used)), "checked": checked, "at": time.time(), "other": other})
         if rid:
-            _result(rid, tid, {"ok": True, "used": used, "extra": extra, "xv": 2, "cost": cost})
+            _result(rid, tid, {"ok": True, "used": used, "other": other, "extra": extra, "xv": 2, "cost": cost})
     except Exception as e:  # noqa: BLE001
         traceback.print_exc()
         _result(rid, tid, {"ok": False, "err": "x", "m": str(e)[:100]})
@@ -567,7 +581,13 @@ def _transfer(bot, j):
         _TX_BUSY.add(frm)
     t0 = time.time()
     try:
+        import devmode
+        # known to be off: ask the wallet once more, and say so before anything is tried
+        shut = devmode.known(tid, frm) == 0 and devmode.off(tid, row["slot"], frm)
         while True:
+            if shut:
+                r = {"__error": "Developer mode is not enabled"}
+                break
             if coin == "USDT":
                 r = wallet.usdt_transfer(row["slot"], to, amount, frm=row["address"])
             else:
@@ -602,6 +622,8 @@ def _transfer(bot, j):
     else:
         err = str(r.get("__error") or "failed")
         no = _why_not(err, row["address"], coin)
+        if no["err"] == "devoff":
+            devmode.failed(tid, frm, err)
         _result(rid, tid, dict(no, ok=False))
         if no["err"] == "session":
             import sesswatch
