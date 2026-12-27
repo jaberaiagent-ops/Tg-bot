@@ -307,10 +307,12 @@ _UPV = {"at": 0.0, "v": "", "w": {}}
 
 
 def offers_version():
-    """A short mark for the public offer list: the open app asks for it every few seconds."""
+    """A short mark for the public offer list: the open app asks for it every few seconds and loads itself again
+    when it changes. The reward is not in it, it travels with offers_now(): hundreds of phones loading at once
+    filled the memory every time the reward moved (2026-12-27)."""
     if time.time() - _UPV["at"] > 1:
         om = offers_meta()
-        rows = sorted((k, o["live"], o["reward"], bool(o.get("paused"))) for k, o in om.items() if o["_on"] or o["_soon"])
+        rows = sorted((k, o["live"], bool(o.get("paused"))) for k, o in om.items() if o["_on"] or o["_soon"])
         up = upcoming(om)
         soon = [(r["id"], r["at"]) for r in up]
         _UPV.update(at=time.time(), w={r["id"]: r["w"] for r in up if r["w"]}, v=hashlib.sha256(repr((rows, soon)).encode()).hexdigest()[:12])
@@ -323,7 +325,7 @@ def offers_now():
         om = offers_meta()
         _NOW.update(at=time.time(), d={
             k: {"left": v.get("left"), "cost": v.get("cost"), "extra": _less(k, v.get("extra"), v.get("xv")),
-                "liq": v.get("liq"), "loss": v.get("loss")}
+                "liq": v.get("liq"), "loss": v.get("loss"), "rw": om[k]["reward"]}
             for k, v in _jread("offerx.json").items() if isinstance(v, dict) and (om.get(k) or {}).get("live")})
     return _NOW["d"]
 
@@ -629,7 +631,11 @@ def offer_boards(c):
 
 
 def boards(c):
-    with _LB_LOCK:
+    if _LB["d"] is not None and not _LB_LOCK.acquire(blocking=False):
+        return _LB["d"], _LB["w"], _LB["a"]     # somebody is counting again right now: nobody waits for it
+    if _LB["d"] is None:
+        _LB_LOCK.acquire()
+    try:
         if time.time() - _LB["at"] > 60:
             now = time.time()
             _LB["d"] = _period_board(c, now - (now % 86400))
@@ -638,6 +644,42 @@ def boards(c):
             _LB["o"] = offer_boards(c)
             _LB["at"] = now
         return _LB["d"], _LB["w"], _LB["a"]
+    finally:
+        _LB_LOCK.release()
+
+
+_SHR = {"at": 0.0, "d": None}
+_SHR_LOCK = threading.Lock()
+SHR_S = 20
+_ME_ROOM = threading.BoundedSemaphore(12)   # pages put together at once: more only take the machine from the mints
+
+
+def shared(c):
+    """What is the same for everybody (tasks per offer, the boards with names and photos). It used to be put
+    together for every single visitor; on 2026-12-27 that took two thirds of the machine from the mints."""
+    if _SHR["d"] is not None and (time.time() - _SHR["at"] < SHR_S or not _SHR_LOCK.acquire(blocking=False)):
+        return _SHR["d"]
+    if _SHR["d"] is None:
+        _SHR_LOCK.acquire()
+    try:
+        if _SHR["d"] is not None and time.time() - _SHR["at"] < SHR_S:
+            return _SHR["d"]
+        stats = {}
+        # every offer that was ever done here, not only the ones this user did: the history and its
+        # leaderboard stay for everybody
+        for s in c.execute("SELECT offer, COUNT(*) n, COUNT(DISTINCT tg_id) w, MAX(created) last FROM done_orders"
+                           " WHERE offer IS NOT NULL GROUP BY offer"):
+            stats[s["offer"]] = {"n": s["n"], "w": s["w"], "last": s["last"]}
+        full = dict(zip("dwa", boards(c)))
+        own = lambda rows: {str(r["tg_id"]): {k: v for k, v in r.items() if k != "tg_id"} for r in reversed(rows)}  # noqa: E731
+        _SHR["d"] = {"stats": stats, "top": {k: decorate(c, [dict(x) for x in v[:20]]) for k, v in full.items()},
+                     "me": {k: own(v) for k, v in full.items()},
+                     "ob": {oid: {"rows": decorate(c, [dict(x) for x in rows[:10]]), "me": own(rows), "workers": len(rows)}
+                            for oid, rows in (_LB.get("o") or {}).items()}}
+        _SHR["at"] = time.time()
+        return _SHR["d"]
+    finally:
+        _SHR_LOCK.release()
 
 
 def _cancel_qr(tid, rid):
@@ -1224,6 +1266,11 @@ def want_avatar(tid):
 
 
 def me(user):
+    with _ME_ROOM:
+        return _me(user)
+
+
+def _me(user):
     tid = int(user["id"])
     want_avatar(tid)
     om = offers_meta()
@@ -1261,22 +1308,12 @@ def me(user):
             "SELECT id, offer, status, address, created, " + SENT_SQL + " sent FROM orders WHERE tg_id=? AND status IN (%s)"
             " ORDER BY id DESC LIMIT 20" % ",".join("?" * len(ACTIVE)), (tid,) + ACTIVE)]
         recent = _recent_rows(c, tid)
-        stats = {}
-        # every offer that was ever done here, not only the ones this user did: the history and its
-        # leaderboard stay for everybody
-        for s in c.execute("SELECT offer, COUNT(*) n, COUNT(DISTINCT tg_id) w, MAX(created) last FROM done_orders"
-                           " WHERE offer IS NOT NULL GROUP BY offer"):
-            stats[s["offer"]] = {"n": s["n"], "w": s["w"], "last": s["last"]}
-        full = dict(zip("dwa", boards(c)))
-        top = {k: decorate(c, [dict(x) for x in v[:20]]) for k, v in full.items()}
-        allob = _LB.get("o") or {}
+        sh = shared(c)
+        stats, top = sh["stats"], sh["top"]
         oboards = {}
         for oid in set(stats) | {k for k, o in om.items() if o["live"] or o.get("paused")}:
-            rows = allob.get(oid) or []
-            me_row = next(({k: v for k, v in r.items() if k != "tg_id"} for r in rows
-                           if str(r["tg_id"]) == str(tid)), None)
-            oboards[oid] = {"rows": decorate(c, [dict(x) for x in rows[:10]]), "me": me_row,
-                            "workers": len(rows)}
+            b = sh["ob"].get(oid) or {"rows": [], "me": {}, "workers": 0}
+            oboards[oid] = {"rows": b["rows"], "me": b["me"].get(str(tid)), "workers": b["workers"]}
 
     done_hashes = {str(t["mint_hash"] or "").lower() for t in tasks}
     seen, uniq = set(), []
@@ -1306,11 +1343,6 @@ def me(user):
     def oname(oid):
         return (om.get(oid) or {}).get("name") or taskbook.NAMES.get(oid) or str(oid or "").upper()
 
-    def mine(rows):
-        for r in rows:
-            if str(r["tg_id"]) == str(tid):
-                return {k: v for k, v in r.items() if k != "tg_id"}
-        return None
     lb_d, lb_w, lb_a = top["d"], top["w"], top["a"]
 
     return {
@@ -1345,7 +1377,7 @@ def me(user):
                   if not (om.get(k) or {}).get("live") and not (om.get(k) or {}).get("paused")],
         "upcoming": upcoming(om),
         "board": {"a": lb_a, "d": lb_d, "w": lb_w,
-                  "me": {k: mine(full[k]) for k in "dwa"}},
+                  "me": {k: sh["me"][k].get(str(tid)) for k in "dwa"}},
         "oboards": oboards,
         "admin": admin_data() if tid == OWNER_ID else None,
         "elig": elig_cache(tid, [k for k, o in om.items() if o["live"]], [w["full"].lower() for w in wallets]),

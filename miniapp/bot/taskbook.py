@@ -54,7 +54,8 @@ def paid(c, tid=None, since=0):
     # or the task counts once as an order and once more as a credit
     ensure(c)
     mints, other = {}, {}
-    for t, m, *h in c.execute("SELECT tg_id, lower(mint_hash), lower(sell_hash), lower(claim_hash) FROM done_orders WHERE mint_hash IS NOT NULL"):
+    for t, m, *h in c.execute("SELECT tg_id, lower(mint_hash), lower(sell_hash), lower(claim_hash) FROM done_orders WHERE mint_hash IS NOT NULL"
+                              + (" AND tg_id=?" if tid is not None else ""), (tid,) if tid is not None else ()):
         mints.setdefault(t, set()).add(m)
         other.update({(t, x): m for x in h if x})
     for t, k in [x for x in out if x[1] not in mints.get(x[0], ())]:
