@@ -31,3 +31,6 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
    contract the bot works with. Do not remove it or add exceptions.
 7. **Earned = balance + withdrawn** (tasks, bonuses, prizes, less what was taken back by mistake). The app's
    and the chat's boards read it from `bot/taskbook.py`; tasks older than the `orders` table are in `old_orders`.
+8. **The wall blocks attackers, never users** (`server/wall.json`, 27 Dec 2026). Opening the app often, working on
+   offers and having 50 wallets connected must never get anyone blocked. A visitor needs one connection; only an
+   address holding 300 or more is shut out, for an hour. Do not lower these numbers.
