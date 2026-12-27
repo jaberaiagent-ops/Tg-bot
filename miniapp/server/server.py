@@ -19,6 +19,7 @@ import json
 import os
 import re
 import sqlite3
+import sys
 import threading
 import time
 import urllib.parse
@@ -26,6 +27,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import door
 import taskbook
 import walorder   # bot/walorder.py, installed next to this file
 
@@ -1319,6 +1321,19 @@ def me(user):
 
 
 _TGJS = None  # (plain, gzip) of tg.js, read once
+_PAGE = {}    # name -> (stamp, plain, gzip): packed again only when the file changes
+
+
+def page(name):
+    f = os.path.join(APP_DIR, name)
+    st = os.stat(f)
+    k = (st.st_mtime_ns, st.st_size, st.st_ino)
+    v = _PAGE.get(name)
+    if not v or v[0] != k:
+        with open(f, "rb") as fh:
+            b = fh.read()
+        v = _PAGE[name] = (k, b, gzip.compress(b, 6))
+    return v
 
 
 class H(BaseHTTPRequestHandler):
@@ -1329,11 +1344,27 @@ class H(BaseHTTPRequestHandler):
     def log_message(self, fmt, *a):  # keep logs short, no query strings
         pass
 
-    def _send(self, code, body, ctype="application/json"):
+    def handle_one_request(self):
+        try:
+            super().handle_one_request()
+        except (ConnectionError, TimeoutError):   # the visitor left before the answer
+            self.close_connection = True
+
+    def _door(self, fn):
+        ip = door.address(self)
+        if not door.come(ip):
+            door.refused(ip)
+            return self._send(429, '{"ok":false,"err":"busy"}')
+        try:
+            return fn()
+        finally:
+            door.leave(ip)
+
+    def _send(self, code, body, ctype="application/json", packed=None):
         b = body if isinstance(body, bytes) else body.encode()
         gz = len(b) > 1400 and "gzip" in (self.headers.get("Accept-Encoding") or "")
         if gz:  # 4-5x smaller on slow phone networks
-            b = gzip.compress(b, 6)
+            b = packed or gzip.compress(b, 6)
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         if gz:
@@ -1403,6 +1434,15 @@ class H(BaseHTTPRequestHandler):
         self.wfile.write(b)
 
     def do_GET(self):
+        return self._door(self._get)
+
+    def do_POST(self):
+        if door.size(self) < 0:     # nothing of ours is that big: refused before it is read
+            door.refused(door.address(self))
+            return self._send(413, '{"ok":false,"err":"bad"}')
+        return self._door(self._post)
+
+    def _get(self):
         p = urllib.parse.urlparse(self.path).path
         if p == PREFIX + "/tg.js":
             return self._tgjs()
@@ -1411,8 +1451,8 @@ class H(BaseHTTPRequestHandler):
             with open(os.path.join(APP_DIR, "vault.html"), "rb") as f:
                 return self._send(200, f.read(), "text/html; charset=utf-8")
         if p in (PREFIX, PREFIX + "/", PREFIX + "/index.html"):
-            with open(os.path.join(APP_DIR, "index.html"), "rb") as f:
-                return self._send(200, f.read(), "text/html; charset=utf-8")
+            _k, b, z = page("index.html")
+            return self._send(200, b, "text/html; charset=utf-8", z)
         m = re.match(r"^%s/logo/([a-z0-9_]{1,40})\.png$" % re.escape(PREFIX), p)
         if m:
             f = os.path.join(LOGO_DIR, m.group(1) + ".png")
@@ -1452,15 +1492,12 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, '{"ok":true}')
         return self._send(404, '{"ok":false}')
 
-    def do_POST(self):
+    def _post(self):
         p = urllib.parse.urlparse(self.path).path
         if p not in (PREFIX + "/api/me", PREFIX + "/api/withdraw", PREFIX + "/api/act"):
             return self._send(404, '{"ok":false}')
         try:
-            n = min(int(self.headers.get("Content-Length") or 0), 8192)
-            if n < 0:           # would read without end
-                raise ValueError
-            body = json.loads(self.rfile.read(n) or b"{}")
+            body = json.loads(self.rfile.read(door.size(self)) or b"{}")
             if not isinstance(body, dict):
                 raise ValueError
         except Exception:  # noqa: BLE001
@@ -1483,6 +1520,32 @@ class H(BaseHTTPRequestHandler):
             return self._send(500, '{"ok":false,"err":"server"}')
 
 
+class Server(ThreadingHTTPServer):
+    request_queue_size = 128
+    room = threading.BoundedSemaphore(door.MAX_ALL)
+
+    def process_request(self, request, client_address):
+        if not self.room.acquire(blocking=False):   # full: this one is turned away, the rest go on
+            door.refused("")
+            return self.shutdown_request(request)
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self.room.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self.room.release()
+
+    def handle_error(self, request, client_address):
+        e = sys.exc_info()[1]
+        if not isinstance(e, (ConnectionError, TimeoutError)):
+            print("web error:", type(e).__name__, str(e)[:120], flush=True)
+
+
 if __name__ == "__main__":
     print("vondo app on :8080", flush=True)
-    ThreadingHTTPServer(("0.0.0.0", 8080), H).serve_forever()
+    Server(("0.0.0.0", 8080), H).serve_forever()
