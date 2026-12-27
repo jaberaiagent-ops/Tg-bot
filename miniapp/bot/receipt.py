@@ -188,7 +188,7 @@ def render(path, d, lang="en"):
     text(T_["foot"], lab(21 * S) if bn else _f("DejaVuSans.ttf", 21 * S), y - up * S, mut, center=True)
     im = im.crop((x0, y0 - 8 * S, x1, min(H * S, y + 58 * S)))
     im = im.resize((im.width // S, im.height // S), Image.LANCZOS)
-    im.save(path, "PNG", optimize=True)
+    im.save(path, "PNG", compress_level=6)
     return path
 
 
@@ -200,15 +200,17 @@ def render_aside(path, d, lang):
     """Draw the picture in its own low-priority process, one at a time, so that drawing
     never takes processor time from mints and sells running in the bot."""
     with _ONE:
-        try:
-            subprocess.run([sys.executable, os.path.abspath(__file__), path, lang], input=json.dumps(d).encode(),
-                           timeout=40, check=True, preexec_fn=lambda: os.nice(15),
-                           env={k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "LANG", "PYTHONPATH")},
-                           stdout=subprocess.DEVNULL)
-            return path
-        except Exception as e:  # noqa: BLE001
-            print("receipt: aside failed, drawing here:", str(e)[:120], flush=True)
-    return render(path, d, lang)
+        for wait in (60, 120):      # never inside the bot: that takes the time of the mints (2026-12-27)
+            try:
+                subprocess.run([sys.executable, os.path.abspath(__file__), path, lang], input=json.dumps(d).encode(),
+                               timeout=wait, check=True, preexec_fn=lambda: os.nice(10),
+                               env={k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "LANG", "PYTHONPATH")},
+                               stdout=subprocess.DEVNULL)
+                return path
+            except Exception as e:  # noqa: BLE001
+                err = e
+                print("receipt: not drawn yet:", type(e).__name__, flush=True)
+    raise err
 
 
 def _rpc(method, params):

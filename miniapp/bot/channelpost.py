@@ -8,7 +8,8 @@ than Telegram's channel limit, so it can never hold up a mint, a sell or a payou
  - A withdrawal is posted as a picture with the amount that really arrived.
  - Each one is posted once. If the channel cannot be reached the owner gets the text, so
    nothing is lost. Problems of any kind still go to the owner only.
-If a picture cannot be made the text goes out instead.
+If a picture cannot be made (the server is full) it is tried again later, and in the end a short text goes out:
+never the long receipt with the user's number, address and balance (that happened on 2026-12-27).
 """
 import collections
 import json
@@ -19,6 +20,7 @@ import threading
 import time
 
 CHANNEL = -1004363253379   # @VondoPay
+AGAIN = (45.0, 120.0, 240.0)   # a card that could not be drawn is tried again after so many seconds
 GAP = 3.2                  # seconds between posts (Telegram allows about 20 a minute in one channel)
 WAIT = 12.0                # let the user's own receipt go first
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -110,7 +112,7 @@ def _try(fn):
 
 
 def _slip(bot, d, oid, name, secs, cost):
-    """The user's receipt as a picture. True when it is in the channel."""
+    """The user's receipt as a picture. True when it is in the channel, None when it could not be drawn."""
     import receipt
     path = os.path.join(OUT, "c%s.png" % (oid or "x"))
     f = dict(receipt.LAST.get(str(d.get("mint"))) or {})
@@ -129,7 +131,11 @@ def _slip(bot, d, oid, name, secs, cost):
     cap = "\u2705 %s \u00b7 JOB DONE\n%s" % (name or f.get("offer") or "", label(bot, d["tg"]))
     try:
         os.makedirs(OUT, exist_ok=True)
-        aside(path, dict(f, job=1))
+        try:
+            aside(path, dict(f, job=1))
+        except Exception as e:  # noqa: BLE001
+            print("channelpost: card not drawn", type(e).__name__, flush=True)
+            return None
         return _try(lambda: bot.send_photo(CHANNEL, path, caption=cap, keyboard=kb, _plain_cap=True))
     except Exception as e:  # noqa: BLE001
         print("channelpost: receipt", str(e)[:150], flush=True)
@@ -139,6 +145,35 @@ def _slip(bot, d, oid, name, secs, cost):
             os.remove(path)
         except OSError:
             pass
+
+
+def _later(d):
+    """Put a card that could not be drawn back for another try. False when it was tried often enough."""
+    n = d.get("again", 0)
+    if n >= len(AGAIN):
+        return False
+    d["again"], d["nb"] = n + 1, time.time() + AGAIN[n]
+    _Q.append(d)
+    return True
+
+
+def _brief(bot, d, name, cost):
+    """Without the picture: only what the card would have shown. Everybody can read the channel."""
+    import receipt
+    f = receipt.LAST.get(str(d.get("mint"))) or {}
+    usd = f.get("cost_usd")
+    if usd is None and cost is not None:
+        usd = cost * float(d.get("px") or 0)
+    t = "\u2705 *%s \u00b7 JOB DONE*\n%s" % (name or f.get("offer") or "", label(bot, d["tg"]).replace("_", "\\_"))
+    if d.get("credited", True) and d.get("reward") is not None:
+        t += "\nReward: +$%.2f" % float(d["reward"])
+    if usd is not None:
+        how, u = receipt.result(usd)
+        t += "\n%s: %s%s" % ("Profit" if how == "gain" else "Cost", "+" if how == "gain" else "", u)
+    ai = str(d.get("ai") or "")
+    ai = f.get("wallet") or (ai if not ai or ai.endswith(".ai") else ai + ".ai") or "Wallet"
+    kb = {"inline_keyboard": [[{"text": "\U0001F50D %s \u00b7 BscScan" % ai, "url": "https://bscscan.com/address/" + str(d["addr"])}]]}
+    return bot.send(CHANNEL, t, kb)
 
 
 def _do(bot, d):
@@ -152,13 +187,15 @@ def _do(bot, d):
             line, ok, cost = d["line"], True, None     # already checked on the chain for the user
         else:
             line, ok, cost = _real(d)
-        if ok and not _once(bot, "m" + str(d.get("mint") or "")):
+        if ok and not d.get("again") and not _once(bot, "m" + str(d.get("mint") or "")):
             return
         oid, off, secs = order(bot, d.get("mint"))
         name = offer(off) if off else ""
-        if ok and d.get("credited", True) and _slip(bot, d, oid, name, secs, cost):
-            return
-        if not (ok and _try(lambda: bot.send(CHANNEL, d["text"](name, line)))):
+        if ok and d.get("credited", True):
+            r = _slip(bot, d, oid, name, secs, cost)
+            if r or (r is None and _later(d)):
+                return
+        if not (ok and _try(lambda: _brief(bot, d, name, cost))):
             bot.send(bot.OWNER, d["owner_text"])
         return
     if not _once(bot, "w%s" % d["wid"]):
@@ -197,6 +234,10 @@ def _loop(bot):
                 _EV.clear()
                 continue
             d = _Q.popleft()
+            if d.get("nb", 0) > time.time():        # not yet: the others go first
+                _Q.append(d)
+                time.sleep(min(1.0, GAP))
+                continue
             time.sleep(max(0.0, min(WAIT, d["at"] + WAIT - time.time())))
             _do(bot, d)
         except Exception as e:  # noqa: BLE001
@@ -206,7 +247,7 @@ def _loop(bot):
 
 def aside(path, d):
     """Draw in a separate low-priority process: never takes processor time from mints and sells."""
-    subprocess.run([sys.executable, os.path.abspath(__file__), path], input=json.dumps(d).encode(), timeout=40,
+    subprocess.run([sys.executable, os.path.abspath(__file__), path], input=json.dumps(d).encode(), timeout=90,
                    check=True, preexec_fn=lambda: os.nice(15), stdout=subprocess.DEVNULL,
                    env={k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "LANG", "PYTHONPATH")})
 
@@ -307,7 +348,7 @@ def render(path, d):
 
 def _save(im, path):
     from PIL import Image
-    im.resize((W, H), Image.LANCZOS).save(path, "PNG", optimize=True)
+    im.resize((W, H), Image.LANCZOS).save(path, "PNG", compress_level=6)
     return path
 
 

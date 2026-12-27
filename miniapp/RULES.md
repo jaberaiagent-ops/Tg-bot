@@ -48,3 +48,6 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
 12. **The reward is what arrives on the chain, less 20 cents** (`bot/payrate.py`, 27 Dec 2026). It goes up and down with the
     site within seconds, but the chain has the last word. The first users of the 27 Dec offer were counted 10 cents too
     low: the owner knows and said NOT to pay the difference. Only the owner decides that, if ever; never credit it unasked.
+13. **When many people come at once** (owner 2026-12-27): the sample pages and the sample admin panel are never drawn
+    for a visitor whose data has not loaded, only "Loading" or "Try again". The public channel never gets the long text
+    receipt: a card that cannot be drawn is tried again, then a short text without the user's number, address or balance.

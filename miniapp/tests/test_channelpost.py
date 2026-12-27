@@ -2,7 +2,7 @@
 import ast, os, re, sys, threading, time, types
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(H, "..", "bot"))
 import channelpost as cp, receipt
-cp.GAP = 0.01; cp.WAIT = 0.0; cp._pause = 0
+cp.GAP = 0.01; cp.WAIT = 0.0; cp._pause = 0; cp.AGAIN = (.02, .02, .02)
 REAL = time.sleep; time.sleep = lambda s: REAL(min(s, .02))
 bad = []
 def ok(n, c, x=""):
@@ -64,11 +64,15 @@ ok("the user's receipt: the very same figures, time in English", f["cost_bnb"] =
 n(); m = "0x" + "5" * 64; cp.WAIT = .2; job(m); REAL(.03); receipt.LAST[m] = {"offer": "XMF", "cost_bnb": .5, "ts": 1.0}; wait(); REAL(.3); cp.WAIT = 0.0; ok("receipt still being made: waits for it", figs[-1]["cost_bnb"] == .5, figs)
 n(); V.update(cost_bnb=.0005, bal0=.02); job("0x" + "d" * 64); wait(); ok("several mints: counted from the first balance", abs(figs[-1]["cost_bnb"] - .0105) < 1e-9, figs)
 n(); cp.aside = lambda *a: 1 / 0; job("0x" + "c" * 64); wait(); t = out[-1][1]
-ok("no picture: the text card, real cost", out[-1][0] == cp.CHANNEL and "0.01050 BNB" in t and "JOB DONE" in t, out); cp.aside = draw
+ok("no picture: short text, real cost", out[-1][0] == cp.CHANNEL and "$6.30" in t and "JOB DONE" in t, out)
+ok("... never the number, the address or the balance", not any(x in t for x in ("777000111", A, "88.77", "tx/", "balance", "0x")) and str(out[-1][2]).count("http") == 1, t)
+tries = []
+def late(p, d): tries.append(1); return draw(p, d) if len(tries) > 2 else 1 / 0
+n(); cp.aside = late; job("0x" + "7c" * 32); wait(); ok("drawn at the third try: the card, once, no text", len(pics) == 1 and not out and len(tries) == 3, (pics, out, tries)); cp.aside = draw
 n(); receipt.verify = lambda *a, **k: {"ok": False, "why": "tx failed x"}; job("0x" + "e" * 64); wait(); ok("chain says failed: owner only, full text", out[-1][0] == 1 and len(out) == 1 and not pics and "777000111" in out[-1][1], out)
-n(); receipt.verify = lambda *a, **k: {"ok": False, "why": "not found on chain"}; job("0x" + "f" * 64); wait(); ok("chain silent: text with the bot's own figures", out[-1][0] == cp.CHANNEL and "0.00090 BNB" in out[-1][1], out)
+n(); receipt.verify = lambda *a, **k: {"ok": False, "why": "not found on chain"}; job("0x" + "f" * 64); wait(); ok("chain silent: text with the bot's own figures", out[-1][0] == cp.CHANNEL and "777000111" not in out[-1][1] and "+$1.45" in out[-1][1], out)
 receipt.verify = lambda *a, **k: dict(V)
-n(); job("0x" + "1" * 64, credited=False); wait(); ok("nothing added again: says so", out[-1][0] == cp.CHANNEL and "already paid" in out[-1][1] and not pics, out)
+n(); job("0x" + "1" * 64, credited=False); wait(); ok("nothing added again: no reward shown", out[-1][0] == cp.CHANNEL and "Reward" not in out[-1][1] and not pics, out)
 n(); job(None); wait(); ok("no mint hash: owner only", out[-1][0] == 1, out)
 n(); fail.update(n=2, d={"description": "too many requests: retry after 7"}); job("0x" + "8" * 64); wait(); ok("told to slow down: waits, then posts", len(pics) == 1 and not out, (pics, out))
 n(); fail.update(n=99, d={"description": "forbidden: bot was kicked"}); job("0x" + "3" * 64); wait(); ok("channel gone: the owner gets it", [o[0] for o in out] == [1], out)
