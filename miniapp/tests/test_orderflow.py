@@ -120,6 +120,11 @@ with conn() as c:
 o2 = []; F.tell(lambda t, m: o2.append((t, m))); F.tell(lambda t, m: o2.append((t, m)))
 ok("daily limit, Agent ID, Developer Mode, BNB: told once, with the wallet", [t for t, _ in o2] == [331, 332, 333, 334] and "daily limit of wallet `x_331.ai`" in o2[0][1]
    and "no Agent ID" in o2[1][1] and "Developer Mode is off in wallet `0x0000\u20260333`" in o2[2][1] and "enough BNB" in o2[3][1], o2)
+with conn() as c:
+    for i in (341, 342, 343): c.execute("INSERT INTO orders(id,tg_id,address,offer,status,err,created,updated) VALUES(?,345,?,'a','failed','no agent id',1,?)", (i, "0x%040d" % 345, time.time() - 10))
+    c.execute("INSERT INTO orders(id,tg_id,address,offer,status,err,created,updated) VALUES(344,345,?,'a','failed','not enough bnb',1,?)", ("0x%040d" % 345, time.time() - 10))
+o3 = []; F.tell(lambda t, m: o3.append(m))
+ok("the same wallet and reason again and again: one message", len(o3) == 2 and "#341" in o3[0] and "#344" in o3[1], o3)
 with conn() as c: c.execute("DELETE FROM orders WHERE id>330")
 ok("every text fits in both languages", all(set(v) == {"en", "bn"} and all(t % (1, "X", "w") for t in v.values()) for v in F.WHYMSG.values()))
 ok("the closing text is never taken for a row that is closed already", "order cancelled" not in F.SHUT and "offer closed" in F.SHUT, F.SHUT)

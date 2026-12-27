@@ -94,6 +94,7 @@ MSG = {"en": "\u274C *Order #%d cancelled*\n\n%s minting closed before your turn
 
 # what only the user can put right -> what they are told (a lost sign-in is told by sesswatch.py)
 WHY = (("no agent id", "agent"), ("daily limit", "limit"), ("developer mode is not enabled", "dev"), ("not enough bnb", "bnb"))
+WHYTOLD, WHYGAP = "whymsg:%s:%s", 1800
 WHYMSG = {
     "bnb": {"en": "\u274C *Order #%d cancelled*\n\n%s: wallet `%s` does not have enough BNB for the mint.\n"
                   "Add BNB, then place a new order.",
@@ -142,6 +143,10 @@ def tell(send, now=None):
         k = why(r["err"])
         if k:
             a = str(r["address"])
+            key = WHYTOLD % (k, a.lower())      # tapped again and again: told once in a while, not every time
+            if now - float(db.meta_get(key) or 0) < WHYGAP:
+                continue
+            db.meta_set(key, int(now))
             text = WHYMSG[k].get(lang, WHYMSG[k]["en"]) % (
                 r["id"], name, str(r.get("handle") or "").replace("`", "") or a[:6] + "\u2026" + a[-4:])
         else:
