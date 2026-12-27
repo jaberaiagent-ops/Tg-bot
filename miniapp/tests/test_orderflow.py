@@ -121,4 +121,22 @@ with conn() as c:
 F._SHUT["sw"] = T0
 a1, a2 = F.sweep(T0), F.sweep(T0 + 50)
 ok("an order left open behind a closed offer is ended, minted and other offers' are not", a1 == [] and a2 == [320], (a1, a2))
+# --- the BNB is gone while in line
+with conn() as c: c.execute("DELETE FROM orders"); c.execute("DELETE FROM mint_guard"); c.execute("INSERT INTO mint_guard VALUES('a','0x404','0xh',?)", (time.time(),))
+for i in (401, 402, 403, 404, 405): new(i)
+H = {"0x401": 0.05, "0x402": 0.0002, "0x403": None, "0x404": 0.0001, "0x405": 0.0002}; R = lambda *i: [{"id": x, "address": "0x%d" % x, "offer": "a"} for x in i]
+sh = lambda t, *i, c=0.0432: F.short(R(*i), H.get, lambda o: c, now=1000 + t)
+ok("low twice, or only a moment: nobody ends", sh(0, 401, 402, 403, 404) == [] == sh(8, 401, 402, 403, 404))
+ok("low for 20 s: only that order ends, a minted one and an unknown balance do not", sh(24, 401, 402, 403, 404) == [402] and st(402)[1].startswith("not enough bnb") and st(404)[0] == st(403)[0] == st(401)[0] == "running", st(402))
+sh(30, 405); sh(38, 405); H["0x405"] = 0.06; sh(50, 405); H["0x405"] = 0.0002; ok("topped up in between: starts from zero", sh(58, 405) == [] == sh(66, 405) and st(405)[0] == "running")
+F._LOW.clear(); ok("price not known: nobody ends", [sh(t, 405, c=None) for t in (0, 20, 40, 60)] == [[]] * 4 and st(405)[0] == "running")
+# --- the order's number decides, whoever got through the checks first
+F._SHUT.clear(); F._SINCE.clear(); L = F.Line(lambda: 1, 0.01); got = []
+for i in (411, 412, 413, 414): new(i, age=-5)
+L.enter(411)
+def turn(i):
+    if L.enter(i): got.append(i); L.leave(i)
+ths = [threading.Thread(target=turn, args=(i,)) for i in (414, 412, 413)]; [(t.start(), time.sleep(0.05)) for t in ths]
+ok("in line", [r["id"] for r in F.in_line()] == [412, 413, 414], F.in_line()); L.leave(411); [t.join(5) for t in ths]
+ok("turns by number", got == [412, 413, 414], got)
 print("FAILED" if bad else "ALL GOOD", bad); sys.exit(bool(bad))

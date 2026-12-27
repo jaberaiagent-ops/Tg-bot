@@ -118,6 +118,77 @@ def tell(send, now=None):
     return n
 
 
+# ---- the BNB is gone while the order waits (owner 2026-12-27: cancel it, do not keep it in line) ----
+RESERVE = 0.00025     # BNB for the gas of the mint, as in the engines
+LOW_READS, LOW_FOR = 3, 20      # that many low reads in a row over that many seconds, so one odd answer cancels nobody
+_LOW = {}             # order id -> [first low read, reads]
+
+
+def short(rows, bnb, cost, now=None):
+    """rows: orders still in line (id, address, offer). Ends those whose wallet cannot pay the mint any more.
+    What was minted is never touched. -> [order ids]"""
+    now, out = now or time.time(), []
+    for k in set(_LOW) - {r["id"] for r in rows}:
+        _LOW.pop(k, None)
+    for r in rows:
+        try:
+            c = cost(r["offer"])
+            have = bnb(r["address"]) if c else None
+        except Exception:  # noqa: BLE001
+            c = have = None
+        if not c or have is None:       # not known: nobody is cancelled on a guess
+            continue
+        if have >= c + RESERVE:
+            _LOW.pop(r["id"], None)
+            continue
+        e = _LOW.setdefault(r["id"], [now, 0])
+        e[1] += 1
+        if e[1] < LOW_READS or now - e[0] < LOW_FOR:
+            continue
+        with db.conn() as q:
+            sent = _sent(q, dict(r, created=_made(r["id"])[1]))
+        if not sent and fail(r["id"], "not enough bnb: wallet has %.4f, the mint needs %.4f" % (have, c + RESERVE)):
+            out.append(r["id"])
+        _LOW.pop(r["id"], None)
+    if out:
+        print("orderflow: not enough BNB, ended in line", out, flush=True)
+    return out
+
+
+def _cost(offer):
+    """The price of one task now, as the app shows it. None when it is old."""
+    with open(os.path.join(os.environ.get("APP_SPOOL", "/opt/data/vondoapp/spool"), "offerx.json")) as f:
+        x = json.load(f).get(offer) or {}
+    return float(x["cost"]) if x.get("cost") and time.time() - float(x.get("at") or 0) < 120 else None
+
+
+def _bnb(address):
+    import jager
+    v = jager.rpc("eth_getBalance", [address, "latest"])
+    return int(v, 16) / 1e18 if isinstance(v, str) and v.startswith("0x") else None
+
+
+def in_line():
+    """The orders that wait for their turn, not those whose turn it is."""
+    ids = [w[0] for l in list(Line.ALL) for w in list(l.wait)]
+    if not ids:
+        return []
+    with db.conn() as c:
+        return [dict(r) for r in c.execute("SELECT id, address, offer FROM orders WHERE status IN ('running','queued')"
+                                           " AND mint_hash IS NULL AND id IN (%s)" % ",".join("%d" % i for i in ids))]
+
+
+def watch_bnb(every=8.0):
+    def run():
+        while True:
+            time.sleep(every)
+            try:
+                short(in_line(), _bnb, _cost)
+            except Exception as e:  # noqa: BLE001
+                print("orderflow bnb", str(e)[:120], flush=True)
+    threading.Thread(target=run, daemon=True, name="linebnb").start()
+
+
 def watch(bot, every=2.0):
     """One thread for all offers, also for those that come later."""
     def run():
@@ -132,6 +203,7 @@ def watch(bot, every=2.0):
                 print("orderflow watch", str(e)[:120], flush=True)
             time.sleep(every)
     threading.Thread(target=run, daemon=True, name="offerclosed").start()
+    watch_bnb()
 
 
 def _made(oid):
@@ -146,7 +218,9 @@ def _made(oid):
 
 # ---- the line --------------------------------------------------------------------------
 class Line:
-    """First come, first served, but only those who are ready count."""
+    """First come, first served, but only those who are ready count. The order's number decides
+    (owner 2026-12-27), also after a restart, not who got through the checks before the line first."""
+    ALL = []
     READY_BY = 60     # an approval that takes longer than this no longer holds anybody up
     HOLD = 720        # a turn is never kept longer than this
 
@@ -157,12 +231,14 @@ class Line:
         self.wait = []          # [order id, ready(), since]
         self.active = {}
         self.last = self.seen = 0.0
+        Line.ALL.append(self)
 
     def enter(self, oid, ready=None, stop=None, on_pos=None):
         """True: it is your turn. False: the order was stopped or cancelled, nothing was done."""
         me = [oid, ready or (lambda: True), time.time()]
         with self.L:
             self.wait.append(me)
+            self.wait.sort(key=lambda w: w[0])
         shown, look, made = None, time.time() + 3, _made(oid)
         try:
             while True:
@@ -218,6 +294,17 @@ def alive_order(oid):
         return bool(r) and r[0] in ("running", "queued")
     except Exception:  # noqa: BLE001
         return True
+
+
+def number(offer, address):
+    """The number of the order behind this wallet's race."""
+    try:
+        with db.conn() as c:
+            r = c.execute("SELECT id FROM orders WHERE offer=? AND lower(address)=? AND status IN"
+                          " ('running','queued') ORDER BY id DESC LIMIT 1", (offer, str(address).lower())).fetchone()
+        return int(r[0]) if r else None
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def alive_wallet(offer, address):

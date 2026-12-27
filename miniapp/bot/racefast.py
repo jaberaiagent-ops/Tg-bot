@@ -24,7 +24,8 @@ import time
 CHECKS = 6          # checks at once, all users together
 EACH = 4            # checks at once for one user
 FRONT = 3           # users checking at the same time, the others wait in line
-STUCK = 40          # checks in a row without one that passed: back to the end of the line
+STUCK = 40          # checks in a row without one that passed: ...
+REST = 6            # ... lets the next one try for so many seconds, then has its old place again
 GAP = 0.07
 LATE = 180          # ms, a serial this young is always worth a try
 LAND = 0.7          # part of a serial's usual time in which our mint has to be out
@@ -46,6 +47,8 @@ class Race:
         self.L = threading.Lock()
         self.now_in = []            # addresses racing now
         self.since = {}             # address -> [first try, last seen, reward then]
+        self.num = {}               # address -> order number: the lower one is in front (owner 2026-12-27)
+        self.rest = {}              # address -> lets others pass until then
         self.claims = {}            # start -> (address, time)
         self.tm, self.at, self.seen = None, 0.0, 0.0
         self.rounds = []            # seconds each serial stayed open
@@ -126,9 +129,14 @@ class Race:
         return self.g["SHARES"] if self.gone(now + 0.25) else 0
 
     # ---- who gets how much
+    def _line(self):
+        now = time.time()
+        return sorted(set(self.now_in), key=lambda a: (self.rest.get(a, 0) > now, self.num.get(a) or 9e18,
+                                                       self.since.get(a, [9e18])[0]))
+
     def lanes(self, address):
         with self.L:
-            l = sorted(set(self.now_in), key=lambda a: self.since.get(a, [9e18])[0])
+            l = self._line()
         if address not in l:
             return 1
         l = l[:max(1, self.g["_tune"]("race_front", FRONT))]
@@ -148,13 +156,12 @@ class Race:
     def near(self, address):
         """In front, or next in line: the wallet has to be ready by then."""
         with self.L:
-            l = sorted(set(self.now_in), key=lambda a: self.since.get(a, [9e18])[0])
+            l = self._line()
         return address in l[:max(1, self.g["_tune"]("race_front", FRONT)) + 1]
 
     def back(self, address):
         with self.L:
-            if address in self.since:
-                self.since[address][0] = time.time()
+            self.rest[address] = time.time() + REST
 
     def claim(self, start, address):
         with self.L:
@@ -181,6 +188,13 @@ class Race:
         except Exception:  # noqa: BLE001
             return True
 
+    def number(self, address):
+        try:
+            import orderflow
+            return orderflow.number(self.offer, address)
+        except Exception:  # noqa: BLE001
+            return None
+
     def relock(self, address):
         """The rate fixed for this wallet runs out after a while: keep knowing the current one."""
         def go():
@@ -199,13 +213,18 @@ class Race:
             rw = self.reward(address)
         except Exception:  # noqa: BLE001
             rw = 0.0
+        num = self.number(address)
         with self.L:
+            self.num[address] = num
+            self.rest.pop(address, None)
             s = self.since.get(address)
             if not s or now - s[1] > KEEP:
                 s = self.since[address] = [now, now, rw]
             s[1] = now
             for a in [a for a, v in self.since.items() if now - v[1] > 900]:
                 del self.since[a]
+                self.num.pop(a, None)
+                self.rest.pop(a, None)
             self.now_in.append(address)
             go = not self.reading
             self.reading = True
@@ -296,6 +315,7 @@ class Race:
                 bal = None
             left_s, mark, warm_at, dry = float(g["FAST_WINDOW"]), time.time(), 0.0, 0
             line_end = mark + LINE
+            next_bal, low = mark + 8, 0
             while left_s > 0 and time.time() < line_end:
                 now = time.time()
                 if now >= warm_at and self.near(address):
@@ -309,6 +329,16 @@ class Race:
                     if not self.alive(address):
                         import orderflow
                         return no(orderflow.gone(self.offer))
+                if now >= next_bal:             # the BNB may have been sent away meanwhile
+                    next_bal = now + 8
+                    try:
+                        bal = int(float(g["bnb_of"](address)) * 10 ** 18)
+                        st = g["_chain_state"](shares)
+                        low = low + 1 if st and g["_cap_mc"](address, int(round(st[1] * 10 ** 18)), 101, bal) is None else 0
+                    except Exception:  # noqa: BLE001
+                        pass
+                    if low >= 3:
+                        return no(g["_short_err"](address, int(round(st[1] * 10 ** 18))))
                 if now >= next_lock:
                     next_lock = now + 60
                     self.relock(address)
