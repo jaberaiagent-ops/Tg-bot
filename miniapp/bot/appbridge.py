@@ -771,8 +771,8 @@ def _payaddr_told(bot, tid, u, addr):
         m = ("\u26a0\ufe0f Your withdrawal address was changed.\nNew address: %s\n\n"
              "If this was not you, open Telegram Settings \u2192 Devices now and remove any phone you do not know.")
     try:
-        bot.send(tid, m % a)
-        print("appbridge: payout address changed, user told", tid, flush=True)
+        r = bot.send(tid, m % a) or {}
+        print("appbridge: payout address changed, user", tid, "told" if r.get("ok") else "could not be told", flush=True)
     except Exception:  # noqa: BLE001
         traceback.print_exc()
 

@@ -7,7 +7,7 @@ A, B, C = "0x" + "aB" * 20, "0x" + "cd" * 20, "0x" + "ef" * 20; bad = 0
 U = {1: {"lang": "bn", "wd_addr": ""}, 2: {"lang": "en", "wd_addr": B}, 3: {"lang": "id", "wd_addr": C}}; said, pend = [], []; boom = [0]
 def send(t, m, *a, **k):
     if boom[0]: raise OSError("blocked")
-    said.append((t, m))
+    said.append((t, m)); return {"ok": True}
 def check(a, t):
     if any(u["wd_addr"].lower() == a.lower() for i, u in U.items() if i != t): raise ValueError("this address is already linked to another account")
     return a
