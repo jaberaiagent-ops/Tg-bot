@@ -44,6 +44,9 @@ KEEP = 20           # a retry this soon after the last try is the same order
 HOT = 0.35      # seconds a send holds back new checks; longer, and the next serial is missed ("race_hot" in ms)
 SAME = 3        # users of ours for one serial ("race_same")
 
+NONE = {}       # wallet folder -> since when it has no worker
+
+
 class Race:
     def __init__(self, g, offer):
         self.g, self.offer = g, offer
@@ -174,9 +177,9 @@ class Race:
         if not self.busy() or self.tm is None:
             return True
         age, t = (now or time.time()) - self.at, self.typical()
-        # measured: Binance looks at the chain about 0.25 s after we ask. For the next serial that has to be
-        # after it opened; for the one that opened this moment there is just time enough.
-        return age > 2.5 * t or age >= t - 0.4 or age <= 0.15
+        # measured: Binance looks at the chain about 0.25 s after we ask, and that has to be just after the next
+        # serial opened. Asking for the one that is open already came too late: 1 of 20 won.
+        return age > 2.5 * t or age >= t - 0.4
 
     def claim(self, start, address):
         """At most SAME of our users for one serial, each of them once."""
@@ -277,7 +280,16 @@ class Race:
         if hasattr(b, "room") and not b.room():     # Binance wants fewer questions
             return False
         ready, alive = f(slot)
-        return ready > 0 or not alive
+        if ready or alive or not b.on():
+            NONE.pop(slot, None)
+            return ready > 0 or not alive
+        # No worker at all yet: one is on its way. A new program for a single question takes a second of
+        # processor time and comes too late, so that is only the last resort.
+        now = time.time()
+        if now - NONE.setdefault(slot, now) < 6:
+            return False
+        NONE[slot] = now
+        return True
 
     # ---- one user's race
     def shot(self, slot, address, shares, bal):
@@ -431,6 +443,9 @@ class Race:
                     self.release(start, address)
             return no("mint race lost for %ds (%d tries): %s" % (g["FAST_WINDOW"], shots, last))
         finally:
+            f = getattr(sys.modules.get("bawfast"), "leave", None)
+            if f:
+                threading.Thread(target=f, args=(slot,), daemon=True).start()
             self.leave(address)
             pool.shutdown(wait=False, cancel_futures=True)
 

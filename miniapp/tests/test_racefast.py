@@ -103,8 +103,10 @@ r.back("a"); ok("a stuck wallet goes to the end of the line", r.lanes("a") == 0 
 r.tm, r.known, r.rounds, r.at = 5, True, [1.36] * 5, 100.0
 r.sends = [0.45] * 5; q = [r.gone(100.4), r.gone(100.6)]; r.sends = [0.9] * 5; q += [r.gone(100.15), r.gone(100.3)]
 ok("a slow server sends only what can still win", q == [False, True, False, True], q)
-F = [(0, 2)]; sys.modules["bawfast"] = types.SimpleNamespace(free=lambda s: F[0])
-q = [R.Race.quick("s")]; F[0] = (1, 2); q.append(R.Race.quick("s")); F[0] = (0, 0); q.append(R.Race.quick("s")); del sys.modules["bawfast"]
+F = [(0, 2)]; sys.modules["bawfast"] = types.SimpleNamespace(free=lambda s: F[0], on=lambda: True)
+q = [R.Race.quick("s")]; F[0] = (1, 2); q.append(R.Race.quick("s")); F[0] = (0, 0); q.append(R.Race.quick("s"))
+R.NONE["s"] -= 7; ok("no worker at all: waits for one, after six seconds without", [R.Race.quick("s"), R.Race.quick("s")] == [True, False]); q[2] = True
+sys.modules["bawfast"].on = lambda: False; ok("switched off: the old way at once", R.Race.quick("s")); del sys.modules["bawfast"]
 ok("no check while every worker is busy", q == [False, True, True], q)
 ch = Chain(others=False); g = engine(ch); rr = g["_race"]; rr.quick = lambda s: True
 for i in range(3): rr.since["old%d" % i] = [i, time.time(), 1.0]; rr.now_in.append("old%d" % i)
