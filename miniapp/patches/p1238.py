@@ -1,5 +1,5 @@
 """Code nobody uses any more is cut (owner 2026-12-27). cut() takes a whole function out, by name; a function
-that is defined twice loses only the first one, which the second replaced at import."""
+that is defined twice loses only the first one, which the second replaced at import (not one a thread may call before the second is there: _yb_sync_reward stays)."""
 import ast
 
 GONE = {
@@ -10,10 +10,9 @@ GONE = {
     "wallet.py": ("verify_qr",),
     "wallets.py": ("by_address",),
     "autooffer.py": ("sources",),
-    "aopepeai.py": ("_yb_sync_reward",),
     "aopepeaiui.py": ("prog_text",),
 }
-TWICE = ("sources", "_yb_sync_reward", "prog_text")
+TWICE = ("sources", "prog_text")
 
 
 def cut(s, name):
