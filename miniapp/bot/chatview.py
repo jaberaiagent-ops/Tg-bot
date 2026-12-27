@@ -346,9 +346,9 @@ def lost(bot, tid, rows):
     lang = (bot.db.get_user(tid) or {}).get("lang") or "en"
     out = ["\U0001F50C  *%s*" % _p(lang, "ওয়ালেট ডিসকানেক্ট হয়েছে", "Wallet disconnected"), LINE, ""]
     out += ["\U0001F534 " + _wl(bot, r) for r in rows[:30]] + ([" +%d" % (len(rows) - 30)] if len(rows) > 30 else [])
-    out += ["", _p(lang, "Binance এই লগইন শেষ করে দিয়েছে। সাধারণত ওয়ালেটটা অন্য বট বা সাইটে কানেক্ট করলে এমন হয়।\n\n"
+    out += ["", _p(lang, "এই ওয়ালেটের লগইন আর নেই। ওয়ালেটটা অন্য বট বা সাইটে কানেক্ট করলে এমন হয়, আর ২৭ ডিসেম্বর আমাদের সার্ভারের সমস্যায়ও কিছু লগইন হারিয়েছে।\n\n"
                          "আপনার ব্যালেন্স আর হিস্টোরি ঠিক আছে। আবার কাজ করতে অ্যাপে গিয়ে কানেক্ট করুন।",
-                   "Binance ended this login. It usually happens when the wallet is connected to another bot or site.\n\n"
+                   "This wallet is no longer signed in. It happens when the wallet is connected to another bot or site, and some logins were lost in our server problem on 27 December.\n\n"
                    "Your balance and history are safe. Connect it again in the app to keep using it.")]
     return bot._send_raw(tid, "\n".join(out), {"inline_keyboard": [[open_btn(lang, "agent", "আবার কানেক্ট করুন", "Connect again", "\U0001F517 ")]]})
 

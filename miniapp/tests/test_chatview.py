@@ -70,5 +70,5 @@ open(D + "/word_1.json", "w").write('{"o":["0xbb","0xaa"],"n":1}'); press("walle
 for st in ("wd_addr", "wd_custom", "wd_confirm"):
     raw.clear(); v._LAST.clear(); ok("old question (%s) ends" % st, v.text(bot, 1, 1, "en", None, st) and ST[1] == "idle" and go(raw[0][1]) == ["wd"])
 ok("other words stay with the bot", not v.text(bot, 1, 1, "en", None, "idle") and not v.text(bot, 1, 1, "en", "btn_board", None))
-raw.clear(); LG[0] = "bn"; v.lost(bot, 1, W); ok("lost wallets: names and a way back", "`x_y.ai`" in raw[0][0] and "Binance" in raw[0][0] and go(raw[0][1]) == ["agent"])
+raw.clear(); LG[0] = "bn"; v.lost(bot, 1, W); ok("lost wallets: names and a way back", "`x_y.ai`" in raw[0][0] and "লগইন" in raw[0][0] and go(raw[0][1]) == ["agent"])
 print("FAILED" if bad else "ALL GOOD"); os._exit(bool(bad))

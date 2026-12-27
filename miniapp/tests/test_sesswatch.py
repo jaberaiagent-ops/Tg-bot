@@ -60,6 +60,8 @@ def again(slot):    # connected again, in a new folder, while the old one is ask
 s.ask = again; s.user(db, 3); ok("connected again meanwhile: stays", on(12) == 1); s.ask = fake
 s._AT.clear(); asked.clear(); ST.clear(); s._OK[0] = time.time()
 with conn() as c: n = c.execute("select count(*) from wallets where active=1").fetchone()[0]
+ok("without a login file: left alone in the quiet round", s.step(db, 0) == 60 and not asked and on(9) == 1)
+s._has = lambda slot: True
 naps = [s.step(db, time.time()) for _ in range(n)]
 ok("quiet round asks each wallet once", len(asked) == len(set(asked)) == n and set(naps) == {2}, (asked, naps)); ok("... then rests", s.step(db, 0) == 30 and len(asked) == n)
 with conn() as c: c.execute("insert into orders values(9,?,'running','',0)", (A(9),))

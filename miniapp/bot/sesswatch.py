@@ -72,6 +72,10 @@ def ask(slot):
     return 0 if isinstance(er, dict) and er.get("name") in ("NOT_LOGGED_IN", "SESSION_EXPIRED") else -1
 
 
+def _has(slot):
+    return bool(slot) and os.path.isdir(os.path.join(slot, ".baw"))
+
+
 def _login(slot):
     """The login file, or None when it holds no login."""
     try:
@@ -246,7 +250,8 @@ def step(db, first):
     """One turn of the quiet round. Returns the seconds to wait."""
     if orders_open(db):
         return 20
-    rows = _rows(db, "1=1 ORDER BY id DESC")
+    # without a login file nothing can be asked: such a wallet is looked at when its user comes (27 Dec 2026)
+    rows = [r for r in _rows(db, "1=1 ORDER BY id DESC") if _has(r[1])]
     if not rows:
         return 60
     tid, slot, addr = min(rows, key=lambda r: _AT.get((r[0], r[2]), 0))
