@@ -2,12 +2,12 @@
 // Run: npm install && PORT=8090 node server.js
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { randomBytes } from 'node:crypto'; import { WebSocketServer } from 'ws';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), PORT = +process.env.PORT || 8090, MAX = 100, VOICE_R = 32;
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.woff2': 'font/woff2', '.txt': 'text/plain', '.png': 'image/png' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.woff2': 'font/woff2', '.webp': 'image/webp', '.json': 'application/json', '.bin': 'application/octet-stream', '.txt': 'text/plain', '.png': 'image/png' };
 const http1 = http.createServer((q, r) => {
   let p; try { p = decodeURIComponent(new URL(q.url, 'http://x').pathname); } catch { r.writeHead(400).end(); return; }
   if (p === '/health') { r.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ ok: true, players: players.size })); return; }
   if (p === '/') p = '/index.html'; const f = path.join(ROOT, p);
-  if (!/^\/(index\.html|js\/|lib\/|fonts\/)/.test(p) || !f.startsWith(ROOT + path.sep)) { r.writeHead(404).end('not found'); return; }
+  if (!/^\/(index\.html|js\/|lib\/|fonts\/|assets\/)/.test(p) || !f.startsWith(ROOT + path.sep)) { r.writeHead(404).end('not found'); return; }
   fs.readFile(f, (e, b) => e ? r.writeHead(404).end('not found') : r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' }).end(b));
 });
 const players = new Map(); let dirty = new Set();

@@ -479,3 +479,9 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - নিজস্ব WebSocket সার্ভার `vondo-city/server/server.js`; দুই-ক্লায়েন্ট পরীক্ষা `server/e2e.cjs` 18/18। কোথাও deploy করা হয়নি, অনুমতির অপেক্ষা।
 - সীমা: টাকা/বাসা শুধু ব্রাউজারে জমা (account/database নেই); আসল GPU/ফোনে fps মাপা হয়নি।
 - ম্যাপ: Google Maps-এর 3D/ছবি কপি করা তাদের শর্তে নিষেধ; বিকল্প OpenStreetMap (রাস্তা + বিল্ডিংয়ের আকার, credit দিতে হয়)।
+
+### Dec 28 (২) — Vondo City: ব্যবহারকারীর মতামতের পর
+- মতামত: দৌড়ালে কাঁপে/লাফায়, মানুষের চেহারা আরও ভালো চাই, শহরটা তাঁদের এলাকার মতো চাই (এলাকার নাম এখনো দেননি)।
+- কাঁপুনির কারণ ও সমাধান: ফুটপাতে নামলে jump ভঙ্গি (ground লেগে থাকা), জয়স্টিকে দৌড়/হাঁটা অদলবদল (আলাদা on/off সীমা), এলোমেলো frame (স্থির 60 Hz simulation + interpolation), ছায়া এক ফ্রেম পরপর (এখন প্রতি ফ্রেম, texel snap), resolution বদলালে ফাঁকা ফ্রেম। পরীক্ষা: 16–50 ms এলোমেলো ফ্রেমে গতি 5.79–5.80 m/s, ফুটপাত পারাপারে 0 বার jump।
+- মানুষ: MakeHuman mesh/morph/skin/কাপড়/চুল (LICENSE.md: bundled assets CC0 1.0), npm `makehuman-data` 0.0.2 থেকে bake। CC-BY/community জিনিস (Sari1, Tightjeans, glasses ইত্যাদি) ব্যবহার করা হয়নি; শাড়ি, ওড়না, হিজাব, লুঙ্গি, পাঞ্জাবি নিজে বানানো।
+- পার্ক করা গাড়ি একটার ভেতর আরেকটা থাকত, ঠিক করা হয়েছে। e2e 18/18।

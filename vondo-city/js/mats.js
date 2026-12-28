@@ -177,10 +177,10 @@ export class Sky {
     const sun = this.sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; const q = hi ? 2048 : 1024; sun.shadow.mapSize.set(q, q); const R = this.R = hi ? 60 : 38;
     Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 420 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .06; scene.add(sun, sun.target);
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x8a7f70, .5); scene.add(this.hemi);
-    scene.fog = new THREE.FogExp2(0xffffff, .0026); this.dir = new THREE.Vector3();
+    scene.fog = new THREE.FogExp2(0xffffff, .0026); this.dir = new THREE.Vector3(); this._r = new THREE.Vector3(); this._v = new THREE.Vector3(); this.hi = hi;
   }
   // h = hour 0..24
-  update(h, focus, t) {
+  update(h, focus, t) { h = Math.round(h * 40) / 40;
     const a = (h - 6) / 24 * Math.PI * 2, el = Math.sin(a) * .92; const u = this.mat.uniforms;
     let i = 0; while (i < KEYS.length - 2 && KEYS[i + 1][0] < el) i++; const A = KEYS[i], B = KEYS[i + 1], k = Math.min(1, Math.max(0, (el - A[0]) / (B[0] - A[0])));
     const L = j => A[j].map((v, n) => v + (B[j][n] - v) * k); const zen = L(1), hor = L(2), sc = L(3), pw = A[4] + (B[4] - A[4]) * k, am = A[5] + (B[5] - A[5]) * k;
@@ -188,11 +188,13 @@ export class Sky {
     const day = el > -.05; const d = this.dir.set(Math.cos(a) * .85, Math.max(.12, Math.abs(el)), .38).normalize(); if (!day) d.set(-Math.cos(a) * .5, .75, .45).normalize();
     u.sd.value.set(Math.cos(a) * .85, el, .38).normalize(); if (!day) u.sd.value.copy(d);
     u.zen.value.fromArray(zen); u.hor.value.fromArray(hor); u.sc.value.fromArray(sc);
-    this.sun.color.setRGB(...sc); this.sun.intensity = pw; const tx = this.R * 2 / this.sun.shadow.mapSize.x * 8;
-    const fx = Math.round(focus.x / tx) * tx, fz = Math.round(focus.z / tx) * tx; this.sun.target.position.set(fx, focus.y, fz); this.sun.position.set(fx, focus.y, fz).addScaledVector(d, 200);
+    this.sun.color.setRGB(...sc); this.sun.intensity = pw;
+    // move the shadow map in whole texels as seen from the light, so shadow edges stay still while running
+    const tx = this.R * 2 / this.sun.shadow.mapSize.x, r = this._r.set(d.z, 0, -d.x).normalize(), v = this._v.crossVectors(d, r), F = this.sun.target.position.set(focus.x, 0, focus.z), a1 = F.dot(r), a2 = F.dot(v), a3 = F.dot(d);
+    F.set(0, 0, 0).addScaledVector(r, Math.round(a1 / tx) * tx).addScaledVector(v, Math.round(a2 / tx) * tx).addScaledVector(d, a3); this.sun.position.copy(F).addScaledVector(d, 200);
     this.hemi.intensity = .75 * am + .1; this.hemi.color.setRGB(hor[0] + .18, hor[1] + .19, hor[2] + .24);
     this.scene.fog.color.setRGB(...hor); this.scene.environmentIntensity = .85 * am + night * .55;
-    if (this.last < 0 || Math.abs(h - this.last) > .25) { this.last = h; u.gnd.value = 1; const rt = this.pm.fromScene(this.envScene, 0, .1, 100); u.gnd.value = 0; if (this.rt) this.rt.dispose(); this.rt = rt; this.scene.environment = rt.texture; }
+    if (this.last < 0 || Math.abs(h - this.last) > (this.hi ? .3 : .8)) { this.last = h; u.gnd.value = 1; const rt = this.pm.fromScene(this.envScene, 0, .1, 100); u.gnd.value = 0; if (this.rt) this.rt.dispose(); this.rt = rt; this.scene.environment = rt.texture; }
     return night;
   }
 }
