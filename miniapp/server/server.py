@@ -988,6 +988,26 @@ def _walrows(c, tid):
     return [(r[0], r[1]) for r in c.execute("SELECT lower(address), active FROM wallets WHERE tg_id=? ORDER BY id", (tid,))]
 
 
+_KEEP = {"ok": False}
+_KEEP_L = threading.Lock()
+
+
+def _keep(tid, rows):
+    """walorder.shown, after what was off before 2026-12-28 has been put aside; until that is done only connected ones."""
+    if not _KEEP["ok"]:
+        with _KEEP_L:
+            try:
+                _KEEP["ok"] = _KEEP["ok"] or walorder.start(SPOOL, _off_now)
+            except Exception as e:  # noqa: BLE001
+                print("wallets kept on the list: not yet", repr(e)[:200], flush=True)
+    return walorder.shown(SPOOL, tid, rows) if _KEEP["ok"] else [(str(a or "").lower(), 1 if x else 0) for a, x in rows if a]
+
+
+def _off_now():
+    with db() as c:
+        return [(r[0], r[1]) for r in c.execute("SELECT tg_id, lower(address) FROM wallets WHERE active=0 AND address LIKE '0x%'")]
+
+
 def act(user, body):
     """Mint + Sell or Disconnect, handed to the bot's own buttons (appbridge)."""
     tid = int(user["id"])
@@ -1185,7 +1205,7 @@ def act(user, body):
             return {"ok": False, "err": "bad"}
         with db() as c:
             rows = _walrows(c, tid)
-        return {"ok": True, "w": walorder.arrange(SPOOL, tid, rows, a, n)}
+        return {"ok": True, "w": walorder.arrange(SPOOL, tid, _keep(tid, rows), a, n)}
     addr = str(body.get("addr") or "").strip().lower()
     if kind == "wname":   # the user's own name for a wallet (whose Binance it is)
         n, text = body.get("n"), body.get("name")
@@ -1217,7 +1237,8 @@ def act(user, body):
             return {"ok": False, "err": "blocked"}
         w = c.execute("SELECT 1 FROM wallets WHERE tg_id=? AND lower(address)=? AND active=1",
                       (tid, addr)).fetchone()
-        if not w:
+        gone = kind == "disconnect" and body.get("del") and not w and dict(_keep(tid, _walrows(c, tid))).get(addr) == 2
+        if not w and not gone:
             return {"ok": False, "err": "nowallet"}
         busy = c.execute("SELECT 1 FROM orders WHERE tg_id=? AND lower(address)=? AND status IN (%s)"
                          % ",".join("?" * len(ACTIVE)), (tid, addr) + ACTIVE).fetchone()
@@ -1235,6 +1256,12 @@ def act(user, body):
         return {"ok": False, "err": "session"}
     payload = {"kind": kind, "addr": addr}
     if kind == "disconnect":
+        if body.get("del"):     # off the list as well; without it the wallet stays there, to be connected again
+            _keep(tid, [])      # what was off earlier is put aside first
+            walorder.delete(SPOOL, tid, [addr])
+        if gone:                # its connection had ended already
+            _LAST_ACT[tid] = now
+            return {"ok": True, "gone": 1}
         payload["rid"] = os.urandom(8).hex()
         _LAST_ACT[tid] = now
         _spool(tid, payload)
@@ -1455,6 +1482,8 @@ def _me(user):
             " ORDER BY id", (tid,))]
         names_all = {(w["address"] or "").lower(): (w["handle"] or w["label"] or "") for w in wals}
         walrows = [(w["address"], w["active"]) for w in wals]
+        walrows = _keep(tid, walrows)
+        ends = [w for w in wals if not w["active"] and dict(walrows).get((w["address"] or "").lower()) == 2]
         wals = [w for w in wals if w["active"]]
         nopen = c.execute("SELECT COUNT(*) FROM withdrawals WHERE tg_id=? AND status IN ('queued','sending')",
                           (tid,)).fetchone()[0]
@@ -1495,6 +1524,11 @@ def _me(user):
                 "nm": own_nm.get((w["address"] or "").lower(), ""),
                 "active": devs.get((w["address"] or "").lower(), [None])[0] != -2, "bnb": b, "usdt": us,
                 "used": used.get((w["address"] or "").lower(), [])} for w, (b, us) in zip(uniq, bals)]
+    # their connection ended: still on the list, no balance, until the user connects or deletes them
+    wallets += [{"addr": short(w["address"]), "full": w["address"], "dev": None, "name": w["handle"] or w["label"] or short(w["address"]),
+                 "nm": own_nm.get((w["address"] or "").lower(), ""), "active": False, "end": 1, "bnb": None, "usdt": None, "used": []}
+                for w in ends[-WMAX:]]
+    wallets.sort(key=lambda w: place.get((w["full"] or "").lower(), 10 ** 6))
     hmap = {a: n for a, n in names_all.items() if n}
     hmap.update({w["full"].lower(): w["name"] for w in wallets})
 

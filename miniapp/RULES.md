@@ -100,3 +100,7 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
     also while the wallet is off; no other user sees it. Only the pencil opens it, a tap on the name opens the wallet.
     Right below the BNB stands what it is worth, then USDT; the .ai name is shown on every phone. The BNB price itself is not shown there.
     Card and name have the colour of the number tile, no grey (owner, after two demos).
+27. **A wallet stays on the Agent ID page until its user deletes it** (owner 2026-12-28). When its connection ends, or the user only
+    disconnects it, the card stays with its number and name, no balance, and the button Connect. "Edit" (it was "Arrange") has a bin on
+    every card; it asks first: "Disconnect and delete" for a connected one, "Not connecting it again?" for the others. Not while the
+    wallet mints or sells. Wallets that were off before this went live do not come back (walorder.start, once, wkeep.json).

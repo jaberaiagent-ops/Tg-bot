@@ -61,4 +61,28 @@ import io
 S.RPCS = ["http://x"]; S.urllib.request.urlopen = lambda *a, **k: io.BytesIO(json.dumps({"result": "0x" + "0" * 48 + "0000000000388b76" + "%064x" % 0xada54d70a + "0" * 192}).encode())
 S._PX["try"] = 0; ok("price read from the feed", S.bnb_usd() == 466.13, S._PX)
 S._PX.update(v=612.345, at=time.time()); ok("price", S.bnb_usd() == 612.35 or S.bnb_usd() == 612.34); S._PX["at"] -= 4000; ok("old price is not shown", S.bnb_usd() is None)
+# a wallet whose connection ends stays on the list until its user deletes it; what was off before is not brought back
+E = tempfile.mkdtemp(); calls = []; off = lambda: calls.append(1) or [(1, A(3)), (5, A(8))]
+sh = lambda rows, t=1: [x for _a, x in w.shown(E, t, rows)]
+w.start(E, off); w.start(E, off); ok("put aside once", len(calls) == 1 and sh([(A(3), 0), (A(1), 1)]) == [0, 1] and sh([(A(8), 0)], 5) == [0])
+ok("ended from now on: stays", sh([(A(3), 0), (A(1), 0), (A(2), 1)]) == [0, 2, 1])
+w.delete(E, 1, [A(1)]); ok("deleted: gone, also while it signs out", sh([(A(1), 0)]) == [0] and sh([(A(1), 1)]) == [1] and sh([(A(1), 0)]) == [0])
+w.name(E, 1, [(A(1), 0)], A(1), "Mom", 5); w.arrange(E, 1, [(A(2), 1), (A(1), 1)], [A(1), A(2)], 6); ok("name and order leave that alone", sh([(A(1), 0)]) == [0])
+w.AGAIN = -1; sh([(A(1), 1), (A(3), 1)]); w.AGAIN = 180; ok("connected again: an ordinary one", sh([(A(1), 0), (A(3), 0)]) == [2, 2] and w.names(E, 1) == {A(1): "Mom"})
+ok("its number stays while it is without a connection", w.places(E, 1, w.shown(E, 1, [(A(2), 1), (A(1), 0)])) == [A(1), A(2)])
+def broken(): raise RuntimeError("db")
+G = tempfile.mkdtemp()
+try: w.start(G, broken)
+except RuntimeError: pass
+ok("not put aside yet: tried again later", not os.path.exists(G + "/wkeep.json"))
+on = lambda a, v, t=1: (c.execute("update wallets set active=? where tg_id=? and address=?", (v, t, a)), c.commit())
+R1 = lambda: dict(S._keep(1, S._walrows(c, 1)))
+ok("server: old one stays away", R1() == {A(1): 1, A(2): 1, A(3): 0}, R1()); on(A(2), 0); ok("server: Binance ended it: stays", R1()[A(2)] == 2)
+def dis(a, t=1, **b): S._LAST_ACT.clear(); return act(t, kind="disconnect", addr=a, **b)
+k = len(q()); ok("server: deleting it needs no bot", dis(A(2), **{"del": 1}) == {"ok": True, "gone": 1} and len(q()) == k and R1()[A(2)] == 0)
+ok("server: twice, someone else's, or without delete: refused", all(r == {"ok": False, "err": "nowallet"} for r in (dis(A(2), **{"del": 1}), dis(A(4), **{"del": 1}), dis(A(3)))) and dict(S._keep(2, S._walrows(c, 2))) == {A(4): 1})
+c.execute("insert into orders(tg_id,address,status) values(1,?,'selling')", (A(1),)); c.commit()
+ok("server: not while it mints or sells", dis(A(1), **{"del": 1}) == {"ok": False, "err": "walletbusy"} and A(1) not in w._deleted(D, 1)); c.execute("delete from orders"); c.commit()
+r = dis(A(1)); on(A(1), 0); ok("server: disconnect only: the card stays", r["ok"] and r["rid"] and R1()[A(1)] == 2, r); on(A(1), 1)
+r = dis(A(1), **{"del": 1}); ok("server: disconnect and delete goes to the bot", r["ok"] and r["rid"] and len(q()) == k + 2, r); on(A(1), 0); ok("... and it is off the list", R1()[A(1)] == 0)
 print("FAILED" if bad else "ALL GOOD"); os._exit(bool(bad))
