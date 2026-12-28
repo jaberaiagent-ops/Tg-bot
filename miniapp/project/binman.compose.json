@@ -26,12 +26,13 @@
    "read_only": true,
    "volumes": [
     "/docker/hermes-agent-buwz/data:/d:ro",
+    "/docker/hermes-agent-buwz/data/backups:/d/backups",
     "/docker:/dk:ro",
     "/var/backups/vondopay:/b:ro",
     "/var/backups/vondobin:/h",
     "/var/backups/vondobin/prog:/p:ro"
    ],
-   "command": ["nice", "-n", "15", "python", "-u", "/p/binman.py", "run"],
+   "command": ["nice", "-n", "15", "python", "-u", "/p/binman.py", "run", "--real"],
    "logging": {"driver": "json-file", "options": {"max-size": "1m", "max-file": "2"}}
   },
   "back": {
