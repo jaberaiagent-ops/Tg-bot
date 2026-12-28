@@ -313,6 +313,9 @@ def main():
     signal.signal(signal.SIGTERM, lambda *a: _STOP.__setitem__(0, True))      # finish the post that is on its way
     code = lambda: [os.path.getmtime(os.path.join(HERE, f)) for f in ("channelpost.py", "receipt.py")]  # noqa: E731
     mine = code()
+    with contextlib.suppress(Exception):
+        import bawfast
+        bawfast._S["off"] = True      # no wallet workers here: the tool for them is not in this container
     print("channelpost: cards container up", flush=True)
     while not _STOP[0] and code() == mine:               # a new version: leave, Docker starts it again
         n = 3
