@@ -35,6 +35,37 @@ def own(err):
     return any(w in e for w in OWN)
 
 
+LOGIN = ("session expired", "session has expired", "not logged in")
+GONE = "wallet session expired: the login ended while the order stood in line"
+CRASH = "crash: its task ended before the mint, nothing was sent"
+
+
+def slip(slot, err, res=None):
+    """A wallet said "not logged in" ONCE. True: Binance does not confirm it (sesswatch asks again, three times in
+    all), so the order tries once more instead of ending (2026-12-28). With res: only when nothing was minted."""
+    e = str(err or "").lower()
+    if not any(w in e for w in LOGIN):
+        return False
+    if res is not None and (res.get("ok") or res.get("mint_ok") or res.get("stranded") or res.get("mint_hash")
+                            or not e.startswith(("mint: ", "approve: "))):
+        return False
+    try:
+        import sesswatch
+        return not sesswatch.ended(slot)
+    except Exception as x:  # noqa: BLE001
+        print("orderflow slip", str(x)[:100], flush=True)
+        return False
+
+
+def end(oid, err):
+    """End an order that has not sent a mint. False: it has, or it is over already."""
+    with db.conn() as c:
+        r = c.execute("SELECT id, address, offer, created FROM orders WHERE id=? AND mint_hash IS NULL", (oid,)).fetchone()
+        if not r or _sent(c, dict(r)):
+            return False
+    return bool(fail(oid, err))
+
+
 # ---- an offer closes -------------------------------------------------------------------
 SHUT_AFTER = 5.0      # closed for this long (two reads of the site), so one odd answer cancels nobody
 _SHUT = {}            # offer -> when it was last seen closed
@@ -85,6 +116,35 @@ def sweep(now=None):
     return done
 
 
+_ORPH = {}            # order id -> since when its task is gone
+
+
+def orphans(now=None):
+    """An order whose task died without closing it (27 Dec 2026: no free file for the database at that moment) hung
+    until the next restart, and its user could not order again. Ended here; one that has sent a mint is left to the
+    mint book and the sell guard."""
+    now = now or time.time()
+    dead = [k for k, t in list(Line.TASK.items()) if not t.is_alive()]
+    rows = []
+    if dead:
+        with db.conn() as c:
+            rows = [r[0] for r in c.execute("SELECT id FROM orders WHERE status IN ('running','queued') AND mint_hash IS NULL"
+                                            " AND id IN (%s)" % ",".join("%d" % k for k in dead))]
+    for k in dead:
+        if k not in rows:
+            Line.TASK.pop(k, None)
+            _HAD.pop(k, None)
+    for k in set(_ORPH) - set(rows):
+        _ORPH.pop(k, None)
+    done = [k for k in rows if now - _ORPH.setdefault(k, now) >= 20 and end(k, CRASH)]
+    for k in done:
+        for l in list(Line.ALL):
+            l.leave(k)
+    if done:
+        print("orderflow: their task was gone, ended", done, flush=True)
+    return done
+
+
 TOLD = "shutmsg:%d"
 MSG = {"en": "\u274C *Order #%d cancelled*\n\n%s minting closed before your turn came. Nothing was spent.\n"
              "When it opens again, please place a new order.",
@@ -93,7 +153,7 @@ MSG = {"en": "\u274C *Order #%d cancelled*\n\n%s minting closed before your turn
 
 
 # what only the user can put right -> what they are told (a lost sign-in is told by sesswatch.py)
-WHY = (("no agent id", "agent"), ("daily limit", "limit"), ("developer mode is not enabled", "dev"), ("not enough bnb", "bnb"),
+WHY = (("while the order stood in line", "login"), ("price rose in line", "rose"), ("crash:", "crash"), ("no agent id", "agent"), ("daily limit", "limit"), ("developer mode is not enabled", "dev"), ("not enough bnb", "bnb"),
        ("locked_other", "other"), ("rejected settled", "used"), ("already used", "used"))
 WHYTOLD, WHYGAP = "whymsg:%s:%s", 1800
 WHYMSG = {
@@ -101,6 +161,18 @@ WHYMSG = {
                   "Add BNB, then place a new order.",
             "bn": "\u274C *অর্ডার #%d ক্যান্সেল হয়েছে*\n\n%s: `%s` ওয়ালেটে মিন্টের জন্য যথেষ্ট BNB নেই।\n"
                   "BNB নিয়ে নতুন করে অর্ডার দিন।"},
+    "rose": {"en": "\u274C *Order #%d cancelled*\n\n%s: the mint price rose while you stood in line, now it is a little more than wallet `%s` holds.\n"
+                   "Nothing was spent. Add some BNB, then place a new order.",
+             "bn": "\u274C *অর্ডার #%d ক্যান্সেল হয়েছে*\n\n%s: সিরিয়ালে থাকতে মিন্টের দাম বেড়ে গেছে, এখন `%s` ওয়ালেটে যা আছে তার চেয়ে একটু বেশি লাগে।\n"
+                   "কোনো টাকা কাটেনি। আরও কিছু BNB নিয়ে নতুন করে অর্ডার দিন।"},
+    "login": {"en": "\u274C *Order #%d cancelled*\n\n%s: the Binance login of wallet `%s` ended while you stood in line.\n"
+                    "Nothing was spent. Connect the wallet again, then place a new order.",
+              "bn": "\u274C *অর্ডার #%d ক্যান্সেল হয়েছে*\n\n%s: সিরিয়ালে থাকতে `%s` ওয়ালেটের Binance লগইন শেষ হয়ে গেছে।\n"
+                    "কোনো টাকা কাটেনি। ওয়ালেট আবার কানেক্ট করে নতুন করে অর্ডার দিন।"},
+    "crash": {"en": "\u274C *Order #%d cancelled*\n\n%s: something went wrong on our side with wallet `%s`.\n"
+                    "Nothing was spent. Please place a new order.",
+              "bn": "\u274C *অর্ডার #%d ক্যান্সেল হয়েছে*\n\n%s: `%s` ওয়ালেটের অর্ডারে আমাদের দিকে সমস্যা হয়েছে।\n"
+                    "কোনো টাকা কাটেনি। নতুন করে অর্ডার দিন।"},
     "limit": {"en": "\u274C *Order #%d cancelled*\n\n%s: the Developer Mode daily limit of wallet `%s` is used up.\n"
                     "Raise the limit in the Binance app, then place a new order.",
               "bn": "\u274C *অর্ডার #%d ক্যান্সেল হয়েছে*\n\n%s: `%s` ওয়ালেটের Developer Mode-এর আজকের লিমিট শেষ।\n"
@@ -173,6 +245,38 @@ def tell(send, now=None):
 RESERVE = 0.00025     # BNB for the gas of the mint, as in the engines
 LOW_READS, LOW_FOR = 3, 20      # that many low reads in a row over that many seconds, so one odd answer cancels nobody
 _LOW = {}             # order id -> [first low read, reads]
+_HAD = {}             # order id -> the most this wallet held while its order stood in line
+
+
+def low(oid, have, need):
+    """Why it ends: the money was moved away, or it is all there and the price rose past it (two different things
+    for the user, owner 2026-12-28)."""
+    rose = 0.8 * need < have and 0 < _HAD.get(oid, 0) < have + RESERVE
+    return "not enough bnb: %swallet has %.5f, the mint needs %.5f" % ("price rose in line, " if rose else "", have, need)
+
+
+def balance(address, need=0.0, tries=3):
+    """BNB of a wallet, asked again when it is short: the highest answer. None: no node answered. (27 Dec 2026: "no
+    answer" was read as "empty", and three wallets of three users were cancelled within one second.)"""
+    best = None
+    for n in range(tries):
+        if n:
+            time.sleep(1.5)
+        try:
+            v = _bnb(address)
+        except Exception:  # noqa: BLE001
+            v = None
+        if v is not None:
+            best = max(best or 0.0, v)
+            if v >= need:
+                break
+    return best
+
+
+def poor(address, need):
+    """Is it certain that this wallet cannot pay? No answer is no reason to refuse: the mint itself looks again."""
+    v = balance(address, need)
+    return v is not None and v < need
 
 
 def short(rows, bnb, cost, now=None):
@@ -189,6 +293,7 @@ def short(rows, bnb, cost, now=None):
             c = have = None
         if not c or have is None:       # not known: nobody is cancelled on a guess
             continue
+        _HAD[r["id"]] = max(have, _HAD.get(r["id"], 0))
         if have >= c + RESERVE:
             _LOW.pop(r["id"], None)
             continue
@@ -198,7 +303,7 @@ def short(rows, bnb, cost, now=None):
             continue
         with db.conn() as q:
             sent = _sent(q, dict(r, created=_made(r["id"])[1]))
-        if not sent and fail(r["id"], "not enough bnb: wallet has %.4f, the mint needs %.4f" % (have, c + RESERVE)):
+        if not sent and fail(r["id"], low(r["id"], have, c + RESERVE)):
             out.append(r["id"])
         _LOW.pop(r["id"], None)
     if out:
@@ -249,6 +354,7 @@ def watch(bot, every=2.0):
             try:
                 look(offerreg.all(), offerpost.state, db.bot_paused())
                 sweep()
+                orphans()
                 tell(bot.send)
             except Exception as e:  # noqa: BLE001
                 print("orderflow watch", str(e)[:120], flush=True)
@@ -275,6 +381,7 @@ class Line:
     READY_BY = 60     # an approval that takes longer than this no longer holds anybody up
     FIRST = ()        # after a restart: orders not pressed again yet; nobody with a higher number passes them
     HOLD = 720        # a turn is never kept longer than this
+    TASK = {}         # order id -> the thread that works on it
 
     def __init__(self, qmax, gap=0.3, alive=None):
         self.qmax, self.gap = qmax, gap
@@ -289,6 +396,7 @@ class Line:
     def enter(self, oid, ready=None, stop=None, on_pos=None):
         """True: it is your turn. False: the order was stopped or cancelled, nothing was done."""
         me = [oid, ready or (lambda: True), time.time()]
+        Line.TASK[oid] = threading.current_thread()
         with self.L:
             self.wait.append(me)
             self.wait.sort(key=lambda w: w[0])

@@ -58,6 +58,8 @@ ok("and are replaced meanwhile", until(lambda: B.free(W[0])[0] == 2), B.free(W[0
 ok("back to the usual number", until(lambda: len(B._alive("")) == 4 and ready() == 4), len(B._alive("")))
 ok("nothing went the slow way", not colds, colds)
 n = B._total(); warm(W[4], 4); ok("nothing to start for a new user", B._total() == n)
+r = json.loads(B.quiet(W[2], "wallet", "status")); ok("a quiet question by an open worker", r["data"]["who"] == "user2" and not colds, r)
+B.SPARE = 4; t = time.time(); r = B.quiet(W[2], "wallet", "status"); ok("... only when one is free", r == "" and time.time() - t > 4 and not colds); B.SPARE = 2
 tune(baw_pool=0); B._P[""][0].kill(); warm(W[4], 1); until(lambda: B.free(W[4])[0] == 1); r = run(W[4], "wallet", "status")
 ok("switched off: a worker of its own again", r["data"]["who"] == "user4" and len(B._alive(W[4])) == 1)
 open(H + "/dist/index.js", "w").write(TOOL.replace('st.name("baw");', 'st.name("baw2");')); [w.kill() for l in B._P.values() for w in l]; tune(baw_pool=3)

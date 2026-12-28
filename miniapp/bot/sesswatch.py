@@ -35,7 +35,6 @@ FRESH_EACH = 6      # ... and with many wallets this long for each of them: ever
 FRESH_BUSY = 600    # ... while orders are open: the mint goes first
 AGAIN = (2.5, 8)    # seconds before the second and the third question
 TELL = 25           # wallets lost within this many seconds are told in one message
-PROOF = 600
 _L = threading.Lock()
 _AT = {}            # (tg id, address) -> when it was last asked
 _USERS = set()      # users being looked at
@@ -43,6 +42,10 @@ _OK = [0.0]         # when any wallet was last seen signed in
 _SEM = threading.Semaphore(3)
 COPY = "login.keep"
 _BACK = {}          # slot -> when its login was put back for a waiting order
+_SURE = {}          # slot -> (when, did Binance end this login?)
+_MISS = {}          # order in line -> looks in a row that found no login at all
+_DOUBT = []         # (slot, order) in line whose login was put back: asked one after the other
+_ASKING = [False]
 _LOST = {}          # tg id -> [when the last one was lost, [wallets]]
 BOT = None          # set by appbridge: sends the message
 
@@ -56,14 +59,16 @@ def ask(slot):
     b = sys.modules.get("bawfast")
     if b and not b.ask():       # Binance asked for a pause: no answer
         return -1
-    e = dict(os.environ, HOME=slot, NO_COLOR="1")
-    e["PATH"] = os.path.dirname(BAW) + ":" + e.get("PATH", "")
     try:
-        r = subprocess.run(["nice", "-n", "15", BAW, "wallet", "status", "--json"],
-                           capture_output=True, text=True, timeout=45, env=e)
-        out = r.stdout or ""
-        if b:
-            b.heard(out)
+        if b and getattr(b, "pool", int)():     # by a tool that is open already: no program start (2026-12-28)
+            out = b.quiet(slot, "wallet", "status")
+        else:
+            e = dict(os.environ, HOME=slot, NO_COLOR="1")
+            e["PATH"] = os.path.dirname(BAW) + ":" + e.get("PATH", "")
+            out = subprocess.run(["nice", "-n", "15", BAW, "wallet", "status", "--json"],
+                                 capture_output=True, text=True, timeout=45, env=e).stdout or ""
+            if b:
+                b.heard(out)
         d = json.loads(out[out.index("{"):])
     except Exception:  # noqa: BLE001
         return -1
@@ -140,12 +145,27 @@ def waiting(db):
     (27 Dec 2026: 17 orders waited 5 to 22 minutes and then failed with "Not logged in"). Files only."""
     now, n = time.time(), 0
     with db.conn() as c:
-        rows = c.execute("SELECT DISTINCT w.slot FROM wallets w JOIN orders o ON lower(o.address)=lower(w.address) AND"
+        rows = c.execute("SELECT DISTINCT w.slot, o.rowid FROM wallets w JOIN orders o ON lower(o.address)=lower(w.address) AND"
                          " o.tg_id=w.tg_id WHERE w.active=1 AND o.status IN " + OPEN).fetchall()
-    for (slot,) in [tuple(r) for r in rows]:
-        if not slot or _login(slot) or now - _BACK.get(slot, 0) < 600:
+    line, none = _line(), set()
+    for slot, oid in sorted([tuple(r) for r in rows], key=lambda r: r[1] not in line):     # the same wallet may have two offers
+        if not slot or _login(slot):
             continue
         was = _copy(slot)
+        if not was and oid in line:         # nothing here can sign for it any more: it must not wait for its turn
+            none.add(oid)
+            _MISS[oid] = _MISS.get(oid, 0) + 1
+            if _MISS[oid] >= 3 and _end(oid):
+                print("sesswatch: no login here, order ended in line", oid, flush=True)
+            continue
+        if was and oid in line and (slot, oid) not in _DOUBT:
+            with _L:                        # the tool empties the file after a "no": is it true?
+                _DOUBT.append((slot, oid))
+                go, _ASKING[0] = not _ASKING[0], True
+            if go:
+                threading.Thread(target=_doubts, daemon=True, name="logindoubt").start()
+        if now - _BACK.get(slot, 0) < 600:
+            continue
         if was:
             _BACK[slot] = now       # once in ten minutes: a login that really ended goes out again
             _put_back(slot, was)
@@ -154,7 +174,93 @@ def waiting(db):
                 bawfast.drop(slot)
                 n += 1
                 print("sesswatch: login put back for a waiting order", os.path.basename(slot), flush=True)
+    for k in set(_MISS) - none:
+        _MISS.pop(k, None)
     return n
+
+
+def _line():
+    """The orders that wait for their turn. Not known: none, so nobody is ended on a guess."""
+    try:
+        import orderflow
+        return {r["id"] for r in orderflow.in_line()}
+    except Exception as e:  # noqa: BLE001
+        print("sesswatch line", str(e)[:100], flush=True)
+        return set()
+
+
+def _end(oid):
+    import orderflow
+    return orderflow.end(oid, orderflow.GONE)
+
+
+def _doubts():
+    """One after the other, so a bad moment of Binance never starts many tools at once during an offer."""
+    import orderflow
+    while True:
+        with _L:
+            if not _DOUBT:
+                _ASKING[0] = False
+                return
+            slot, oid = _DOUBT[0]
+        try:
+            if orderflow.alive_order(oid) and ended(slot) and oid in _line() and _end(oid):
+                print("sesswatch: Binance ended the login, order ended in line", oid, flush=True)
+        except Exception as e:  # noqa: BLE001
+            print("sesswatch doubt", str(e)[:100], flush=True)
+        with _L:
+            _DOUBT.remove((slot, oid))
+
+
+def _others_work(db, slot, since):
+    """Did another wallet get through AFTER this one was told "no"? What was seen before proves nothing about a
+    moment in which Binance says "no" to everybody. A mint that was signed is seen without a question; else at most
+    four others are asked."""
+    if _OK[0] >= since:
+        return True
+    try:
+        with db.conn() as c:
+            if c.execute("SELECT 1 FROM mint_guard WHERE at>=? LIMIT 1", (since,)).fetchone():
+                return True
+    except Exception:  # noqa: BLE001
+        pass
+    for _t, other, _a in _rows(db, "slot<>? ORDER BY id DESC LIMIT 4", (slot,)):
+        with _SEM:
+            if ask(other) == 1:
+                return True
+    return False
+
+
+def ended(slot):
+    """Has Binance ended this login? For an order that heard one "not logged in" (owner 2026-12-28: an odd single "no"
+    cancels nobody, a login that is gone must not wait for its turn). True: no login here at all, or three times "no"
+    to the login that was put back each time, while others work. At most three questions, and once a minute.
+    Takes nothing off the list: that is check(), after the order has ended."""
+    import db
+    hit = _SURE.get(slot)
+    if hit and time.time() - hit[0] < 60:
+        return hit[1]
+    was, out, first = _login(slot) or _copy(slot), True, time.time()
+    if was:
+        for wait in (0,) + AGAIN:
+            time.sleep(wait)
+            _put_back(slot, was)
+            with _SEM:
+                s = ask(slot)
+            if s != 0:
+                out = False
+                break
+        if out and not _others_work(db, slot, first):
+            out = False
+        _put_back(slot, was)
+        if not out:             # tools that believed the "no" are closed, the remembered answer too
+            import bawfast
+            import wallets
+            bawfast.drop(slot)
+            wallets.forget_live(slot)
+    _SURE[slot] = (time.time(), out)
+    print("sesswatch: is the login really gone?", os.path.basename(str(slot)), out, flush=True)
+    return out
 
 
 def _put_back(slot, was):
@@ -181,9 +287,10 @@ def orders_open(db):
         return bool(c.execute("SELECT 1 FROM orders WHERE status IN " + OPEN.replace(",'holding'", "") + " LIMIT 1").fetchone())
 
 
-def _works(db, not_slot):
-    """Somebody else is signed in right now: so "signed out" is about this wallet, not about Binance."""
-    if time.time() - _OK[0] < PROOF:
+def _works(db, not_slot, since):
+    """Somebody else got through AFTER this wallet's first "no": so "signed out" is about this wallet, not about a
+    moment in which Binance says "no" to everybody (until 2026-12-28 a sign-in ten minutes old was taken as proof)."""
+    if _OK[0] >= since:
         return True
     for _t, slot, _a in _rows(db, "slot<>? ORDER BY id DESC LIMIT 12", (not_slot,)):
         if ask(slot) == 1:
@@ -242,7 +349,7 @@ def check(db, tid, slot, addr):
     with db.conn() as c:
         if c.execute("SELECT 1 FROM orders WHERE lower(address)=? AND status IN " + OPEN, (addr,)).fetchone():
             return -1
-    _AT[(tid, addr)] = time.time()
+    first = _AT[(tid, addr)] = time.time()
     was = _login(slot) or _copy(slot)
     if not was:             # our file is missing, Binance said nothing: it stays in the list, marked
         import devmode
@@ -265,7 +372,7 @@ def check(db, tid, slot, addr):
         if s != 0:
             _put_back(slot, was)
             return -1
-    if not _works(db, slot) or not _drop(db, tid, slot, addr):
+    if not _works(db, slot, first) or not _drop(db, tid, slot, addr):
         _put_back(slot, was)
         return -1
     return 0

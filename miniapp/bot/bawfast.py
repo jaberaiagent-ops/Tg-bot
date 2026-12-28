@@ -445,6 +445,22 @@ def _run(slot, args, timeout):
     return g["_wparse"](out, "")
 
 
+def quiet(slot, *args, timeout=45):
+    """A question nobody waits for, asked by a shared worker when the mints leave one free. "" = no answer."""
+    w = _take(slot, wait=5, spare=SPARE)
+    if w is None:
+        return ""
+    try:
+        out = w.call(args, timeout, slot)
+        if out is None:
+            w.dead = True
+        return out or ""
+    except Dead:
+        return ""
+    finally:
+        _give(slot, w)
+
+
 def execute(slot, request_id):
     if not on():
         return OLD["execute"](slot, request_id)

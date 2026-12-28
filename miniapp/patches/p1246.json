@@ -1,0 +1,274 @@
+{
+"aoaibianrensheng.py": [
+"4df268581f582a12",
+"633913decb16f993",
+[
+[
+546,
+546,
+"            bal_wei = 0\n        if not bal_wei:         # no node answered (2026-12-28): the simulation decides\n"
+]
+]
+],
+"aoaibianrenshengui.py": [
+"787896aee89ccfc0",
+"337260194a3f7ba3",
+[
+[
+773,
+774,
+"    if not _session_ok(slot) and not (_again and _of.slip(slot, \"not logged in\")):   # it stood in line: one odd \"no\" ends nobody\n"
+],
+[
+801,
+802,
+"    if (sn.get(\"no_bnb\") and float(sn.get(\"bnb\") or 0) < float(sn.get(\"cost\") or 0) + getattr(bianren, \"MINT_GAS_RESERVE_BNB\", 0.00025)\n            and _of.poor(address, float(sn.get(\"cost\") or 0) + getattr(bianren, \"MINT_GAS_RESERVE_BNB\", 0.00025))):   # no answer is not \"empty\"\n"
+],
+[
+892,
+892,
+"                    if _pr and not _pr[0] and _of.slip(slot, _pr[1]):     # one odd \"not logged in\"\n                        with _of.APPROVE:\n                            _pr = bianren.pre_approve(slot, address)\n"
+],
+[
+922,
+927,
+"                _b = _of.balance(address, (_c or 0) + _rsv)      # None: no node answered, the mint itself looks again\n                if _c and _b is not None and _b < _c + _rsv:\n"
+],
+[
+930,
+931,
+"                                     err=_of.low(order_id, _b, _c + _rsv))\n"
+],
+[
+948,
+948,
+"            if _of.slip(slot, (res or {}).get(\"err\"), res or {}):     # one odd \"not logged in\", nothing was minted: once more\n                res = bianren.mint_then_sell(slot, address, bianren.SHARES,\n                                             on_step=on_step, on_wait=on_wait)\n"
+]
+]
+],
+"aobianrenv2.py": [
+"5449fd9a480518d8",
+"0ac4bf1d3bbcf1d8",
+[
+[
+546,
+546,
+"            bal_wei = 0\n        if not bal_wei:         # no node answered (2026-12-28): the simulation decides\n"
+]
+]
+],
+"aobianrenv2ui.py": [
+"5cc8a6dece8dfe28",
+"ace787ea769da4dc",
+[
+[
+773,
+774,
+"    if not _session_ok(slot) and not (_again and _of.slip(slot, \"not logged in\")):   # it stood in line: one odd \"no\" ends nobody\n"
+],
+[
+798,
+799,
+"    if (sn.get(\"no_bnb\") and float(sn.get(\"bnb\") or 0) < float(sn.get(\"cost\") or 0) + getattr(bianren, \"MINT_GAS_RESERVE_BNB\", 0.00025)\n            and _of.poor(address, float(sn.get(\"cost\") or 0) + getattr(bianren, \"MINT_GAS_RESERVE_BNB\", 0.00025))):   # no answer is not \"empty\"\n"
+],
+[
+889,
+889,
+"                    if _pr and not _pr[0] and _of.slip(slot, _pr[1]):     # one odd \"not logged in\"\n                        with _of.APPROVE:\n                            _pr = bianren.pre_approve(slot, address)\n"
+],
+[
+919,
+921,
+"                _b = _of.balance(address, (_c or 0) + _rsv)      # None: no node answered, the mint itself looks again\n                if _c and _b is not None and _b < _c + _rsv:\n"
+],
+[
+924,
+925,
+"                                     err=_of.low(order_id, _b, _c + _rsv))\n"
+],
+[
+942,
+942,
+"            if _of.slip(slot, (res or {}).get(\"err\"), res or {}):     # one odd \"not logged in\", nothing was minted: once more\n                res = bianren.mint_then_sell(slot, address, bianren.SHARES,\n                                             on_step=on_step, on_wait=on_wait)\n"
+]
+]
+],
+"aopepeai.py": [
+"d20ac3323c01f498",
+"01e2ae05fca6bc69",
+[
+[
+546,
+546,
+"            bal_wei = 0\n        if not bal_wei:         # no node answered (2026-12-28): the simulation decides\n"
+]
+]
+],
+"aopepeaiui.py": [
+"2c95e2a4aa4bb3c9",
+"a7b3a065c9656ee0",
+[
+[
+742,
+743,
+"    if not _session_ok(slot) and not (_again and _of.slip(slot, \"not logged in\")):   # it stood in line: one odd \"no\" ends nobody\n"
+],
+[
+770,
+771,
+"    if (sn.get(\"no_bnb\") and float(sn.get(\"bnb\") or 0) < float(sn.get(\"cost\") or 0) + getattr(bianren, \"MINT_GAS_RESERVE_BNB\", 0.00025)\n            and _of.poor(address, float(sn.get(\"cost\") or 0) + getattr(bianren, \"MINT_GAS_RESERVE_BNB\", 0.00025))):   # no answer is not \"empty\"\n"
+],
+[
+861,
+861,
+"                    if _pr and not _pr[0] and _of.slip(slot, _pr[1]):     # one odd \"not logged in\"\n                        with _of.APPROVE:\n                            _pr = bianren.pre_approve(slot, address)\n"
+],
+[
+891,
+896,
+"                _b = _of.balance(address, (_c or 0) + _rsv)      # None: no node answered, the mint itself looks again\n                if _c and _b is not None and _b < _c + _rsv:\n"
+],
+[
+899,
+900,
+"                                     err=_of.low(order_id, _b, _c + _rsv))\n"
+],
+[
+917,
+917,
+"            if _of.slip(slot, (res or {}).get(\"err\"), res or {}):     # one odd \"not logged in\", nothing was minted: once more\n                res = bianren.mint_then_sell(slot, address, bianren.SHARES,\n                                             on_step=on_step, on_wait=on_wait)\n"
+]
+]
+],
+"aoximflow.py": [
+"52b0f0c0b645e41f",
+"d2eca12f8fc48892",
+[
+[
+546,
+546,
+"            bal_wei = 0\n        if not bal_wei:         # no node answered (2026-12-28): the simulation decides\n"
+]
+]
+],
+"aoximflowui.py": [
+"e23235629fa32232",
+"1011c37ee373afd5",
+[
+[
+773,
+774,
+"    if not _session_ok(slot) and not (_again and _of.slip(slot, \"not logged in\")):   # it stood in line: one odd \"no\" ends nobody\n"
+],
+[
+801,
+802,
+"    if (sn.get(\"no_bnb\") and float(sn.get(\"bnb\") or 0) < float(sn.get(\"cost\") or 0) + getattr(bianren, \"MINT_GAS_RESERVE_BNB\", 0.00025)\n            and _of.poor(address, float(sn.get(\"cost\") or 0) + getattr(bianren, \"MINT_GAS_RESERVE_BNB\", 0.00025))):   # no answer is not \"empty\"\n"
+],
+[
+892,
+892,
+"                    if _pr and not _pr[0] and _of.slip(slot, _pr[1]):     # one odd \"not logged in\"\n                        with _of.APPROVE:\n                            _pr = bianren.pre_approve(slot, address)\n"
+],
+[
+922,
+927,
+"                _b = _of.balance(address, (_c or 0) + _rsv)      # None: no node answered, the mint itself looks again\n                if _c and _b is not None and _b < _c + _rsv:\n"
+],
+[
+930,
+931,
+"                                     err=_of.low(order_id, _b, _c + _rsv))\n"
+],
+[
+948,
+948,
+"            if _of.slip(slot, (res or {}).get(\"err\"), res or {}):     # one odd \"not logged in\", nothing was minted: once more\n                res = bianren.mint_then_sell(slot, address, bianren.SHARES,\n                                             on_step=on_step, on_wait=on_wait)\n"
+]
+]
+],
+"aoyibin.py": [
+"6609b6c42d57b5b4",
+"3375dad256fb5150",
+[
+[
+540,
+540,
+"            bal_wei = 0\n        if not bal_wei:         # no node answered (2026-12-28): the simulation decides\n"
+]
+]
+],
+"aoyibinui.py": [
+"58edfefa8d6e2da2",
+"65f4b3beda916639",
+[
+[
+779,
+780,
+"    if not _session_ok(slot) and not (_again and _of.slip(slot, \"not logged in\")):   # it stood in line: one odd \"no\" ends nobody\n"
+],
+[
+807,
+808,
+"    if (sn.get(\"no_bnb\") and float(sn.get(\"bnb\") or 0) < float(sn.get(\"cost\") or 0) + getattr(bianren, \"MINT_GAS_RESERVE_BNB\", 0.00025)\n            and _of.poor(address, float(sn.get(\"cost\") or 0) + getattr(bianren, \"MINT_GAS_RESERVE_BNB\", 0.00025))):   # no answer is not \"empty\"\n"
+],
+[
+897,
+897,
+"                    if _pr and not _pr[0] and _of.slip(slot, _pr[1]):     # one odd \"not logged in\"\n                        with _of.APPROVE:\n                            _pr = bianren.pre_approve(slot, address)\n"
+],
+[
+920,
+925,
+"                _b = _of.balance(address, (_c or 0) + _rsv)      # None: no node answered, the mint itself looks again\n                if _c and _b is not None and _b < _c + _rsv:\n"
+],
+[
+928,
+929,
+"                                     err=_of.low(order_id, _b, _c + _rsv))\n"
+],
+[
+946,
+946,
+"            if _of.slip(slot, (res or {}).get(\"err\"), res or {}):     # one odd \"not logged in\", nothing was minted: once more\n                res = bianren.mint_then_sell(slot, address, bianren.SHARES,\n                                             on_step=on_step, on_wait=on_wait)\n"
+]
+]
+],
+"cleanup.py": [
+"be9b393844722328",
+"73ef8facddfd4bd1",
+[
+[
+15,
+16,
+""
+],
+[
+19,
+20,
+""
+],
+[
+75,
+109,
+"    # ---- 3./4. login folders are never deleted here (RULES.md 1 and 17, 2026-12-28): with an older database\n    # put back, every newer user's login would have gone with the next start. They are 4 MB together.\n"
+],
+[
+111,
+112,
+"    with db.conn() as c:        # it locks the whole database: never while people mint\n        busy = c.execute(\"SELECT 1 FROM orders WHERE status IN ('running','queued') LIMIT 1\").fetchone()\n    if not dry_run and not busy:\n"
+]
+]
+],
+"tpl_offerui.py": [
+"9e8670966a6c914e",
+"6866c02be871e0ca",
+[
+[
+1216,
+1253,
+"    return False    # RULES.md: the bot never disconnects a wallet\n"
+]
+]
+]
+}

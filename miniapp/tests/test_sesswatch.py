@@ -20,7 +20,7 @@ with conn() as c: c.executescript("create table wallets(id integer primary key,t
 A = lambda i: "0x%040x" % (0xabc000 + i); ST = {}; asked = []; real = s.ask
 def fake(slot):
     asked.append(slot); v = ST.get(slot, 1); v = v.pop(0) if isinstance(v, list) and len(v) > 1 else v[0] if isinstance(v, list) else v
-    if v == 1: s._OK[0] = time.time()
+    if v == 1: s._OK[0] = time.time() + 1e6
     return v
 s.ask = fake; s.AGAIN = (0, 0); os.environ["APP_SPOOL"] = D; import devmode as dm
 login0, GONE = s._login, set(); s._login = lambda x: login0(x) if "/" in x else None if x in GONE else b"{}"
@@ -59,7 +59,7 @@ def again(slot):    # connected again, in a new folder, while the old one is ask
         with conn() as c: c.execute("update wallets set slot='s12' where slot='s11'")
     return fake(slot)
 s.ask = again; s.user(db, 3); ok("connected again meanwhile: stays", on(12) == 1); s.ask = fake
-s._AT.clear(); asked.clear(); ST.clear(); s._OK[0] = time.time()
+s._AT.clear(); asked.clear(); ST.clear(); s._OK[0] = time.time() + 1e6
 with conn() as c: n = c.execute("select count(*) from wallets where active=1").fetchone()[0]
 ok("without a login file: left alone in the quiet round", s.step(db, 0) == 60 and not asked and on(9) == 1)
 s._has = lambda slot: True
@@ -70,7 +70,7 @@ s._AT.clear(); ok("... stands back for orders", s.step(db, 0) == 20 and len(aske
 with conn() as c: c.execute("update orders set status='failed',err='approve: preview: Not logged in',updated=?", (int(time.time()),))
 ok("failed order that says so is found", s._said_so(db, time.time() - 5) == [(9, A(9))] and s._said_so(db, time.time() + 60) == [])
 # the real question, with a stand-in tool
-tool = D + "/baw"; s.BAW = tool; os.makedirs(D + "/h/.baw")
+sys.modules.pop("bawfast", None); tool = D + "/baw"; s.BAW = tool; os.makedirs(D + "/h/.baw")
 def says(t):
     open(tool, "w").write("#!/bin/sh\ncat <<'X'\n%s\nX\n" % t); os.chmod(tool, 0o755); return real(D + "/h")
 ok("reads the tool", (says('{"success":true,"data":{"status":"CONNECTED"}}'), says('{"success":true,"data":{"status":"UNCONNECTED"}}'),
@@ -85,17 +85,18 @@ def wipes(no):
             open(L, "w").write(gone); return 0
         s._OK[0] = time.time(); return 1
     f.n = 0; f.had = []; return f
+real_rows = s._rows; s._rows = lambda *x: []; w = time.time(); s._OK[0] = w - 60; ok("a sign-in from before the \"no\" proves nothing", not s._works(db, "x", w)); s._OK[0] = w + 1; ok("... one after it does", s._works(db, "x", w)); s._rows = real_rows
 bf = types.ModuleType("bawfast"); shut = []; bf.drop = shut.append; sys.modules["bawfast"] = bf
 with conn() as c:
     c.execute("delete from orders"); c.execute("insert into wallets(tg_id,slot,address,active,handle) values(7,?,?,1,'ab')", (D + "/h", A(70)))
 act = lambda: [r[0] for r in conn_all("select active from wallets where tg_id=7")][0]
 def conn_all(q):
     with conn() as c: return c.execute(q).fetchall()
-s._LOST.clear(); s._OK[0] = time.time()
+s._LOST.clear(); s._OK[0] = time.time() + 1e6
 open(L, "w").write(login); s.ask = f = wipes(2); r = s.check(db, 7, D + "/h", A(70))
 ok("two slips of Binance: login kept", r == 1 and act() == 1 and json.load(open(L)).get("sessionId") == "s" and f.had == [True] * 3 and shut == [D + "/h"], (r, f.had, shut))
 real_ok2, s._OK[0] = s._OK[0], 0; w0 = s._works; s._works = lambda *a: False
-s.ask = wipes(9); r = s.check(db, 7, D + "/h", A(70)); ok("Binance down: login kept in its file", r == -1 and act() == 1 and "sessionId" in json.load(open(L))); s._works = w0; s._OK[0] = time.time()
+s.ask = wipes(9); r = s.check(db, 7, D + "/h", A(70)); ok("Binance down: login kept in its file", r == -1 and act() == 1 and "sessionId" in json.load(open(L))); s._works = w0; s._OK[0] = time.time() + 1e6
 cv = types.ModuleType("chatview"); told = []; cv.lost = lambda b, t, rows: told.append((t, [x["address"] for x in rows])) or {"ok": True}; sys.modules["chatview"] = cv; s.BOT = 1
 s.ask = wipes(9); r = s.check(db, 7, D + "/h", A(70)); ok("ended for good: off the list", r == 0 and act() == 0)
 s.tell(db); ok("message waits for more", not told); s._LOST[7][0] -= 60; s.tell(db); s.tell(db); ok("the user is told once", told == [(7, [A(70)])], told)
@@ -104,21 +105,21 @@ with conn() as c: c.execute("update wallets set active=1 where tg_id=7")
 s.tell(db); ok("connected again meanwhile: not told", len(told) == 1 and not s._LOST)
 # our own files are missing (27 Dec 2026): Binance said nothing, so the wallet stays, marked for the app
 with conn() as c: c.execute("delete from wallets")
-add(80, 8); GONE.add("s80"); ST["s80"] = 0; asked.clear(); s._LOST.clear(); s.ask = fake; s._OK[0] = time.time()
+add(80, 8); GONE.add("s80"); ST["s80"] = 0; asked.clear(); s._LOST.clear(); s.ask = fake; s._OK[0] = time.time() + 1e6
 s.user(db, 8, now=True); ok("login file missing here: stays in the list, marked, nobody asked", on(80) == 1 and dm.read(8)[A(80)][0] == dm.LOST and not asked and not s._LOST)
 GONE.clear(); s.keep = lambda x: None; ok("the file is back: the mark goes by itself", s.marks(db) == 1 and dm.read(8)[A(80)][0] == -1 and s.marks(db) == 0)
 GONE.add("s80"); ok("the round over the files marks it without a question", s.marks(db) == 1 and dm.read(8)[A(80)][0] == dm.LOST and not asked)
 dm.put(8, A(80), 1); ok("connected again: the mark is gone", dm.known(8, A(80)) == 1)
 W2 = types.ModuleType("wallet"); W2.settings = lambda x: {}; sys.modules["wallet"] = W2; dm.put(8, A(80), dm.LOST); dm.ask(8, "s80", A(80)); ok("an unread Developer Mode does not hide the mark", dm.read(8)[A(80)][0] == dm.LOST)
 # after a restart nothing is in memory: the copy beside the login brings it back
-import importlib; K = importlib.reload(s); K.AGAIN = (0, 0); K._OK[0] = time.time()
+import importlib; K = importlib.reload(s); K.AGAIN = (0, 0); K._OK[0] = time.time() + 1e6
 with conn() as c: c.execute("delete from wallets"); c.execute("insert into wallets(tg_id,slot,address,active,handle) values(7,?,?,1,'ab')", (D + "/h", A(70)))
 open(L, "w").write(login); K.marks(db); cp = D + "/h/.baw/login.keep"
 ok("copy beside the login, private", open(cp).read() == login and os.stat(cp).st_mode & 0o777 == 0o600)
 open(L, "w").write(gone); K.ask = s.ask = f = wipes(0); r = K.check(db, 7, D + "/h", A(70))
 ok("one wrong no, then a restart: the copy goes back and Binance is really asked", r == 1 and act() == 1 and f.had == [True] and json.load(open(L)).get("sessionId") == "s", (r, f.had))
 open(L, "w").write('{"clientId": "other"}'); K.ask = f = wipes(0); r = K.check(db, 7, D + "/h", A(70)); ok("the tool ran without its key and made a new id: back too", r == 1 and f.had == [True], (r, f.had))
-K.ask = f = wipes(9); r = K.check(db, 7, D + "/h", A(70)); ok("three real answers no: off the list, as before", r == 0 and act() == 0 and f.had == [True] * 3, (r, f.had))
+K._OK[0] = time.time() + 1e6; K.ask = f = wipes(9); r = K.check(db, 7, D + "/h", A(70)); ok("three real answers no: off the list, as before", r == 0 and act() == 0 and f.had == [True] * 3, (r, f.had))
 # an order stands in line and its login file was emptied by one wrong "no": back before its turn, nobody asked
 with conn() as c: c.execute("delete from orders"); c.execute("update wallets set active=1"); c.execute("insert into orders values(7,?,'running','',0)", (A(70),))
 bf = types.ModuleType("bawfast"); shut = []; bf.drop = shut.append; sys.modules["bawfast"] = bf
