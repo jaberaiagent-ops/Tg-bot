@@ -1,0 +1,24 @@
+---
+name: problems
+description: Use whenever the owner reports one or more problems with the Vondo Pay bot or mini app, or gives several jobs in one message. Gives each problem to its own head so all are worked on at the same time, then one tested install and one restart.
+---
+# Several problems at the same time
+
+1. **List.** Split the message into single problems. Join those with the same cause. Tell the owner in Bengali in one short table:
+   problem, which head. Do not wait for an answer; ask only what cannot be found out.
+2. **Urgent first.** Money leaving wrongly, sales stuck, nobody can mint: start these heads first.
+3. **Prepare once.** Read what several heads need (current server-only files, log piece, database copy) one time into the
+   scratchpad, so the server is not asked by each head. Name a lock folder there (`mkdir` = taken, `rmdir` = free) for reads.
+4. **Start all heads in one message** (`vp-files offers money line mint sell wallets security app channel`), in the background. If these types
+   are not offered, use a general agent and tell it to follow `.claude/agents/vp-<name>.md`. One problem each, own work folder
+   `<scratchpad>/heads/<name>`; write one BRIEF.md there for what all need to know. Give: the owner's words, times (Bangladesh = UTC+6), files prepared, the lock, what is already
+   ruled out. Two heads never change the same file: if two problems touch one file, the same head takes both.
+   A single small problem needs no head: do it yourself.
+5. **Check each answer** against the evidence before using it. A head's word is not proof.
+6. **Put together** in the order money, sell, mint, rest. Run `LIVE=<copy of the server's files> python3 miniapp/tests/run_all.py`: all
+   tests, with all fixes in.
+7. **Install once.** A fresh full backup first. App-only changes: the app only. Bot restart only with no mint, sale, transfer or
+   withdrawal on its way, once for all fixes. Afterwards look: bot running, app answers, orders go on, no new errors.
+   Something wrong: put the backup back at once, then look for the reason.
+8. **Tell the owner** in Bengali, a short table: problem, cause, repaired or not. Say plainly what is not repaired and what they decide.
+9. Commit and push what belongs in the public repository.
