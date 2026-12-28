@@ -1020,9 +1020,9 @@ def _handle(bot, j):
     if kind == "dev":
         import devmode
         return devmode.ask_many(int(j["tg_id"]), [str(a).lower() for a in (j.get("addrs") or [])[:WMAX]])
-    if kind == "alive":     # the app was opened: which of this user's wallets are still signed in here?
+    if kind == "alive":     # this user has the app open: are their wallets still signed in here?
         import sesswatch
-        return sesswatch.soon(bot.db, int(j["tg_id"]))
+        return sesswatch.watch(bot.db, int(j["tg_id"]), bool(j.get("now")))
     if kind == "txwarm":
         return threading.Thread(target=_warm_tx, args=(bot, j), daemon=True).start()
     if kind == "transfer":

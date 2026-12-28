@@ -75,4 +75,5 @@ for st in ("wd_addr", "wd_custom", "wd_confirm"):
     raw.clear(); v._LAST.clear(); ok("old question (%s) ends" % st, v.text(bot, 1, 1, "en", None, st) and ST[1] == "idle" and go(raw[0][1]) == ["wd"])
 ok("other words stay with the bot", not v.text(bot, 1, 1, "en", None, "idle") and not v.text(bot, 1, 1, "en", "btn_board", None))
 raw.clear(); LG[0] = "bn"; v.lost(bot, 1, W); ok("lost wallets: names and a way back", "`x_y.ai`" in raw[0][0] and "লগইন" in raw[0][0] and go(raw[0][1]) == ["agent"])
+import walorder; sp = os.path.dirname(v.FEED); a1 = str(W[0]["address"]); walorder.name(sp, 1, [(a1, 0)], a1, "Mo`m *x*", 5); raw.clear(); v.lost(bot, 1, W); ok("... with the name the user gave it, harmless", "`Mo'm *x*` \u00b7 " in raw[0][0] and raw[0][0].count("`") % 2 == 0, raw[0][0])
 print("FAILED" if bad else "ALL GOOD"); os._exit(bool(bad))

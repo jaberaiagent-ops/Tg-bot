@@ -130,6 +130,16 @@ def _wallets(tid):
     return L
 
 
+def _own(tid):
+    """{address: the name the user gave the wallet in the app}, without signs that could break the message."""
+    try:
+        import walorder
+        return {a: n.replace("`", "'") for a, n in walorder.names(os.path.dirname(FEED), tid).items()}
+    except Exception:  # noqa: BLE001
+        traceback.print_exc()
+        return {}
+
+
 def _devs(tid):
     """{address: 1 on | 0 off | None not known} - what the app shows as well."""
     import devmode
@@ -345,10 +355,11 @@ def lost(bot, tid, rows):
     """Binance ended the login of these wallets [{handle, address}]: tell the user, in the chat."""
     lang = (bot.db.get_user(tid) or {}).get("lang") or "en"
     out = ["\U0001F50C  *%s*" % _p(lang, "ওয়ালেট ডিসকানেক্ট হয়েছে", "Wallet disconnected"), LINE, ""]
-    out += ["\U0001F534 " + _wl(bot, r) for r in rows[:30]] + ([" +%d" % (len(rows) - 30)] if len(rows) > 30 else [])
-    out += ["", _p(lang, "এই ওয়ালেটের লগইন আর নেই। ওয়ালেটটা অন্য বট বা সাইটে কানেক্ট করলে এমন হয়, আর ২৭ ডিসেম্বর আমাদের সার্ভারের সমস্যায়ও কিছু লগইন হারিয়েছে।\n\n"
+    own = _own(tid)
+    out += ["\U0001F534 " + ("`%s` · " % own[r["address"].lower()] if own.get(str(r.get("address") or "").lower()) else "") + _wl(bot, r) for r in rows[:30]] + ([" +%d" % (len(rows) - 30)] if len(rows) > 30 else [])
+    out += ["", _p(lang, "এই ওয়ালেটের লগইন Binance-এ আর নেই। Binance থেকে ডিসকানেক্ট করলে, অন্য বট বা সাইটে কানেক্ট করলে, বা মেয়াদ শেষ হলে এমন হয়।\n\n"
                          "আপনার ব্যালেন্স আর হিস্টোরি ঠিক আছে। আবার কাজ করতে অ্যাপে গিয়ে কানেক্ট করুন।",
-                   "This wallet is no longer signed in. It happens when the wallet is connected to another bot or site, and some logins were lost in our server problem on 27 December.\n\n"
+                   "Binance has ended the login of this wallet. It happens when it is disconnected in Binance, connected to another bot or site, or its time has run out.\n\n"
                    "Your balance and history are safe. Connect it again in the app to keep using it.")]
     return bot._send_raw(tid, "\n".join(out), {"inline_keyboard": [[open_btn(lang, "agent", "আবার কানেক্ট করুন", "Connect again", "\U0001F517 ")]]})
 

@@ -2,8 +2,8 @@
 
 Binance keeps a wallet signed in at one place. When its user connects it to another bot or site,
 our sign-in ends without a word and the wallet stayed in the list for ever. Now the wallet tool is
-asked: when the user opens the app or the wallet page, when an order or a transfer says "not logged
-in", and all the time one by one in quiet hours. A wallet that is signed out leaves the list.
+asked: every few seconds while its user has the app open, every few minutes all day long (rounds), and when an order
+or a transfer says "not logged in". The user is told at once, in the bot chat and in the app (owner 2026-12-28).
 
 PERMANENT RULE (owner 2026-12-27): the bot never disconnects anybody's wallet. Only the user does it, or
 Binance by ending the login. This file is the second case, and it is the only one: see RULES.md.
@@ -34,7 +34,15 @@ FRESH = 60          # a wallet asked this recently is not asked again
 FRESH_EACH = 6      # ... and with many wallets this long for each of them: every question is a program start
 FRESH_BUSY = 600    # ... while orders are open: the mint goes first
 AGAIN = (2.5, 8)    # seconds before the second and the third question
-TELL = 25           # wallets lost within this many seconds are told in one message
+TELL = 2            # seconds after the last lost wallet the user is told; one message, when all their wallets were looked at
+RATE = 3.0          # questions a second when nobody mints (Binance is content with 14)
+SOFT, FEW = 0.5, 3  # ... with up to FEW open orders; with more none at all, the mint goes first
+WATCH, EACH, NEAR = 45, 8, 4    # seconds: a user counts as looking, how often each of their wallets then, at the least
+ROUND = 120         # nobody's wallet is asked more often than this while its user is away
+_WATCH, _NOW, _LATE = {}, {}, {}    # tg id -> looking until, all wallets due since, last slow look
+_OPEN = [0.0, 0]    # when the open orders were counted, how many
+_ROWS = [0.0, [], 0]            # when the list was read, the list, turns
+_GOING, _NOS = set(), set()     # wallets being asked in the round; wallets that heard a first "no"
 _L = threading.Lock()
 _AT = {}            # (tg id, address) -> when it was last asked
 _USERS = set()      # users being looked at
@@ -317,7 +325,7 @@ def _drop(db, tid, slot, addr):
         wpick.clear(tid)
     except Exception:  # noqa: BLE001
         traceback.print_exc()
-    print("sesswatch: Binance ended the login, off the list", tid, addr[:8], flush=True)
+    print(time.strftime("%H:%M:%S"), "sesswatch: Binance ended the login, off the list", tid, addr[:8], flush=True)
     with _L:
         q = _LOST.setdefault(tid, [0, []])
         q[0] = time.time()
@@ -328,7 +336,9 @@ def _drop(db, tid, slot, addr):
 def tell(db):
     """The users whose wallets were lost get one message, once no more are coming."""
     with _L:
-        due = [t for t, q in _LOST.items() if time.time() - q[0] >= TELL and t not in _USERS]
+        now = time.time()
+        wait = {t for t, _a in _NOS} | {r[0] for r in _ROWS[1] if _AT.get((r[0], r[2]), 0) < _NOW.get(r[0], 0) and _WATCH.get(r[0], 0) > now}
+        due = [t for t, q in _LOST.items() if now - q[0] >= TELL and (now - q[0] >= 40 or t not in _USERS and t not in wait)]
         due = [(t, _LOST.pop(t)[1]) for t in due]
     for tid, addrs in due:
         try:
@@ -339,13 +349,21 @@ def tell(db):
             if rows and BOT is not None:
                 import chatview
                 r = chatview.lost(BOT, tid, rows) or {}
-                print("sesswatch: told", tid, len(rows), r.get("ok"), flush=True)
+                print(time.strftime("%H:%M:%S"), "sesswatch: told", tid, len(rows), r.get("ok"), flush=True)
         except Exception:  # noqa: BLE001
             traceback.print_exc()
 
 
 def check(db, tid, slot, addr):
     """What the wallet said; a wallet that is signed out is taken off the list."""
+    try:
+        return _check(db, tid, slot, addr)
+    finally:
+        with _L:
+            _NOS.discard((tid, addr))
+
+
+def _check(db, tid, slot, addr):
     with db.conn() as c:
         if c.execute("SELECT 1 FROM orders WHERE lower(address)=? AND status IN " + OPEN, (addr,)).fetchone():
             return -1
@@ -372,6 +390,10 @@ def check(db, tid, slot, addr):
         if s != 0:
             _put_back(slot, was)
             return -1
+        if not n:               # the user's other wallets are looked at now, so it becomes one message
+            with _L:
+                _NOS.add((tid, addr))
+                _WATCH[tid], _NOW[tid] = max(_WATCH.get(tid, 0), first + WATCH), first
     if not _works(db, slot, first) or not _drop(db, tid, slot, addr):
         _put_back(slot, was)
         return -1
@@ -425,26 +447,92 @@ def _said_so(db, since):
             " OR lower(err) LIKE '%session has expired%')", (int(since),))]
 
 
-def step(db, first):
-    """One turn of the quiet round. Returns the seconds to wait."""
-    if orders_open(db):
-        return 20
-    # without a login file nothing can be asked: such a wallet is looked at when its user comes (27 Dec 2026)
-    rows = [r for r in _rows(db, "1=1 ORDER BY id DESC") if _has(r[1])]
-    if not rows:
-        return 60
-    tid, slot, addr = min(rows, key=lambda r: _AT.get((r[0], r[2]), 0))
-    if time.time() - _AT.get((tid, addr), 0) < 1200:
-        return 30
-    _AT[(tid, addr)] = time.time()      # one with an open order must not hold up the round
-    check(db, tid, slot, addr)
-    return 2 if time.time() - first < 3600 else 6
+def _busy(db):
+    """How many orders are open now (looked up once a second)."""
+    if time.time() - _OPEN[0] > 1:
+        with db.conn() as c:
+            n = c.execute("SELECT COUNT(*) FROM orders WHERE status IN " + OPEN.replace(",'holding'", "")).fetchone()[0]
+        _OPEN[:] = [time.time(), n]
+    return _OPEN[1]
+
+
+def pace(db):
+    """Questions a second now. "sess_rate" in tune.json, without a restart. A few orders: hardly any, an offer: none."""
+    n = _busy(db)
+    if n:
+        return SOFT if n <= FEW else 0.0
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "tune.json")) as f:
+            return max(0.2, min(6.0, float(json.load(f).get("sess_rate", RATE))))
+    except Exception:  # noqa: BLE001
+        return RATE
+
+
+def watch(db, tid, now=False):
+    """This user has the app open: their wallets come first, every few seconds (now: at once)."""
+    t = time.time()
+    with _L:
+        _WATCH[tid] = t + WATCH
+        if now:
+            _NOW[tid] = t
+        for k in [k for k, v in _WATCH.items() if v < t]:
+            _WATCH.pop(k), _NOW.pop(k, None)
+    if _busy(db) > FEW and t - _LATE.get(tid, 0) > 60:      # an offer is on: the old, slow look
+        _LATE[tid] = t
+        soon(db, tid)
+
+
+def pick(db):
+    """The wallet to ask next: those of users who are looking first, every third turn one of all the others."""
+    t = time.time()
+    if t - _ROWS[0] > 3:
+        _ROWS[:] = [t, _rows(db, "1=1"), _ROWS[2]]
+    at = lambda r: _AT.get((r[0], r[2]), 0)
+    with _L:
+        rows = [r for r in _ROWS[1] if (r[0], r[2]) not in _GOING]
+        see = [r for r in rows if _WATCH.get(r[0], 0) > t and (t - at(r) >= EACH or at(r) < _NOW.get(r[0], 0) and t - at(r) >= NEAR)]
+        rest = [r for r in rows if t - at(r) >= ROUND]
+        _ROWS[2] += 1
+        for L in ((rest, see) if _ROWS[2] % 3 == 0 else (see, rest)):
+            for r in sorted(L, key=at):
+                _AT[(r[0], r[2])] = t
+                if _has(r[1]):      # without a login file nothing can be asked (27 Dec 2026)
+                    _GOING.add((r[0], r[2]))
+                    return r
+    return None
+
+
+def _one(db, r):
+    try:
+        check(db, *r)
+    except Exception:  # noqa: BLE001
+        traceback.print_exc()
+    finally:
+        with _L:
+            _GOING.discard((r[0], r[2]))
+
+
+def rounds(db):
+    """All day long: every wallet every few minutes, those of users with the app open every few seconds (owner 2026-12-28)."""
+    time.sleep(30)
+    while True:
+        nap = 0.5
+        try:
+            n = pace(db)
+            r = pick(db) if n and len(_GOING) < 8 else None
+            if r:
+                threading.Thread(target=_one, args=(db, r), daemon=True).start()
+                nap = 1 / n
+        except Exception as e:  # noqa: BLE001
+            print("sesswatch round", str(e)[:120], flush=True)
+        time.sleep(nap)
 
 
 def scan(db):
-    first = since = time.time()
+    since = time.time()
     time.sleep(30)
-    due = mark = look = 0.0
+    mark = look = 0.0
+    threading.Thread(target=rounds, args=(db,), daemon=True, name="sessrounds").start()
     while True:
         try:
             t = time.time()
@@ -458,8 +546,6 @@ def scan(db):
             for tid, a in _said_so(db, since):
                 soon(db, tid, [a], True)
             since = t
-            if t >= due:
-                due = time.time() + step(db, first)
         except Exception as e:  # noqa: BLE001
             print("sesswatch:", str(e)[:120], flush=True)
-        time.sleep(2)
+        time.sleep(1)

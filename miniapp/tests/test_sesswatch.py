@@ -61,12 +61,28 @@ def again(slot):    # connected again, in a new folder, while the old one is ask
 s.ask = again; s.user(db, 3); ok("connected again meanwhile: stays", on(12) == 1); s.ask = fake
 s._AT.clear(); asked.clear(); ST.clear(); s._OK[0] = time.time() + 1e6
 with conn() as c: n = c.execute("select count(*) from wallets where active=1").fetchone()[0]
-ok("without a login file: left alone in the quiet round", s.step(db, 0) == 60 and not asked and on(9) == 1)
-s._has = lambda slot: True
-naps = [s.step(db, time.time()) for _ in range(n)]
-ok("quiet round asks each wallet once", len(asked) == len(set(asked)) == n and set(naps) == {2}, (asked, naps)); ok("... then rests", s.step(db, 0) == 30 and len(asked) == n)
+T = [1e6]; keep0 = s.keep; tm = types.SimpleNamespace(**{k: getattr(time, k) for k in ("sleep", "strftime")}); tm.time = lambda: T[0]; s.time = tm; s._WATCH.clear(); s._NOW.clear(); s.keep = lambda x: None    # a clock of our own
+def go(secs, busy=0):       # the round, without threads
+    got = []
+    for _ in range(int(secs * 2)):
+        T[0] += .5; s._OPEN[:] = [T[0], busy]; r = s.pick(db)
+        if r: s._one(db, r); got.append(r[1])
+    return got
+ok("without a login file: left alone in the round", go(5) == [] and not asked); s._AT.clear(); s._has = lambda slot: True
+g = go(n); ok("the round asks each wallet once", len(g) == len(set(g)) == n and go(60) == [], g); T[0] += s.ROUND; ok("... and again after some minutes", len(go(n)) == n)
+with conn() as c: mine = [r[0] for r in c.execute("select slot from wallets where active=1 and tg_id=1")]
+s.watch(db, 1); g = go(24); ok("app open: their wallets every few seconds", set(g) == set(mine) and 2 * len(mine) <= len(g) <= (24 // s.EACH + 1) * len(mine), g)
+T[0] += 5; s.watch(db, 1, True); ok("app just opened: all of theirs at once", set(go(len(mine) / 2)) == set(mine)); T[0] += 60; ok("app closed: like everybody", go(20) == [])
+T[0] += s.ROUND; s.watch(db, 1); g = go(n); ok("those who look do not hold up the others", len(set(g) - set(mine)) >= (n - len(mine)) // 2 and set(mine) & set(g), g)
+P0 = lambda k: (s._OPEN.__setitem__(slice(None), [T[0], k]), s.pace(db))[1]; ok("few orders: slowly, an offer: not at all", (P0(0), P0(1), P0(s.FEW), P0(s.FEW + 1)) == (s.RATE, s.SOFT, s.SOFT, 0.0))
+late = []; so, s.soon = s.soon, lambda *a: late.append(a[1:]); s._OPEN[:] = [T[0], 9]; s.watch(db, 1); s.watch(db, 1); ok("during an offer: the slow look, once a minute", late == [(1,)]); s.soon = so
+# several of one user's wallets ended: one message
+for i in (40, 41, 42): add(i, 5); ST["s%d" % i] = 0
+s._ROWS[0] = 0; T[0] += 400; s._LOST.clear(); g = go(20); q = s._LOST.get(5) or [0, []]; ok("all of them are found together", len(q[1]) == 3 and not any(on(i) for i in (40, 41, 42)), (g, q))
+out = []; cv0 = types.ModuleType("chatview"); cv0.lost = lambda b, t, rows: out.append((t, len(rows))) or {"ok": True}; sys.modules["chatview"] = cv0; s.BOT = 1
+s._LOST[5] = [T[0], q[1]]; s.tell(db); a = list(out); T[0] += s.TELL; s._NOS.add((5, A(41))); s.tell(db); b = list(out); s._NOS.clear(); s.tell(db); s.tell(db); ok("told after seconds, not while another is in doubt, once", (a, b, out) == ([], [], [(5, 3)]), (a, b, out))
+s.keep = keep0; s.time = time; s.BOT = None; s._AT.clear(); s._WATCH.clear(); s._NOW.clear(); s._OPEN[:] = [0, 0]; s._ROWS[:] = [0, [], 0]; s._OK[0] = time.time() + 1e6; ST.clear()
 with conn() as c: c.execute("insert into orders values(9,?,'running','',0)", (A(9),))
-s._AT.clear(); ok("... stands back for orders", s.step(db, 0) == 20 and len(asked) == n)
 with conn() as c: c.execute("update orders set status='failed',err='approve: preview: Not logged in',updated=?", (int(time.time()),))
 ok("failed order that says so is found", s._said_so(db, time.time() - 5) == [(9, A(9))] and s._said_so(db, time.time() + 60) == [])
 # the real question, with a stand-in tool
