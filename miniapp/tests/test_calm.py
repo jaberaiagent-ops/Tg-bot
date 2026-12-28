@@ -2,7 +2,7 @@
 import os,sys,time,json,tempfile,types
 D=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,os.path.join(D,"..","bot")); sys.dont_write_bytecode=True
 import bawfast as B
-B._reap=lambda:0; B.HERE=tempfile.mkdtemp(); T=[1e9]
+B._reap=B._keep=lambda:0; B.HERE=tempfile.mkdtemp(); T=[1e9]
 class Clock:
     def __getattr__(s,k): return getattr(time,k)
     def time(s): return T[0]
@@ -33,7 +33,7 @@ ok("never above the limit",70<=n<=95,n)
 B._R["tok"]=0.5; ok("sales and people go before the race",not B.room() and B.ask())
 B.heard(M); t=T[0]; ok("a person waits, then is served",B.wait(12) and 4.9<T[0]-t<6,round(T[0]-t,1)); B.heard(M); t=T[0]; ok("... not for ever",not B.wait(3) and T[0]-t<4)
 g=dict(run=lambda *a,**k:0,execute=lambda *a:0,warm=0,warm_exec=0,_run_cold=lambda *a,**k:json.loads(M),ok=lambda d:bool(d.get("success")),data=lambda d:d.get("data") or {},err_msg=lambda d:d["error"]["message"])
-c=[]; g["_run_cold"]=lambda *a,**k:(c.append(a),json.loads(G))[1]; B.install(g)
+c=[]; g["_run_cold"]=lambda *a,**k:(c.append(a),json.loads(G))[1]; B._S["off"]=True; B.install(g)      # no shared workers here
 r=g["run"]("/tmp/x","wallet","status"); x=g["execute"]("/tmp/x","1"); ok("in the pause no call goes out",not c and "429" in str(r) and "429" in x["__error"] and "timeout" not in str(x))
 T[0]+=99; r=g["run"]("/tmp/x","wallet","status"); ok("afterwards it does",len(c)==1 and r["success"])
 # ---- a sale does not sit out the silence (owner 2026-12-28)

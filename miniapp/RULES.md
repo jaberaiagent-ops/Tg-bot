@@ -64,5 +64,7 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
     container `vondopay-project`: the database every 10 minutes, everything needed every hour, into `/var/backups/vondopay`,
     outside the bot's folder and immutable. Before any delete on the server: name the exact folder, look inside, never a
     folder that is mounted from the live data, never `rm -rf` on a variable, and a fresh `full-*` copy must exist. Do not
-    remove this container or its folder. Restore: unpack the newest good `full-*.tgz`; `data/` belongs in the Hermes data
+    remove this container or its folder. **Junk is taken away only by `project/binman.py`** (container `vondopay-bin`): unknown means keep, a copy is made and
+    compared first, it is held for 14 days, `back` or `rescue` brings it back in seconds, and a login folder that vanishes
+    without its user is reported to the owner within minutes. The bot itself deletes no login folder. Restore: unpack the newest good `full-*.tgz`; `data/` belongs in the Hermes data
     folder (uid 10000), `docker/` in the compose folders; stop the bot before putting `bot.db` back.

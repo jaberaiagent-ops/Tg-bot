@@ -2,7 +2,7 @@
 import json, os, sqlite3, sys, tempfile
 T = tempfile.mkdtemp(); D, B = T + "/d", T + "/b"
 for p in (D + "/agentbot", D + "/vondoapp/spool", B): os.makedirs(p)
-os.environ.update(SRC=D, BK=B, URL="", OWNER="1")
+os.makedirs(T + "/say"); os.environ.update(SAY=T + "/say", SRC=D, BK=B, URL="", OWNER="1")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "project")); import watch as W
 bad = 0
 def ok(n, c, x=""):
@@ -15,10 +15,11 @@ def copies(t):
     for n in ("db-1.gz", "full-1.tgz"): w(B + "/" + n, "x"); os.utime(B + "/" + n, (t, t))
 def off(live, at): w(A + "offers.json", json.dumps({"offers": [{"id": "a", "live": live}, {"id": "b", "live": False, "ended": True}]})); w(D + "/vondoapp/spool/offerx.json", json.dumps({"a": {"at": at}}))
 def x(q, *a): c.execute(q, a); c.commit()
-w(A + "bot.heartbeat", str(int(N))); copies(N); off(True, N)
+w(A + "bot.heartbeat", str(int(N))); copies(N); off(True, N); bin_ = lambda at, m: w(T + "/say/alarm.json", json.dumps({"at": at, "msg": m})); bin_(N, "")
 W.shutil.disk_usage = lambda p: type("u", (), dict(total=100, free=50))
 ok("all well: silent", all(h(N) is None for h in W.HEADS), [(h.__name__, h(N)) for h in W.HEADS])
 copies(N - 3000); ok("no backup", W.files(N)); copies(N)
+ok("files fine", W.lost(N + 60) is None); bin_(N, "3 gone"); ok("logins gone: its words go to the owner", W.lost(N) == "3 gone"); bin_(N - 1000, ""); ok("the bin man is silent", W.lost(N)); bin_(N, "")
 ok("bot stands still", W.pulse(N + 300) and not W.pulse(N + 200))
 off(True, N - 400); ok("offer numbers old", W.offers(N)); w(D + "/vondoapp/spool/over.json", json.dumps({"sold": {"a": 1}})); ok("a sold-out offer needs no news", W.offers(N) is None); os.remove(D + "/vondoapp/spool/over.json"); off(False, N - 400); ok("no live offer: old numbers are fine", W.offers(N) is None); off(True, N)
 for i in range(6): x("insert into orders values(?,?,?,?,?,?,?,?,?)", 10 + i, i, "w%d" % i, "queued", None, None, N - 400, N, "a")

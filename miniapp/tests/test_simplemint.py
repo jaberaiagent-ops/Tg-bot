@@ -176,6 +176,9 @@ c = user(7); FAIL[("ex", c)] = "risk check, preview again"; n = len(MINTS); ok("
 c = user(8); FAIL[("ex", c)] = "timeout after send"; n = len(MINTS); r = E.mint("s", c); ok("no answer but it went out: never a second mint", not r["ok"] and r["stranded"] and "not confirmed" in r["err"] and len(MINTS) == n + 1, r)
 c = user(9); FAIL[("ex", c)] = "timeout"; n = len(MINTS); r = E.mint("s", c); ok("no answer and nothing went out: tries again", r["ok"] and len(MINTS) == n + 1, r)
 c = user(10); FAIL[("pv", c)] = ["Developer mode is not enabled"]; ok("Developer Mode off: ends at once", "eveloper" in E.mint("s", c)["err"])
+PL = []; o_ = {k: getattr(of, k, None) for k in ("number", "minted", "lost")}; of.number = lambda o, x: 77; of.minted = lambda i: PL.append(("out", i)); of.lost = lambda i: PL.append(("in", i))
+c = user(12); FAIL[("ex", c)] = "risk check, preview again"; r = E.mint("s", c); ok("the place in the line is free as soon as the mint is out", r["ok"] and PL == [("in", 77), ("out", 77)], PL)
+for k, v in o_.items(): setattr(of, k, v)
 c = user(11); FAIL[("pv", c)] = ["simulation"] * 9; GONE.add(c); ok("cancelled order stops", E.mint("s", c)["err"] == "order cancelled")
 S["paused"] = 1; ok("contract paused: closed", E.mint_status(True)["why"] == "paused"); S["paused"] = 0; E.mint_status(True)
 PART = os.environ.get("PART", "acb")
@@ -205,6 +208,8 @@ def spy(sl, f, to, d, **k): mins.append(int(d[74:138], 16) / 1e18); return keep(
 a = user(66); XT[a] = ISS; ALLOW[a] = 0; q = E.quote_out_raw(ISS); w.preview = spy; r = E.sell_fast("s", a, ISS, q, arm_timeout=14); w.preview = keep
 ok("refused every time: gives up in time, nothing sent", not r["ok"] and not r["hash"], r)
 ok("floor starts 5 % under what the sale pays, never more than 15 %", abs(mins[0] / (q * .98) - .95) < 1e-6 and min(mins) > q * .98 * .849 and mins == sorted(mins, reverse=True), [m / q for m in mins])
+a = user(68); XT[a] = ISS; ALLOW[a] = 10 ** 40; FAIL[("pv", a)] = ["HTTP Status Code 429, Too Many Requests (waiting)"] * 6; mins.clear(); w.preview = spy; r = E.sell_fast("s", a, ISS, q, arm_timeout=14); w.preview = keep
+ok("Binance had no time for the question: the tokens do not get cheaper", r["ok"] and len(mins) == 7 and mins[-1] > mins[0] * .98, (r, [m / q for m in mins]))
 ev = threading.Event(); ev.set(); ok("mint reverted: stops at once", not E.sell_fast("s", user(67), ISS, q, cancel=ev)["ok"])
 ''', "part a", "exec"))
 if "c" in PART:

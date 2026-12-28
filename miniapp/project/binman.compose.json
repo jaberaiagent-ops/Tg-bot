@@ -1,0 +1,59 @@
+{
+ "services": {
+  "get": {
+   "image": "python:3.12-alpine",
+   "restart": "no",
+   "mem_limit": "64m",
+   "pids_limit": 20,
+   "cap_drop": ["ALL"],
+   "security_opt": ["no-new-privileges:true"],
+   "read_only": true,
+   "volumes": ["/var/backups/vondobin/prog:/p"],
+   "environment": {"SHA": "COMMIT", "SUM": "SHA256 of binman.py"},
+   "command": ["python", "-c", "import hashlib,os,urllib.request as u;b=u.urlopen('https://raw.githubusercontent.com/jaberaiagent-ops/Tg-bot/'+os.environ['SHA']+'/miniapp/project/binman.py',timeout=30).read();assert hashlib.sha256(b).hexdigest()==os.environ['SUM'];open('/p/new','wb').write(b);os.replace('/p/new','/p/binman.py')"]
+  },
+  "bin": {
+   "image": "python:3.12-alpine",
+   "depends_on": {"get": {"condition": "service_completed_successfully"}},
+   "restart": "unless-stopped",
+   "network_mode": "none",
+   "mem_limit": "256m",
+   "cpus": 0.2,
+   "pids_limit": 20,
+   "cap_drop": ["ALL"],
+   "cap_add": ["DAC_OVERRIDE", "LEASE", "LINUX_IMMUTABLE"],
+   "security_opt": ["no-new-privileges:true"],
+   "read_only": true,
+   "volumes": [
+    "/docker/hermes-agent-buwz/data:/d:ro",
+    "/docker:/dk:ro",
+    "/var/backups/vondopay:/b:ro",
+    "/var/backups/vondobin:/h",
+    "/var/backups/vondobin/prog:/p:ro"
+   ],
+   "command": ["nice", "-n", "15", "python", "-u", "/p/binman.py", "run"],
+   "logging": {"driver": "json-file", "options": {"max-size": "1m", "max-file": "2"}}
+  },
+  "back": {
+   "image": "python:3.12-alpine",
+   "profiles": ["back"],
+   "restart": "no",
+   "network_mode": "none",
+   "mem_limit": "256m",
+   "pids_limit": 20,
+   "cap_drop": ["ALL"],
+   "cap_add": ["CHOWN", "DAC_OVERRIDE", "FOWNER", "FSETID", "LEASE", "LINUX_IMMUTABLE"],
+   "security_opt": ["no-new-privileges:true"],
+   "read_only": true,
+   "volumes": [
+    "/docker/hermes-agent-buwz/data:/d",
+    "/docker:/dk:ro",
+    "/var/backups/vondopay:/b:ro",
+    "/var/backups/vondobin:/h",
+    "/var/backups/vondobin/prog:/p:ro"
+   ],
+   "entrypoint": ["python", "-u", "/p/binman.py"],
+   "command": ["list"]
+  }
+ }
+}

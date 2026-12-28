@@ -41,11 +41,12 @@ KEEP = 20           # a retry this soon after the last try is the same order
 
 HOT = 0.35      # seconds a send holds back new checks; longer, and the next serial is missed ("race_hot" in ms)
 SAME = 3        # users of ours for one serial ("race_same")
-TURNS = 5       # one of our mints per serial, this many users look out for it ("race_turns", 0 = the way before).
+TURNS = 3       # one of our mints per serial, this many users look out for it ("race_turns", 0 = the way before).
                 # Measured on all 507 mints of 27 Dec 17:05-17:32: one of ours alone won its serial in 76 % of the
                 # cases, two or three at once in 78 %, so the second and third were only fees; and we were in 24 % of
                 # the serials. The processors were full (load 17) and could not start the four or five wallet tools of
                 # each new user in time. So: one mint per serial, mostly one tool per user, started before the turn comes
+                # Three, not five, since the tools are shared (bawfast.py): as fast, and fewer are overtaken
 UNSURE = "mint not answered yet"    # mintbook: an earlier mint of this wallet is still looked up on the chain
 SLOW = 6        # seconds without an answer to a check: the tool hangs, the next one gets the place meanwhile
 

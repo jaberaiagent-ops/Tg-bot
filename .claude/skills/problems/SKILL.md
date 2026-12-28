@@ -13,12 +13,17 @@ description: Use whenever the owner reports one or more problems with the Vondo 
    are not offered, use a general agent and tell it to follow `.claude/agents/vp-<name>.md`. One problem each, own work folder
    `<scratchpad>/heads/<name>`; write one BRIEF.md there for what all need to know. Give: the owner's words, times (Bangladesh = UTC+6), files prepared, the lock, what is already
    ruled out. Two heads never change the same file: if two problems touch one file, the same head takes both.
-   A single small problem needs no head: do it yourself.
-5. **Check each answer** against the evidence before using it. A head's word is not proof.
+   A single small problem needs no head: do it yourself. Up to ten jobs run at once; with more, the next starts as soon as
+   a head is free. Never set a model or effort for a head: they follow what the owner has chosen for the conversation.
+   **A new message with new jobs while heads work**: start heads for those at once too, do not make them wait.
+5. **Check each answer** against the evidence before using it: read the changed code, run its test yourself. A head's word is
+   not proof. Money, sales, logins or deleting: a second look by another head that gets the code, not the first one's opinion.
+   Not good enough: back to the same head with what is missing (SendMessage), it still knows everything.
 6. **Put together** in the order money, sell, mint, rest. Run `LIVE=<copy of the server's files> python3 miniapp/tests/run_all.py`: all
    tests, with all fixes in.
 7. **Install once.** A fresh full backup first. App-only changes: the app only. Bot restart only with no mint, sale, transfer or
    withdrawal on its way, once for all fixes. Afterwards look: bot running, app answers, orders go on, no new errors.
    Something wrong: put the backup back at once, then look for the reason.
 8. **Tell the owner** in Bengali, a short table: problem, cause, repaired or not. Say plainly what is not repaired and what they decide.
-9. Commit and push what belongs in the public repository.
+9. **So that it does not come back**: every repaired problem leaves a test, and what can be watched goes into `project/watch.py`.
+10. Commit and push what belongs in the public repository.

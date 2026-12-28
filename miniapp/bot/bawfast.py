@@ -4,13 +4,18 @@ Measured: a preview or an execute through a fresh (even pre-warmed) node process
 0.65-0.85 s, through a worker that stays open 0.30-0.37 s, with a quarter of the CPU. In the
 mint race that is one to two blocks, which is what decides it.
 
-Each worker belongs to one wallet HOME. Anything unexpected falls back to the old way.
-tune.json {"bawfast": 0} switches back to the old way without a restart.
+Since 2026-12-28 the workers are shared: POOL of them are open all the time and each serves any wallet, one command
+at a time (_bawd.mjs keeps the wallets apart). Before, every wallet had its own: on 27 Dec starting them for each new
+user, and a new program for every "still signed in?", took most of the two processors just when the mints had to go out.
+Anything unexpected falls back to the old way. tune.json, without a restart: {"baw_pool": 0} a worker per wallet as
+before, {"bawfast": 0} a new program for each command.
 """
 import json
 import os
 import queue
+import random
 import subprocess
+import tempfile
 import threading
 import time
 
@@ -20,6 +25,10 @@ KEEP = 20           # seconds a wish for workers counts; the race repeats it eve
                     # race ends: who lost the serial is back in 4 s and starting them anew ate the processor
 MAX_USES = 240      # a worker is replaced after this many commands (memory)
 IDLE = 100          # seconds a worker nobody asked for stays open
+POOL = 12           # shared workers, about 100 MB each ("baw_pool"); at 14 questions a second five are at work
+SPARE = 3           # of these stay free for sending mints, sales and people; checks do not take them
+HANGS = 8           # seconds: a worker busy longer than this is replaced by one more meanwhile
+ALL = ""            # the shared ones' place in _P
 CMDS = ("contract-call", "wallet", "tracker")
 
 _L = threading.Lock()
@@ -153,15 +162,24 @@ class Dead(Exception):
     """args[0]: the command had already reached the worker."""
 
 
+def _home():
+    """Where a shared worker lives when it has nothing to do: a folder without a login."""
+    p = os.path.join(tempfile.gettempdir(), "bawpool-%d" % os.getuid())
+    os.makedirs(p, mode=0o700, exist_ok=True)
+    return p
+
+
 class Worker:
     def __init__(self, slot):
         self.busy = False
+        self.shared, self.any, self.took = slot == ALL, None, 0.0
+        self.life = random.uniform(4, 7) if slot == ALL else 1     # not all of them at the same moment
         self.ready = threading.Event()
         self.dead = False
         self.uses = 0
         self.last = self.born = time.time()
         self.q = queue.Queue()
-        e = g["_wenv"](slot)
+        e = g["_wenv"](slot or _home())
         node = g["_wsh"].which("node", path=e["PATH"]) or "node"
         d = os.path.dirname(g["WARM_JS"])
         self.p = subprocess.Popen([node, os.path.join(HERE, "_bawd.mjs"), os.path.join(d, "index.js")],
@@ -177,6 +195,7 @@ class Worker:
                 except ValueError:
                     continue
                 if m.get("ready"):
+                    self.any = bool(m.get("any"))
                     self.ready.set()
                 else:
                     self.q.put(m)
@@ -186,12 +205,12 @@ class Worker:
         self.ready.set()
         self.q.put(None)
 
-    def call(self, args, timeout):
+    def call(self, args, timeout, slot=None):
         """The command's output. Dead = the worker is gone; None = no answer in time."""
         self.uses += 1
         i = self.uses
         try:
-            self.p.stdin.write(json.dumps({"id": i, "args": list(args) + ["--json"]}) + "\n")
+            self.p.stdin.write(json.dumps(dict({"id": i, "args": list(args) + ["--json"]}, **({"home": slot} if self.shared else {}))) + "\n")
             self.p.stdin.flush()
         except (OSError, ValueError):
             raise Dead(False)
@@ -224,6 +243,60 @@ def on():
         return True
 
 
+def pool():
+    """How many shared workers; 0 = one per wallet, as before 2026-12-28."""
+    if _S["off"]:
+        return 0
+    now = time.time()
+    if now - _S["at"] > 2:
+        _S["at"] = now
+        try:
+            with open(os.path.join(HERE, "tune.json")) as f:
+                _S["n"] = max(0, min(MAX, int(json.load(f).get("baw_pool", POOL))))
+        except Exception:  # noqa: BLE001
+            pass
+    return _S["n"]
+
+
+_S = {"off": False, "at": 0.0, "n": POOL, "rest": 0.0}
+
+
+def _grow():
+    """Keep the shared workers open; one that hangs does not count."""
+    n = pool()
+    with _L:
+        now = time.time()
+        for w in [w for w in _alive(ALL) if w.any is False]:
+            _S["off"] = True            # the wallet tool was changed and cannot be shared safely: the way before
+            w.dead = True
+            threading.Thread(target=w.kill, daemon=True).start()
+        if _S["off"]:
+            print("bawfast: the wallet tool looks different, one worker per wallet again", flush=True)
+            return
+        have = sum(1 for w in _alive(ALL) if not (w.busy and now - w.took > HANGS))
+        if have > n:                        # the ones that hung are back
+            w = next((w for w in _alive(ALL) if not w.busy and w.ready.is_set()), None)
+            if w:
+                w.dead = True
+                threading.Thread(target=w.kill, daemon=True).start()
+        if have < n and _total() < MAX:
+            try:
+                _P[ALL].append(Worker(ALL))     # one at a time: each start is work for the processor
+            except Exception as e:  # noqa: BLE001
+                print("bawfast start", str(e)[:100], flush=True)
+                _S["rest"] = now + 15
+
+
+def _keep():
+    while True:
+        time.sleep(1.0)
+        try:
+            if pool() and on() and time.time() > _S["rest"]:
+                _grow()
+        except Exception:  # noqa: BLE001
+            pass
+
+
 def _alive(slot):
     l = [w for w in _P.get(slot, []) if not w.dead]
     _P[slot] = l
@@ -235,6 +308,8 @@ def _total():
 
 
 def _want(slot, n):
+    if pool():
+        return          # they are open already
     with _L:
         old = _W.get(slot)
         if old and time.time() - old[1] < KEEP:
@@ -269,30 +344,45 @@ def _fill(slot):
         x.kill()
 
 
-def _take(slot, newest=False, wait=3.0):
+_WAIT = []          # who waits for a shared worker, sends and people before checks, each in the order they came
+
+
+def _take(slot, newest=False, wait=3.0, spare=0):
     """A free worker. The race rotates through all of them so every one stays quick; execute
-    takes the one used last, which is the quickest."""
+    takes the one used last, which is the quickest. spare: so many have to stay free."""
     end = time.time() + wait
-    while True:
+    shared, me = pool() > 0, [spare > 0]
+    slot = ALL if shared else slot
+    if shared:
         with _L:
-            l = _alive(slot)
-            free = [w for w in l if w.ready.is_set() and not w.busy and not w.dead]
-            if free:
-                w = (max if newest else min)(free, key=lambda x: x.last)
-                w.busy = True
-                return w
-            if not l:
+            _WAIT.insert(len(_WAIT) if spare else sum(1 for x in _WAIT if not x[0]), me)
+    try:
+        while True:
+            with _L:
+                l = _alive(slot)
+                free = [w for w in l if w.ready.is_set() and not w.busy and not w.dead]
+                if free and (not shared or len(free) > spare and _WAIT[0] is me):
+                    w = (max if newest else min)(free, key=lambda x: x.last)
+                    w.busy, w.took = True, time.time()
+                    return w
+                if not l:
+                    return None
+            if time.time() > end:
                 return None
-        if time.time() > end:
-            return None
-        time.sleep(0.01)
+            time.sleep(0.01)
+    finally:
+        if shared:
+            with _L:
+                _WAIT[:] = [x for x in _WAIT if x is not me]
 
 
 def free(slot):
     """(workers that could answer at once, workers in all, those still starting included)"""
+    p = pool()
     with _L:
-        l = _alive(slot) if on() else []
-        return sum(1 for w in l if w.ready.is_set() and not w.busy and not w.dead), len(l)
+        l = _alive(ALL if p else slot) if on() else []
+        n = sum(1 for w in l if w.ready.is_set() and not w.busy and not w.dead)
+        return max(0, n - SPARE) if p else n, len(l)
 
 
 def drop(slot):
@@ -307,9 +397,9 @@ def drop(slot):
 
 def _give(slot, w):
     w.busy = False
-    if w.uses >= MAX_USES or w.dead:
+    if w.uses >= MAX_USES * w.life or w.dead:
         w.dead = True
-        threading.Thread(target=lambda: (w.kill(), _fill(slot)), daemon=True).start()
+        threading.Thread(target=lambda: (w.kill(), None if w.shared else _fill(slot)), daemon=True).start()
 
 
 def run(slot, *args, timeout=180):
@@ -332,13 +422,14 @@ def run(slot, *args, timeout=180):
 
 
 def _run(slot, args, timeout):
-    w = _take(slot)
+    look = args[:2] == ("contract-call", "preview") and not _is_sale(args)
+    w = _take(slot, spare=SPARE if look else 0)
     if w is None:
         if args[0] == "contract-call":
             threading.Thread(target=_want, args=(slot, 1), daemon=True).start()
         return g["_run_cold"](slot, *args, timeout=timeout)
     try:
-        out = w.call(args, timeout)
+        out = w.call(args, timeout, slot)
     except Dead as e:
         w.dead = True
         if e.args[0] and args[1:2] not in (("preview",), ("status",)):
@@ -365,7 +456,7 @@ def execute(slot, request_id):
         d = g["_run_cold"](slot, *args, timeout=240)
     else:
         try:
-            out = w.call(args, 240)
+            out = w.call(args, 240, slot)
             if out is None:
                 w.dead = True
                 w.kill()
@@ -403,7 +494,7 @@ def _reap():
         try:
             now, out = time.time(), []
             with _L:
-                for s in list(_P):
+                for s in [s for s in _P if s != ALL or not pool()]:
                     for w in list(_P[s]):
                         wanted = s in _W and now - _W[s][1] < IDLE
                         if not w.busy and not wanted and now - w.last > IDLE:
@@ -440,3 +531,4 @@ def install(names):
     cold = names["_run_cold"]
     names.update(_run_cold=lambda *a, **k: heard(cold(*a, **k)), run=run, execute=execute, warm=warm, warm_exec=warm_exec)
     threading.Thread(target=_reap, daemon=True).start()
+    threading.Thread(target=_keep, daemon=True, name="bawpool").start()

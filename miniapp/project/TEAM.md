@@ -5,7 +5,7 @@ one head. All heads work at the same time. The lead alone puts the results toget
 
 | Head | Looks after | Files |
 |---|---|---|
-| `vp-files` | backups, lost files, disk, what may be deleted | project/safekeeper.py, keeper/ |
+| `vp-files` | backups, lost files, disk, what may be deleted | project/safekeeper.py, project/binman.py |
 | `vp-offers` | offers from the site, opening, closing, first 10,000 shares | fastwatch, upcoming, offerpost |
 | `vp-money` | rewards, balances, boards, who was paid what | payrate, taskbook, moneylock |
 | `vp-line` | order numbers, who is overtaken, orders that hang, too little BNB | orderflow, walorder |
@@ -27,7 +27,8 @@ one head. All heads work at the same time. The lead alone puts the results toget
    the old text is there exactly once, and stops otherwise.
 6. Every fix brings a test that fails without it. Run the tests of the files touched.
 7. Work in the folder the lead names; no commit, no push.
-8. Money given, taken or corrected, bans and new rules: only the owner decides. Report the numbers.
+8. Nothing is deleted by hand, on the server never: `project/binman.py` judges, keeps a copy for 14 days and takes away.
+9. Money given, taken or corrected, bans and new rules: only the owner decides. Report the numbers.
 
 ## What a head hands back (short)
 - **Cause**, with the evidence (order numbers, times, lines of code).

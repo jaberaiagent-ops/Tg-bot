@@ -16,6 +16,7 @@ async function main(){ await s(80);
  console.log(JSON.stringify({success:true,data:{requestId:a.join(","),home:os.homedir(),pid:process.pid}},null,2)); }
 main();
 """)
+open(H+"/tune.json","w").write('{"baw_pool":0}')      # one worker per wallet; the shared ones: test_bawpool.py
 sys.path.insert(0,H)
 import bawfast as B
 colds=[]
@@ -49,7 +50,7 @@ for i in range(6): warm("/tmp/m%d"%i,4)
 ok("never more than MAX",B._total()<=B.MAX,B._total())
 with F.ThreadPoolExecutor(6) as p: q=list(p.map(lambda i:run("/tmp/m%d"%(i%6),"contract-call","preview",str(i)),range(24)))
 ok("many users at once",all(x["data"]["home"]=="/tmp/m%d"%(i%6) for i,x in enumerate(q)))
-json.dump({"bawfast":0},open(H+"/tune.json","w")); n=len(colds); run("/tmp/a","wallet","status"); ok("switch off",len(colds)==n+1); os.remove(H+"/tune.json")
+json.dump({"bawfast":0,"baw_pool":0},open(H+"/tune.json","w")); n=len(colds); run("/tmp/a","wallet","status"); ok("switch off",len(colds)==n+1); json.dump({"baw_pool":0},open(H+"/tune.json","w"))
 B.MAX_USES=3; s="/tmp/a"; [run(s,"wallet","status") for _ in range(12)]; time.sleep(1.2); ok("replaced after many uses",all(w.uses<=5 for w in B._alive(s)) and len(B._alive(s))>=3)
 for l in list(B._P.values()): [w.kill() for w in l]
 print("RESULT","PASS" if not bad else "FAIL")

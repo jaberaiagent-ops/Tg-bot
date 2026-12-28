@@ -15,6 +15,7 @@
     "/dev/null:/d/agentbot/vault_operator.key:ro",
     "/docker/hermes-agent-buwz/data/vondoapp/spool:/d/vondoapp/spool:ro",
     "/var/backups/vondopay:/b:ro",
+    "/var/backups/vondobin/say:/say:ro",
     "/docker/hermes-agent-buwz/data/.env:/env:ro"
    ],
    "environment": {

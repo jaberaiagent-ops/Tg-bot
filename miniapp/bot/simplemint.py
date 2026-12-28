@@ -348,6 +348,9 @@ def install(g, offer):
             return no(g["NO_REF_ERR"])
         if address in turn and address not in gate.inside and not gate.enter(address, width, lambda: alive(address)):
             return no("price moved" if alive(address) else orderflow.gone(offer))
+        number = orderflow.number(offer, address)
+        if number:
+            orderflow.lost(number)          # a second try has its place in the line again
         end, last, n = time.time() + 90, "chain read failed", 0
         while time.time() < end:
             if n:
@@ -392,6 +395,8 @@ def install(g, offer):
             h = next((v for v in (ex.get(k) or d.get(k) for k in ("txHash", "hash", "transactionHash")) if v), "")
             if h:
                 sellguard.note(offer, address, h)
+                if number:
+                    orderflow.minted(number)    # its sale needs no place in the line: the next one comes in
                 log("%s mint sent, try %d: %s" % (offer, n, h))
                 return {"ok": True, "hash": h, "err": None}
             last = "execute: " + str(ex.get("__error") or ex)[:140]
@@ -496,6 +501,10 @@ def install(g, offer):
             rid = g["_rid_of"](pv)
             if not rid:
                 last = "sell preview: " + str((pv or {}).get("__error") if isinstance(pv, dict) else pv)[:140]
+                if "429" in last:       # not asked at all: no reason to offer the tokens for less
+                    n -= 1
+                    time.sleep(0.25)
+                    continue
                 log("%s sell try %d: %s" % (offer, n, last))
                 continue
             ms = int((time.time() - t0) * 1000)

@@ -32,6 +32,12 @@ def files(now):
         return "ব্যাকআপ হচ্ছে না"
 
 
+def lost(now):
+    """The bin man (binman.py) counts wallet logins and needed files every minute; what it says goes to the owner."""
+    j = js(E("SAY", "/say") + "/alarm.json")
+    return j["msg"] or ("ফাইল পাহারাদার ১৫ মিনিট ধরে চুপ" if now - j["at"] > 900 else None)
+
+
 def disk(now):
     u = shutil.disk_usage(D)
     if u.free < u.total * .08:
@@ -106,7 +112,7 @@ def payouts(now):
         return "উইথড্র পাঠানোর মাঝে ১৫ মিনিট ধরে আটকে: %dটা" % n
 
 
-HEADS = [files, disk, pulse, app, offers, speed, sell, money, wallets, payouts]
+HEADS = [files, lost, disk, pulse, app, offers, speed, sell, money, wallets, payouts]
 
 
 def tell(msg):
@@ -144,7 +150,7 @@ def turn(st, now, say, heads=HEADS):
                 s[1] = 0
 
 
-NAMES = dict(files="ব্যাকআপ", disk="সার্ভারের জায়গা", pulse="বট", app="মিনি অ্যাপ", offers="অফারের আপডেট", speed="মিন্ট",
+NAMES = dict(files="ব্যাকআপ", lost="দরকারি ফাইল", disk="সার্ভারের জায়গা", pulse="বট", app="মিনি অ্যাপ", offers="অফারের আপডেট", speed="মিন্ট",
              sell="সেল", money="রিওয়ার্ড", wallets="ওয়ালেটের লগইন", payouts="উইথড্র")
 
 if __name__ == "__main__":
