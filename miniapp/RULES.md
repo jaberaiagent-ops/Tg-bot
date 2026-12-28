@@ -72,3 +72,14 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
     no news. How many orders run comes as one silent message that is kept up to date while three or more run (`project/watch.py`),
     and is always in the admin panel, with the bot's off and on times and the users (`server/admview.py`).
 19. **A balance has a colour only when there is one** (owner 2026-12-28): BNB yellow, USDT green, an empty one like the wallet's name.
+20. **A waiting order can be cancelled by its user, a started one cannot** (owner 2026-12-28). While an order stands in the line the
+    app shows its place, the minutes and "Cancel order" (two taps). Once its turn has come there is no button and the bot refuses, too
+    (`bot/ownorder.py`, `server/lineview.py`). A cancelled one costs nothing and the wallet can order again at once. The older
+    number always goes first, also after a restart.
+21. **One wallet per tap, each its own order** (owner 2026-12-28, after the demo). The offer page and its cards stay as they are. The user
+    taps one ready wallet, it goes into the line; then the next one, if it has its own BNB. No tick marks, nothing starts by
+    itself, and the bot never moves BNB from one wallet to another. The user's running and ended orders of the offer stand
+    under "Mint + Sell". How many orders one user may have open is `open_orders` in `tune.json` (no restart needed); missing
+    or unreadable = 1 = one at a time. It stays 1 until the owner says to switch it on, first for a few people.
+22. **Channel cards are sent by their own container** (owner 2026-12-28, `project/cards.compose.json`), not by the bot. If it has not
+    been alive for five minutes the bot sends them itself. Before going back to an older bot, stop that container first.

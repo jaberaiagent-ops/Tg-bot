@@ -3,7 +3,7 @@ REPO=<repo> python3 test_apprights.py   (no network, a made-up database)"""
 import hashlib, hmac, json, os, shutil, sqlite3, sys, tempfile, threading, time, types, urllib.parse
 R = os.path.abspath(os.environ.get("REPO") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")); D = tempfile.mkdtemp(); bad = 0
 for x in ("app", "bot", "spool"): os.makedirs(os.path.join(D, x))
-for f in ("server/server.py", "server/door.py", "server/admview.py", "server/ipbook.py", "bot/taskbook.py", "bot/walorder.py"): shutil.copy(os.path.join(R, "miniapp", f), D + "/app")
+for f in ("server/server.py", "server/door.py", "server/admview.py", "server/ipbook.py", "server/lineview.py", "server/quick.py", "server/multiview.py", "bot/taskbook.py", "bot/walorder.py"): shutil.copy(os.path.join(R, "miniapp", f), D + "/app")
 os.environ.update(BOT_DIR=D + "/bot", SPOOL=D + "/spool", OPEN_ALL="1", OWNER_ID="1"); open(D + "/app/wa_secret", "w").write("11" * 32)
 sys.path.insert(0, D + "/app")
 A = lambda n: "0x" + ("%02x" % n) * 20
@@ -50,6 +50,10 @@ fresh(); r = s.withdraw({"id": 10}, 5); p = spool(); ok("withdraw all: goes on f
 ok("at once again: refused", s.withdraw({"id": 10}, 5)["err"] == "busy" and not spool())
 for k, b in (("awd", {"id": 1, "do": "ok"}), ("aof", {"offer": "good", "on": 1}), ("apause", {"on": 1}), ("awdsw", {"on": 0}), ("alook", {}), ("ausers", {"q": ""})):
     r = act(10, kind=k, **b); ok("owner's button %s by a user: refused" % k, not r["ok"] and not spool(), r)
+for t, o in ((10, 20), (20, 10)):
+    with sqlite3.connect(D + "/bot/bot.db") as w: w.execute("INSERT INTO orders(id,tg_id,address,offer,status,created,updated) VALUES(?,?,?,'good','running',?,?)", (900 + t, t, A(t), int(time.time()), int(time.time())))
+for v in (920, "920 OR 1=1", None, [], {}): r = act(10, kind="ocancel", id=v, tg_id=20); ok("cancel another user's order or rubbish (%r): refused" % (v,), not r["ok"] and not spool(), r)
+r = act(10, kind="ocancel", id=910, tg_id=20, rid="../../x"); p = spool(); ok("cancel his own order: handed on for himself, answer name from the server", r["ok"] and len(p) == 1 and p[0]["tg_id"] == 10 and p[0]["oid"] == 910 and len(p[0]["rid"]) == 16, p)
 r = act(1, kind="alook"); ok("the owner sees the running orders", r["ok"] and isinstance(r["run"], list) and "up" in r["life"], r)
 r = act(1, kind="ausers", q="' OR 1=1 --", sort="x"); ok("the owner's search: no trick, nobody found", r["ok"] and r["n"] == 0 and r["all"] > 0, r)
 for v in ("1; x", "1:2", None, {}): r = act(1, kind="awd", id=v, do="ok"); ok("owner's button with a wrong number %r: refused" % (v,), not r["ok"] and not spool(), r)

@@ -106,7 +106,7 @@ def _off(tid):
     init()
     with db.conn() as c:
         for (a,) in c.execute("SELECT address FROM wallets WHERE tg_id=? AND active=1 AND lower(address) NOT IN"
-                              " (SELECT lower(address) FROM orders WHERE tg_id=? AND status='running')", (tid, tid)).fetchall():
+                              " (SELECT lower(address) FROM orders WHERE tg_id=? AND status IN ('running','queued'))", (tid, tid)).fetchall():
             c.execute("INSERT OR IGNORE INTO ban_off VALUES(?,?)", (tid, a))
             c.execute("UPDATE wallets SET active=0 WHERE tg_id=? AND address=?", (tid, a))
 

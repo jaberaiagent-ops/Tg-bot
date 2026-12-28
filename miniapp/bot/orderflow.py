@@ -97,6 +97,12 @@ def look(offers, state, paused=False, now=None):
             _SINCE.pop(oid, None)
 
 
+def begin(oid, line):
+    """The order has its number, now come its checks. From here on until its turn its user can cancel it."""
+    Line.TASK[oid] = threading.current_thread()
+    line.coming(oid)
+
+
 SWEEP = 45            # a waiting task sees the closing itself within seconds; after this its order is closed here
 _LATE = {}            # order id -> since when it should have ended
 
@@ -203,6 +209,7 @@ def why(err):
 def tell(send, now=None):
     """Every user whose order ended before the mint, because the offer closed or for a reason only they
     can put right, gets one message in the bot, once. The app's own work is silent in the chat."""
+    import multi
     import offerreg
     now = now or time.time()
     with db.conn() as c:
@@ -222,6 +229,8 @@ def tell(send, now=None):
         name = str((offerreg.get(r["offer"]) or {}).get("name") or r["offer"]).upper()
         lang = (db.get_user(r["tg_id"]) or {}).get("lang")
         k = why(r["err"])
+        if multi.told(r, k, now):       # several orders of one user ended for the same reason: one message
+            continue
         if k:
             a = str(r["address"])
             key = WHYTOLD % (k, a.lower())      # tapped again and again: told once in a while, not every time
@@ -350,8 +359,10 @@ def watch(bot, every=2.0):
     def run():
         import offerpost
         import offerreg
+        import ownorder
         while True:
             try:
+                ownorder.tick()
                 look(offerreg.all(), offerpost.state, db.bot_paused())
                 sweep()
                 orphans()
@@ -382,6 +393,9 @@ class Line:
     FIRST = ()        # after a restart: orders not pressed again yet; nobody with a higher number passes them
     HOLD = 720        # a turn is never kept longer than this
     TASK = {}         # order id -> the thread that works on it
+    COMING = {}       # order id -> [its line (None: all), since, after a restart?, its thread]: not in the line yet
+    WAIT, ASK, OFF, TURN = "wait", "ask", "off", "turn"
+    HEAD, BACK, FEED = 10, 20, 3    # so many seconds an older order in its checks keeps its place (BACK: after a restart)
 
     def __init__(self, qmax, gap=0.3, alive=None):
         self.qmax, self.gap = qmax, gap
@@ -389,17 +403,56 @@ class Line:
         self.L = threading.Lock()
         self.wait = []          # [order id, ready(), since]
         self.active = {}
+        self.st = {}            # order id -> WAIT, ASK (its user is cancelling), OFF (cancelled) or TURN; changed only under L
         self.sold = set()       # orders whose mint is out: they need no place, their sale goes on beside the line
         self.last = self.seen = 0.0
         Line.ALL.append(self)
+
+    def coming(self, oid):
+        now, was = time.time(), Line.COMING.get(oid)
+        for k in [k for k, v in list(Line.COMING.items()) if now - v[1] > 120]:
+            Line.COMING.pop(k, None)
+        Line.COMING[oid] = [self, was[1] if was else now, bool(was and was[2]), threading.current_thread()]
+        with self.L:
+            for k in [k for k in self.st if not getattr(Line.TASK.get(k), "is_alive", bool)()]:
+                del self.st[k]
+            self.st[oid] = self.WAIT
+
+    # Its user cancels it. One step under L, the same lock the turn is given under: either it is still waiting, then its
+    # turn cannot come any more, or its turn has come, then it stays (owner 2026-12-28). Once it races it never waits again.
+    def ask(self, oid):
+        with self.L:
+            was = self.st.get(oid)
+            if was == self.WAIT:
+                self.st[oid] = self.ASK
+            return was
+
+    def answer(self, oid, off):
+        with self.L:
+            self.st[oid] = self.OFF if off else self.WAIT
+            if off:
+                self.wait = [w for w in self.wait if w[0] != oid]
+                Line.COMING.pop(oid, None)
+
+    def older(self, oid, now):
+        """Does an older order still go through its checks or its approval? (28 Dec 2026: the number counted only from
+        the line on.) It is waited for a few seconds, and only while others keep the race busy, so no mint is lost by it;
+        after a restart in any case, there the new ones were through sooner than the old ones."""
+        fed = len(self.active) >= self.FEED
+        return (any(o < oid and v[0] in (self, None) and (v[2] or fed) and now - v[1] < (self.BACK if v[2] else self.HEAD)
+                    and (v[3] is None or v[3].is_alive()) for o, v in list(Line.COMING.items()))
+                or fed and any(w[0] < oid and now - w[2] < self.HEAD and not w[1]() for w in self.wait))
 
     def enter(self, oid, ready=None, stop=None, on_pos=None):
         """True: it is your turn. False: the order was stopped or cancelled, nothing was done."""
         me = [oid, ready or (lambda: True), time.time()]
         Line.TASK[oid] = threading.current_thread()
         with self.L:
+            if self.st.setdefault(oid, self.WAIT) == self.OFF:
+                return False
             self.wait.append(me)
             self.wait.sort(key=lambda w: w[0])
+            Line.COMING.pop(oid, None)
         shown, look, made = None, time.time() + 3, _made(oid)
         try:
             while True:
@@ -424,9 +477,10 @@ class Line:
                         self.active.pop(k, None)
                     if me not in self.wait:
                         return False
-                    ok = [w for w in self.wait if now - w[2] > self.READY_BY or w[1]()]
-                    if ok and ok[0] is me and not any(o < oid for o in Line.FIRST) and len(self.active) < self.qmax() and now - self.last >= self.gap:
+                    ok = [w for w in self.wait if self.st.get(w[0]) != self.ASK and (now - w[2] > self.READY_BY or w[1]())]
+                    if ok and ok[0] is me and not any(o < oid for o in Line.FIRST) and len(self.active) < self.qmax() and now - self.last >= self.gap and not self.older(oid, now):
                         self.wait.remove(me)
+                        self.st[oid] = self.TURN
                         self.active[oid] = self.last = now
                         return True
                     pos = self.wait.index(me) + 1
@@ -550,16 +604,19 @@ def fail(oid, err=CUT):
 
 def boot(is_live, notify=None, now=None):
     """Called once at start-up, before anybody can tap. -> orders that will go on, oldest first."""
+    import multi
     now = now or time.time()
     with db.conn() as c:
         rows = [dict(r) for r in c.execute("SELECT id, tg_id, address, offer, created, mint_hash FROM orders"
                                            " WHERE status IN ('running','queued') ORDER BY id")]
+        parked, began = multi.left(c)       # several orders of one user: these wait without a task and go on doing so
+        rows = [r for r in rows if r["id"] not in parked]
         for r in rows:
             r["sent"] = bool(r["mint_hash"]) or _sent(c, r)
     keep = []
     for r in rows:
         try:
-            go = (not r["sent"] and r["address"] and now - r["created"] < MAX_AGE and is_live(r["offer"])
+            go = (not r["sent"] and r["address"] and now - began.get(r["id"], r["created"]) < MAX_AGE and is_live(r["offer"])
                   and _times(r["id"]) <= MAX_TIMES)
         except Exception as e:  # noqa: BLE001
             print("orderflow boot", r["id"], str(e)[:100], flush=True)
@@ -610,6 +667,7 @@ def resume(rows, press, wait=SETTLE, grace=60):
                         _TAKE.pop(k, None)
                     fail(r["id"])
                     continue
+                Line.COMING[r["id"]] = [None, time.time(), True, None]      # it keeps its place while it is checked again
                 press(r)
             except Exception as e:  # noqa: BLE001
                 print("orderflow resume", r["id"], str(e)[:120], flush=True)
@@ -667,5 +725,11 @@ class Kept(dict):
 def broken(tg_id, offer, e):
     """The task of this user's order ended in an error before it began: close the order."""
     with db.conn() as c:
-        c.execute("UPDATE orders SET status='failed', err=?, updated=? WHERE tg_id=? AND offer=? AND status='running'"
-                  " AND mint_hash IS NULL", (("crash: %s" % e)[:200], int(time.time()), int(tg_id), str(offer)))
+        import multi
+        import wpick
+        w = wpick.fixed(tg_id)              # one of several orders of this user: only its own; else none of those
+        ids = [r[0] for r in c.execute("SELECT id, address FROM orders WHERE tg_id=? AND offer=? AND status IN ('running','queued')"
+                                       " AND mint_hash IS NULL", (int(tg_id), str(offer))).fetchall()
+               if (str(r[1]).lower() == str(w[2]).lower() if w else not multi.ours(r[0]))]
+        c.executemany("UPDATE orders SET status='failed', err=?, updated=? WHERE id=?",
+                      [(("crash: %s" % e)[:200], int(time.time()), k) for k in ids])

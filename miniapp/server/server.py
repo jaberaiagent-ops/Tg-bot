@@ -29,7 +29,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import admview
 import door
+import multiview
 import ipbook
+import lineview
+import quick
 import taskbook
 import walorder   # bot/walorder.py, installed next to this file
 
@@ -54,9 +57,8 @@ def vault_since():
         return None
 
 
-def wd_fee(w):
-    """The vault path keeps $0.01 on withdrawals under $1 (vaultwd.fee_for)."""
-    since = vault_since()
+def wd_fee(w, since):
+    """The vault path keeps $0.01 on withdrawals under $1 (vaultwd.fee_for). since: vault_since(), read once."""
     amt = float(w["amount"] or 0)
     if since and (w["created"] or 0) >= since - 120 and 0 < amt < 1.0:
         return 0.01
@@ -191,8 +193,8 @@ def decorate(c, rows):
     return rows
 
 
-def db():
-    c = sqlite3.connect("file:%s?mode=ro" % DB, uri=True, timeout=5)
+def _open():
+    c = sqlite3.connect("file:%s?mode=ro" % DB, uri=True, timeout=5, check_same_thread=False)
     c.row_factory = sqlite3.Row
     try:
         c.execute("SELECT 1 FROM users LIMIT 1").fetchone()
@@ -202,8 +204,18 @@ def db():
             raise
         c = sqlite3.connect("file:%s?immutable=1" % DB, uri=True, timeout=5)
         c.row_factory = sqlite3.Row
+        taskbook.ensure(c)
+        return c, False
     taskbook.ensure(c)
-    return c
+    return c, True
+
+
+_CONNS = quick.Pool(lambda: DB, lambda: _open())
+
+
+def db():
+    """with db() as c: an open connection, given back afterwards (quick.py)"""
+    return _CONNS.lend()
 
 
 def short(a):
@@ -318,6 +330,17 @@ def offers_version():
         soon = [(r["id"], r["at"]) for r in up]
         _UPV.update(at=time.time(), w={r["id"]: r["w"] for r in up if r["w"]}, v=hashlib.sha256(repr((rows, soon)).encode()).hexdigest()[:12])
     return _UPV["v"]
+
+
+_UPB = {"at": 0.0, "b": b""}
+
+
+def up_bytes():
+    """The answer every open app asks for every few seconds, put together once a second for all.
+    s: how much slower than usual they should ask (quick.Pulse)."""
+    if time.time() - _UPB["at"] > 1:
+        _UPB.update(b=json.dumps({"v": offers_version(), "x": offers_now(), "w": _UPV["w"], "s": _PULSE.now()}).encode(), at=time.time())
+    return _UPB["b"]
 
 
 def offers_now():
@@ -490,17 +513,15 @@ def balances(addrs, wait=5.0):
     """[(BNB, USDT)] of these wallets. A slow node is not waited for longer than `wait` seconds in all:
     the last known amount is shown instead."""
     end = time.time() + wait
-    if len(addrs) > 3:
-        todo = [(k, a) for a in addrs for k in ("bnb", "usdt") if a and time.time() - _BAL.get((k, a.lower()), (0,))[0] >= _BAL_TTL]
-        fs = [_POOL.submit(_bal_many, todo[i:i + 26]) for i in range(0, len(todo), 26)]
-        for x in fs:
-            try:
-                x.result(timeout=max(0.01, end - 1.5 - time.time()))
-            except Exception:  # noqa: BLE001
-                x.cancel()
-    f = [[(k, a, _POOL.submit(_bal, k, a)) for k in ("bnb", "usdt")] for a in addrs]
+    old = lambda k, a: time.time() - _BAL.get((k, (a or "").lower()), (0,))[0] >= _BAL_TTL  # noqa: E731
+    todo = [(k, a) for a in addrs for k in ("bnb", "usdt") if a and old(k, a)]
+    if todo:        # everybody's questions of this moment go to the node together
+        _JOIN.done(todo, max(0.01, end - 1.5 - time.time()))
+    f = [[(k, a, _POOL.submit(_bal, k, a) if old(k, a) else None) for k in ("bnb", "usdt")] for a in addrs]
 
     def got(k, a, x):
+        if x is None:
+            return (_BAL.get((k, (a or "").lower())) or (0, None))[1]
         try:
             return x.result(timeout=max(0.01, end - time.time()))
         except Exception:  # noqa: BLE001
@@ -509,6 +530,7 @@ def balances(addrs, wait=5.0):
     return [tuple(got(*y) for y in p) for p in f]
 
 
+_JOIN = quick.Joiner(lambda calls: _bal_many(calls))
 BNB_POOL = "0x172fcD41E0913e95784454622d1c3724f546f849"   # PancakeSwap V3 USDT / WBNB: moves with every trade
 BNB_FEED = "0x0567F2323251f0Aab15c8dFb1967E4e8A7D42aeE"   # Chainlink BNB / USD, 8 decimals: the check beside it
 _PX = {"v": None, "at": 0.0, "try": 0.0, "feed": None, "fat": 0.0, "want": 0.0, "on": False}
@@ -660,38 +682,56 @@ def boards(c):
         _LB_LOCK.release()
 
 
-_SHR = {"at": 0.0, "d": None}
+_SHR = {"at": 0.0, "d": None, "run": 0.0}
 _SHR_LOCK = threading.Lock()
 SHR_S = 20
-_ME_ROOM = threading.BoundedSemaphore(12)   # pages put together at once: more only take the machine from the mints
+_ME_ROOM = quick.Room(3, 150, 6)    # pages put together at once: more only take the machine from the mints
+_PULSE = quick.Pulse(_ME_ROOM)
 
 
 def shared(c):
     """What is the same for everybody (tasks per offer, the boards with names and photos). It used to be put
     together for every single visitor; on 2026-12-27 that took two thirds of the machine from the mints."""
-    if _SHR["d"] is not None and (time.time() - _SHR["at"] < SHR_S or not _SHR_LOCK.acquire(blocking=False)):
-        return _SHR["d"]
-    if _SHR["d"] is None:
-        _SHR_LOCK.acquire()
-    try:
-        if _SHR["d"] is not None and time.time() - _SHR["at"] < SHR_S:
+    if _SHR["d"] is not None:
+        age = time.time() - _SHR["at"]
+        if age >= SHR_S and age < 4 * SHR_S and _SHR["run"] + 30 < time.time():     # counted again beside the visitors, nobody waits
+            _SHR["run"] = time.time()
+            threading.Thread(target=_shared_again, daemon=True).start()
+        if age < 4 * SHR_S:
             return _SHR["d"]
-        stats = {}
-        # every offer that was ever done here, not only the ones this user did: the history and its
-        # leaderboard stay for everybody
-        for s in c.execute("SELECT offer, COUNT(*) n, COUNT(DISTINCT tg_id) w, MAX(created) last FROM done_orders"
-                           " WHERE offer IS NOT NULL GROUP BY offer"):
-            stats[s["offer"]] = {"n": s["n"], "w": s["w"], "last": s["last"]}
-        full = dict(zip("dwa", boards(c)))
-        own = lambda rows: {str(r["tg_id"]): {k: v for k, v in r.items() if k != "tg_id"} for r in reversed(rows)}  # noqa: E731
-        _SHR["d"] = {"stats": stats, "top": {k: decorate(c, [dict(x) for x in v[:20]]) for k, v in full.items()},
-                     "me": {k: own(v) for k, v in full.items()},
-                     "ob": {oid: {"rows": decorate(c, [dict(x) for x in rows[:10]]), "me": own(rows), "workers": len(rows)}
-                            for oid, rows in (_LB.get("o") or {}).items()}}
-        _SHR["at"] = time.time()
+    with _SHR_LOCK:     # the first visitor, or the first one for a long time
+        return _shared(c)
+
+
+def _shared_again():
+    try:
+        with _SHR_LOCK, db() as c:
+            _shared(c)
+    except Exception as e:  # noqa: BLE001
+        print("shared:", type(e).__name__, str(e)[:80], flush=True)
+    _SHR["run"] = 0.0
+
+
+def _shared(c):
+    if _SHR["d"] is not None and time.time() - _SHR["at"] < SHR_S:
         return _SHR["d"]
-    finally:
-        _SHR_LOCK.release()
+    stats = {}
+    # every offer that was ever done here, not only the ones this user did: the history and its
+    # leaderboard stay for everybody
+    for s in c.execute("SELECT offer, COUNT(*) n, COUNT(DISTINCT tg_id) w, MAX(created) last FROM done_orders"
+                       " WHERE offer IS NOT NULL GROUP BY offer"):
+        stats[s["offer"]] = {"n": s["n"], "w": s["w"], "last": s["last"]}
+    full = dict(zip("dwa", boards(c)))
+    used = {}
+    for a, o, t in c.execute("SELECT DISTINCT lower(address), offer, tg_id FROM orders WHERE status='done' AND NOT " + PRE_SQL).fetchall():
+        used.setdefault(a, []).append((o, t))
+    own = lambda rows: {str(r["tg_id"]): {k: v for k, v in r.items() if k != "tg_id"} for r in reversed(rows)}  # noqa: E731
+    _SHR["d"] = {"stats": stats, "used": used, "top": {k: decorate(c, [dict(x) for x in v[:20]]) for k, v in full.items()},
+                 "me": {k: own(v) for k, v in full.items()},
+                 "ob": {oid: {"rows": decorate(c, [dict(x) for x in rows[:10]]), "me": own(rows), "workers": len(rows)}
+                        for oid, rows in (_LB.get("o") or {}).items()}}
+    _SHR["at"] = time.time()
+    return _SHR["d"]
 
 
 def _cancel_qr(tid, rid):
@@ -778,6 +818,14 @@ def _less(oid, x, v=None):
 def _uerr(e):
     """A short reason a user can act on, never the raw error."""
     e = str(e or "").lower()
+    if "cancelled by its user" in e:
+        return "cancel"
+    if "market_down" in e or "does not cover" in e or "price moved" in e:      # mint + sale would have cost more than it brings
+        return "price"
+    if "reward changed" in e:
+        return "reward"
+    if "agent id" in e:
+        return "agent"
     if "offer closed" in e:      # it closed while the order was waiting (bot/orderflow.py)
         return "closed"
     if "settled" in e or "partner: rejected" in e or "already used" in e or "already mint" in e:   # this wallet already did the offer, here or elsewhere
@@ -794,6 +842,12 @@ def _uerr(e):
         return "dev"
     if "sold" in e or "soldout" in e:
         return "soldout"
+    if "partner" in e:
+        return "site"
+    if "race lost" in e or "reverted" in e:
+        return "race"
+    if "interrupted" in e or "crash" in e:
+        return "stop"
     return "x"
 
 
@@ -884,17 +938,18 @@ PAID = ("done", "holding")   # the mint is on chain and the reward was added; "h
 
 # Is the mint of a running order out? NULL for the others. Until then the order only waits (for its
 # turn or for a fair price), and the app must not call that "Minting".
-SENT_SQL = ("CASE WHEN status='running' THEN EXISTS (SELECT 1 FROM mint_guard g WHERE g.offer=orders.offer"
+SENT_SQL = ("CASE WHEN status IN ('running','queued') THEN EXISTS (SELECT 1 FROM mint_guard g WHERE g.offer=orders.offer"
             " AND g.address=lower(orders.address) AND g.at>=orders.created-5) END")
 
 
-def _recent_rows(c, tid):
-    """This user's orders of the last 30 minutes, so the app can follow a mint it started."""
+def _recent_rows(c, tid, n=20):
+    """This user's orders of the last 30 minutes, so the app can follow a mint it started. By the last change: one that
+    ended after a longer wait vanished from here, and its user never learned why (28 Dec 2026)."""
     return [dict(r) for r in c.execute(
         "SELECT id, offer, status, step, address, created, err, mint_hash, sell_hash, " + PRE_SQL + " pre, " + SENT_SQL + " sent"
         " FROM orders"
-        " WHERE tg_id=? AND (created>? OR status IN (%s)) ORDER BY status IN (%s) DESC, id DESC LIMIT 20"
-        % ((",".join("?" * len(ACTIVE)),) * 2), (tid, time.time() - 1800) + ACTIVE + ACTIVE)]
+        " WHERE tg_id=? AND (updated>? OR status IN (%s)) ORDER BY status IN (%s) DESC, id DESC LIMIT %d"
+        % ((",".join("?" * len(ACTIVE)),) * 2 + (n,)), (tid, time.time() - 1800) + ACTIVE + ACTIVE)]
 
 
 def _recent_out(rows, paid):
@@ -905,7 +960,7 @@ def _recent_out(rows, paid):
              "mint": r["mint_hash"] if r["status"] in PAID else None,
              "sell": r["sell_hash"] if r["status"] == "done" else None,
              # set by the bot once both transactions were checked on BNB Chain
-             "vf": _jread("vf_%d.json" % int(r["id"])) if r["status"] == "done" else {}}
+             "vf": _jread("vf_%d.json" % int(r["id"])) if r["status"] == "done" else {}, **lineview.place(SPOOL, r)}
             for r in rows]
 
 
@@ -913,7 +968,7 @@ def track(tid):
     """How far this user's task is. Asked every second while a task runs, so it is kept
     tiny: the whole page's data would load the machine that is busy minting."""
     with db() as c:
-        rows = _recent_rows(c, tid)
+        rows = multiview.note(_recent_rows(c, tid, multiview.rows(BOT_DIR, tid)))
         paid = {}
         for r in rows:
             if r["status"] in PAID and r["mint_hash"]:
@@ -950,6 +1005,9 @@ def act(user, body):
         return {"ok": True, "done": True, "res": out}
     if kind == "track":
         return track(tid)
+    if kind == "ocancel":       # the user cancels an own order that still waits
+        with db() as c:
+            return lineview.cancel(c, tid, body, few, _spool)
     if kind == "wals":   # which wallets are connected now, for an app that is already open
         with db() as c:
             a = [r[0] for r in c.execute("SELECT lower(address) FROM wallets WHERE tg_id=? AND active=1"
@@ -1124,7 +1182,9 @@ def act(user, body):
         return {"ok": True}
     if kind not in ("mint", "disconnect", "transfer") or not re.match(r"^0x[0-9a-f]{40}$", addr):
         return {"ok": False, "err": "bad"}
-    if now - _LAST_ACT.get(tid, 0) < (1.5 if kind in ("disconnect", "transfer") else 8):
+    top = multiview.most(BOT_DIR, tid) if kind == "mint" else 1
+    if now - _LAST_ACT.get(tid, 0) < (1.5 if kind in ("disconnect", "transfer") or top > 1 else 8) or (
+            top > 1 and now - _LAST_ACT.get((tid, addr), 0) < 8):       # several orders: the pause is for the wallet
         return {"ok": False, "err": "busy"}
     with db() as c:
         u = c.execute("SELECT banned FROM users WHERE tg_id=?", (tid,)).fetchone()
@@ -1137,8 +1197,8 @@ def act(user, body):
         busy = c.execute("SELECT 1 FROM orders WHERE tg_id=? AND lower(address)=? AND status IN (%s)"
                          % ",".join("?" * len(ACTIVE)), (tid, addr) + ACTIVE).fetchone()
         # the bot runs one task per user, and one per wallet whoever connected it: say so now, not never
-        other = kind == "mint" and c.execute("SELECT 1 FROM orders WHERE status='running' AND (tg_id=? OR lower(address)=?)"
-                                             " LIMIT 1", (tid, addr)).fetchone()
+        other = kind == "mint" and (multiview.full(c, tid, addr, top) if top > 1 else c.execute(
+            "SELECT 1 FROM orders WHERE status IN ('running','queued') AND (tg_id=? OR lower(address)=?) LIMIT 1", (tid, addr)).fetchone())
         off = kind == "mint" and c.execute("SELECT 1 FROM meta WHERE k='paused' AND v='1'").fetchone()
     if busy:
         return {"ok": False, "err": "walletbusy"}
@@ -1198,10 +1258,10 @@ def act(user, body):
         if _TXS.get(tid, (0, 0))[0] == same and now - _TXS[tid][1] < 15:
             return {"ok": False, "err": "busy"}
         _TXS[tid] = (same, now)
-        _LAST_ACT[tid] = now
+        _LAST_ACT[tid] = _LAST_ACT[(tid, addr)] = now
         _spool(tid, payload)
         return {"ok": True, "rid": rid}
-    _LAST_ACT[tid] = now
+    _LAST_ACT[tid] = _LAST_ACT[(tid, addr)] = now
     _spool(tid, payload)
     return {"ok": True}
 
@@ -1297,6 +1357,43 @@ def want_avatar(tid):
         pass
 
 
+def _oname(om, oid):
+    return (om.get(oid) or {}).get("name") or taskbook.NAMES.get(oid) or str(oid or "").upper()
+
+
+def _lists(om, stats):
+    """The offers as everybody sees them: open, over, coming, and the live figures."""
+    show = lambda k: (om.get(k) or {}).get("live") or (om.get(k) or {}).get("paused")  # noqa: E731
+    return {
+        "offers": [dict(o, **{"logo": logo_url(k), "done_all": (stats.get(k) or {}).get("n", 0),
+                              "workers": (stats.get(k) or {}).get("w", 0),
+                              "last": (stats.get(k) or {}).get("last")})
+                   for k, o in om.items() if show(k)],
+        # the offer that ended last comes first (its last finished task is the newest)
+        "ended": [{"id": k, "name": _oname(om, k), "logo": logo_url(k), "done_all": s["n"], "workers": s["w"], "last": s["last"]}
+                  for k, s in sorted(stats.items(), key=lambda x: -(x[1]["last"] or 0)) if not show(k)],
+        "upcoming": upcoming(om),
+        "offx": {k: dict(v, extra=_less(k, v.get("extra"), v.get("xv"))) for k, v in _jread("offerx.json").items() if show(k)},
+    }
+
+
+_OF = {"at": 0.0, "v": "", "b": b"", "z": b""}
+_OF_LOCK = threading.Lock()
+
+
+def of_bytes():
+    """The offer lists alone, one answer for all. When an offer opened or closed every open phone used to load its whole
+    page again, a thousand at once. v: the version these lists belong to; an older one makes the phone ask again."""
+    v = offers_version()
+    if v != _OF["v"] or time.time() - _OF["at"] > 10:
+        with _OF_LOCK:
+            if v != _OF["v"] or time.time() - _OF["at"] > 10:
+                with db() as c:
+                    b = json.dumps(dict(_lists(offers_meta(), shared(c)["stats"]), ok=True, v=v)).encode()
+                _OF.update(b=b, z=gzip.compress(b, 6), v=v, at=time.time())
+    return _OF["b"], _OF["z"]
+
+
 def me(user):
     with _ME_ROOM:
         return _me(user)
@@ -1339,7 +1436,8 @@ def _me(user):
         running = [dict(r) for r in c.execute(
             "SELECT id, offer, status, address, created, " + SENT_SQL + " sent FROM orders WHERE tg_id=? AND status IN (%s)"
             " ORDER BY id DESC LIMIT 20" % ",".join("?" * len(ACTIVE)), (tid,) + ACTIVE)]
-        recent = _recent_rows(c, tid)
+        recent = multiview.note(_recent_rows(c, tid, multiview.rows(BOT_DIR, tid)))
+        multiview.note(running)
         sh = shared(c)
         stats, top = sh["stats"], sh["top"]
         oboards = {}
@@ -1359,10 +1457,11 @@ def _me(user):
     uniq.sort(key=lambda w: place.get((w["address"] or "").lower(), 10 ** 6))
     used = {}
     with db() as c:
-        for r in c.execute("SELECT DISTINCT lower(address) a, offer FROM orders WHERE status='done' AND NOT " + PRE_SQL + " AND lower(address) IN (%s)"
-                           % ",".join("?" * len(uniq)), [(w["address"] or "").lower() for w in uniq]) if uniq else []:
-            used.setdefault(r[0], []).append(r[1])
-    bals = balances([w["address"] for w in uniq])
+        # his own orders as they are now; the same wallet in another account from the shared book, a minute old at most (the tap on Mint asks anew)
+        own = {(r[0], r[1]) for r in c.execute("SELECT DISTINCT lower(address), offer FROM orders WHERE tg_id=? AND status='done' AND NOT " + PRE_SQL, (tid,))}
+    for a in seen:
+        used[a] = sorted({o for x, o in own if x == a} | {o for o, t in sh["used"].get(a, ()) if t != tid}, key=str)
+    bals = _ME_ROOM.away(balances, [w["address"] for w in uniq])
     devs = dev_state(tid)
     wallets = [{"addr": short(w["address"]), "full": w["address"],
                 "dev": devs.get((w["address"] or "").lower(), [None])[0],
@@ -1373,9 +1472,11 @@ def _me(user):
     hmap.update({w["full"].lower(): w["name"] for w in wallets})
 
     def oname(oid):
-        return (om.get(oid) or {}).get("name") or taskbook.NAMES.get(oid) or str(oid or "").upper()
+        return _oname(om, oid)
 
+    lists = _lists(om, stats)
     lb_d, lb_w, lb_a = top["d"], top["w"], top["a"]
+    vsince = vault_since()
 
     return {
         "ok": True,
@@ -1393,33 +1494,23 @@ def _me(user):
                    "sell": t["sell_hash"]} for t in tasks],
         "withdrawals": [{"id": w["id"], "amount": float(w["amount"] or 0), "status": w["status"],
                          "at": w["created"], "tx": w["tx_hash"], "to": short(w["address"]),
-                         "full": w["address"] or "", "fee": wd_fee(w)} for w in wds],
+                         "full": w["address"] or "", "fee": wd_fee(w, vsince)} for w in wds],
         # task credits whose order is not in the done list (e.g. recovered) still show as rewards
         "ledger": ledger + [{"kind": "reward", "delta": v, "status": "done", "created": paid_at.get(k, 0)}
                             for k, v in paid.items() if k not in done_hashes],
         "wallets": wallets,
         "bnbusd": bnb_usd(),
-        "offers": [dict(o, **{"logo": logo_url(k), "done_all": (stats.get(k) or {}).get("n", 0),
-                              "workers": (stats.get(k) or {}).get("w", 0),
-                              "last": (stats.get(k) or {}).get("last")})
-                   for k, o in om.items() if o["live"] or o.get("paused")],
-        # the offer that ended last comes first (its last finished task is the newest)
-        "ended": [{"id": k, "name": oname(k), "logo": logo_url(k), "done_all": s["n"], "workers": s["w"], "last": s["last"]}
-                  for k, s in sorted(stats.items(), key=lambda x: -(x[1]["last"] or 0))
-                  if not (om.get(k) or {}).get("live") and not (om.get(k) or {}).get("paused")],
-        "upcoming": upcoming(om),
+        **lists,
         "board": {"a": lb_a, "d": lb_d, "w": lb_w,
                   "me": {k: sh["me"][k].get(str(tid)) for k in "dwa"}},
         "oboards": oboards,
         "admin": admin_data() if tid == OWNER_ID else None,
         "elig": elig_cache(tid, [k for k, o in om.items() if o["live"]], [w["full"].lower() for w in wallets]),
-        "offx": {k: dict(v, extra=_less(k, v.get("extra"), v.get("xv"))) for k, v in _jread("offerx.json").items()
-                 if (om.get(k) or {}).get("live") or (om.get(k) or {}).get("paused")},
         "running": [{"offer": r["offer"], "name": oname(r["offer"]), "status": r["status"],
                      "id": r["id"], "sent": r["sent"],
                      "wallet": hmap.get((r["address"] or "").lower()) or short(r["address"]),
                      "at": r["created"]} for r in running],
-        "recent": _recent_out(recent, paid),
+        "recent": _recent_out(recent, paid), **multiview.page(BOT_DIR, tid),
     }
 
 
@@ -1435,7 +1526,7 @@ def page(name):
     if not v or v[0] != k:
         with open(f, "rb") as fh:
             b = fh.read()
-        v = _PAGE[name] = (k, b, gzip.compress(b, 6))
+        v = _PAGE[name] = (k, b, gzip.compress(b, 9), 'W/"%s"' % hashlib.sha256(b).hexdigest()[:20])
     return v
 
 
@@ -1464,18 +1555,20 @@ class H(BaseHTTPRequestHandler):
         finally:
             door.leave(ip)
 
-    def _send(self, code, body, ctype="application/json", packed=None):
+    def _send(self, code, body, ctype="application/json", packed=None, tag=""):
         b = body if isinstance(body, bytes) else body.encode()
         gz = len(b) > 1400 and "gzip" in (self.headers.get("Accept-Encoding") or "")
         if gz:  # 4-5x smaller on slow phone networks
-            b = packed or gzip.compress(b, 6)
+            b = packed or gzip.compress(b, 3)
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         if gz:
             self.send_header("Content-Encoding", "gzip")
             self.send_header("Vary", "Accept-Encoding")
         self.send_header("Content-Length", str(len(b)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", "private, no-cache" if tag else "no-store")   # no-cache: kept, but asked about every time
+        if tag:
+            self.send_header("ETag", tag)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Strict-Transport-Security", "max-age=31536000")
@@ -1556,8 +1649,10 @@ class H(BaseHTTPRequestHandler):
             with open(os.path.join(APP_DIR, "vault.html"), "rb") as f:
                 return self._send(200, f.read(), "text/html; charset=utf-8")
         if p in (PREFIX, PREFIX + "/", PREFIX + "/index.html"):
-            _k, b, z = page("index.html")
-            return self._send(200, b, "text/html; charset=utf-8", z)
+            _k, b, z, tag = page("index.html")
+            if tag in (self.headers.get("If-None-Match") or ""):     # the phone has this very page: 200 KB less
+                return self._send(304, b"", "text/html; charset=utf-8", None, tag)
+            return self._send(200, b, "text/html; charset=utf-8", z, tag)
         m = re.match(r"^%s/logo/([a-z0-9_]{1,40})\.png$" % re.escape(PREFIX), p)
         if m:
             f = os.path.join(LOGO_DIR, m.group(1) + ".png")
@@ -1590,7 +1685,10 @@ class H(BaseHTTPRequestHandler):
         if m:
             return self._qr(m.group(1))
         if p == PREFIX + "/api/up":     # changes when an offer opens, closes or gets a new reward
-            return self._send(200, json.dumps({"v": offers_version(), "x": offers_now(), "w": _UPV["w"]}))
+            return self._send(200, up_bytes())
+        if p == PREFIX + "/api/of":     # the offer lists, after "up" told that they changed
+            b, z = of_bytes()
+            return self._send(200, b, packed=z)
         if p == PREFIX + "/api/px":     # the price of BNB, for an open wallet page
             return self._send(200, json.dumps({"p": bnb_live()}))
         if p == PREFIX + "/health":
@@ -1629,13 +1727,17 @@ class H(BaseHTTPRequestHandler):
             if p == PREFIX + "/api/withdraw":
                 return self._send(200, json.dumps(withdraw(user, body.get("amount"))))
             return self._send(200, json.dumps(me(user)))
+        except quick.Busy:
+            return self._send(503, '{"ok":false,"err":"busy"}')
+        except ConnectionError:     # the visitor left before the answer
+            raise
         except Exception as e:  # noqa: BLE001
             print("api error:", type(e).__name__, str(e)[:120], flush=True)
             return self._send(500, '{"ok":false,"err":"server"}')
 
 
 class Server(ThreadingHTTPServer):
-    request_queue_size = 128
+    request_queue_size = 1024       # a full line makes a phone wait 1, 3, 7 seconds before it knocks again
     room = threading.BoundedSemaphore(door.MAX_ALL)
 
     def process_request(self, request, client_address):

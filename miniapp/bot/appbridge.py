@@ -370,7 +370,8 @@ def _ainame(addr):
     print("appbridge: ai name", addr[:8], nm, flush=True)
 
 
-def _mint(bot, tid, oid, addr, tz=None, lang=None):
+def _mint(bot, tid, oid, addr, tz=None, lang=None, own=False):
+    """own: one of several orders of this user (multi.py), its task keeps this wallet whatever is picked meanwhile."""
     import importlib
     import wallets as _w
     import wpick
@@ -387,6 +388,12 @@ def _mint(bot, tid, oid, addr, tz=None, lang=None):
     # remembered so the finished task sends the receipt picture (in the user's own time zone)
     _APPM[(int(tid), addr)] = {"t": time.time(), "tz": int(tz if tz is not None else 360),
                                 "lang": lang if lang in ("en", "bn", "zh") else None}
+    if own:
+        wpick.fix(tid, row.get("slot"), row.get("address"))
+        try:
+            return _press(bot, tid, cbp + "_mint", quiet=True)
+        finally:
+            wpick.fix()
     # same as picking this wallet in the bot's wallet list, then tapping Mint
     wpick.set(tid, row.get("slot"), row.get("address"))
     try:
@@ -400,7 +407,8 @@ def again(bot, r):
     """An order cut off by a restart goes on (orderflow.resume)."""
     a = str(r["address"]).lower()
     m = _APPM.get((int(r["tg_id"]), a)) or {}
-    _mint(bot, int(r["tg_id"]), str(r["offer"]), a, m.get("tz"), m.get("lang"))
+    import multi
+    _mint(bot, int(r["tg_id"]), str(r["offer"]), a, m.get("tz"), m.get("lang"), own=multi.ours(r["id"]))
 
 
 _TX_LOCK = threading.Lock()
@@ -963,6 +971,16 @@ def _wd_refusal(bot, tid):
     return ""
 
 
+def _ocancel(j):
+    import ownorder
+    try:
+        why = ownorder.cancel(int(j["tg_id"]), int(j["oid"]))
+    except Exception:  # noqa: BLE001
+        traceback.print_exc()
+        why = "x"
+    _result(j.get("rid"), int(j["tg_id"]), {"ok": not why, "err": why})
+
+
 def _handle(bot, j):
     kind = j.get("kind")
     if kind == "connect_app":
@@ -1001,7 +1019,14 @@ def _handle(bot, j):
         import banwall
         if banwall.caught(int(j["tg_id"]), str(j["addr"]), "mint"):
             return
-        return _mint(bot, int(j["tg_id"]), str(j["offer"]), str(j["addr"]).lower(), j.get("tz"), j.get("lang"))
+        import multi
+        if multi.most(j["tg_id"]) > 1:      # may have an order for each of his wallets
+            return threading.Thread(target=multi.put, args=(bot, j), daemon=True).start()
+        import ownorder
+        return ownorder.after(int(j["tg_id"]), lambda: _mint(
+            bot, int(j["tg_id"]), str(j["offer"]), str(j["addr"]).lower(), j.get("tz"), j.get("lang")))
+    if kind == "ocancel":       # "Cancel order" in the app: only while it waits for its turn (ownorder.py)
+        return threading.Thread(target=_ocancel, args=(j,), daemon=True).start()
     if kind == "disconnect":
         return threading.Thread(target=_disconnect, args=(bot, j), daemon=True).start()
     if kind != "withdraw":

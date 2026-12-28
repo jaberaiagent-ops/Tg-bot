@@ -120,6 +120,6 @@ if GONE:
     autooffer.pair_of = lambda t: W(8); autooffer.symbol = lambda t: "IGNIS"
     import simplemint; simplemint.matches = lambda r, a: False
     en, why = autooffer.create({"id": "ignisv2", "name": "IGNIS", "site": ""}, CFG, W(6)); ok("line taken out: built anew from the pattern and running", en and why == "ok" and "aoignisv2ui" in autooffer._STARTED and sys.modules["aoignisv2"].MINT == CFG["sale_contract"], (en, why))
-if os.environ.get("DUMP"): json.dump(OUT, open(os.environ["DUMP"], "w"), indent=1, ensure_ascii=False)
+if os.environ.get("DUMP"): json.dump(OUT, open(os.environ.get("DUMP"), "w"), indent=1, ensure_ascii=False)
 O = [e.strip().splitlines()[-1] for e in ERR]; print("other errors (no network):", sorted(set(O))[:12])
 print("RESULT", "FAIL" if bad else "PASS"); sys.stdout.flush(); shutil.rmtree(T, ignore_errors=True); os._exit(bool(bad))
