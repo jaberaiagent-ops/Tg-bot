@@ -89,6 +89,9 @@ def _order(c, g):
     return dict(r) if r else None
 
 
+_LEFT = set()       # orders whose unsold rest the owner was told about
+
+
 def _one(g, now):
     with db.conn() as c:
         o = _order(c, g)
@@ -112,9 +115,15 @@ def _one(g, now):
     if ok is False:
         return _close(g["hash"], "reverted")
     if st != "failed":
-        # A second mint of the same order landed too: the tokens still have to go.
-        return _tell("অর্ডার #%s: একই কাজে দ্বিতীয় মিন্ট বসেছে, দেখুন।\n%s" % (o["id"], g["hash"])) \
-            or _close(g["hash"], "second")
+        # Another mint of the same order. Usual where one job is ten mints (YIBIN), so nobody is told about it
+        # (owner 2026-12-28: nine messages for every order). Only tokens still unsold after ten minutes are worth one.
+        left = eng.token_balance_raw(g["address"])
+        if left is None or (left > 0 and now - g["at"] < 600):
+            return None
+        if left > 0 and o["id"] not in _LEFT:
+            _LEFT.add(o["id"])
+            _tell("অর্ডার #%s: কাজ শেষ, কিন্তু ওয়ালেটে কিছু টোকেন বিক্রি হয়নি, দেখুন।\n%s" % (o["id"], g["address"]))
+        return _close(g["hash"], "second")
     left = eng.token_balance_raw(g["address"])
     if left is None:
         return None

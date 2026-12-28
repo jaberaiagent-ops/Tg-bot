@@ -40,5 +40,17 @@ go(5); on[0] = "bad"; go(1); on[0] = None; go(5); ok("wrong once: silent", not s
 on[0] = "bad"; go(100); ok("one message while it lasts", said == ["⚠️ bad"], said); on[0] = "x"; go(9); ok("a look that fails says nothing", len(said) == 1)
 on[0] = None; go(3); on[0] = "bad"; go(1); on[0] = None; go(3); ok("up and down: silent", len(said) == 1, said); go(9); ok("one message when it is over", len(said) == 2 and said[1].startswith("✅"), said)
 on[0] = "bad"; go(3); ok("comes back later: told again", len(said) == 3)
+# ---- 2026-12-28: how many orders are running
+x("delete from orders"); log, b = [], {}
+def call(m, **k): log.append((m, k)); return {"message_id": 100 + len(log)}
+def orders(q, r, h):
+    x("delete from orders")
+    for i, (st, mh, o) in enumerate([("queued", None, "a")] * q + [("running", "0x1", "a")] * r + [("holding", "0x2", "zz")] * h): x("insert into orders values(?,?,?,?,?,?,?,?,?)", 200 + i, i, "k%d" % i, st, mh, None, N, N, o)
+W.count(b, N, call); orders(2, 0, 0); W.count(b, N, call); ok("one or two orders: no message", not log and not b, log)
+orders(5, 2, 1); W.count(b, N, call); t = log[0][1]["text"]; ok("many: one silent message, by offer", len(log) == 1 and ": 8" in t and "A: মিন্ট 5 · সেল 2" in t and "ZZ: মিন্ট 0 · সেল 1" in t and log[0][1]["disable_notification"], log)
+W.count(b, N + 30, call); ok("nothing new: nothing sent", len(log) == 1); orders(3, 2, 1); W.count(b, N + 60, call); ok("fewer: the same message is changed", log[-1][0] == "editMessageText" and log[-1][1]["message_id"] == 101 and len(log) == 2, log)
+W.count(b, N + 601, call); ok("after ten minutes a new one, the old one goes", [m for m, _ in log[2:]] == ["sendMessage", "deleteMessage"] and log[-1][1]["message_id"] == 101, log)
+x("delete from orders"); W.count(b, N + 630, call); n = len(log); W.count(b, N + 660, call); ok("over: said once in the same message", n == 4 and log[-1][0] == "editMessageText" and "✅" in log[-1][1]["text"] and not b, log); W.count(b, N + 690, call); ok("then silent", len(log) == 5)
+b = {}; orders(4, 0, 0); W.count(b, N, lambda *a, **k: None); ok("not sent: tried again", not b)
 src = open(W.__file__, encoding="utf-8").read(); ok("reads only", "mode=ro" in src and not any(k in src for k in ("UPDATE ", "INSERT ", "DELETE ", "os.remove", '"w"')))
 print("FAILED" if bad else "ALL GOOD"); sys.exit(bool(bad))

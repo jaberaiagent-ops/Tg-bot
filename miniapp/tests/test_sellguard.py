@@ -61,4 +61,13 @@ order(75,"failed",err="interrupted by a restart");G.note("x",A(75),H(75),order=7
 for _ in range(4): G.tick()
 ok("only lost races and no mint on the chain: the user's own tokens are not sold, the owner is told once",S(75)["status"]=="failed" and len(told)==m+1,(S(75),told[m:]))
 n=len(cred);[G.tick() for _ in range(3)];ok("nothing is paid twice",len(cred)==n)
+# ---- 2026-12-28: one job of ten mints: nobody is told nine times
+m=len(told);order(80,"done",H(80))
+for k in range(9): G.note("x",A(80),H(800+k),order=80);RC[H(800+k)]=L()
+G.note("x",A(80),H(80),order=80);G.tick()
+ok("ten mints in one job, all sold: no message",len(told)==m and all(GS(H(800+k))=="second" for k in range(9)),told[m:])
+order(81,"done",H(81));BAL[A(81)]=5
+for k in range(3): G.note("x",A(81),H(810+k),order=81);RC[H(810+k)]=L()
+G.tick();ok("a rest that is still being sold: looks again",len(told)==m and GS(H(810))=="open")
+G.tick(now+700);ok("a rest nobody sold: one message for the order",len(told)==m+1 and GS(H(812))=="second",told[m:])
 print("RESULT","FAIL" if bad else "PASS")

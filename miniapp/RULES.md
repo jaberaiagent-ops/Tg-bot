@@ -68,3 +68,7 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
     compared first, it is held for 14 days, `back` or `rescue` brings it back in seconds, and a login folder that vanishes
     without its user is reported to the owner within minutes. The bot itself deletes no login folder. Restore: unpack the newest good `full-*.tgz`; `data/` belongs in the Hermes data
     folder (uid 10000), `docker/` in the compose folders; stop the bot before putting `bot.db` back.
+18. **The owner's chat stays quiet** (owner 2026-12-28). One job can be many mints (YIBIN: ten), so further mints of an order are
+    no news. How many orders run comes as one silent message that is kept up to date while three or more run (`project/watch.py`),
+    and is always in the admin panel, with the bot's off and on times and the users (`server/admview.py`).
+19. **A balance has a colour only when there is one** (owner 2026-12-28): BNB yellow, USDT green, an empty one like the wallet's name.

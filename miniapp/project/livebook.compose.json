@@ -1,0 +1,24 @@
+{
+ "services": {
+  "book": {
+   "image": "python:3.12-alpine",
+   "restart": "unless-stopped",
+   "mem_limit": "96m",
+   "cpus": 0.15,
+   "pids_limit": 20,
+   "cap_drop": ["ALL"],
+   "cap_add": ["DAC_READ_SEARCH"],
+   "security_opt": ["no-new-privileges:true"],
+   "read_only": true,
+   "volumes": [
+    "/docker/hermes-agent-buwz/data/agentbot:/d/agentbot:ro",
+    "/dev/null:/d/agentbot/vault_operator.key:ro",
+    "/docker/hermes-agent-buwz/data/vondoapp/spool:/d/vondoapp/spool:ro",
+    "/var/backups/vondolive:/o"
+   ],
+   "environment": {"OWNER": "", "SHA": "COMMIT", "SUM": "SHA256 of livebook.py"},
+   "command": ["nice", "-n", "15", "python", "-u", "-c", "import hashlib,os,time,urllib.request as u;time.sleep(3);b=u.urlopen('https://raw.githubusercontent.com/jaberaiagent-ops/Tg-bot/'+os.environ['SHA']+'/miniapp/project/livebook.py',timeout=30).read();assert hashlib.sha256(b).hexdigest()==os.environ['SUM'];exec(compile(b,'livebook.py','exec'))"],
+   "logging": {"driver": "json-file", "options": {"max-size": "6k", "max-file": "1"}}
+  }
+ }
+}

@@ -8,3 +8,7 @@ Telegram bot @vondopaybot and its mini app. Talk to the owner in simple Bengali,
   same time, one head each, not one after the other. Then one install and one restart.
 - This repository is public: no tokens, keys, user names, wallet addresses, IP addresses, server ids or partner names.
 - Tests: `python3 miniapp/tests/run_all.py` (all files side by side) or with names: `run_all.py racefast sellguard`.
+- **A question about numbers** (users, orders, dollars, contract, speed): first read the log of the container project
+  `vondopay-book` (`project/livebook.py`): a fresh summary every 20 s, one look, no probe. Only what is not in it is asked from the server.
+- **Ideas are welcome** (owner 2026-12-28): propose what could bring more users to mint or make the bot better, a few words each;
+  build them only after the owner says yes.

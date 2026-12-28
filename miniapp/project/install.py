@@ -1,7 +1,8 @@
 """One install, run inside the bot's container by a small loader that sets JOB (the last step of the `problems` skill).
 
 JOB = {"sha": commit, "do": 0 or 1, "patch": file in patches/ with the changes of files that are only on the server,
-"ops": the same for what may not be in a public place, "repo": {file: [hash before, hash after]}, "app": the same for the app}
+"ops": the same for what may not be in a public place, "repo": {file: [hash before, hash after]}, "app": [[file, its place in miniapp/, hash before or null]],
+"gone": {file of the bot that is not needed any more: hash}} - such a file is not deleted, it moves into the backup folder
 Nothing is written unless every live file is exactly the one the change was made for, every result has the
 expected hash, everything compiles, and no order, sale, withdrawal or request is on its way for 12 seconds.
 The old files are kept in a folder of their own under backups/, then the bot is restarted once."""
@@ -28,13 +29,15 @@ for f,(a,b) in R.items():
     if (s and H(s))!=a or H(G['bot/'+f])!=b: bad.append(f);continue
     new[A+f]=G['bot/'+f]
 for f,g,a in JOB['app']:
-    s=open(V+f,'rb').read()
+    s=open(V+f,'rb').read() if os.path.exists(V+f) else None
     if s==G[g]: print('already',f);continue
-    if H(s)!=a: bad.append(f);continue
+    if (s and H(s))!=a: bad.append(f);continue
     new[V+f]=G[g]
+gone=[f for f in JOB.get('gone',{}) if os.path.exists(A+f)]
+bad+=[f+' gone' for f in gone if H(open(A+f,'rb').read())!=JOB['gone'][f]]
 for p,b in new.items():
     if p.endswith('.py'): compile(b,p,'exec')
-print('to write',len(new),'BAD',bad)
+print('to write',len(new),'to put aside',gone,'BAD',bad)
 def q(s,*a):
     c=sqlite3.connect('file:'+A+'bot.db?mode=ro',uri=True,timeout=8)
     try: return c.execute(s,a).fetchall()
@@ -61,6 +64,7 @@ L0=os.path.getsize(A+'bot.log')
 for p,b in new.items():
     m=os.stat(p).st_mode&0o777 if os.path.exists(p) else 0o644
     open(p+'.new','wb').write(b);os.chmod(p+'.new',m);os.replace(p+'.new',p)
+for f in gone: os.rename(A+f,bk+f)
 print('written',len(new),'still quiet',quiet(busy()))
 env={k:v for k,v in os.environ.items() if not k.startswith('AGENTBOT') and k!='Z'}
 r=subprocess.run([sys.executable,'restart.py'],cwd=A,env=env,capture_output=True,text=True,start_new_session=True,timeout=90)

@@ -27,6 +27,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import admview
 import door
 import ipbook
 import taskbook
@@ -394,7 +395,18 @@ def admin_data():
     return {"open": openw, "recent": recent, "users": users, "tasks_today": dt[0], "workers_today": dt[1],
             "offers": offers, "paused": bool(paused and paused[0] == "1"),
             "wdoff": wd_off(),
-            "ubal": ub, "utot": round(utot, 4), "vault": vault_info(), "wdcap": WD_CAP}
+            "ubal": ub, "utot": round(utot, 4), "vault": vault_info(), "wdcap": WD_CAP, "live": admin_live()}
+
+
+_LIFE = admview.Life(BOT_DIR, SPOOL)
+
+
+def admin_live():
+    """Small enough to be asked every few seconds while the owner looks at the panel."""
+    om = offers_meta()
+    with db() as c:
+        run = admview.running(c, lambda o: (om.get(o) or {}).get("name") or taskbook.NAMES.get(o) or str(o or "").upper())
+    return {"run": run, "life": _LIFE.show()}
 
 
 def _rpc(method, params):
@@ -980,9 +992,14 @@ def act(user, body):
             except Exception:  # noqa: BLE001
                 pass
         return out
-    if kind in ("awd", "aof", "apause", "awdsw"):
+    if kind in ("awd", "aof", "apause", "awdsw", "alook", "ausers"):
         if tid != OWNER_ID:
             return {"ok": False, "err": "bad"}
+        if kind == "alook":
+            return dict(admin_live(), ok=True)
+        if kind == "ausers":
+            with db() as c:
+                return dict(admview.users(c, body.get("q"), body.get("sort")), ok=True)
         if kind == "awdsw":
             try:
                 return {"ok": wd_switch(bool(body.get("on"))), "off": wd_off()}
@@ -1645,4 +1662,5 @@ class Server(ThreadingHTTPServer):
 
 if __name__ == "__main__":
     print("vondo app on :8080", flush=True)
+    threading.Thread(target=_LIFE.run, daemon=True, name="botlife").start()
     Server(("0.0.0.0", 8080), H).serve_forever()

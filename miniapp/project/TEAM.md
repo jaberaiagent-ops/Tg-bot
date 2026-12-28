@@ -40,3 +40,6 @@ one head. All heads work at the same time. The lead alone puts the results toget
 **Asking the wallet tool on the server from outside the bot:** take the environment from the running bot (`/proc/<pid>/environ`),
 and ask on a copy of the login folder. Without the bot's variables the tool cannot open any login and says "UNCONNECTED" for
 every wallet, which looks like a disaster and is none (28 Dec 2026). `"baw_pool": 0` in `tune.json` turns the shared workers off at once.
+
+**Watchers around the bot, each in its own small container:** `vondopay-project` copies (safekeeper), `vondopay-bin` junk (binman),
+`vondopay-watch` alarms and the message with the running orders (watch), `vondopay-book` live figures (livebook). None of them can hold up a mint.
