@@ -2,11 +2,11 @@
 
 A blocked account cannot use the bot or open the app. Every wallet it ever used is blocked with it:
 no other account can connect it or work with it, and an account that tries is blocked too and shown
-to the owner. Which wallets are blocked is read from the history each time, so /unban frees them at once.
+to the owner. Which wallets are blocked is read from the history each time, so unblocking frees them at once.
 Nobody's balance is touched and a running sale goes on. A blocked user's wallets leave the connected list
-(nothing is signed out at Binance); /unban puts them back.
+(nothing is signed out at Binance); unblocking puts them back.
 
-Owner, in the bot chat:  /ban <id, @name or 0x wallet> [reason]   /unban <the same>   /banned
+The owner does it on the safety page of the mini app (ownerdesk.py): id, @name or 0x wallet.
 """
 import re
 import time
@@ -78,11 +78,13 @@ def _line(c, tid):
     return "%s%s (আইডি %s)" % ((str(nm) + " ") if nm else "", ("@" + str(un).lstrip("@")) if un else "", tid)
 
 
-def _tell(text):
-    """Plain text: names with _ or * must not break the message."""
+def _tell(text, tid=""):
+    """Plain text: names with _ or * must not break the message. The button opens the page in the app, with this id in it."""
     try:
         if _owner():
-            _BOT[0].api("sendMessage", chat_id=_owner(), text=text[:4000], disable_web_page_preview=True)
+            import chatview
+            _BOT[0].api("sendMessage", chat_id=_owner(), text=text[:4000], disable_web_page_preview=True, reply_markup={
+                "inline_keyboard": [[chatview.open_btn("bn", "sec_%s" % tid if tid else "sec", "নিরাপত্তা পেজ খুলুন")]]})
     except Exception:  # noqa: BLE001
         traceback.print_exc()
 
@@ -93,12 +95,12 @@ def _told_of(tid, addr, of, what, banned):
         no = c.execute("SELECT COUNT(*) FROM orders WHERE tg_id=? AND status='done'", (tid,)).fetchone()[0]
         bal = c.execute("SELECT COALESCE(SUM(delta),0) FROM ledger WHERE tg_id=? AND status!='void'", (tid,)).fetchone()[0]
         who, theirs = _line(c, tid), _line(c, of) if of else "আলাদা করে ব্লক করা ওয়ালেট"
-    _tell("🚨 সিকিউরিটি: ব্লক করা ওয়ালেট নিয়ে আরেকটা অ্যাকাউন্ট এসেছে\n\n"
-          "অ্যাকাউন্ট: %s\nকী করছিল: %s\nওয়ালেট: %s\nওয়ালেটটা যার: %s\n\n"
-          "এই অ্যাকাউন্টের মোট ওয়ালেট %d, কাজ %d, ব্যালেন্স $%.2f\n\n%s"
+    _tell("🚨 ব্লক করা ওয়ালেট নিয়ে আরেকজন এসেছে\n\n"
+          "কে: %s\nকী করছিল: %s\nওয়ালেট: %s\nওয়ালেটটা যার: %s\n"
+          "তার মোট ওয়ালেট %d, কাজ %d, ব্যালেন্স $%.2f\n%s"
           % (who, WHAT.get(what, what), addr, theirs, nw, no, bal,
-             ("ফল: কাজটা হয়নি, অ্যাকাউন্টটাও ব্লক হয়ে গেছে।\nভুল হলে খুলতে লিখুন: /unban %d" % tid) if banned
-             else "ফল: কাজটা হয়নি। অ্যাকাউন্টটা ব্লক করা হয়নি।\nব্লক করতে লিখুন: /ban %d" % tid))
+             "বট কী করেছে: কাজটা হতে দেয়নি, অ্যাকাউন্টটাও ব্লক করেছে।\nআপনার কাজ: ভুল মনে হলে নিচের বাটনে গিয়ে খুলে দিন।" if banned
+             else "বট কী করেছে: কাজটা হতে দেয়নি। অ্যাকাউন্টটা ব্লক করেনি।\nআপনার কাজ: ব্লক করতে চাইলে নিচের বাটনে যান।"), tid)
 
 
 def _off(tid):
@@ -173,8 +175,8 @@ def at_door(tid, username=None):
     with db.conn() as c:
         c.execute("UPDATE users SET username=? WHERE tg_id=? AND COALESCE(username,'')=''", (str(username).lstrip("@"), int(tid)))
     print("banwall: blocked name came as", tid, flush=True)
-    _tell("🚨 সিকিউরিটি: ব্লক করা নাম @%s বটে এসেছে\n\nআইডি %s এখন ব্লক। নাম বদলালেও আর ঢুকতে পারবে না।"
-          % (str(username).lstrip("@"), tid))
+    _tell("🚨 ব্লক করা একজন বটে এসেছিল\n\nকে: @%s, আইডি %s\nবট কী করেছে: অ্যাকাউন্ট ব্লক করেছে, নাম বদলালেও আর ঢুকতে পারবে না।\nআপনার কাজ: কিছু করতে হবে না।"
+          % (str(username).lstrip("@"), tid), tid)
     return True, r[0] or "name ban"
 
 
@@ -223,7 +225,7 @@ def ban(word, why=""):
     g = _target(word)
     why = (why or "owner ban %s" % time.strftime("%Y-%m-%d"))[:150]
     if not g:
-        return "লিখুন: /ban আইডি বা @নাম বা ওয়ালেট"
+        return "আইডি, @নাম বা ওয়ালেট লিখুন।"
     kind, v = g
     now = int(time.time())
     if kind == "wallet":
@@ -258,7 +260,7 @@ def unban(word):
     init()
     g = _target(word)
     if not g:
-        return "লিখুন: /unban আইডি বা @নাম বা ওয়ালেট"
+        return "আইডি, @নাম বা ওয়ালেট লিখুন।"
     kind, v = g
     if kind == "wallet":
         with db.conn() as c:
@@ -301,17 +303,6 @@ def listing():
     if W:
         out.append("\nআলাদা ব্লক করা ওয়ালেট:\n" + "\n".join("• " + a for a in W[:30]))
     return "\n".join(out)[:4000]
-
-
-def command(parts):
-    """/ban, /unban and /banned of the owner; bot.py calls this only for the owner."""
-    cmd = parts[0].lower().lstrip("/")
-    try:
-        _tell(listing() if cmd == "banned" or len(parts) < 2 else
-              ban(parts[1], " ".join(parts[2:])) if cmd == "ban" else unban(parts[1]))
-    except Exception as e:  # noqa: BLE001
-        traceback.print_exc()
-        _tell("হয়নি: %s" % str(e)[:150])
 
 
 def start(bot):

@@ -981,6 +981,16 @@ def _ocancel(j):
     _result(j.get("rid"), int(j["tg_id"]), {"ok": not why, "err": why})
 
 
+def _owner(bot, j):
+    import ownerdesk
+    try:
+        d = ownerdesk.do(bot.OWNER, j)
+    except Exception:  # noqa: BLE001
+        traceback.print_exc()
+        d = {"ok": False, "txt": ""}
+    _result(j.get("rid"), int(j["tg_id"]), {"ok": bool(d.get("ok")), "d": d})
+
+
 def _handle(bot, j):
     kind = j.get("kind")
     if kind == "connect_app":
@@ -992,8 +1002,10 @@ def _handle(bot, j):
         d = str(j.get("data") or "")
         if int(j["tg_id"]) == int(bot.OWNER) and re.match(r"^(wdap:\d+|wdno:\d+|adm_pjon:[a-z0-9_]+|adm_pjoff:[a-z0-9_]+|adm_pause|adm_resume)$", d):
             print("appbridge: admin press", d, flush=True)
-            return _press(bot, int(j["tg_id"]), d)
+            return _press(bot, int(j["tg_id"]), d, quiet=True)
         return
+    if kind == "owner":         # the safety page of the admin panel, see ownerdesk.py
+        return threading.Thread(target=_owner, args=(bot, j), daemon=True).start()
     if kind == "ainame":
         return threading.Thread(target=_ainame, args=(str(j.get("addr") or "").lower(),), daemon=True).start()
     if kind == "wdsw":          # the owner's withdraw switch: the app itself may not write the bot's files
@@ -1096,7 +1108,9 @@ def _loop(bot):
     sesswatch.BOT = bot
     threading.Thread(target=sesswatch.scan, args=(bot.db,), daemon=True).start()
     threading.Thread(target=devmode.scan, args=(bot,), daemon=True).start()
+    import pulse
     while True:
+        pulse.mark("app")       # the guard outside starts the bot again when this loop stands still
         time.sleep(0.25)
         try:
             allf = os.listdir(SPOOL)

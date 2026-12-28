@@ -81,7 +81,7 @@ def wait(f, s=8):
     while time.time() - t < s and not f(): time.sleep(.1)
     return f()
 own_msgs = lambda: "\n".join(x[2] for x in SENT if x[1] == bot.OWNER)
-back = wait(lambda: "removed by the owner" in own_msgs()); ok("the site switches an old offer on again: the owner is told, the bot does not take it up", back and not offerreg.get("ignisv2") and not os.path.exists(D + "/aoniulai.py"), own_msgs())
+back = wait(lambda: "আগে বাদ দিয়েছেন" in own_msgs()); ok("the site switches an old offer on again: the owner is told, the bot does not take it up", back and not offerreg.get("ignisv2") and not os.path.exists(D + "/aoniulai.py"), own_msgs())
 
 def tap(t, data):
     """One button, as Telegram sends it; the text and the buttons that came."""

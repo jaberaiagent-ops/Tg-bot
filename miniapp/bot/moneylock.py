@@ -217,10 +217,9 @@ def sweep(db, say, rpc=None):
         lines = ["• %s  $%.2f  (%s)" % (_name(db, r["tg_id"]), r["delta"], r["kind"]) for r in ask[:25]]
         if len(ask) > 25:
             lines.append("… আরও %d টা" % (len(ask) - 25))
-        say("🔒 ব্যালেন্স তালা\n\nএই টাকা কোনো মিন্ট থেকে আসেনি, তাই আটকে রেখেছি। এদের উইথড্র এখন যাবে না।\n\n"
-            + "\n".join(lines) + "\n\nমোট: $%.2f\n\nআপনি নিজে দিলে নিচের বাটনে চাপুন, পাসওয়ার্ড লাগবে। "
-            "আপনি না দিলে কিছুই চাপবেন না।" % sum(r["delta"] for r in ask),
-            {"inline_keyboard": [[{"text": "✅ আমি দিয়েছি", "callback_data": "mlok:%d" % max(r["id"] for r in ask)}]]})
+        say("🚨 মিন্ট ছাড়া কারো ব্যালেন্স বেড়েছে\n\nকী হয়েছে: এই টাকা কোনো মিন্ট থেকে আসেনি।\n"
+            + "\n".join(lines) + "\nমোট: $%.2f\nবট কী করেছে: এই টাকা তোলা বন্ধ রেখেছে।\n"
+            "আপনার কাজ: আপনি নিজে দিলে মিনি অ্যাপের নিরাপত্তা পেজে গিয়ে অনুমতি দিন। না দিলে Claude-কে বলুন।" % sum(r["delta"] for r in ask), True)
         _ST["told"] = ids
         print("moneylock: held rows", ids[:200], flush=True)
     _ST["last"] = ids
@@ -228,8 +227,9 @@ def sweep(db, say, rpc=None):
         for tg, s, have in odd:
             if _ST["odd"].get(tg) == 1:      # wrong twice in a row, so not just a moment between two steps
                 print("moneylock: sum does not fit", tg, round(s, 4), round(have, 4), flush=True)
-                say("🚨 ব্যালেন্স তালা\n\n%s-এর ব্যালেন্স $%.2f, কিন্তু হিসাবে হয় $%.2f। বাড়তি টাকা তোলা যাবে না। Claude-কে জানান।"
-                    % (_name(db, tg), s, max(0, have)), None)
+                say("🚨 একজনের ব্যালেন্স হিসাবের চেয়ে বেশি\n\nকী হয়েছে: %s-এর ব্যালেন্স $%.2f, হিসাবে হয় $%.2f।\n"
+                    "বট কী করেছে: বাড়তি $%.2f তোলা বন্ধ রেখেছে।\nআপনার কাজ: Claude-কে বলুন।"
+                    % (_name(db, tg), s, max(0, have), s - max(0, have)), None)
         _ST["odd"] = {tg: _ST["odd"].get(tg, 0) + 1 for tg, _, _ in odd}
     return ask, odd
 
@@ -268,8 +268,17 @@ def set_pass(pw):
     _write("pass.json", json.dumps({"salt": salt, "h": _hash(pw, salt), "bad": 0, "until": 0}))
 
 
+_ONE = threading.Lock()
+
+
 def check_pass(pw):
-    """'ok', 'bad' or 'locked' (five wrong ones: an hour off, kept over a restart)."""
+    """'ok', 'bad' or 'locked' (five wrong ones: an hour off, kept over a restart). One at a time: guesses sent
+    side by side would otherwise all be counted as the first."""
+    with _ONE:
+        return _check_pass(pw)
+
+
+def _check_pass(pw):
     p = _pass()
     if p["until"] > time.time():
         return "locked"
@@ -282,95 +291,41 @@ def check_pass(pw):
     return "ok" if good else "locked" if p["until"] else "bad"
 
 
-ASK_NEW = ("🔐 নতুন পাসওয়ার্ড লিখে পাঠান।\n\nকমপক্ষে ১০টা অক্ষর, ইংরেজি অক্ষর আর সংখ্যা দুটোই লাগবে। "
-           "অন্য কোথাও ব্যবহার করা পাসওয়ার্ড দেবেন না। আপনার মেসেজটা আমি সাথে সাথে মুছে দেব।")
+WRONG = {"bad": "❌ পাসওয়ার্ড ভুল।", "locked": "⛔ অনেকবার ভুল হয়েছে। এক ঘণ্টা পরে আবার চেষ্টা করুন।"}
 
 
-def update(bot, u):
-    """First look at every update. True = it was for the lock, nobody else gets to see it."""
-    try:
-        cq, m = u.get("callback_query"), u.get("message")
-        x = cq or m or {}
-        if int((x.get("from") or {}).get("id") or 0) != int(bot.OWNER):
-            return False
-        chat = ((cq.get("message") or {}) if cq else m).get("chat") or {}
-        if int(chat.get("id") or 0) != int(bot.OWNER):          # only the private chat
-            return False
-        say = lambda t, kb=None: bot._send_raw(bot.OWNER, t, kb)
-        if cq:
-            d = str(cq.get("data") or "")
-            if not d.startswith("mlok:"):
-                return False
-            bot.answer_cb(cq["id"])
-            if not _pass():
-                say("আগে পাসওয়ার্ড সেট করুন: /lock লিখে পাঠান।")
-                return True
-            _WAIT.clear()
-            _WAIT.update(do="ok", upto=int(d[5:]), at=time.time())
-            say("🔐 পাসওয়ার্ড লিখে পাঠান। বাদ দিতে /cancel")
-            return True
-        text = str(m.get("text") or "").strip()
-        if text.split("@")[0] == "/lock":
-            _WAIT.clear()
-            _WAIT.update(do="old" if _pass() else "new", at=time.time())
-            say("🔐 আগে এখনকার পাসওয়ার্ডটা লিখে পাঠান। বাদ দিতে /cancel" if _pass() else ASK_NEW)
-            return True
-        if not _WAIT or time.time() - _WAIT["at"] > 300:
-            _WAIT.clear()
-            return False
-        if text.startswith("/") or not text:                     # anything else to do: forget the question
-            _WAIT.clear()
-            if text == "/cancel":
-                say("বাদ দেওয়া হলো।")
-                return True
-            return False
-        bot.api("deleteMessage", chat_id=bot.OWNER, message_id=m.get("message_id"))
-        return _typed(bot.db, text, say)
-    except Exception:  # noqa: BLE001
-        traceback.print_exc()
-        return bool(_WAIT)          # what was typed may be the password: nobody else handles it
+def allow(db, pw, upto):
+    """The owner says in the app "I gave this": (done?, what to show)."""
+    if not _pass():
+        return False, "আগে পাসওয়ার্ড সেট করুন।"
+    r = check_pass(pw)
+    if r != "ok":
+        return False, WRONG[r]
+    n, tot = approve(db, upto)
+    return True, "✅ %d টা অনুমোদন হয়েছে, মোট $%.2f। এখন তারা তুলতে পারবে।" % (n, tot) if n else "অনুমোদনের কিছু বাকি নেই।"
 
 
-def _typed(db, text, say):
-    do = _WAIT["do"]
-    if do in ("ok", "old"):
-        r = check_pass(text)
+def new_pass(old, new):
+    """Set it for the first time, or change it with the old one."""
+    if _pass():
+        r = check_pass(old)
         if r != "ok":
-            _WAIT.clear()
-            say("❌ পাসওয়ার্ড ভুল। আবার চাপুন।" if r == "bad" else "⛔ অনেকবার ভুল হয়েছে। এক ঘণ্টা পরে আবার চেষ্টা করুন।")
-            return True
-        if do == "old":
-            _WAIT.update(do="new", at=time.time())
-            say(ASK_NEW)
-            return True
-        upto = _WAIT["upto"]
-        _WAIT.clear()
-        n, tot = approve(db, upto)
-        say("✅ %d টা অনুমোদন হয়েছে, মোট $%.2f। এখন তারা তুলতে পারবে।" % (n, tot) if n else "অনুমোদনের কিছু বাকি নেই।")
-        return True
-    if do == "new":
-        if not strong(text):
-            _WAIT["at"] = time.time()
-            say("❌ কমপক্ষে ১০টা অক্ষর, ইংরেজি অক্ষর আর সংখ্যা দুটোই লাগবে। আরেকটা পাঠান।")
-            return True
-        _WAIT.update(do="again", new=text, at=time.time())
-        say("একই পাসওয়ার্ড আরেকবার পাঠান।")
-        return True
-    same = hmac.compare_digest(_WAIT.get("new", "").encode(), text.encode())
-    _WAIT.clear()
-    if same:
-        set_pass(text)
-        print("moneylock: password set", flush=True)
-    say("✅ পাসওয়ার্ড সেট হয়েছে। কাগজে লিখে রাখুন, কাউকে দেবেন না।" if same else "❌ দুইবার এক হয়নি। আবার /lock লিখুন।")
-    return True
+            return False, WRONG[r]
+    if not strong(new):
+        return False, "❌ কমপক্ষে ১০টা অক্ষর, ইংরেজি অক্ষর আর সংখ্যা দুটোই লাগবে।"
+    set_pass(new)
+    print("moneylock: password set", flush=True)
+    return True, "✅ পাসওয়ার্ড সেট হয়েছে। কাগজে লিখে রাখুন, কাউকে দেবেন না।"
 
 
 def run(bot):
     first = setup(bot.db)
-    say = lambda t, kb=None: bot._send_raw(bot.OWNER, t, kb)
+    import chatview
+    kb = {"inline_keyboard": [[chatview.open_btn("bn", "sec", "নিরাপত্তা পেজ খুলুন")]]}
+    say = lambda t, btn=None: bot._send_raw(bot.OWNER, t, kb if btn else None)
     if first and not _pass():
-        say("🔒 ব্যালেন্স তালা চালু হয়েছে।\n\nএখন থেকে মিন্ট ছাড়া কারো ব্যালেন্স বাড়লে, আপনার পাসওয়ার্ড ছাড়া সেই টাকা তোলা যাবে না।\n\n"
-            "পাসওয়ার্ড সেট করতে /lock লিখে পাঠান।")
+        say("🔒 ব্যালেন্স পাহারা চালু হয়েছে।\n\nএখন থেকে মিন্ট ছাড়া কারো ব্যালেন্স বাড়লে, আপনার পাসওয়ার্ড ছাড়া সেই টাকা তোলা যাবে না।\n\n"
+            "মিনি অ্যাপের নিরাপত্তা পেজে পাসওয়ার্ড সেট করুন।", True)
     bad = 0
     while True:
         try:
@@ -380,7 +335,7 @@ def run(bot):
             bad += 1
             print("moneylock: round failed", type(e).__name__, str(e)[:120], flush=True)
             if bad == 15:
-                say("🚨 ব্যালেন্স তালা কাজ করছে না, তাই উইথড্র আটকে আছে। Claude-কে জানান।")
+                say("🚨 ব্যালেন্স পাহারা কাজ করছে না\n\nকী হয়েছে: কার টাকা আসল তা মেলানো যাচ্ছে না।\nবট কী করেছে: উইথড্র আটকে রেখেছে।\nআপনার কাজ: Claude-কে বলুন।")
         time.sleep(EVERY)
 
 

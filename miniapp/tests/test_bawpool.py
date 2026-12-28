@@ -2,7 +2,7 @@
 free one; a hanging one is replaced; a changed wallet tool switches back to one worker per wallet. No network."""
 import os, sys, json, shutil, subprocess, threading, time, random, tempfile, collections, concurrent.futures as F
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bot"); H = tempfile.mkdtemp()
-for f in ("bawfast.py", "_bawd.mjs"): shutil.copy(os.path.join(SRC, f), H)
+for f in ("bawfast.py", "saleturn.py", "_bawd.mjs"): shutil.copy(os.path.join(SRC, f), H)
 os.makedirs(H + "/dist"); open(H + "/dist/package.json", "w").write('{"type":"module"}')
 # the same shape as the real tool: a login object kept in a class, the folder read when it is made, one command per start
 TOOL = r'''import {homedir as Pa} from "node:os";import fs from "node:fs";

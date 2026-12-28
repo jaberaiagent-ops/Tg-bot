@@ -144,6 +144,8 @@ def forged(init_data):
 def shut_out(user):
     """A blocked account does not get into the app at all (owner 2026-12-27, bot/banwall.py)."""
     try:
+        if int(user["id"]) == OWNER_ID:     # all of the owner's work is in here, unblocking too
+            return False
         with db() as c:
             u = c.execute("SELECT banned FROM users WHERE tg_id=?", (int(user["id"]),)).fetchone()
             if u and u["banned"]:
@@ -785,6 +787,8 @@ def _spool(tid, payload):
     tmp = os.path.join(SPOOL, "." + name + ".tmp")
     with open(tmp, "w") as fh:
         json.dump(payload, fh)
+    if payload.get("pw") or payload.get("new"):
+        os.chmod(tmp, 0o600)
     os.replace(tmp, os.path.join(SPOOL, name))
 
 
@@ -1002,6 +1006,8 @@ def act(user, body):
             return {"ok": False, "err": "bad"}
         out = {k: r.get(k) for k in ("ok", "hash", "err", "used", "other", "extra", "mined", "amount")}
         out["extra"] = _less(_RIDO.get(rid), out["extra"], r.get("xv"))
+        if tid == OWNER_ID and isinstance(r.get("d"), dict):
+            out["d"] = r["d"]
         return {"ok": True, "done": True, "res": out}
     if kind == "track":
         return track(tid)
@@ -1050,9 +1056,20 @@ def act(user, body):
             except Exception:  # noqa: BLE001
                 pass
         return out
-    if kind in ("awd", "aof", "apause", "awdsw", "alook", "ausers"):
+    if kind in ("awd", "aof", "apause", "awdsw", "alook", "ausers", "aown"):
         if tid != OWNER_ID:
             return {"ok": False, "err": "bad"}
+        if kind == "aown":          # the safety page: the bot does it (bot/ownerdesk.py) and answers under this rid
+            p = {k: str(body.get(k) or "")[:150] for k in ("do", "who", "why", "pw", "new")}
+            if p["do"] not in ("look", "ban", "unban", "ip", "allow", "pass"):
+                return {"ok": False, "err": "bad"}
+            try:
+                p["upto"] = int(body.get("upto") or 0)
+            except (TypeError, ValueError):
+                return {"ok": False, "err": "bad"}
+            rid = os.urandom(8).hex()
+            _spool(tid, dict(p, kind="owner", rid=rid))
+            return {"ok": True, "rid": rid}
         if kind == "alook":
             return dict(admin_live(), ok=True)
         if kind == "ausers":

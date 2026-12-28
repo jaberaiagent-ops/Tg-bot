@@ -254,23 +254,31 @@ def why_bn(why):
 
 
 def owner_alert(why, wid, amt, open_n=None, open_sum=None):
-    t = ("\u26A0\uFE0F *Vondo Pay: উইথড্র পেন্ডিং*\n"
-         "%s\n\n"
-         "\u2022 #%s  *$%.2f*\n" % (why_bn(why), wid, float(amt)))
-    if open_n:
-        t += "\u2022 মোট পেন্ডিং: %d টা · $%.2f\n" % (open_n, float(open_sum or 0))
-    t += ("\nসমস্যা ঠিক হলেই (USDT জমা / BNB গ্যাস / চালু) পেন্ডিং উইথড্র "
-          "নিজে থেকেই ইউজারের কাছে চলে যাবে। চাইলে কার্ডে *APPROVE + PAY* চাপতে পারেন।")
-    return t
+    n, tot = open_n or 1, float(open_sum if open_n else amt)
+    return ("\u26A0\uFE0F *উইথড্র আটকে আছে*\n\nকয়টা: %d টা, মোট $%.2f\nকেন: %s\n"
+            "বট কী করছে: সমস্যা ঠিক হলেই নিজে পাঠিয়ে দেবে।\nআপনার কাজ: %s" % (n, tot, why_bn(why), todo(why)))
+
+
+def todo(why):
+    """What the owner can do about it."""
+    w = str(why or "")
+    if w.startswith("short:"):
+        return "কন্ট্রাক্টে USDT জমা দিন।"
+    if w == "vault paused":
+        return "মিনি অ্যাপের কন্ট্রাক্ট পেজ থেকে চালু করুন।"
+    if w.startswith("gas wallet low"):
+        return "বটের গ্যাস ওয়ালেটে 0.01 BNB পাঠান।"
+    if w.startswith(("over vault max", "vault operator")):
+        return "Claude-কে বলুন।"
+    return "আধা ঘণ্টায় ঠিক না হলে Claude-কে বলুন।"
 
 
 def health_alert(why):
-    return ("\u26A0\uFE0F *Vondo Pay: কন্ট্রাক্টে সমস্যা*\n%s\n\n"
-            "এখন কেউ উইথড্র দিলে সেটা পেন্ডিং থাকবে। ঠিক করলে নিজে থেকেই পাঠানো হবে।\n"
-            "মিনি অ্যাপ → অ্যাডমিন → পেমেন্ট দেখুন।" % why_bn(why))
+    return ("\u26A0\uFE0F *উইথড্র এখন যাচ্ছে না*\n\nকেন: %s\nবট কী করছে: নতুন উইথড্র জমা রাখছে, ঠিক হলেই নিজে পাঠাবে।\nআপনার কাজ: %s"
+            % (why_bn(why), todo(why)))
 
 
-_AR = {"t": 0, "sent": {}}
+_AR = {"t": 0, "sent": {}, "bad": 0}
 
 
 def _once(key, every):
@@ -278,6 +286,14 @@ def _once(key, every):
     if now - _AR["sent"].get(key, 0) < every:
         return False
     _AR["sent"][key] = now
+    return True
+
+
+def trouble(why):
+    """True when the owner has to be told: one message for one trouble, not one for each withdrawal."""
+    if not _once("s:" + str(why).split(":")[0], 6 * 3600):
+        return False
+    _AR["bad"] = _AR["bad"] or time.time()
     return True
 
 
@@ -302,9 +318,12 @@ def auto_retry(db, notify, enqueue, every=20):
     ok, why = ready(0)
     if not ok:
         key = "h:" + str(why).split(":")[0]
-        if _once(key, 1800 if rows else 6 * 3600):
+        _AR["miss"] = _AR.get("miss", 0) + 1
+        if _AR["miss"] >= 3 and _once(key, 6 * 3600):       # one odd answer of the chain is no trouble
             notify(health_alert(why).replace("*", ""))
+            _AR["bad"] = _AR["bad"] or time.time()
         return []
+    _AR["miss"] = 0
     try:  # money already handed to the worker but not yet paid out
         with db.conn() as c:
             need = float(c.execute("SELECT COALESCE(SUM(amount),0) FROM withdrawals"
@@ -319,7 +338,7 @@ def auto_retry(db, notify, enqueue, every=20):
             continue                # only this one waits, the others are paid
         ok, why = ready(need + amt, amt)
         if not ok:
-            if _once("s:" + str(why).split(":")[0], 1800):
+            if trouble(why):
                 tot = sum(float(x["amount"]) for x in rows)
                 notify(owner_alert(why, w["id"], amt, len(rows), tot).replace("*", ""))
             break
@@ -329,4 +348,8 @@ def auto_retry(db, notify, enqueue, every=20):
         need += amt
         enqueue(w)
         out.append(w["id"])
+    if _AR["bad"] and (out or not rows):
+        m = int((time.time() - _AR["bad"]) // 60)
+        _AR["bad"], _AR["sent"] = 0, {}
+        notify("✅ ঠিক হয়েছে: উইথড্র\n\n%s আবার যাচ্ছে।%s" % ("%d মিনিট পর" % m if m else "এখন", " আটকে থাকা %d টা পাঠানো হচ্ছে।" % len(out) if out else ""))
     return out

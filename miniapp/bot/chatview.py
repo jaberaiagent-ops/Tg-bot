@@ -21,6 +21,8 @@ _ASK = {}       # tg id -> when his wallets were last asked for Developer Mode
 _LAST = {}      # tg id -> (message id, when): the last "open the app" card
 
 OPEN = {
+    "adm": ("\U0001F6E1  *অ্যাডমিনের সব কাজ এখন মিনি অ্যাপে*\n" + LINE + "\n\nএই চ্যাটে শুধু জরুরি খবর আসবে।",
+            "\U0001F6E1  *Admin work is done in the mini app*\n" + LINE + "\n\nThis chat only brings important news."),
     "offers": ("\U0001F680  *মিন্ট + সেল এখন মিনি অ্যাপে*\n" + LINE + "\n\nনিচের বাটনে চাপুন, অফার বেছে অ্যাপেই কাজ শুরু করুন।",
                "\U0001F680  *Mint + Sell runs in the mini app*\n" + LINE + "\n\nTap below, pick an offer and start it there."),
     "wd": ("\U0001F4E4  *উইথড্র এখন মিনি অ্যাপে*\n" + LINE + "\n\nনিচের বাটনে চাপলে সরাসরি উইথড্রর পেজ খুলবে।",
@@ -158,8 +160,6 @@ def main(bot, chat, tid, lang, mid=None):
             [{"text": L("btn_history"), "callback_data": "history"}, {"text": L("btn_board"), "callback_data": "m_board"}],
             [{"text": "\U0001F45B " + _p(lang, "ওয়ালেট", "Wallets"), "callback_data": "wallets"},
              {"text": L("btn_settings"), "callback_data": "settings"}]]
-    if tid == bot.OWNER:
-        rows.append([{"text": L("adm_menu"), "callback_data": "m_adm"}])
     kb = {"inline_keyboard": rows}
     if mid:
         r = bot.edit(chat, mid, text, kb) or {}
@@ -354,14 +354,17 @@ def lost(bot, tid, rows):
 
 
 # ---- buttons and words of the chat ----
+ADMIN = ("m_adm", "adm_", "wdap:", "wdno:", "mlok:")      # buttons on old messages of the owner
 _WD = ("wdok:", "wdp:", "wdcus:", "wdamt:", "wdchg:")
 
 
 def press(bot, chat, tid, lang, data):
-    """True: answered here. Everything not named here (language, boards, admin, close) stays with the bot."""
+    """True: answered here. Everything not named here (language, boards, close) stays with the bot."""
     if app(chat):
         return False
-    if data in ("offers", "offers_soon"):
+    if tid == bot.OWNER and data.startswith(ADMIN):
+        open_app(bot, chat, tid, lang, "adm")
+    elif data in ("offers", "offers_soon"):
         offers(bot, chat, tid, lang)
     elif data == "offhist":
         past(bot, chat, tid, lang)
@@ -400,6 +403,10 @@ def text(bot, chat, tid, lang, key, state):
     """Words of the old keyboard, and people the old chat was still asking for an address or an amount."""
     if app(chat):
         return False
+    if tid == bot.OWNER and (key == "adm_menu" or state == "bc"):
+        bot.db.set_state(tid, "idle")
+        open_app(bot, chat, tid, lang, "adm")
+        return True
     if state in ("wd_addr", "wd_custom", "wd_confirm"):
         bot.db.set_state(tid, "idle")
         if not key:

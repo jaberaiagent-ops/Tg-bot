@@ -13,6 +13,9 @@ In both landed cases the reward is credited (once per mint hash, as everywhere e
 The guard never sends a transaction itself.
 """
 import importlib
+import json
+import os
+import re
 import threading
 import time
 
@@ -158,7 +161,7 @@ def _one(g, now):
         of.get("name"), o["id"], "টোকেন আছে, সেল চলছে" if left > 0 else "সেল আগেই হয়ে গেছে", rw))
 
 
-_SEEN, _TRY = set(), {}
+_SEEN, _TRY, _HELPED = set(), {}, set()
 
 
 def _find_mint(of, eng, address, since, now):
@@ -238,6 +241,22 @@ def _orphan(r, now):
                   % (r["id"], r["address"]))
 
 
+def _helped():
+    """What the seller beside the bot has sold (sellhelp.py): the hash of its sale goes into the order."""
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "sellhelp.json")) as f:
+            sold = json.load(f).get("sold") or {}
+    except (OSError, ValueError):
+        return
+    for k, v in sold.items():
+        if k in _HELPED or not re.fullmatch(r"0x[0-9a-fA-F]{64}", str(v[0])):
+            continue
+        with db.conn() as c:
+            if c.execute("SELECT 1 FROM orders WHERE id=? AND status='done'", (int(k),)).fetchone():
+                c.execute("UPDATE orders SET sell_hash=? WHERE id=? AND coalesce(sell_hash,'')=''", (v[0], int(k)))
+                _HELPED.add(k)
+
+
 def _tell(txt):
     try:
         from bot import notify_owner
@@ -258,6 +277,7 @@ def tick(now=None):
         except Exception as e:  # noqa: BLE001
             print("sellguard", g["hash"][:12], str(e)[:120], flush=True)
     _orphans(now)
+    _helped()
 
 
 def _loop():

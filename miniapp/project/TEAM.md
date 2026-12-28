@@ -6,15 +6,15 @@ one head. All heads work at the same time. The lead alone puts the results toget
 | Head | Looks after | Files |
 |---|---|---|
 | `vp-files` | backups, lost files, disk, what may be deleted | project/safekeeper.py, project/binman.py |
-| `vp-offers` | offers from the site, opening, closing, first 10,000 shares | fastwatch, upcoming, offerpost |
+| `vp-offers` | offers from the site, opening, closing, first 10,000 shares | fastwatch, upcoming, offerpost, offercard |
 | `vp-money` | rewards, balances, boards, who was paid what | payrate, taskbook, moneylock |
 | `vp-line` | order numbers, who is overtaken, orders that hang, too little BNB | orderflow, walorder |
 | `vp-mint` | mint speed, lost races, Binance's limit | racefast, simplemint, bawfast, rpcpool |
-| `vp-sell` | sales at once after the mint, stuck tokens, loss | sellguard |
+| `vp-sell` | sales at once after the mint, stuck tokens, loss | sellguard, sellhelp, saleturn |
 | `vp-wallets` | connect, login ended, Developer Mode, Agent ID, transfers, withdrawals | sesswatch, devmode, pairfast, fundlock, vault* |
-| `vp-security` | attackers, floods, bans | banwall, ipwatch, server/ipbook, server/wall.json |
+| `vp-security` | attackers, floods, bans | banwall, ipwatch, ownerdesk, server/ipbook, server/wall.json |
 | `vp-app` | mini app pages, three languages, texts | v2, app, server/server.py, appbridge |
-| `vp-channel` | channel cards, messages to users, receipts | channelpost, receipt, chatview, taskwatch |
+| `vp-channel` | channel cards, messages to users and owner, receipts | channelpost, receipt, chatview, ownerchat, taskwatch |
 
 ## What every head keeps to
 1. `miniapp/RULES.md` first. A fix that breaks a rule is no fix: say so instead.
@@ -42,4 +42,4 @@ and ask on a copy of the login folder. Without the bot's variables the tool cann
 every wallet, which looks like a disaster and is none (28 Dec 2026). `"baw_pool": 0` in `tune.json` turns the shared workers off at once.
 
 **Watchers around the bot, each in its own small container:** `vondopay-project` copies (safekeeper), `vondopay-bin` junk (binman),
-`vondopay-watch` alarms and the message with the running orders (watch), `vondopay-book` live figures (livebook). None of them can hold up a mint.
+`vondopay-watch` alarms (watch), `vondokeep` starts the bot and the second seller again (keeper), `vondopay-book` live figures (livebook). None of them can hold up a mint.

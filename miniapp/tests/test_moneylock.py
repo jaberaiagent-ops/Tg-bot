@@ -95,27 +95,21 @@ mint(11, 11); w11 = wd(11, 2.0); vaultwd._AR.update(t=0, sent={}); q = []
 got = vaultwd.auto_retry(db, lambda t: None, q.append, every=0)
 ok("held ones do not block the others", w in got and w11 in got and w4 not in got and w2 not in got, got)
 ok("real one is paid", vaultwd.pay(w11, A, 2.0, {}).get("ok") and fake.paid[-1][0] == w11)
-# ---- password and button
-log = []
-bot = types.SimpleNamespace(OWNER=1, db=db, _send_raw=lambda c, t, k=None: log.append(t), answer_cb=lambda i: None, api=lambda m, **k: log.append((m, k.get("message_id"))))
-say_in = lambda t, frm=1, chat=1: ml.update(bot, {"message": {"message_id": 5, "from": {"id": frm}, "chat": {"id": chat}, "text": t}})
-tap = lambda d, frm=1: ml.update(bot, {"callback_query": {"id": "1", "from": {"id": frm}, "data": d, "message": {"chat": {"id": frm}}}})
-big = 10 ** 6
-ok("strangers cannot use it", not tap("mlok:%d" % big, 4) and not say_in("/lock", 4, 4) and not log)
-ok("normal owner messages pass", not say_in("hello") and not tap("adm_pause"))
-tap("mlok:%d" % big); ok("no password yet: nothing approved", not ml._WAIT and "/lock" in log[-1])
-say_in("/lock"); say_in("short1"); ok("weak password refused", ml._pass() is None and ml._WAIT)
-say_in("Correct horse 77"); say_in("Correct horse 78"); ok("two different ones refused", ml._pass() is None)
-say_in("/lock"); say_in("Correct horse 77"); say_in("Correct horse 77"); ok("password set, message removed", ml._pass() and ("deleteMessage", 5) in log)
+# ---- password, from the app's safety page (ownerdesk.py)
+big = 10 ** 6; PW = "Correct horse 77"
+ok("no password yet: nothing approved", not ml.allow(db, "x", big)[0] and not ml.may_pay(db, 10, w2, rpc)[0])
+ok("weak password refused", not ml.new_pass("", "short1")[0] and ml._pass() is None)
+ok("password set", ml.new_pass("", PW)[0] and ml._pass())
 ok("password is not stored readable", "horse" not in open(T + "/lock/pass.json").read() and oct(os.stat(T + "/lock/pass.json").st_mode)[-3:] == "600")
-tap("mlok:%d" % big); say_in("wrong wrong 1"); ok("wrong password: still held", not ml.may_pay(db, 10, w2, rpc)[0])
+ok("a new one only with the old one", not ml.new_pass("", "Another horse 9")[0] and not ml.new_pass("wrong 12345", "Another horse 9")[0] and ml.new_pass(PW, PW)[0])
+ok("wrong password: still held", not ml.allow(db, "wrong wrong 1", big)[0] and not ml.may_pay(db, 10, w2, rpc)[0])
 gid = db.conn().execute("SELECT id FROM ledger WHERE ref='gift:1'").fetchone()[0]
 db.credit_once(2, 1.0, kind="bonus", ref="gift:2")
-tap("mlok:%d" % gid); say_in("Correct horse 77"); ok("right password: gift can be taken", ml.may_pay(db, 10, w2, rpc)[0], log[-3:])
+r = ml.allow(db, PW, gid); ok("right password: gift can be taken", r[0] and ml.may_pay(db, 10, w2, rpc)[0], r)
 ok("newer money is not approved with it", not ml.may_pay(db, 2, wd(2, 1.0), rpc)[0])
-ok("a taken back tap leaves nothing open", not ml._WAIT and not say_in("Correct horse 77"))
-for _ in range(5): tap("mlok:%d" % big); say_in("wrong wrong 1")
-tap("mlok:%d" % big); say_in("Correct horse 77"); ok("five wrong ones lock for an hour", "ঘণ্টা" in log[-1])
+import threading
+th = [threading.Thread(target=ml.allow, args=(db, "wrong wrong 1", big)) for _ in range(6)]; [t.start() for t in th]; [t.join() for t in th]
+r = ml.allow(db, PW, big); ok("five wrong ones lock for an hour", not r[0] and "ঘণ্টা" in r[1], r); ok("... and for a new password too", not ml.new_pass(PW, "Another horse 9")[0])
 b = json.load(open(T + "/lock/base.json")); b["d"] = b["d"].replace('"bal": {', '"bal": {"4": 99, '); json.dump(b, open(T + "/lock/base.json", "w"))
 ok("changed start balances: nothing is paid", ml.may_pay(db, 4, w4, rpc) == (False, "broken"))
 os.remove(T + "/lock/base.json"); ok("lost file: no silent new start", ml.setup(db) is False and ml.may_pay(db, 11, None, rpc)[1] == "broken")

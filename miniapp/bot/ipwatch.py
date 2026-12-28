@@ -2,11 +2,11 @@
 
 The app writes down which address each user comes from and which address misbehaves (server/ipbook.py), the wall
 writes down whom it shut out (server/wall.json). Every minute each new attacker's address goes to the owner, and the two
-lists are compared; a match goes to the owner too, with the user's name and wallets. NOBODY is blocked here: the owner decides (/ban), because people on one phone network
+lists are compared; a match goes to the owner too, with the user's name and wallets. NOBODY is blocked here: the owner decides, because people on one phone network
 share an address. A home line keeps its address, so a match on one that few people use says the most.
 
-Owner, in the bot chat:  /ip            the addresses that attacked, and who was seen on them
-                         /ip <id or address>   the addresses of a user, or the users of an address
+The lists are on the safety page of the mini app (ownerdesk.py): the addresses that attacked and who was seen on
+them, the addresses of a user, or the users of an address.
 """
 import ipaddress
 import os
@@ -129,14 +129,16 @@ def text(tid, ip, src, exact, what):
             "ইউজার: %s\nআইপি: %s\n%sআইপিটা যা করেছে: %s (%s)\nকতটা নিশ্চিত: %s\n\n"
             "এই আইপি থেকে ইউজার: %d বার এসেছে, ওয়ালেট কানেক্ট %d বার, মিন্ট %d বার, শেষবার %s\n"
             "মোট কাজ %d, কানেক্ট থাকা ওয়ালেট %d%s\n\n"
-            "কাউকে ব্লক করা হয়নি। ওয়ালেট সহ ব্লক করতে লিখুন: /ban %d"
+            "বট কী করেছে: কাউকে ব্লক করেনি।\nআপনার কাজ: ওয়ালেট সহ ব্লক করতে চাইলে নিচের বাটনে যান (আইডি %d)।"
             % (who, ip, "" if exact else "অ্যাটাকের আইপি: %s\n" % src, WHY[what[0]], _when(what[2]), sure,
                s[0][2], s[0][3], s[0][4], _when(s[0][1]), done, len(W),
                "".join("\n• " + a for a in W[:10]) + ("\n• …" if len(W) > 10 else ""), tid))
 
 
-def _tell(msg):
-    r = _BOT[0].api("sendMessage", chat_id=_BOT[0].OWNER, text=msg[:4000], disable_web_page_preview=True)
+def _tell(msg, tid=""):
+    import chatview
+    r = _BOT[0].api("sendMessage", chat_id=_BOT[0].OWNER, text=msg[:4000], disable_web_page_preview=True, reply_markup={
+        "inline_keyboard": [[chatview.open_btn("bn", "sec_%s" % tid if tid else "sec", "নিরাপত্তা পেজ খুলুন")]]})
     return bool((r or {}).get("ok"))
 
 
@@ -152,7 +154,9 @@ def attacks(now=None):
     for tid, ip, src, exact, _ in matches(now):
         M.setdefault(src, []).append(tid)
     new.sort(key=lambda x: -x[1][2])
-    out = ["🚨 আমাদের বটে আক্রমণ হয়েছে, আইপি %d টা" % len(new)]
+    hit = {t for ip, _ in new for t in M.get(ip, ())}
+    out = ["🚨 কেউ বট স্লো করার চেষ্টা করছে\n\nকী হয়েছে: %d টা আইপি থেকে আক্রমণ এসেছে।\nবট কী করেছে: সব আটকে দিয়েছে, বট ঠিকমতো চলছে।\nআপনার কাজ: %s" % (
+        len(new), "এর সাথে %d জন ইউজারের মিল আছে, আলাদা মেসেজে নাম দেখুন।" % len(hit) if hit else "কিছু করতে হবে না।")]
     for ip, v in new[:15]:
         out.append("\n🌐 %s\n%s (%s)\n%s\n%s" % (
             ip, WHY[v[0]], _when(v[2]),
@@ -160,7 +164,7 @@ def attacks(now=None):
             "⚠️ এই আইপির সাথে %d জন ইউজারের মিল আছে, নাম আলাদা মেসেজে" % len(set(M[ip])) if ip in M
             else "কোনো ইউজারের সাথে মিল নেই"))
     if len(new) > 15:
-        out.append("\nআরও %d টা, দেখতে লিখুন /ip" % (len(new) - 15))
+        out.append("\nআরও %d টা, নিরাপত্তা পেজে দেখুন।" % (len(new) - 15))
     if not _tell("\n".join(out)):
         return 0
     with db.conn() as c:
@@ -182,7 +186,7 @@ def look(now=None):
                 continue
         if n >= 5:                          # the rest a minute later
             break
-        if _tell(text(tid, ip, src, exact, what)):
+        if _tell(text(tid, ip, src, exact, what), tid):
             n += 1
             with db.conn() as c:
                 c.execute("INSERT OR REPLACE INTO ip_told VALUES(?,?,?)", (k, tid, now))
@@ -214,14 +218,6 @@ def listing(word=""):
         out.append("\n%s\n%s, শেষ %s\n%s" % (ip, WHY[v[0]], _when(v[2]),
                                           "মিল: " + ", ".join(M[ip][:8]) if ip in M else "কোনো ইউজারের সাথে মিল নেই"))
     return "\n".join(out)
-
-
-def command(parts):
-    try:
-        _tell(listing(parts[1] if len(parts) > 1 else ""))
-    except Exception as e:  # noqa: BLE001
-        traceback.print_exc()
-        _tell("হয়নি: %s" % str(e)[:150])
 
 
 def _loop():

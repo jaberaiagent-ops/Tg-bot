@@ -96,9 +96,9 @@ def look(db, notify, vp=None, vault=None, path=None):
             if str(h) in known:
                 continue
             print("vaultguard: NOT OURS", wid, to, amt, h, flush=True)
-            notify("🚨 Vondo Pay: কন্ট্রাক্ট থেকে এমন টাকা বের হয়েছে যা বট পাঠায়নি!\n$%.2f → %s\nhttps://bscscan.com/tx/%s\n\n"
-                   "%s\nএখনই মিনি অ্যাপের কন্ট্রাক্ট পেজে আপনার ওয়ালেট দিয়ে PAUSE চাপুন, তারপর টাকা তুলে নিন।"
-                   % (amt, to, h, "উইথড্র বন্ধ করে দিয়েছি।" if off else "উইথড্র বন্ধ করা যায়নি।"))
+            notify("🚨 কন্ট্রাক্ট থেকে এমন টাকা গেছে যা বট পাঠায়নি\n\nকী হয়েছে: $%.2f গেছে %s ঠিকানায়।\nhttps://bscscan.com/tx/%s\n"
+                   "বট কী করেছে: %s\nআপনার কাজ: এখনই মিনি অ্যাপের কন্ট্রাক্ট পেজে আপনার ওয়ালেট দিয়ে PAUSE চাপুন, তারপর টাকা তুলে নিন।"
+                   % (amt, to, h, "উইথড্র বন্ধ করে দিয়েছে।" if off else "উইথড্র বন্ধ করতে পারেনি।"))
             known = (known + " " + str(h))[-2000:]
         db.meta_set(SEEN, known)
         db.meta_set(STATE, last)

@@ -19,6 +19,8 @@ import tempfile
 import threading
 import time
 
+import saleturn
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 MAX = 32            # workers in all, about 50 MB each
 KEEP = 20           # seconds a wish for workers counts; the race repeats it every 5. Never close them when a
@@ -50,6 +52,7 @@ SALE = "0x791ac947"         # tokens -> BNB on the exchange, the sale of every o
 _NO = {}            # slot -> (refusals of its sale in a row, when the last one came)
 TRIES, STEP = 8, 2.0        # so many refusals (3 to 4 s, every price step was tried) and it asks every 2 s only: a few
                     # sales that cannot go through used up every question, and nobody else could mint (2026-12-28)
+_TURN = {}          # request id of a prepared sale -> its wallet, see saleturn.py
 _PASS = {}          # slot -> until when its checked sale may be sent although the others are quiet
 _RL = threading.Lock()
 
@@ -122,6 +125,13 @@ def ask_sale():
 def _is_sale(args):
     a = list(args)
     return a[:2] == ["contract-call", "preview"] and "--inputData" in a[:-1] and str(a[a.index("--inputData") + 1]).startswith(SALE)
+
+
+def rid_of(out):
+    """The request id in the answer to a preview."""
+    d = out.get("data") if isinstance(out, dict) else None
+    d = d if isinstance(d, dict) else {}
+    return d.get("requestId") or d.get("request_id") or (d.get("request") or {}).get("requestId")
 
 
 def wait(sec):
@@ -406,14 +416,24 @@ def run(slot, *args, timeout=180):
     if not args or args[0] not in CMDS or not on():
         return OLD["run"](slot, *args, timeout=timeout)
     if _is_sale(args):
+        frm = args[args.index("--from") + 1] if "--from" in args[:-1] else ""
+        if not saleturn.take(frm):
+            return {"success": False, "error": {"message": saleturn.BUSY}}
         n, at = _NO.get(slot, (0, 0.0))
         if n >= TRIES:
             time.sleep(min(STEP, max(0.0, at + STEP - time.time())))
         if not ask_sale():
+            if saleturn.WHO != "bot":       # silenced itself: the helper does not keep the bot waiting for that
+                saleturn.give(frm)
             return json.loads(json.dumps(MANY))
         out = _run(slot, args, timeout)
         if isinstance(out, dict) and out.get("success"):
             _PASS[slot] = time.time() + 30
+            rid = rid_of(out)
+            if rid:
+                if len(_TURN) > 500:
+                    _TURN.clear()
+                _TURN[rid] = frm
             _NO.pop(slot, None)
         else:
             _NO[slot] = (_NO.get(slot, (0, 0.0))[0] + 1 if time.time() - at < 60 else 1, time.time())
@@ -465,6 +485,9 @@ def execute(slot, request_id):
     if not on():
         return OLD["execute"](slot, request_id)
     args = ("contract-call", "execute", "--requestId", request_id)
+    sale = _TURN.pop(request_id, None)
+    if sale and not saleturn.take(sale, sent=True):
+        return {"__error": saleturn.BUSY}
     if not ask() and _PASS.pop(slot, 0) < time.time():
         return {"__error": MANY["error"]["message"]}
     w = _take(slot, newest=True, wait=0.5)
