@@ -95,3 +95,7 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
     or longer for a check a second one opens by itself, from 0.80 s a third; each goes for a serial of its own, all share one line (lowest
     order number first) and one count of questions to Binance. Not after a 429 and not when our own server is full. Separate
     servers or addresses to get past Binance's limit are not used: that could cost the users their wallets. `"race_more": 1` = off.
+26. **A wallet can have its user's own name** (owner 2026-12-28): whose Binance it is, for when a face is needed. It stands on
+    top of the card, the .ai name and the address below. Kept in the same `word_<tg id>.json` as the numbers (bot/walorder.py),
+    also while the wallet is off; no other user sees it. Only the pencil opens it, a tap on the name opens the wallet.
+    Right below the BNB stands what it is worth, then USDT; the .ai name is shown on every phone. The BNB price itself is not shown there.

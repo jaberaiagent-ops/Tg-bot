@@ -1187,6 +1187,14 @@ def act(user, body):
             rows = _walrows(c, tid)
         return {"ok": True, "w": walorder.arrange(SPOOL, tid, rows, a, n)}
     addr = str(body.get("addr") or "").strip().lower()
+    if kind == "wname":   # the user's own name for a wallet (whose Binance it is)
+        n, text = body.get("n"), body.get("name")
+        if not re.match(r"^0x[0-9a-f]{40}$", addr) or not isinstance(text, str) or len(text) > 200 or type(n) is not int or not 0 < n < now * 1000 + 864e5:
+            return {"ok": False, "err": "bad"}
+        with db() as c:
+            rows = _walrows(c, tid)
+        kept = walorder.name(SPOOL, tid, rows, addr, text, n)
+        return {"ok": False, "err": "own"} if kept is None else {"ok": True, "name": kept}
     if kind == "txwarm":   # the wallet's page is open: a transfer may follow
         if re.match(r"^0x[0-9a-f]{40}$", addr) and now - _TXW.get((tid, addr), 0) > 40:
             with db() as c:
@@ -1480,9 +1488,11 @@ def _me(user):
         used[a] = sorted({o for x, o in own if x == a} | {o for o, t in sh["used"].get(a, ()) if t != tid}, key=str)
     bals = _ME_ROOM.away(balances, [w["address"] for w in uniq])
     devs = dev_state(tid)
+    own_nm = walorder.names(SPOOL, tid)
     wallets = [{"addr": short(w["address"]), "full": w["address"],
                 "dev": devs.get((w["address"] or "").lower(), [None])[0],
                 "name": w["handle"] or w["label"] or short(w["address"]),
+                "nm": own_nm.get((w["address"] or "").lower(), ""),
                 "active": devs.get((w["address"] or "").lower(), [None])[0] != -2, "bnb": b, "usdt": us,
                 "used": used.get((w["address"] or "").lower(), [])} for w, (b, us) in zip(uniq, bals)]
     hmap = {a: n for a, n in names_all.items() if n}

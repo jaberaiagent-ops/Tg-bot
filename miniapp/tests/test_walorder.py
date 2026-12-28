@@ -25,6 +25,17 @@ def many(k):
         L = [A(i) for i in range(1, 6)]; random.shuffle(L); w.arrange(D, 7, R, L, 1000 + n); w.places(D, 7, R + [(A(50 + k), 1)])
 T = [threading.Thread(target=many, args=(k,)) for k in range(4)]; [t.start() for t in T]; [t.join() for t in T]
 o = w.read(D, 7)[0]; ok("many at once: complete, no doubles", len(o) == len(set(o)) == 9 and json.load(open(D + "/word_7.json")), o)
+# the user's own names
+N = lambda a, t, n, rows=R: w.name(D, 7, rows, a, t, n)
+ok("name kept", N(A(2), "  আম্মু ", 50) == "আম্মু" and w.names(D, 7) == {A(2): "আম্মু"})
+w.arrange(D, 7, R, [A(5), A(1)], 5000); w.places(D, 7, R + [(A(90), 1)]); ok("name stays when wallets move or come", w.names(D, 7) == {A(2): "আম্মু"} and w.read(D, 7)[0][-1] == A(90))
+ok("name does not move the wallets", N(A(3), "x", 51) == "x" and P(R)[:2] == [5, 1])
+ok("a late older name is not taken", N(A(2), "old", 49) == "আম্মু")
+ok("not his wallet: nothing written", N(A(99), "x", 60) is None and A(99) not in w.names(D, 7))
+ok("a wallet that is off keeps its name", N(A(2), "মা", 61, [(A(2), 0)]) == "মা" and w.names(D, 7)[A(2)] == "মা")
+ok("cleaned: one line, no direction signs, 24 long", N(A(4), "a\n\u202eb\x00 c", 62) == "a b c" and len(N(A(4), "z" * 90, 63)) == 24)
+ok("Bengali joiner stays", N(A(4), "র\u200d্যাব", 64) == "র\u200d্যাব" and N(A(4), "\u200d", 65) == "")
+ok("empty takes it away", N(A(2), " ", 66) == "" and A(2) not in w.names(D, 7)); ok("nobody else has them", w.names(D, 8) == {})
 # server
 c = sqlite3.connect(D + "/bot.db")
 c.executescript("""create table users(tg_id,banned);insert into users values(1,0),(2,0);create table orders(tg_id,address,status,created,updated,mint_hash,offer);
@@ -35,6 +46,10 @@ S.SPOOL = D; n = [int(time.time() * 1000)]
 act = lambda t=1, **b: S.act({"id": t}, b)
 r = act(kind="worder", addrs=[A(2), A(1), A(4)], n=n[0]); ok("server: saved, others' wallets left out", r == {"ok": True, "w": [A(2), A(1)]}, r)
 for b in ({"addrs": []}, {"addrs": "x"}, {"addrs": ["0x1"]}, {"addrs": [A(1)], "n": "z"}, {"addrs": [A(1)], "n": 10 ** 18}): ok("server: bad list refused", act(kind="worder", **dict({"n": n[0]}, **b))["ok"] is False, b)
+r = act(kind="wname", addr=A(1), name="<b>রাকিব</b>", n=n[0]); ok("server: name saved", r == {"ok": True, "name": "<b>রাকিব</b>"} and w.names(D, 1) == {A(1): "<b>রাকিব</b>"}, r)
+ok("server: order still there", w.read(D, 1)[0][:2] == [A(2), A(1)])
+ok("server: name for another user's wallet refused", act(kind="wname", addr=A(4), name="x", n=n[0]) == {"ok": False, "err": "own"})
+for b in ({"addr": "0x1"}, {"name": 5}, {"name": "x" * 201}, {"n": "1"}, {"n": True}, {"n": 10 ** 18}, {"n": 0}): ok("server: bad name refused", act(kind="wname", **dict({"addr": A(1), "name": "x", "n": n[0]}, **b)) == {"ok": False, "err": "bad"}, b)
 def tr(to, t=1, frm=A(1)): S._LAST_ACT.clear(); S._TXS.clear(); return act(t, kind="transfer", addr=frm, to=to, coin="BNB", amount=0.001)
 q = lambda: [f for f in os.listdir(D) if f.endswith(".req")]
 ok("transfer to an own wallet", tr(A(2))["ok"] and len(q()) == 1)
