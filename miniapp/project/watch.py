@@ -53,8 +53,15 @@ def app(now):
 
 
 def live():
-    d = js(A + "offers.json")
-    return [o["id"] for o in (d["offers"] if isinstance(d, dict) else d) if o.get("live") and not o.get("ended")]
+    """Offers people can mint now: a sold-out one keeps its "live" mark, over.json knows it."""
+    d, over = js(A + "offers.json"), {}
+    try:
+        over = js(D + "/vondoapp/spool/over.json")
+    except Exception:  # noqa: BLE001
+        pass
+    gone = set(over.get("sold") or {}) | set(over.get("gone") or {})
+    return [o["id"] for o in (d["offers"] if isinstance(d, dict) else d)
+            if o.get("live") and not o.get("ended") and o["id"] not in gone]
 
 
 def offers(now):
