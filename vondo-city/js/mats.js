@@ -116,11 +116,12 @@ export function makeMaterials(hi) {
   const wood = makeTex(256, (u, v) => { const pl = Math.floor(u * 5), t = hash(pl, 3), gr = vnoise(u * 60, v * 4 + pl * 7, 60), e = Math.min((u * 5) % 1, 1 - (u * 5) % 1), j = Math.min(1, e / .04); const b = (.62 + t * .16 + gr * .26) * (.55 + .45 * j); return [b, b * .94, b * .86, j + gr * .5]; }, 1.8, 1.6);
   const tile = makeTex(256, (u, v) => { const fx = (u * 4) % 1, fy = (v * 4) % 1, e = Math.min(fx, 1 - fx, fy, 1 - fy), j = Math.min(1, e / .02), n = fbm(u, v, 6); const b = (.86 + n * .12) * (.7 + .3 * j); return [...g(b), j]; }, 1.2, 2.4);
   const sand = makeTex(256, (u, v) => { const n = fbm(u, v, 6), s = vnoise(u * 120, v * 120, 120), w = Math.sin((v * 6 + n * 1.2) * 6.283) * .5 + .5; const b = .72 + n * .14 + (s - .5) * .1 + w * .04; return [b, b * .95, b * .84, w * .8 + s * .5]; }, 1.6, 4);
+  const tin = makeTex(256, (u, v) => { const w = Math.sin(u * 8 * 6.283) * .5 + .5, n = fbm(u, v, 5), st = vnoise(u * 40, v * 3, 40), j = v % .5 < .012 ? .7 : 1; const b = (.62 + w * .26 + (n - .5) * .16) * j, r = Math.max(0, n * .7 + st * .5 - .62) * 1.6; return [b * (1 - r * .1), b * (1 - r * .42), b * (1 - r * .62), w * 2.4]; }, 2.6, 1.2);
   const wn = makeTex(256, (u, v) => { const n = fbm(u, v, 6, 5); return [1, 1, 1, n]; }, 9, 9);
   const S = (o, t) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, ...(t || {}), ...o });
   const M = {
     asphalt: macro(S({ roughness: .93 }, asphalt), .3, .07),
-    pave: macro(S({ roughness: .85 }, pave), .22), grass: macro(S({ roughness: 1 }, grass), .4, .12),
+    pave: macro(S({ roughness: .85 }, pave), .22), grass: dusty(macro(S({ roughness: 1 }, grass), .4, .12)),
     plaster: S({ roughness: .92 }, plaster), brick: S({ roughness: .9 }, brick), wood: S({ roughness: .6 }, wood),
     tile: S({ roughness: .25, envMapIntensity: .6 }, tile), sand: macro(S({ roughness: 1 }, sand), .2),
     conc: macro(S({ roughness: .9 }, plaster), .25, .3),
@@ -130,12 +131,28 @@ export function makeMaterials(hi) {
     mark: S({ roughness: .8, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
     lamp: new THREE.MeshBasicMaterial({ vertexColors: true }),
     pool: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, map: radial(), polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, fog: false }),
-    water: new THREE.MeshStandardMaterial({ color: 0x1d5a63, roughness: .06, metalness: .15, normalMap: wn.normalMap, normalScale: new THREE.Vector2(.5, .5), transparent: true, opacity: .9 }),
+    water: new THREE.MeshStandardMaterial({ color: 0x3d5a48, roughness: .1, metalness: .05, envMapIntensity: .55, normalMap: wn.normalMap, normalScale: new THREE.Vector2(.5, .5), transparent: true, opacity: .9 }),
     facade: facadeMat(),
+    tin: S({ roughness: .55, metalness: .3, side: THREE.DoubleSide }, tin),
+    road: macro(S({ roughness: .93, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }, asphalt), .32, .07),
+    hbb: macro(S({ roughness: .9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }, brick), .4, .13),
+    dirt: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: dirtTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }),
+    mark2: S({ roughness: .8, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -10 }),
+    goods: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, map: goodsTex() }),
   };
   M.waterN = wn.normalMap;
   return M;
 }
+// trodden earth over the grass where the town is dense (attribute dst: 0 grass, 1 bare ground)
+function dusty(m) { const f = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { f && f(s, r); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float dst;varying float vDst;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDst=dst;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vDst;').replace('#include <color_fragment>', `#include <color_fragment>
+      { float l=dot(sampledDiffuseColor.rgb,vec3(.3,.6,.1)); float k=smoothstep(.0,.35,vDst*1.35-l*1.1); vec3 e=vec3(.36,.285,.2)*(.72+l*1.1); diffuseColor.rgb=mix(diffuseColor.rgb,e,k*.95); }`); }; return m; }
+// dusty road shoulder: soft, ragged edges (v across the road, u along it)
+function dirtTex() { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d'), I = x.createImageData(256, 128); for (let j = 0; j < 128; j++) for (let i = 0; i < 256; i++) { const u = i / 256, v = j / 128, n = fbm(u, v, 8), e = Math.min(v, 1 - v) * 2, k = (j * 256 + i) * 4, b = 150 + n * 70 + (hash(i, j) - .5) * 34; I.data[k] = b; I.data[k + 1] = b * .9; I.data[k + 2] = b * .74; I.data[k + 3] = 255 * Math.min(1, Math.max(0, (e - .12 - n * .34) * 5)); } x.putImageData(I, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+// eight painted shop back walls (4 x 2): groceries, cloth, medicine, phones, hardware, sweets, shoes, books
+export function goodsTex() { const c = document.createElement('canvas'); c.width = 2048; c.height = 1024; const x = c.getContext('2d'); let s = 91; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, H = (a, b) => a + r() * (b - a);
+  const PAL = [['#d3302b', '#f0b51f', '#1f7a4a', '#1f5fa8', '#f3efe4', '#e36a1f', '#7a2f7f'], ['#b3264a', '#2a6b8a', '#d9a22a', '#3f7a3a', '#e9dcc8', '#7a2f5f', '#1d3f6a'], ['#f4f4f0', '#dfe9ec', '#3a8a5a', '#2f6fa8', '#e8e2d0', '#c8372d'], ['#15181b', '#e9e9e9', '#2a5fa0', '#c0392b', '#3a3f45'], ['#8a8f94', '#c9a227', '#a8452a', '#3a4a55', '#d8d8d4'], ['#e8c37a', '#f3ead8', '#b8622a', '#e9a5a0', '#7a4a22'], ['#2a211c', '#6b4226', '#b98a58', '#c23b2e', '#e9e4da', '#1d2a44'], ['#c8372d', '#2a5fa0', '#e8b62a', '#2f7a4a', '#f0ead8', '#6a3f7a']];
+  for (let k = 0; k < 8; k++) { const X = (k % 4) * 512, Y = (k >> 2) * 512, P = PAL[k]; x.fillStyle = ['#4a3526', '#5a4636', '#8f9a9c', '#3a4248', '#4a4440', '#6a4a2c', '#5a4030', '#523b28'][k]; x.fillRect(X, Y, 512, 512); const n = k === 1 ? 5 : 6, h = 512 / n; for (let i = 0; i < n; i++) { const y = Y + (i + 1) * h; if (k === 1) for (let a = 6; a < 500;) { const w = H(26, 60), m = Math.floor(H(3, 6)); for (let q = 0; q < m; q++) { x.fillStyle = P[Math.floor(r() * P.length)]; x.fillRect(X + a, y - 14 - (q + 1) * 13, w, 12); } a += w + 5; } else for (let a = 6; a < 500;) { const w = k === 7 ? H(7, 15) : H(16, 40), hh = H(.45, .78) * h; x.fillStyle = P[Math.floor(r() * P.length)]; if (k === 6) { x.beginPath(); x.ellipse(X + a + w / 2, y - 18, w / 2, 9, 0, 0, 7); x.fill(); } else { x.fillRect(X + a, y - 12 - hh, w, hh); x.fillStyle = 'rgba(255,255,255,.55)'; x.fillRect(X + a + w * .15, y - 12 - hh * .62, w * .7, hh * .22); x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(X + a + w * .8, y - 12 - hh, w * .2, hh); } a += w + H(2, 6); } const g = x.createLinearGradient(0, y - h, 0, y - h * .4); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(X, y - h, 512, h * .6); x.fillStyle = ['#b98a58', '#a97b4c', '#e9e9e4', '#dfe3e4', '#8a8f94', '#c9a36a', '#b98a58', '#8a6238'][k]; x.fillRect(X, y - 12, 512, 10); } }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 function radial() { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); return t; }
 
 export function leafTexture(kind) {
@@ -177,7 +194,7 @@ export class Sky {
     const sun = this.sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; const q = hi ? 2048 : 1024; sun.shadow.mapSize.set(q, q); const R = this.R = hi ? 60 : 38;
     Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 420 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .06; scene.add(sun, sun.target);
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x8a7f70, .5); scene.add(this.hemi);
-    scene.fog = new THREE.FogExp2(0xffffff, .0026); this.dir = new THREE.Vector3(); this._r = new THREE.Vector3(); this._v = new THREE.Vector3(); this.hi = hi;
+    scene.fog = new THREE.FogExp2(0xffffff, hi ? .0024 : .0032); this.dir = new THREE.Vector3(); this._r = new THREE.Vector3(); this._v = new THREE.Vector3(); this.hi = hi;
   }
   // h = hour 0..24
   update(h, focus, t) { h = Math.round(h * 40) / 40;

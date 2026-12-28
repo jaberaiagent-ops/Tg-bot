@@ -63,7 +63,7 @@ input{min-height:48px;border-radius:10px;border:2px solid var(--line);background
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:rgba(253,243,220,.07);border-radius:12px;padding:8px 8px 8px 14px}.row span small{display:block;opacity:.72;font-size:14px}
 .sw{display:flex;gap:8px;flex-wrap:wrap}.sw button{width:44px;padding:0;border:3px solid transparent}.sw button[aria-pressed=true]{border-color:#fff}
 .tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}.tabs button[aria-pressed=true]{background:var(--gold);color:#241700}
-#big{width:100%;aspect-ratio:1;border-radius:12px;background:#6b7476}
+#big{width:100%;height:auto;border-radius:12px;background:#6b7476}
 #joy{left:22px;bottom:92px;width:128px;height:128px;border-radius:50%;background:rgba(14,30,27,.38);border:2px solid rgba(253,243,220,.35)}#joy i{position:absolute;left:36px;top:36px;width:52px;height:52px;border-radius:50%;background:rgba(253,243,220,.72)}
 #btns{right:18px;bottom:22px;display:grid;grid-template-columns:62px 62px;gap:10px}#btns button{width:62px;height:62px;border-radius:50%;background:var(--panel);padding:0;display:grid;place-items:center;font-size:14px}
 #speed{right:18px;bottom:18px;font-size:40px;text-shadow:0 2px 8px #000}#speed small{font:600 15px "Hind Siliguri"}
@@ -93,7 +93,7 @@ input{min-height:48px;border-radius:10px;border:2px solid var(--line);background
   <form id="chatin" class="hide"><input id="msg" maxlength="140" placeholder="কী বলবেন?" aria-label="বার্তা" autocomplete="off"><button class="go">বলুন</button></form>
   <div id="joy" class="hide"><i></i></div>
   <div id="tools"><button id="bchat" aria-label="চ্যাট" title="চ্যাট (T)"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></button><button id="bmic" aria-label="মাইক" title="কথা বলুন (V)"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button><button id="bphone" aria-label="ফোন" title="ফোন (P)"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg></button></div>
-  <div id="btns" class="hide"><button id="bemo">নাচ</button><button id="bhorn">হর্ন</button><button id="brun">দৌড়</button><button id="bjump">লাফ</button></div>
+  <div id="btns" class="hide"><button id="brun">দৌড়</button><button id="bjump">লাফ</button><button id="bhorn" class="hide">হর্ন</button><button id="bbrake" class="hide">ব্রেক</button></div>
   <div id="speed" class="d hide"></div>
   <button id="say" class="hide"></button>
 </div>
