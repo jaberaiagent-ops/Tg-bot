@@ -103,6 +103,9 @@ HEADS = [files, disk, pulse, app, offers, speed, sell, money, wallets, payouts]
 
 
 def tell(msg):
+    if not OWNER:           # a trial run: only to the log
+        print("WOULD SAY", msg, flush=True)
+        return True
     with open(E("ENV_FILE", "/env")) as f:
         tok = [x.split("=", 1)[1].strip().strip("'\"") for x in f if x.startswith("TELEGRAM_BOT_TOKEN=")][0]
     data = urllib.parse.urlencode({"chat_id": OWNER, "text": msg}).encode()
