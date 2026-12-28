@@ -38,7 +38,7 @@ class World:
         s.log.append((round(Clk.t-s.t0,1), m, mid, text)); return {"ok": True, "result": {"message_id": mid}}
     def boot(s):
         for m in MODS+["autooffer","partner","jager","simplemint","sellguard","db"]: sys.modules.pop(m, None)
-        os.environ["APP_SPOOL"], os.environ["APP_LOGOS"], os.environ["AGENTBOT_OFFERS"] = s.d+"/spool", s.d+"/logos", s.d+"/offers.json"
+        os.environ.update(APP_SPOOL=s.d+"/spool", APP_LOGOS=s.d+"/logos", AGENTBOT_OFFERS=s.d+"/offers.json")
         sys.modules["time"] = FT
         def mk(n, **k):
             m = types.ModuleType(n); [setattr(m,a,b) for a,b in k.items()]; sys.modules[n] = m; return m
