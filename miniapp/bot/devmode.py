@@ -1,7 +1,7 @@
 """Is Developer Mode on for a wallet? Without it the wallet cannot sign, so no order is taken.
 
 The answer is kept in the app's folder (dev_<user>.json), where the app reads it as well:
-  {address: [1 on | 0 off | -1 could not be read, on until, asked at]}
+  {address: [1 on | 0 off | -1 could not be read | -2 its login is not here (sesswatch.py), on until, asked at]}
 Binance switches the mode off by itself after some days; "on until" is that moment, so a wallet
 known to be on costs no time at the mint. Everything else is asked again first.
 """
@@ -15,6 +15,7 @@ SPOOL = os.environ.get("APP_SPOOL", "/opt/data/vondoapp/spool")
 KEEP = 12 * 3600          # an "on" without an end date is believed this long
 STALE = 1800             # an "on" older than this is asked again before an order: it may have been switched off
 UNREAD = 600              # an unreadable wallet may go on this long; the mint itself still checks
+LOST = -2                 # we have no login of this wallet: its user has to connect it again
 _L = threading.Lock()
 _S = threading.Semaphore(3)
 _ASK = {}                 # address -> the question that is on its way
@@ -56,6 +57,8 @@ def known(tid, addr, now=None):
             return 1 if (exp > now + 60 if exp else now - at < KEEP) else None
         if st == 0:
             return 0
+        if st == LOST:
+            return -1
         return -1 if now - at < UNREAD else None
     except Exception:  # noqa: BLE001
         return None
@@ -85,6 +88,9 @@ def ask(tid, slot, addr, wait=45):
     """Ask the wallet itself (3-5 s) and remember the answer. Three at a time: the server is small.
     No turn within `wait` seconds: -1, and nothing is remembered."""
     st = exp = -1
+    was = (read(tid).get(str(addr).lower()) or [None])[0]
+    if was == LOST and not os.path.isdir(os.path.join(str(slot), ".baw")):
+        return -1                               # asking would only make a new empty login folder
     if not _S.acquire(timeout=wait):
         return -1
     ev = _ASK[str(addr).lower()] = threading.Event()
@@ -96,7 +102,9 @@ def ask(tid, slot, addr, wait=45):
         print("devmode ask", str(e)[:100], flush=True)
     finally:
         _S.release()
-    if st == -1 and known(tid, addr) == 1:      # no answer this time says nothing about the last one
+    if st == -1 and was == LOST:                # nothing to ask without a login: the mark stays
+        pass
+    elif st == -1 and known(tid, addr) == 1:    # no answer this time says nothing about the last one
         st = 1
     else:
         put(tid, addr, st, max(0, exp))

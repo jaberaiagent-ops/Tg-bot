@@ -36,7 +36,12 @@ OLD = {}
 MANY = {"success": False, "error": {"name": "BUSY", "message": "HTTP Status Code 429, Too Many Requests (waiting)"}}
 RATE = 8.0          # questions a second at most ("baw_rate" in tune.json)
 LOW = 2.0
-_R = {"until": 0.0, "n": 0, "probe": 0.0, "rate": 5.0, "tok": 5.0, "at": 0.0, "up": 0.0}
+_R = {"until": 0.0, "n": 0, "probe": 0.0, "rate": 5.0, "tok": 5.0, "at": 0.0, "up": 0.0, "sale": 0.0, "gap": 3.0, "out": 0}
+SALE = "0x791ac947"         # tokens -> BNB on the exchange, the sale of every offer
+_NO = {}            # slot -> (refusals of its sale in a row, when the last one came)
+TRIES, STEP = 8, 2.0        # so many refusals (3 to 4 s, every price step was tried) and it asks every 2 s only: a few
+                    # sales that cannot go through used up every question, and nobody else could mint (2026-12-28)
+_PASS = {}          # slot -> until when its checked sale may be sent although the others are quiet
 _RL = threading.Lock()
 
 
@@ -91,6 +96,25 @@ def ask():
         return True
 
 
+def ask_sale():
+    """What was minted has to be sold (owner 2026-12-28): a sale does not sit out the silence, which can last
+    a minute. One such question three seconds after the 429, all wallets together; everybody else stays quiet.
+    Each one that Binance refuses as well doubles the pause (up to 30 s): it must never end in a ban."""
+    if ask():
+        return True
+    now = time.time()
+    with _RL:
+        if now - _R["sale"] < _R["gap"]:
+            return False
+        _R["sale"], _R["out"] = now, 1
+        return True
+
+
+def _is_sale(args):
+    a = list(args)
+    return a[:2] == ["contract-call", "preview"] and "--inputData" in a[:-1] and str(a[a.index("--inputData") + 1]).startswith(SALE)
+
+
 def wait(sec):
     """For a person who is waiting: ask as soon as it is possible again."""
     end = time.time() + sec
@@ -113,10 +137,14 @@ def heard(out):
                 _R["rate"], _R["up"], _R["tok"] = max(LOW, _R["rate"] / 2), now, 0.0
                 print("bawfast: Binance says too many requests, quiet for %ds, then %.1f a second"
                       % (_R["until"] - now, _R["rate"]), flush=True)
+                _R["sale"] = now
+            elif _R["out"]:                 # a sale asked during the silence and was refused too
+                _R["gap"], _R["sale"] = min(30.0, _R["gap"] * 2), now
+                _R["out"] = 0
             _R["probe"] = 0.0
     elif _R["n"] and s and now >= _R["until"] and _R["probe"] and "timeout" not in s[:200]:
         with _RL:
-            _R["n"], _R["probe"], _R["up"], _R["tok"] = 0, 0.0, now, 1.0
+            _R["n"], _R["probe"], _R["up"], _R["tok"], _R["gap"] = 0, 0.0, now, 1.0, 3.0
         print("bawfast: Binance answers again", flush=True)
     return out
 
@@ -287,8 +315,23 @@ def _give(slot, w):
 def run(slot, *args, timeout=180):
     if not args or args[0] not in CMDS or not on():
         return OLD["run"](slot, *args, timeout=timeout)
-    if not ask():
-        return json.loads(json.dumps(MANY))
+    if _is_sale(args):
+        n, at = _NO.get(slot, (0, 0.0))
+        if n >= TRIES:
+            time.sleep(min(STEP, max(0.0, at + STEP - time.time())))
+        if not ask_sale():
+            return json.loads(json.dumps(MANY))
+        out = _run(slot, args, timeout)
+        if isinstance(out, dict) and out.get("success"):
+            _PASS[slot] = time.time() + 30
+            _NO.pop(slot, None)
+        else:
+            _NO[slot] = (_NO.get(slot, (0, 0.0))[0] + 1 if time.time() - at < 60 else 1, time.time())
+        return out
+    return _run(slot, args, timeout) if ask() else json.loads(json.dumps(MANY))
+
+
+def _run(slot, args, timeout):
     w = _take(slot)
     if w is None:
         if args[0] == "contract-call":
@@ -315,7 +358,7 @@ def execute(slot, request_id):
     if not on():
         return OLD["execute"](slot, request_id)
     args = ("contract-call", "execute", "--requestId", request_id)
-    if not ask():
+    if not ask() and _PASS.pop(slot, 0) < time.time():
         return {"__error": MANY["error"]["message"]}
     w = _take(slot, newest=True, wait=0.5)
     if w is None:
@@ -329,9 +372,11 @@ def execute(slot, request_id):
                 d = {"success": False, "error": {"message": "timeout"}}
             else:
                 d = g["_wparse"](out, "")
-        except Dead:      # a request id works once, so asking again cannot send twice
+        except Dead as e:      # a request id works once, so asking again cannot send twice
             w.dead = True
             d = g["_run_cold"](slot, *args, timeout=240)
+            if e.args[0] and not g["ok"](d):    # the first time may have gone through: not "refused", but unknown
+                d = {"success": False, "error": {"message": "timeout"}}
         finally:
             _give(slot, w)
     return g["data"](d) if g["ok"](d) else {"__error": g["err_msg"](d)}

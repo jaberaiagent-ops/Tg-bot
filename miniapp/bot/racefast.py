@@ -3,10 +3,8 @@
 The contract accepts a mint only when its start is exactly totalMinted + 1, so there is one
 winner per serial and everybody else's transaction fails. What this adds:
 
-  * a few of our own users go for the same serial (SAME). Measured 2026-12-27: everybody uses the same tool and
-    pays the same gas, 5 to 10 mints for one serial arrive in the same block and one of them wins by luck; the
-    others send 4 or 5 wallets at once, we sent one and lost three of four. A mint that comes too late costs
-    less than a cent of gas;
+  * one of our own users goes for each serial and several look out for the next one, so that no serial goes by
+    without us (TURNS, 2026-12-28; before: three for the same serial and then nobody for the next ones);
   * only the few who have waited longest check at once, the rest stand in line: one serial has
     one winner, and with 14 users checking together the server needed 1.0 s to send a mint
     instead of 0.4 s, which lost every race;
@@ -15,7 +13,7 @@ winner per serial and everybody else's transaction fails. What this adds:
   * nobody is minted at a reward much lower than the one they agreed to.
 
 install(names, offer) replaces mint / mint_fast of an offer's engine. tune.json, no restart:
-{"race": 0} old way, "race_checks" checks at once in all, "race_late" ms after which an open
+{"race": 0} old way, "race_turns" users looking out (0: several for one serial as before), "race_checks" checks at once in all, "race_late" ms after which an open
 serial counts as gone while others are minting.
 """
 import concurrent.futures as cf
@@ -43,6 +41,13 @@ KEEP = 20           # a retry this soon after the last try is the same order
 
 HOT = 0.35      # seconds a send holds back new checks; longer, and the next serial is missed ("race_hot" in ms)
 SAME = 3        # users of ours for one serial ("race_same")
+TURNS = 5       # one of our mints per serial, this many users look out for it ("race_turns", 0 = the way before).
+                # Measured on all 507 mints of 27 Dec 17:05-17:32: one of ours alone won its serial in 76 % of the
+                # cases, two or three at once in 78 %, so the second and third were only fees; and we were in 24 % of
+                # the serials. The processors were full (load 17) and could not start the four or five wallet tools of
+                # each new user in time. So: one mint per serial, mostly one tool per user, started before the turn comes
+UNSURE = "mint not answered yet"    # mintbook: an earlier mint of this wallet is still looked up on the chain
+SLOW = 6        # seconds without an answer to a check: the tool hangs, the next one gets the place meanwhile
 
 NONE = {}       # wallet folder -> since when it has no worker
 
@@ -59,7 +64,8 @@ class Race:
         self.tm, self.at, self.seen = None, 0.0, 0.0
         self.rounds = []            # seconds each serial stayed open
         self.sends = []             # seconds the last sends took
-        self.sending = []           # when the mints on their way were sent: nobody starts a check meanwhile
+        self.sending = {}           # address -> when its mint was sent: nobody starts a check meanwhile
+        self.asked = 0.0            # last check of all users together
         self.reading, self.until, self.began, self.known = False, 0.0, 0.0, False
 
     # ---- one reader for all: which serial is open, and since when
@@ -98,7 +104,7 @@ class Race:
     def hot(self):
         """A mint is being sent this moment. One that hangs (the tool may take minutes) stops nobody."""
         now = time.time()
-        return any(now - t < self.g["_tune"]("race_hot", int(HOT * 1000)) / 1000.0 for t in list(self.sending))
+        return any(now - t < self.g["_tune"]("race_hot", int(HOT * 1000)) / 1000.0 for t in list(self.sending.values()))
 
     def busy(self):
         """Others are minting right now: a serial stays open for about two seconds."""
@@ -137,9 +143,16 @@ class Race:
         return self.g["SHARES"] if 0.15 < now - self.at < 2.5 * self.typical() else 0
 
     # ---- who gets how much
+    def turns(self):
+        return max(0, self.g["_tune"]("race_turns", TURNS))
+
+    def front(self):
+        return self.turns() or max(1, self.g["_tune"]("race_front", FRONT))
+
     def _line(self):
+        """A user whose mint is being sent needs no place in front: the next one is already looking (owner 2026-12-28)."""
         now = time.time()
-        return sorted(set(self.now_in), key=lambda a: (self.rest.get(a, 0) > now, self.num.get(a) or 9e18,
+        return sorted(set(self.now_in), key=lambda a: (a in self.sending, self.rest.get(a, 0) > now, self.num.get(a) or 9e18,
                                                        self.since.get(a, [9e18])[0]))
 
     def lanes(self, address):
@@ -147,14 +160,15 @@ class Race:
             l = self._line()
         if address not in l:
             return 1
-        l = l[:max(1, self.g["_tune"]("race_front", FRONT))]
+        l = l[:self.front()]
         if address not in l:
             return 0
         total = max(1, self.g["_tune"]("race_checks", CHECKS))
         n = [1] * len(l)
         left = total - len(l)
         while left > 0:
-            k = min((i for i in range(len(n)) if n[i] < EACH), key=lambda i: (n[i], i), default=None)
+            # one mint per serial: the spare checks go to the lowest number, so that it seldom gets overtaken
+            k = min((i for i in range(len(n)) if n[i] < EACH), key=lambda i: (0 if self.turns() else n[i], i), default=None)
             if k is None:
                 break
             n[k] += 1
@@ -165,7 +179,11 @@ class Race:
         """In front, or next in line: the wallet has to be ready by then."""
         with self.L:
             l = self._line()
-        return address in l[:max(1, self.g["_tune"]("race_front", FRONT)) + 1]
+        return address in l[:self.front() + (2 if self.turns() else 1)]
+
+    def tools(self, address):
+        """Wallet tools this user needs open."""
+        return max(1, self.lanes(address)) if self.turns() else self.lanes(address) + 1
 
     def back(self, address):
         with self.L:
@@ -182,13 +200,13 @@ class Race:
         return age > 2.5 * t or age >= t - 0.4
 
     def claim(self, start, address):
-        """At most SAME of our users for one serial, each of them once."""
+        """One of our users for one serial (before: at most SAME, each of them once)."""
         now = time.time()
         with self.L:
             c = self.claims.setdefault(start, {})
             for a in [a for a, t in c.items() if now - t >= 5]:
                 del c[a]
-            if address in c or len(c) >= max(1, self.g["_tune"]("race_same", SAME)):
+            if address in c or len(c) >= (1 if self.turns() else max(1, self.g["_tune"]("race_same", SAME))):
                 return False
             c[address] = now
             return True
@@ -216,6 +234,15 @@ class Race:
         except Exception:  # noqa: BLE001
             return None
 
+    def place(self, address, out):
+        """The order's place in the line of orders: free as soon as its mint is out, taken again when it lost."""
+        try:
+            import orderflow
+            if self.num.get(address):
+                (orderflow.minted if out else orderflow.lost)(self.num[address])
+        except Exception as e:  # noqa: BLE001
+            print("racefast place", str(e)[:100], flush=True)
+
     def enter(self, address):
         now = time.time()
         try:
@@ -239,6 +266,7 @@ class Race:
             self.reading = True
         if go:
             threading.Thread(target=self._read, daemon=True).start()
+        self.place(address, False)
         return s[2]
 
     def leave(self, address):
@@ -319,7 +347,7 @@ class Race:
         g, log = self.g, self.g["log"]
         rw0 = self.enter(address)
         no = lambda err, **k: dict({"ok": False, "hash": None, "err": err}, **k)
-        pool, left = cf.ThreadPoolExecutor(max_workers=EACH), set()
+        pool, left = cf.ThreadPoolExecutor(max_workers=EACH), {}
         shots = skipped = late = 0
         last, next_at, next_rw, next_look = "", 0.0, 0.0, time.time() + 5
         try:
@@ -340,7 +368,7 @@ class Race:
                 now = time.time()
                 if now >= warm_at and self.near(address):
                     warm_at = now + 5
-                    g["wallet"].warm(slot, self.lanes(address) + 1)
+                    g["wallet"].warm(slot, self.tools(address))
                 if self.lanes(address):         # standing in line does not use up the time
                     left_s -= now - mark
                 mark = now
@@ -367,8 +395,11 @@ class Race:
                         rw = rw0
                     if rw0 and rw < rw0 * 0.8 - 0.01:
                         return no("reward changed from $%.2f to $%.2f, nothing was minted" % (rw0, rw))
-                if now >= next_at and self.due() and not self.hot() and len(left) < self.lanes(address) and self.quick(slot):
-                    left.add(pool.submit(self.shot, slot, address, shares, bal))
+                if left and now - min(left.values()) > SLOW and self.lanes(address):
+                    self.back(address)
+                if now >= next_at and now >= self.asked + (GAP if self.turns() else 0) and self.due() and not self.hot() and len(left) < self.lanes(address) and self.quick(slot):
+                    self.asked = now
+                    left[pool.submit(self.shot, slot, address, shares, bal)] = now
                     shots += 1
                     dry += 1
                     if dry >= STUCK:
@@ -388,7 +419,7 @@ class Race:
                     continue
                 done, _ = cf.wait(left, timeout=0.03, return_when=cf.FIRST_COMPLETED)
                 for f in done:
-                    left.discard(f)
+                    left.pop(f, None)
                     try:
                         pv = f.result()
                     except Exception as e:  # noqa: BLE001
@@ -419,13 +450,18 @@ class Race:
                         continue
                     age, t0 = time.time() - self.at, time.time()
                     with self.L:
-                        self.sending.append(t0)
+                        self.sending[address] = t0
                     try:
                         ex = g["wallet"].execute(slot, rid)
                     finally:
                         with self.L:
-                            self.sending.remove(t0)
+                            self.sending.pop(address, None)
                     took = time.time() - t0
+                    if UNSURE in str((ex or {}).get("__error")):    # nothing was sent, see mintbook.py: the others go first
+                        self.release(start, address)
+                        self.back(address)
+                        last = UNSURE
+                        continue
                     self.sends = (self.sends + [min(took, 3.0)])[-9:]
                     if not ex or (isinstance(ex, dict) and ex.get("__error")):
                         last = "execute: " + str((ex or {}).get("__error"))[:120]
@@ -438,6 +474,7 @@ class Race:
                     if h:
                         log("fast mint sent after %d shots: %s start=%d ph=%s age=%.2f usual=%.2f pv=%.2f ex=%.2fs racing=%d not sent=%d"
                             % (shots, h, start, pv["_ph"], min(age, 9), self.typical(), pv.get("_dt", 0), took, len(self.now_in), skipped))
+                        self.place(address, True)
                         return {"ok": True, "hash": h, "err": None}
                     last = "no hash: %s" % str(ex)[:120]
                     self.release(start, address)

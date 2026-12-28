@@ -4,7 +4,8 @@ os.environ.update(SRC=D, DK=K, OUT=B)
 p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "project", "safekeeper.py")
 s = importlib.util.spec_from_file_location("safekeeper", p); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
 SEAL = []; m.seal = lambda p, on: SEAL.append((os.path.basename(p), on)) or True
-for f in m.MUST + ["agentbot/spool/x", "agentbot/bot.log", "home/baw-slots/w1/s.json"]:
+for f in m.MUST + ["agentbot/spool/x", "agentbot/bot.log", "home/baw-slots/w1/s.json",
+          "vondoapp/spool/1_2.req", "vondoapp/spool/res_ab.json", "vondoapp/spool/word_12.json", "vondoapp/spool/dev_12.json", "vondoapp/spool/ip.db"]:
     q = os.path.join(D, f)
     if f == "home/baw-slots": continue
     os.makedirs(os.path.dirname(q), exist_ok=True); open(q, "w").write("x")
@@ -14,7 +15,8 @@ os.makedirs(K + "/app"); open(K + "/app/docker-compose.yml", "w").write("y"); os
 now = time.time(); m.once(now, True); L = sorted(os.listdir(B)); assert len(L) == 2, L
 with tarfile.open(os.path.join(B, L[1])) as z:
     N = z.getnames(); assert "data/home/baw-slots/w1/s.json" in N and "docker/app/docker-compose.yml" in N
-    assert not [n for n in N if "spool" in n or n.endswith(".log") or n.endswith("-wal")]
+    assert sorted(n.split("/")[-1] for n in N if "spool/" in n) == ["dev_12.json", "ip.db", "word_12.json"], N   # wallet order and address book are kept
+    assert not [n for n in N if n.endswith(".log") or n.endswith("-wal")]
     z.extract("data/agentbot/bot.db", T, filter="data")
 assert sqlite3.connect(T + "/data/agentbot/bot.db").execute("SELECT a FROM users").fetchone()[0] == 7
 assert all(on for _, on in SEAL)

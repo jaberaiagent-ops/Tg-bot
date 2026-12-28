@@ -1,0 +1,43 @@
+"""The watchman: right silence, one message per problem, one when it is over. Nothing is sent."""
+import json, os, sqlite3, sys, tempfile
+T = tempfile.mkdtemp(); D, B = T + "/d", T + "/b"
+for p in (D + "/agentbot", D + "/vondoapp/spool", B): os.makedirs(p)
+os.environ.update(SRC=D, BK=B, URL="", OWNER="1")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "project")); import watch as W
+bad = 0
+def ok(n, c, x=""):
+    global bad; bad += not c; print("OK  " if c else "FAIL", n, "" if c else x)
+N = 1_800_000_000.0; A = D + "/agentbot/"
+c = sqlite3.connect(A + "bot.db"); c.executescript("""create table orders(id integer primary key,tg_id,address,status,mint_hash,err,created,updated,offer);
+create table mint_guard(hash,offer,address,reward,at,state,ord);create table ledger(id integer primary key,tg_id,delta,kind,ref,status,created);create table withdrawals(id integer primary key,status,updated);""")
+def w(p, s): open(p, "w").write(s)
+def copies(t):
+    for n in ("db-1.gz", "full-1.tgz"): w(B + "/" + n, "x"); os.utime(B + "/" + n, (t, t))
+def off(live, at): w(A + "offers.json", json.dumps({"offers": [{"id": "a", "live": live}, {"id": "b", "live": False, "ended": True}]})); w(D + "/vondoapp/spool/offerx.json", json.dumps({"a": {"at": at}}))
+def x(q, *a): c.execute(q, a); c.commit()
+w(A + "bot.heartbeat", str(int(N))); copies(N); off(True, N)
+W.shutil.disk_usage = lambda p: type("u", (), dict(total=100, free=50))
+ok("all well: silent", all(h(N) is None for h in W.HEADS), [(h.__name__, h(N)) for h in W.HEADS])
+copies(N - 3000); ok("no backup", W.files(N)); copies(N)
+ok("bot stands still", W.pulse(N + 300) and not W.pulse(N + 200))
+off(True, N - 400); ok("offer numbers old", W.offers(N)); off(False, N - 400); ok("no live offer: old numbers are fine", W.offers(N) is None); off(True, N)
+for i in range(6): x("insert into orders values(?,?,?,?,?,?,?,?,?)", 10 + i, i, "w%d" % i, "queued", None, None, N - 400, N, "a")
+ok("a line and no mint", "6" in W.speed(N)); x("insert into mint_guard values('h0','a','w',1,?,'reverted',9)", N - 5); ok("lost races are no mints", W.speed(N))
+x("insert into mint_guard values('h1','a','w',1,?,'ok',9)", N - 200); ok("a mint 200 s ago: fine", W.speed(N) is None)
+x("insert into mint_guard values('h2','a','w',1,?,'open',44)", N - 60); ok("minted 60 s ago: still time", W.sell(N) is None); ok("unsold for longer", "#44" in W.sell(N + 90)); x("update mint_guard set state='ok'")
+x("insert into orders values(50,7,'w','done','0xAB',null,?,?,'a')", N - 2000, N - 1000); ok("reward missing", "#50" in W.money(N)); x("insert into ledger values(1,7,1,'mint','0xab','done',1)"); ok("reward there", W.money(N) is None)
+for i in range(5): x("insert into orders values(?,?,?,?,?,?,?,?,?)", 60 + i, i, "z%d" % i, "failed", None, "mint: Not logged in" if i else "wallet session expired", N - 90, N - 60, "a")
+ok("many logins ended", "5" in W.wallets(N) and W.wallets(N + 1000) is None)
+x("insert into withdrawals values(1,'queued',?)", N - 9000); ok("a withdrawal that waits is not reported", W.payouts(N) is None); x("insert into withdrawals values(2,'sending',?)", N - 1000); ok("one stuck in sending is", W.payouts(N))
+said, st, on = [], {}, [None]
+def head(now):
+    if on[0] == "x": raise OSError("gone")
+    return on[0]
+say = lambda m: said.append(m) or True
+go = lambda k, t=[N]: [(t.__setitem__(0, t[0] + 30), W.turn(st, t[0], say, [head])) for _ in range(k)]
+go(5); on[0] = "bad"; go(1); on[0] = None; go(5); ok("wrong once: silent", not said, said)
+on[0] = "bad"; go(100); ok("one message while it lasts", said == ["⚠️ bad"], said); on[0] = "x"; go(9); ok("a look that fails says nothing", len(said) == 1)
+on[0] = None; go(3); on[0] = "bad"; go(1); on[0] = None; go(3); ok("up and down: silent", len(said) == 1, said); go(9); ok("one message when it is over", len(said) == 2 and said[1].startswith("✅"), said)
+on[0] = "bad"; go(3); ok("comes back later: told again", len(said) == 3)
+src = open(W.__file__, encoding="utf-8").read(); ok("reads only", "mode=ro" in src and not any(k in src for k in ("UPDATE ", "INSERT ", "DELETE ", "os.remove", '"w"')))
+print("FAILED" if bad else "ALL GOOD"); sys.exit(bool(bad))

@@ -20,7 +20,7 @@ def state(o):
     """on / off / end, or None when it cannot be told right now."""
     import partner
     import upcoming
-    if o.get("ended"):
+    if o.get("ended") or o["id"] in (upcoming.finished() or ()):     # over for good: it never opens again
         return "end"
     if not o.get("live"):
         return "off"
@@ -97,6 +97,9 @@ class Poster:
                                  text=card(o.get("name") or oid, st, rw), reply_markup=keyboard(self.bot)) or {}
                 if r.get("ok") or "not found" in str(r.get("description")) or "not modified" in str(r.get("description")):
                     self.save(oid, s=st, mid=was["mid"], rw=rw)
+            return
+        if st == "end" and was and not was.get("mid"):    # nothing about it stands in the channel: nothing to correct
+            self.save(oid, s=st, mid=None, rw=rw)
             return
         seen = self.new.get(oid)
         if not seen or seen[0] != st:

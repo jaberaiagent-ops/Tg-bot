@@ -13,7 +13,11 @@ Nothing is taken off on a guess:
     is put back and Binance is really asked again each time; one slip of theirs costs nobody a wallet;
   * a timeout or a network error is no answer;
   * another wallet must have been seen signed in just now (or Binance itself may be down);
-  * never while the wallet has an open order.
+  * never while the wallet has an open order;
+  * a login that is missing HERE (lost files, 27 Dec 2026: 253 of 708) was not ended by Binance: the wallet stays in
+    the list, marked "connect again" (devmode.LOST), and gets its old number back when its user connects it.
+Every login has a second copy beside it (login.keep): one wrong "no" of Binance, or the tool started without its
+key, empties the login file, and the copy brings it back, also after a restart.
 Only the list entry goes: history, balance and the wallet's folder stay. The user is told in the bot chat.
 """
 import json
@@ -37,7 +41,8 @@ _AT = {}            # (tg id, address) -> when it was last asked
 _USERS = set()      # users being looked at
 _OK = [0.0]         # when any wallet was last seen signed in
 _SEM = threading.Semaphore(3)
-_KEEP = {}          # slot -> the login file as it was when the wallet last said "signed in"
+COPY = "login.keep"
+_BACK = {}          # slot -> when its login was put back for a waiting order
 _LOST = {}          # tg id -> [when the last one was lost, [wallets]]
 BOT = None          # set by appbridge: sends the message
 
@@ -86,18 +91,81 @@ def _login(slot):
         return None
 
 
+def _copy(slot):
+    try:
+        with open(os.path.join(slot, ".baw", COPY), "rb") as f:
+            b = f.read()
+        return b if json.loads(b).get("sessionId") else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _write(p, b):
+    fd = os.open(p + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "wb") as f:
+        f.write(b)
+    os.replace(p + ".tmp", p)
+
+
+def keep(slot):
+    """The second copy of a login, in the wallet's own folder: it goes when the user disconnects."""
+    try:
+        b = _login(slot)
+        if b and b != _copy(slot):
+            _write(os.path.join(slot, ".baw", COPY), b)
+    except Exception as e:  # noqa: BLE001
+        print("sesswatch: no copy", os.path.basename(str(slot)), str(e)[:80], flush=True)
+
+
+def marks(db):
+    """Files only, no question to Binance: a copy of every login, and the wallets without one are marked for the app."""
+    import devmode
+    seen, n = {}, 0
+    for tid, slot, addr in _rows(db, "1=1"):
+        if tid not in seen:
+            seen[tid] = devmode.read(tid)
+        here, st = bool(_login(slot) or _copy(slot)), (seen[tid].get(addr) or [None])[0]
+        if here:
+            keep(slot)
+        if here == (st == devmode.LOST):
+            devmode.put(tid, addr, -1 if here else devmode.LOST)
+            n += 1
+    if n:
+        print("sesswatch: marks changed", n, flush=True)
+    return n
+
+
+def waiting(db):
+    """Orders that stand in line: a login that one wrong "no" emptied is put back before their turn comes
+    (27 Dec 2026: 17 orders waited 5 to 22 minutes and then failed with "Not logged in"). Files only."""
+    now, n = time.time(), 0
+    with db.conn() as c:
+        rows = c.execute("SELECT DISTINCT w.slot FROM wallets w JOIN orders o ON lower(o.address)=lower(w.address) AND"
+                         " o.tg_id=w.tg_id WHERE w.active=1 AND o.status IN " + OPEN).fetchall()
+    for (slot,) in [tuple(r) for r in rows]:
+        if not slot or _login(slot) or now - _BACK.get(slot, 0) < 600:
+            continue
+        was = _copy(slot)
+        if was:
+            _BACK[slot] = now       # once in ten minutes: a login that really ended goes out again
+            _put_back(slot, was)
+            if _login(slot):
+                import bawfast
+                bawfast.drop(slot)
+                n += 1
+                print("sesswatch: login put back for a waiting order", os.path.basename(slot), flush=True)
+    return n
+
+
 def _put_back(slot, was):
     """The tool wiped the login after a "no": put it back, so Binance itself is asked again."""
     p = os.path.join(slot, ".baw", "session.json")
     try:
         with open(p, "rb") as f:
             now = json.loads(f.read())
-        if not was or now.get("sessionId") or now.get("clientId") != json.loads(was).get("clientId"):
+        if not was or now.get("sessionId") or (now.get("clientId") != json.loads(was).get("clientId") and was != _copy(slot)):
             return
-        fd = os.open(p + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "wb") as f:
-            f.write(was)
-        os.replace(p + ".tmp", p)
+        _write(p, was)
     except Exception:  # noqa: BLE001
         pass            # the folder is gone: the user signed out himself
 
@@ -175,7 +243,12 @@ def check(db, tid, slot, addr):
         if c.execute("SELECT 1 FROM orders WHERE lower(address)=? AND status IN " + OPEN, (addr,)).fetchone():
             return -1
     _AT[(tid, addr)] = time.time()
-    was = _login(slot) or _KEEP.get(slot)
+    was = _login(slot) or _copy(slot)
+    if not was:             # our file is missing, Binance said nothing: it stays in the list, marked
+        import devmode
+        devmode.put(tid, addr, devmode.LOST)
+        return -1
+    _put_back(slot, was)
     for n, wait in enumerate((0,) + AGAIN):
         if n:
             time.sleep(wait)
@@ -183,7 +256,7 @@ def check(db, tid, slot, addr):
         with _SEM:
             s = ask(slot)
         if s == 1:
-            _KEEP[slot] = _login(slot)
+            keep(slot)
             if n:               # one slip: tools that already believed it are closed
                 import bawfast
                 bawfast.drop(slot)
@@ -195,7 +268,6 @@ def check(db, tid, slot, addr):
     if not _works(db, slot) or not _drop(db, tid, slot, addr):
         _put_back(slot, was)
         return -1
-    _KEEP.pop(slot, None)
     return 0
 
 
@@ -265,10 +337,16 @@ def step(db, first):
 def scan(db):
     first = since = time.time()
     time.sleep(30)
-    due = 0.0
+    due = mark = look = 0.0
     while True:
         try:
             t = time.time()
+            if t >= mark:
+                mark = t + 60
+                marks(db)
+            if t >= look:
+                look = t + 10
+                waiting(db)
             tell(db)
             for tid, a in _said_so(db, since):
                 soon(db, tid, [a], True)

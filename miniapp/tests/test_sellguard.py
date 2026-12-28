@@ -15,7 +15,7 @@ eng=types.ModuleType("eng");RC={};BAL={};eng.jager=types.SimpleNamespace(rpc=lam
 eng.TOKEN=eng.MINT="0x"+"7"*40;vp=types.ModuleType("vaultpay");vp.rpc=lambda m,p:"0x5f5e100" if m=="eth_blockNumber" else [];sys.modules["vaultpay"]=vp
 pt=types.ModuleType("partner");pm=[];pt.record_mint=lambda *a:pm.append(a);sys.modules["partner"]=pt
 bot=types.ModuleType("bot");told=[];bot.notify_owner=told.append;sys.modules["bot"]=bot
-sys.path.insert(0,"/home/user/Tg-bot/miniapp/bot");import sellguard as G
+import os;sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","bot"));import sellguard as G
 bad=0
 def ok(n,x,e=""):
     global bad;bad+=not x;print("PASS" if x else "FAIL",n,e if not x else "")
@@ -46,4 +46,19 @@ G.note("x",A(1),None);G.note("nope",A(1),"0x12");ok("bad notes ignored",True)
 RC[H(50)]=L();D.execute("INSERT INTO orders VALUES(50,1,?,'done','s',?,NULL,NULL,'',?,?,'x')",(A(50),H(50),now-90,now-60));D.execute("INSERT INTO orders VALUES(51,2,?,'failed','s',NULL,NULL,NULL,'used',?,?,'x')",(A(50),now-80,now-60))
 n=len(cred);D.execute("INSERT INTO mint_guard(hash,offer,address,reward,at,state) VALUES(?,'x',?,1.9,?,'open')",(H(50),A(50),now));G.tick();ok("same wallet in another account: never paid there",S(51)["status"]=="failed" and len(cred)==n and GS(H(50))=="ok",cred)
 order(60,"failed");G.note("x",A(60),H(60));RC[H(60)]={"__error":"down"};G.tick(now+4000);ok("node down: waits however long",GS(H(60))=="open")
+# ---- 2026-12-28
+order(70,"failed",err="interrupted by a restart - safe to retry",up=0);G.note("x",A(70),H(70));RC[H(70)]=L();BAL[A(70)]=5;G.tick()
+ok("cut off by a restart after the mint: the sale goes on at once, not after 20 s",S(70)["status"]=="holding",S(70))
+order(71,"failed",H(71),err="sell: timeout",up=0);G.note("x",A(71),H(71));RC[H(71)]=L();BAL[A(71)]=5;G.tick();ok("the task gave up and has written its mint down: at once",S(71)["status"]=="holding",S(71))
+found={};G._find_mint=lambda of,e,a,since,t:found.get(a)
+order(72,"failed",err="mint: mint not confirmed");G.note("x",A(72),H(721));G.note("x",A(72),H(722));RC.update({H(721):L(0),H(722):L(0),H(72):L()});BAL[A(72)]=5;found[A(72)]=H(72)
+for _ in range(3): G.tick()
+ok("two lost races, then a mint without an answer: found, paid once, sold",S(72)["status"]=="holding" and S(72)["mint_hash"]==H(72) and [c[2] for c in cred].count(H(72))==1,S(72))
+D.execute("INSERT INTO orders VALUES(73,1,?,'failed','s',NULL,NULL,NULL,'interrupted by a restart',?,?,'removed')",(A(73),now-90,now-60));order(74,"failed",err="interrupted by a restart");BAL[A(74)]=5;found[A(74)]=H(74);RC[H(74)]=L()
+for _ in range(3): G.tick()
+ok("an order that cannot be looked at stops none of the others",S(74)["status"]=="holding" and S(73)["status"]=="failed",S(74))
+order(75,"failed",err="interrupted by a restart");G.note("x",A(75),H(75),order=75);RC[H(75)]=L(0);BAL[A(75)]=5;m=len(told)
+for _ in range(4): G.tick()
+ok("only lost races and no mint on the chain: the user's own tokens are not sold, the owner is told once",S(75)["status"]=="failed" and len(told)==m+1,(S(75),told[m:]))
+n=len(cred);[G.tick() for _ in range(3)];ok("nothing is paid twice",len(cred)==n)
 print("RESULT","FAIL" if bad else "PASS")

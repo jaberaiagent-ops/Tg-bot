@@ -8,6 +8,7 @@ def ok(n, c, x=""):
 RW = {"v": 1.0}; NOTES = []
 sys.modules["offerreg"] = types.SimpleNamespace(get=lambda o: {"reward_usdt": RW["v"]})
 sys.modules["payrate"] = types.SimpleNamespace(reward=lambda o, a: RW["v"])
+sys.modules["orderflow"] = types.SimpleNamespace(minted=lambda i: None, lost=lambda i: None, alive_wallet=lambda o, a: True, number=lambda o, a: None, gone=lambda o: "gone")
 sys.modules["sellguard"] = types.SimpleNamespace(note=lambda o, a, h: NOTES.append((a, h)))
 import racefast as R
 
@@ -94,7 +95,7 @@ x = g["mint"]("s", "used"); ok("a wallet that already minted is told at once", "
 seq = [{"e": "0x5fb01790"}, {"e": "0x5fb01790"}, {"e": "0xb7920101"}]; g["jager"].rpc = lambda m, p: seq.pop(0)
 ok("a used wallet is found even when the first answers are late", "quota" in str(g["_race"].check("used", 10)))
 g["jager"].rpc = lambda m, p: "0x"; ok("a fresh wallet goes on", g["mint"]("s", "new")["ok"])
-r = R.Race(dict(SHARES=10, _tune=lambda k, d: d), "o")
+r = R.Race(dict(SHARES=10, _tune=lambda k, d: 0 if k == "race_turns" else d), "o")     # the way before; the new one: test_lineplace.py
 r.since = {a: [i, 0, 0] for i, a in enumerate("abcdefg")}
 def L(s): r.now_in = list(s); return [r.lanes(a) for a in s]
 ok("shares of the checks", (L("a"), L("ab"), L("abc"), L("abcd"), L("abcdefg")) == ([4], [4, 4], [4, 3, 3], [3, 3, 2, 2], [3, 3, 2, 2, 0, 0, 0]), (L("a"), L("ab"), L("abcd")))

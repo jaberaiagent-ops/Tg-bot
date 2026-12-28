@@ -397,6 +397,8 @@ def install(g, offer):
             last = "execute: " + str(ex.get("__error") or ex)[:140]
             if orderflow.own(last):
                 return no(last)
+            if "on the chain already" in last:      # mintbook found an earlier one: never another
+                return dict(no("mint not confirmed"), stranded=True)
             if not any(w in last.lower() for w in AGAIN):
                 time.sleep(3)
                 if n0 is None or nonce(address) != n0:

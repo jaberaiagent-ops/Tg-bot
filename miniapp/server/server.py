@@ -729,7 +729,7 @@ def ai_lookup(q, ask=True):
 def _spool(tid, payload):
     now = time.time()
     payload = dict(payload, tg_id=tid, at=now)
-    name = "%d_%d.req" % (int(now * 1000), tid)
+    name = "%d_%d_%s.req" % (int(now * 1000), tid, os.urandom(3).hex())      # two in one millisecond stay two
     tmp = os.path.join(SPOOL, "." + name + ".tmp")
     with open(tmp, "w") as fh:
         json.dump(payload, fh)
@@ -836,12 +836,12 @@ def elig_cache(tid, live_ids, addrs):
 
 def dev_state(tid, now=None):
     """What the bot last heard from each wallet about Developer Mode (bot/devmode.py):
-    {address: 1 on, 0 off, -1 could not be read}; a wallet that has to be asked is left out."""
+    {address: 1 on, 0 off, -1 could not be read, -2 its login is not here: connect again}; a wallet that has to be asked is left out."""
     now, out = now or time.time(), {}
     for a, v in _jread("dev_%d.json" % int(tid)).items():
         try:
             st, exp, at = v
-            if st == 0 or (st == 1 and (exp > now + 60 if exp else now - at < 43200)) or (st == -1 and now - at < 600):
+            if st == 0 or (st == 1 and (exp > now + 60 if exp else now - at < 43200)) or (st == -1 and now - at < 600) or st == -2:
                 out[a] = [st, at]
         except Exception:  # noqa: BLE001
             continue
@@ -1129,6 +1129,8 @@ def act(user, body):
         return {"ok": False, "err": "paused"}
     if other:
         return {"ok": False, "err": "onetask"}
+    if kind != "disconnect" and dev_state(tid).get(addr, [0])[0] == -2:     # no login here: no order that must fail
+        return {"ok": False, "err": "session"}
     payload = {"kind": kind, "addr": addr}
     if kind == "disconnect":
         payload["rid"] = os.urandom(8).hex()
@@ -1169,7 +1171,9 @@ def act(user, body):
                 return {"ok": False, "err": "own"}
         if not (0 < amt < 1e9):
             return {"ok": False, "err": "amount"}
-        rid = os.urandom(8).hex()
+        rid = str(body.get("k") or "")      # named by the app, so it can ask what became of it if our answer is lost
+        if not re.fullmatch(r"[0-9a-f]{16}", rid) or os.path.exists(os.path.join(SPOOL, "res_%s.json" % rid)):
+            rid = os.urandom(8).hex()
         payload.update(to=to, coin=coin, amount=("%.6f" % amt).rstrip("0").rstrip("."), rid=rid)
         if coin == "BNB" and body.get("all"):
             payload["all"] = 1
@@ -1222,7 +1226,7 @@ def withdraw(user, amount):
         return {"ok": False, "err": "max"}
     _LAST_REQ[tid] = now
     rid = os.urandom(8).hex()
-    name = "%d_%d.req" % (int(now * 1000), tid)
+    name = "%d_%d_%s.req" % (int(now * 1000), tid, os.urandom(3).hex())      # two in one millisecond stay two
     tmp = os.path.join(SPOOL, "." + name + ".tmp")
     with open(tmp, "w") as fh:
         json.dump({"kind": "withdraw", "tg_id": tid, "amount": amt, "at": now, "rid": rid}, fh)
@@ -1346,7 +1350,7 @@ def _me(user):
     wallets = [{"addr": short(w["address"]), "full": w["address"],
                 "dev": devs.get((w["address"] or "").lower(), [None])[0],
                 "name": w["handle"] or w["label"] or short(w["address"]),
-                "active": bool(w["active"]), "bnb": b, "usdt": us,
+                "active": devs.get((w["address"] or "").lower(), [None])[0] != -2, "bnb": b, "usdt": us,
                 "used": used.get((w["address"] or "").lower(), [])} for w, (b, us) in zip(uniq, bals)]
     hmap = {a: n for a, n in names_all.items() if n}
     hmap.update({w["full"].lower(): w["name"] for w in wallets})

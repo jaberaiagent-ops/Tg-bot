@@ -14,6 +14,7 @@ user typed, only after the wallet's preview matches amount and recipient.
 import json
 import os
 import re
+import sqlite3
 import threading
 import time
 import traceback
@@ -494,20 +495,56 @@ def _most(addr, coin):
         return ""
 
 
-def _why_not(err, addr, coin):
+# Binance said no in plain words. Any other answer to "send it" (connection cut, 502, empty, no hash) leaves it open.
+_SAID_NO = re.compile(r"nsufficient|exceed|limit|developer mode|log ?in|logged in|session|unauthorized|too many req"
+                      r"|\(waiting\)|status code 4|refused: |risk|in progress|another transaction", re.I)
+TX_HOLD = 60    # seconds a wallet sends nothing more after such an answer: what is on its way shows in the balance by then
+
+
+def _unclear(r):
+    """No hash, but the money may have gone out."""
+    e = str(r.get("__error") or "")
+    if r.get("hash"):
+        return False
+    return bool(re.search(r"time(d )?-?out", e, re.I) or r.get("asked") and not _SAID_NO.search(e))
+
+
+def _tx_free(frm):
+    with _TX_LOCK:
+        _TX_BUSY.discard(frm)
+
+
+def _order_on(bot, tid, a):
+    """An order of this wallet came in after the app had looked: its BNB stays where it is."""
+    try:
+        with bot.db.conn() as c:
+            return bool(c.execute("SELECT 1 FROM orders WHERE tg_id=? AND lower(address)=? AND status IN"
+                                  " ('running','queued','pending','minting','selling','holding') LIMIT 1", (tid, a)).fetchone())
+    except Exception as e:  # noqa: BLE001
+        print("appbridge: orders not read", str(e)[:100], flush=True)
+        return False
+
+
+def _why_not(err, addr, coin, unclear=False):
     """A transfer that was refused -> what the user is told; "amount" = the most that can go."""
     low = err.lower()
-    if "(waiting)" in low or "too many req" in low:
+    if "confirm" in low and re.search(r"\bapp\b", low):       # Binance waits for the user in its own app
+        return {"err": "app"}
+    if unclear:
+        return {"err": "timeout"}
+    if "(waiting)" in low or "too many req" in low or "in progress" in low or "another transaction" in low:
         return {"err": "busy"}
+    if "limit" in low and ("daily" in low or "developer mode" in low):
+        return {"err": "limit"}
     if "developer mode" in low and "limit" not in low:
         return {"err": "devoff"}
-    if any(k in low for k in ("log in", "login", "logged in", "session")):
+    if any(k in low for k in ("log in", "login", "logged in", "session", "unauthorized")):
         return {"err": "session"}
-    if "nsufficient" in err:
+    if "nsufficient" in err or "exceeds balance" in low:
         if coin == "USDT" and ("native" in low or "gas" in low):
             return {"err": "nogas"}
         return {"err": "lowbal", "amount": _most(addr, coin)}
-    return {"err": "timeout" if "timeout" in low or "timed out" in low else "fail"}
+    return {"err": "fail"}
 
 
 def _bnb_send(wallet, slot, frm, to, amount):
@@ -538,11 +575,11 @@ def _bnb_send(wallet, slot, frm, to, amount):
         return {"__error": "preview returned no requestId"}
     ex = wallet.run(slot, "contract-call", "execute", "--requestId", rid, timeout=240)
     if not wallet.ok(ex):
-        return {"__error": wallet.err_msg(ex)}
+        return {"__error": wallet.err_msg(ex), "asked": 1}
     xd = wallet.data(ex) or {}
     h = xd.get("txHash") or xd.get("hash")
     if not isinstance(h, str) or not h.startswith("0x"):
-        return {"__error": "execute returned no txHash"}
+        return {"__error": "execute returned no txHash", "asked": 1}
     return {"hash": h}
 
 
@@ -555,10 +592,15 @@ def _transfer(bot, j):
     to = str(j.get("to") or "").lower()
     coin = j.get("coin")
     amount = str(j.get("amount") or "")
-    row = next((r for r in _w.all_for(tid) if (r.get("address") or "").lower() == frm), None)
+    try:
+        mine = _w.all_for(tid)
+    except Exception:  # noqa: BLE001
+        traceback.print_exc()       # nothing was sent: say so, or the app waits for an answer that never comes
+        return _result(rid, tid, {"ok": False, "err": "x"})
+    row = next((r for r in mine if (r.get("address") or "").lower() == frm), None)
     if not row or coin not in ("BNB", "USDT") or not re.match(r"^0x[0-9a-f]{40}$", to) or to == frm:
         return _result(rid, tid, {"ok": False, "err": "bad"})
-    if not any((r.get("address") or "").lower() == to for r in _w.all_for(tid)):
+    if not any((r.get("address") or "").lower() == to for r in mine):
         # only between the user's own connected wallets (owner 2026-12-27)
         print("appbridge: transfer refused, not a wallet of", tid, to[:8], flush=True)
         return _result(rid, tid, {"ok": False, "err": "own"})
@@ -567,6 +609,8 @@ def _transfer(bot, j):
             raise ValueError
     except Exception:  # noqa: BLE001
         return _result(rid, tid, {"ok": False, "err": "bad"})
+    if _order_on(bot, tid, frm):
+        return _result(rid, tid, {"ok": False, "err": "walletbusy"})
     if coin == "BNB" and j.get("all"):
         try:
             amount = _bnb_all(row["address"])
@@ -598,10 +642,14 @@ def _transfer(bot, j):
             time.sleep(1)
     except Exception as e:  # noqa: BLE001
         traceback.print_exc()
-        r = {"__error": str(e)[:200]}
-    finally:
-        with _TX_LOCK:
-            _TX_BUSY.discard(frm)
+        r = {"__error": str(e)[:200], "asked": 1}
+    unclear = _unclear(r)
+    if unclear:         # a second try at once could send it twice
+        w = threading.Timer(TX_HOLD, _tx_free, (frm,))
+        w.daemon = True
+        w.start()
+    else:
+        _tx_free(frm)
     print("appbridge: transfer", tid, coin, amount, frm[:8], "->", to[:8], r.get("hash") or r.get("__error"), "%.1fs" % (time.time() - t0), flush=True)
     if r.get("hash"):
         _result(rid, tid, {"ok": True, "hash": r["hash"], "amount": amount})
@@ -621,7 +669,7 @@ def _transfer(bot, j):
             traceback.print_exc()
     else:
         err = str(r.get("__error") or "failed")
-        no = _why_not(err, row["address"], coin)
+        no = _why_not(err, row["address"], coin, unclear)
         if no["err"] == "devoff":
             devmode.failed(tid, frm, err)
         _result(rid, tid, dict(no, ok=False))
@@ -686,6 +734,9 @@ def _drop_chat_qr(bot, tid):
         pass
 
 
+_SLOT_L = threading.Lock()
+
+
 def _connect_app(bot, j):
     """The bot's own connect flow, but the QR, link and code box live in the app."""
     import wallets as _w
@@ -696,6 +747,10 @@ def _connect_app(bot, j):
         return _cstat(rid, tid, stage="fail", err="max")
     if db.bot_paused() and tid != bot.OWNER:
         return _cstat(rid, tid, stage="fail", err="paused")
+    import pairfast
+    why, secs = pairfast.turn(tid)      # many codes without connecting, or every place taken
+    if why:
+        return _cstat(rid, tid, stage="fail", err=why, secs=secs)
     # an older QR of this account never holds up a new one: pairfast.take() closes it
     okq, wait, why = db.claim_qr_slot(tid, 2)
     for _ in range(12):
@@ -706,10 +761,11 @@ def _connect_app(bot, j):
     if not okq:
         return _cstat(rid, tid, stage="fail", err="wait", secs=wait)
     import devmode
-    import pairfast
     t0, p = time.time(), None
     try:
-        p = pairfast.take(tid)
+        p = pairfast.take(tid, lambda: _cancelled(rid, tid))
+        if p is None:
+            return _cstat(rid, tid, stage="fail", **({"err": "cancel"} if _cancelled(rid, tid) else {"err": "full", "secs": 15}))
         s = p.signin()
         if not s:
             return _cstat(rid, tid, stage="fail", err="cancel" if p.closed else "noqr")
@@ -784,12 +840,23 @@ def _connect_app(bot, j):
         if banwall.caught(tid, addr, "connect"):    # a blocked person's wallet: the login is thrown away below
             return _cstat(rid, tid, stage="fail", err="blocked")
         dev, exp = devmode.said(p.settings())
-        slot = bot.new_slot_for(tid)
-        p.move(slot)
-        # the same bookkeeping as the bot's show_connected, without chat cards
-        db.upsert_user(tid, address=addr, state="connected")
-        _w.init()
-        _w.add(tid, slot, addr)
+        with _SLOT_L:       # two wallets of one user at the same moment never get the same folder
+            slot = bot.new_slot_for(tid)
+            p.move(slot)
+        import sesswatch
+        sesswatch.keep(slot)
+        # the same bookkeeping as the bot's show_connected, without chat cards. The login is here already:
+        # a database that is busy for a moment must not cost the user this wallet
+        for n in range(4):
+            try:
+                db.upsert_user(tid, address=addr, state="connected")
+                _w.init()
+                _w.add(tid, slot, addr)
+                break
+            except sqlite3.OperationalError:
+                if n == 3:
+                    raise
+                time.sleep(1)
         devmode.put(tid, addr, dev, max(0, exp))
         print("appbridge: wallet connected in app %s %s code->done %.1fs" % (tid, addr[:8], time.time() - t2), flush=True)
         _cstat(rid, tid, stage="done", addr=addr, dev=(dev != 0))

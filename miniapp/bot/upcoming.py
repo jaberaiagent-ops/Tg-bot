@@ -262,7 +262,17 @@ def dry(oid):
         return False
 
 
+_OVER_L = threading.Lock()
+
+
 def over(sites, listed, now=None):
+    """See _over_now(). One at a time: two threads look after the offers, and two writing the same file at the same
+    moment left it cut off (28 Dec 2026, in a test); then every finished offer was forgotten."""
+    with _OVER_L:
+        return _over_now(sites, listed, now)
+
+
+def _over_now(sites, listed, now=None):
     """Which of our offers are finished for good, kept in over.json so that a finished one never
     comes back when the list drops it or cannot be read. sites: {our live offer: its config}.
     listed: ids on the list now. Returns the finished ones."""
@@ -295,6 +305,17 @@ def over(sites, listed, now=None):
             pass
         os.replace(f + ".tmp", f)
     return sorted(set(sold) | {k for k, t in gone.items() if now - t >= GONE_SECS})
+
+
+def finished(now=None):
+    """The offers that are over for good, by over(); None when the list cannot be read."""
+    try:
+        with open(os.path.join(SPOOL, "over.json"), encoding="utf-8") as h:
+            d = json.load(h)
+        now = now or time.time()
+        return set(d.get("sold") or {}) | {k for k, t in (d.get("gone") or {}).items() if now - float(t) >= GONE_SECS}
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def _rows():
@@ -358,6 +379,8 @@ def touch(pid, c):
 def hold(w, p, c):
     """Why this project must not be built yet, as a line for the owner; "" = build it."""
     kind, t = classify(p, c)
+    if kind == "soon" and _other_kind(w, c):
+        return "\u23F3 এখনো খোলেনি। \u26A0\uFE0F কন্ট্রাক্ট আলাদা: খুললেও নিজে থেকে মিন্ট চালু হবে না, Claude-কে এখনই বলুন"
     if kind == "soon":
         when = " (%s)" % time.strftime("%d %b, %I:%M %p", time.gmtime(t + 6 * 3600)) if t else ""
         return "\u23F3 এখনো খোলেনি%s - মিনি অ্যাপে দেখাচ্ছে, মিন্ট বন্ধ আছে। প্রথম শেয়ারগুলো শেষ হয়ে পুল খুললে নিজে থেকে মিন্ট চালু হবে" % when
@@ -366,6 +389,18 @@ def hold(w, p, c):
     if w._same_engine(c["sale_contract"]) is None:  # the chain not answering is not "different"
         return "\u26A0\uFE0F কনফিগ/চেইন পড়া যায়নি - পরের মিনিটে আবার চেষ্টা হবে"
     return ""
+
+
+def _other_kind(w, c):
+    """Is this surely a contract the bot has no code for? False while the chain does not answer."""
+    try:
+        if not c.get("sale_contract") or w._same_engine(c["sale_contract"]) is not False:
+            return False
+        import jager
+        import simplemint
+        return simplemint.matches(jager.rpc, c["sale_contract"]) is False
+    except Exception:  # noqa: BLE001
+        return False
 
 
 def feed(w, hide=()):
@@ -385,9 +420,13 @@ def feed(w, hide=()):
             k = ("soon", None)          # the short stop between the first sale and the pool
         kinds[pid], info[pid] = k, first_sale(c) if k[0] != "skip" else None
     closed, sites = [], {}
+    dead = {str(p["id"]) for p in ps if str(p.get("status") or "").strip().lower() in ("ended", "archived", "closed")}
     for o in mine:
         if o.get("live") and not o.get("hidden") and (o.get("partner") or {}).get("api"):
-            c = sites[str(o["id"])] = w.details(str(o["id"]))
+            c = w.details(str(o["id"]))
+            if str(o["id"]) in dead:            # the list says it is over, whatever its settings still say
+                c = dict(c, archived=True)
+            sites[str(o["id"])] = c
             if shut(c):
                 closed.append(str(o["id"]))
     closed += [x for x in over(sites, {str(p["id"]) for p in ps}) if x not in closed]

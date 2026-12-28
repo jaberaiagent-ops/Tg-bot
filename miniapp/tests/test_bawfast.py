@@ -40,7 +40,7 @@ t=time.time(); r=ex("/tmp/a","77"); ok("execute",r["txHash"]=="0x77" and r["pid"
 ok("execute error once",ex("/tmp/a","bad")=={"__error":"expired"}); ok("still fine after an exit",ex("/tmp/a","78")["txHash"]=="0x78")
 warm("/tmp/b",2); r=run("/tmp/b","wallet","status"); ok("own HOME",r["data"]["home"]=="/tmp/b")
 hs={run(s,"wallet","status")["data"]["home"]==s for s in ["/tmp/a","/tmp/b"]*6}; ok("HOME never mixed",hs=={True})
-n=len(colds); r=ex("/tmp/b","die"); ok("worker dies: asked again once, cold",len(colds)==n+1 and "__error" in r)
+n=len(colds); r=ex("/tmp/b","die"); ok("worker dies: asked again once, cold; no clear answer: unknown, not refused",len(colds)==n+1 and r=={"__error":"timeout"},r)
 n=len(colds); r=run("/tmp/b","contract-call","execute","--requestId","die") if B._take("/tmp/b",wait=3) is None or True else 0
 ok("a transfer is never sent twice",len(colds)==n and r["error"]["message"]=="timeout",(len(colds)-n,r))
 w=B._take("/tmp/a"); t=time.time(); o=w.call(("contract-call","execute","--requestId","hang"),1); ok("no answer in time",o is None,round(time.time()-t,2)); w.kill(); B._give("/tmp/a",w)

@@ -282,6 +282,7 @@ class Line:
         self.L = threading.Lock()
         self.wait = []          # [order id, ready(), since]
         self.active = {}
+        self.sold = set()       # orders whose mint is out: they need no place, their sale goes on beside the line
         self.last = self.seen = 0.0
         Line.ALL.append(self)
 
@@ -333,10 +334,34 @@ class Line:
                 if me in self.wait:
                     self.wait.remove(me)
 
+    def minted(self, oid):
+        """The mint is out: the place is the next one's at once, however long the sale takes (owner 2026-12-28)."""
+        with self.L:
+            if self.active.pop(oid, None):
+                self.sold.add(oid)
+
+    def lost(self, oid):
+        """Somebody else got the serial: the order races again, under its old number."""
+        with self.L:
+            if oid in self.sold:
+                self.sold.discard(oid)
+                self.active[oid] = time.time()
+
     def leave(self, oid):
         with self.L:
             self.active.pop(oid, None)
+            self.sold.discard(oid)
             self.wait = [w for w in self.wait if w[0] != oid]
+
+
+def minted(oid):
+    for l in list(Line.ALL):
+        l.minted(oid)
+
+
+def lost(oid):
+    for l in list(Line.ALL):
+        l.lost(oid)
 
 
 def alive_order(oid):

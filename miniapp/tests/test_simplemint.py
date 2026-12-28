@@ -144,7 +144,7 @@ ok("orders open: goes live", up.classify(P, SITE) == ("open", None), up.classify
 S["down"] = True; e, why = ao.create(P, SITE, REC); S["down"] = False
 ok("chain does not answer: tries again later, not 'different'", e is None and not OFF and "যোগ করা যায়নি" in why, why)
 simplemint._KIND.clear(); e, why = ao.create(P, SITE, REC)
-ok("built and live by itself", e and e["live"] and e["reward_usdt"] == 1.3 and e["name"] == "XMF", (why, e))
+ok("built and live by itself", e and e["live"] and e["reward_usdt"] == 1.3 and e["name"] == "XIMFLOW", (why, e))
 E = importlib.import_module("aoximflow")
 ok("right contracts, pool and tax", (E.MINT, E.TOKEN, E.PAIR.lower(), E.SELL_TAX_PCT) == (SALE, TOK, PAIR, 2.0) and "import racefast" not in open(D + "aoximflow.py").read())
 SITE.update(real); ok("closed on the site: no mint", not E.mint_status(True)["open"]); SITE.update(orders_closed=False, sale_paused=False, pool_stopped=False)

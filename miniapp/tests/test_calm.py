@@ -36,6 +36,16 @@ g=dict(run=lambda *a,**k:0,execute=lambda *a:0,warm=0,warm_exec=0,_run_cold=lamb
 c=[]; g["_run_cold"]=lambda *a,**k:(c.append(a),json.loads(G))[1]; B.install(g)
 r=g["run"]("/tmp/x","wallet","status"); x=g["execute"]("/tmp/x","1"); ok("in the pause no call goes out",not c and "429" in str(r) and "429" in x["__error"] and "timeout" not in str(x))
 T[0]+=99; r=g["run"]("/tmp/x","wallet","status"); ok("afterwards it does",len(c)==1 and r["success"])
+# ---- a sale does not sit out the silence (owner 2026-12-28)
+T[0]+=99; B.heard(M); c.clear(); B._R["until"]+=60; u=B.held(); pv=lambda s,d:g["run"](s,"contract-call","preview","--from","0x1","--inputData",d); S="0x791ac947"+"0"*64
+ok("not in the first three seconds","429" in str(pv("/tmp/s",S)) and not c); T[0]+=3.1
+ok("in the pause a mint is refused, a sale is asked and sent",not pv("/tmp/m","0xb2aed6f9").get("success") and pv("/tmp/s",S).get("success") and g["execute"]("/tmp/s","7")=={"a":4290} and len(c)==2,c)
+ok("its pass is for one send of that wallet only","429" in str(g["execute"]("/tmp/s","8")) and "429" in str(g["execute"]("/tmp/m","9")) and len(c)==2,c)
+ok("the next sale three seconds later, not at once","429" in str(pv("/tmp/s2",S)) and not T.__setitem__(0,T[0]+3.1) and pv("/tmp/s2",S).get("success") and len(c)==3,c)
+k=g["_run_cold"]; old=B.g["_run_cold"]; B.g["_run_cold"]=lambda *a,**k:B.heard(json.loads(M)); T[0]+=3.1; n0=B._R["n"]; pv("/tmp/s",S)
+ok("refused again: the pause gets no longer, the sale has no pass",B._R["n"]==n0 and B.held()<u and "429" in str(g["execute"]("/tmp/s","8")),(B.held(),u)); B.g["_run_cold"]=old
+T[0]+=3.1; c.clear(); ok("Binance refused a sale too: twice the pause before the next one",B._R["gap"]==6 and "429" in str(pv("/tmp/s",S)) and not c); T[0]+=3; ok("... then it is asked",pv("/tmp/s",S).get("success"),B._R)
+T[0]+=99; g["run"]("/tmp/x","wallet","status"); ok("quiet over: as before",B._R["n"]==0)
 # wallets.live_session after the patch
 P={}; exec(open(os.path.join(D,"..","patches","p1235.py")).read(),P)
 s=P["patch"]('def live(slot,p):\n    now=0\n    try:\n        import wallet\n'+P["A"]+'    except Exception:\n        okv = False\n    return okv\n')

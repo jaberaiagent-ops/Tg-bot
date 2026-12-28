@@ -100,8 +100,8 @@ def _one(g, now):
     if st in ("done", "holding"):
         if same:
             return _close(g["hash"], "ok")
-    elif now - int(o["updated"] or 0) < GRACE:
-        return None
+    elif not same and not str(o["err"] or "").startswith("interrupted") and now - int(o["updated"] or 0) < GRACE:
+        return None         # a task that has written its mint down, or was cut off by a restart, writes nothing more
     of = _offer(g["offer"])
     eng = importlib.import_module(of["stats"])
     ok, blk = _receipt(eng, g["hash"])
@@ -181,39 +181,52 @@ def _orphans(now):
     Not found: the tokens are sold, no reward is given (no mint to prove it) and the owner is told."""
     with db.conn() as c:
         rows = [dict(r) for r in c.execute(
-            "SELECT id, tg_id, address, offer, created FROM orders o WHERE status='failed'"
+            "SELECT id, tg_id, address, offer, created, EXISTS (SELECT 1 FROM mint_guard g WHERE g.ord=o.id) AS lost"
+            " FROM orders o WHERE status='failed'"
             " AND (err LIKE 'interrupted%' OR err LIKE '%mint not confirmed%')"
             " AND updated>? AND NOT EXISTS (SELECT 1 FROM mint_guard g WHERE g.offer=o.offer"
-            " AND g.address=lower(o.address) AND g.at>=o.created-5)", (now - 86400,))]
+            " AND g.address=lower(o.address) AND g.at>=o.created-5"
+            " AND g.state NOT IN ('reverted','never mined'))", (now - 86400,))]     # a lost race is not the mint
     for r in rows:
         if r["id"] in _SEEN:
             continue
-        eng = importlib.import_module(_offer(r["offer"])["stats"])
-        left = eng.token_balance_raw(r["address"])
-        if left is None:
-            continue
-        if left > 0:
-            try:
-                h = _find_mint(_offer(r["offer"]), eng, r["address"], r["created"], now)
-            except Exception as e:  # noqa: BLE001
-                _TRY[r["id"]] = _TRY.get(r["id"], 0) + 1
-                if _TRY[r["id"]] < 15:          # a minute for the nodes to answer
-                    continue
-                print("sellguard: mint not looked up", r["id"], str(e)[:100], flush=True)
-                h = None
-            if h:
-                _SEEN.add(r["id"])
-                print("sellguard: found the mint of order", r["id"], h, flush=True)
-                note(r["offer"], r["address"], h, order=r["id"])
-                continue
-        _SEEN.add(r["id"])
-        if left > 0:
-            with db.conn() as c:
-                n = c.execute("UPDATE orders SET status='holding', step='s_hold', updated=? WHERE id=? AND status='failed'",
-                              (int(now), r["id"])).rowcount
-            if n:
-                _tell("🛟 মাঝপথে কাটা পড়া কাজ #%s: টোকেন আছে, সেল চলছে। রিওয়ার্ড দেওয়া হয়নি, মিন্টটা দেখে নিন।\n%s"
-                      % (r["id"], r["address"]))
+        try:
+            _orphan(r, now)
+        except Exception as e:  # noqa: BLE001     one that cannot be looked at stops none of the others
+            if r["id"] not in _TRY:
+                print("sellguard orphan", r["id"], type(e).__name__, str(e)[:120], flush=True)
+            _TRY.setdefault(r["id"], 0)
+
+
+def _orphan(r, now):
+    eng = importlib.import_module(_offer(r["offer"])["stats"])
+    left = eng.token_balance_raw(r["address"])
+    if left is None:
+        return
+    if left > 0:
+        try:
+            h = _find_mint(_offer(r["offer"]), eng, r["address"], r["created"], now)
+        except Exception as e:  # noqa: BLE001
+            _TRY[r["id"]] = _TRY.get(r["id"], 0) + 1
+            if _TRY[r["id"]] < 15:          # a minute for the nodes to answer
+                return
+            print("sellguard: mint not looked up", r["id"], str(e)[:100], flush=True)
+            h = None
+        if h:
+            _SEEN.add(r["id"])
+            print("sellguard: found the mint of order", r["id"], h, flush=True)
+            note(r["offer"], r["address"], h, order=r["id"])
+            return
+    _SEEN.add(r["id"])
+    if left > 0 and r["lost"]:      # its known mints all failed: without a mint on the chain these may be the user's own
+        return _tell("অর্ডার #%s: মিন্ট পাওয়া যায়নি, কিন্তু ওয়ালেটে টোকেন আছে। সেল করা হয়নি, দেখে নিন।\n%s" % (r["id"], r["address"]))
+    if left > 0:
+        with db.conn() as c:
+            n = c.execute("UPDATE orders SET status='holding', step='s_hold', updated=? WHERE id=? AND status='failed'",
+                          (int(now), r["id"])).rowcount
+        if n:
+            _tell("🛟 মাঝপথে কাটা পড়া কাজ #%s: টোকেন আছে, সেল চলছে। রিওয়ার্ড দেওয়া হয়নি, মিন্টটা দেখে নিন।\n%s"
+                  % (r["id"], r["address"]))
 
 
 def _tell(txt):

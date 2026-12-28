@@ -22,7 +22,8 @@ def fake(slot):
     asked.append(slot); v = ST.get(slot, 1); v = v.pop(0) if isinstance(v, list) and len(v) > 1 else v[0] if isinstance(v, list) else v
     if v == 1: s._OK[0] = time.time()
     return v
-s.ask = fake; s.AGAIN = (0, 0)
+s.ask = fake; s.AGAIN = (0, 0); os.environ["APP_SPOOL"] = D; import devmode as dm
+login0, GONE = s._login, set(); s._login = lambda x: login0(x) if "/" in x else None if x in GONE else b"{}"
 def add(i, t):
     with conn() as c: c.execute("insert into wallets(tg_id,slot,address,active) values(?,?,?,1)", (t, "s%d" % i, A(i)))
 def on(i):
@@ -101,4 +102,38 @@ s.tell(db); ok("message waits for more", not told); s._LOST[7][0] -= 60; s.tell(
 s._LOST[7] = [0, [A(70)]]
 with conn() as c: c.execute("update wallets set active=1 where tg_id=7")
 s.tell(db); ok("connected again meanwhile: not told", len(told) == 1 and not s._LOST)
+# our own files are missing (27 Dec 2026): Binance said nothing, so the wallet stays, marked for the app
+with conn() as c: c.execute("delete from wallets")
+add(80, 8); GONE.add("s80"); ST["s80"] = 0; asked.clear(); s._LOST.clear(); s.ask = fake; s._OK[0] = time.time()
+s.user(db, 8, now=True); ok("login file missing here: stays in the list, marked, nobody asked", on(80) == 1 and dm.read(8)[A(80)][0] == dm.LOST and not asked and not s._LOST)
+GONE.clear(); s.keep = lambda x: None; ok("the file is back: the mark goes by itself", s.marks(db) == 1 and dm.read(8)[A(80)][0] == -1 and s.marks(db) == 0)
+GONE.add("s80"); ok("the round over the files marks it without a question", s.marks(db) == 1 and dm.read(8)[A(80)][0] == dm.LOST and not asked)
+dm.put(8, A(80), 1); ok("connected again: the mark is gone", dm.known(8, A(80)) == 1)
+W2 = types.ModuleType("wallet"); W2.settings = lambda x: {}; sys.modules["wallet"] = W2; dm.put(8, A(80), dm.LOST); dm.ask(8, "s80", A(80)); ok("an unread Developer Mode does not hide the mark", dm.read(8)[A(80)][0] == dm.LOST)
+# after a restart nothing is in memory: the copy beside the login brings it back
+import importlib; K = importlib.reload(s); K.AGAIN = (0, 0); K._OK[0] = time.time()
+with conn() as c: c.execute("delete from wallets"); c.execute("insert into wallets(tg_id,slot,address,active,handle) values(7,?,?,1,'ab')", (D + "/h", A(70)))
+open(L, "w").write(login); K.marks(db); cp = D + "/h/.baw/login.keep"
+ok("copy beside the login, private", open(cp).read() == login and os.stat(cp).st_mode & 0o777 == 0o600)
+open(L, "w").write(gone); K.ask = s.ask = f = wipes(0); r = K.check(db, 7, D + "/h", A(70))
+ok("one wrong no, then a restart: the copy goes back and Binance is really asked", r == 1 and act() == 1 and f.had == [True] and json.load(open(L)).get("sessionId") == "s", (r, f.had))
+open(L, "w").write('{"clientId": "other"}'); K.ask = f = wipes(0); r = K.check(db, 7, D + "/h", A(70)); ok("the tool ran without its key and made a new id: back too", r == 1 and f.had == [True], (r, f.had))
+K.ask = f = wipes(9); r = K.check(db, 7, D + "/h", A(70)); ok("three real answers no: off the list, as before", r == 0 and act() == 0 and f.had == [True] * 3, (r, f.had))
+# an order stands in line and its login file was emptied by one wrong "no": back before its turn, nobody asked
+with conn() as c: c.execute("delete from orders"); c.execute("update wallets set active=1"); c.execute("insert into orders values(7,?,'running','',0)", (A(70),))
+bf = types.ModuleType("bawfast"); shut = []; bf.drop = shut.append; sys.modules["bawfast"] = bf
+open(L, "w").write(login); K.keep(D + "/h"); open(L, "w").write(gone); f.had.clear()
+ok("waiting order: the login is back, without a question", K.waiting(db) == 1 and json.load(open(L)).get("sessionId") == "s" and shut == [D + "/h"] and not f.had)
+open(L, "w").write(gone); ok("... once in ten minutes: a login that ended is not put back for ever", K.waiting(db) == 0)
+K._BACK.clear()
+with conn() as c: c.execute("update orders set status='failed'")
+ok("... and only for a waiting order", K.waiting(db) == 0)
+q = []; W2.settings = lambda x: q.append(x) or {}; dm.put(9, A(1), dm.LOST); ok("Developer Mode of a wallet without a login is not asked", dm.ask(9, D + "/none", A(1)) == -1 and not dm.off(9, D + "/none", A(1)) and not q and dm.known(9, A(1)) == -1)
+# the app's server: shown as "connect again", no order taken for it
+import re
+S = open(os.path.join(H, "..", "server", "server.py"), encoding="utf-8").read()
+g = {"os": os, "json": json, "time": time, "SPOOL": D}
+for n in ("_jread", "dev_state"): i = S.index("def %s(" % n); exec(S[i:S.index("\n\n\n", i)], g)
+ok("server: the mark reaches the app and does not run out", g["dev_state"](9, time.time() + 9e6)[A(1)][0] == -2)
+ok("server: such a wallet is shown as not connected, an order says so", '[None])[0] != -2, "bnb"' in S and re.search(r'if kind != "disconnect" and dev_state\(tid\).{0,120}\n\s+return \{"ok": False, "err": "session"\}', S) is not None)
 print("FAILED" if bad else "ALL GOOD"); sys.exit(bad)

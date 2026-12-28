@@ -20,7 +20,8 @@ WANT = ["agentbot", "home/baw-slots", "home/baw-pairing", "vondoapp", "moneylock
         ".env", "config.yaml"]
 MUST = ["agentbot/bot.py", "agentbot/bot.db", "agentbot/db.py", "agentbot/offers.json", "agentbot/vault_operator.key",
         "home/baw-slots", "vondoapp/server.py", "vondoapp/index.html", "moneylock/key"]
-SKIP = re.compile(r"(^|/)(__pycache__|spool)(/|$)|bot\.db(-wal|-shm)?$|\.pyc$|\.log$")
+SKIP = re.compile(r"(^|/)__pycache__(/|$)|(^|/)spool/(?!(word|dev)_\d+\.json$|ip\.db$)"
+                  r"|bot\.db(-wal|-shm)?$|\.pyc$|\.log$")      # of the spool only what no one can make anew
 say = lambda *a: print(time.strftime("%FT%TZ", time.gmtime()), *a, flush=True)
 
 
