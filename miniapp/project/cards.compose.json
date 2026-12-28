@@ -1,0 +1,29 @@
+{
+ "services": {
+  "cards": {
+   "image": "vondo-hermes-base:keep",
+   "pull_policy": "never",
+   "restart": "unless-stopped",
+   "user": "10000:10000",
+   "mem_limit": "256m",
+   "cpus": 0.5,
+   "cpu_shares": 128,
+   "pids_limit": 20,
+   "stop_grace_period": "30s",
+   "cap_drop": ["ALL"],
+   "security_opt": ["no-new-privileges:true"],
+   "read_only": true,
+   "tmpfs": ["/tmp:size=16m,mode=1777"],
+   "volumes": [
+    "/docker/hermes-agent-buwz/data/agentbot:/opt/data/agentbot:ro",
+    "/dev/null:/opt/data/agentbot/vault_operator.key:ro",
+    "/docker/hermes-agent-buwz/data/vondoapp/spool:/opt/data/vondoapp/spool:ro",
+    "/docker/hermes-agent-buwz/data/.env:/opt/data/.env:ro",
+    {"type": "bind", "source": "/docker/hermes-agent-buwz/data/vondocards", "target": "/opt/data/vondocards", "bind": {"create_host_path": false}}
+   ],
+   "entrypoint": ["/opt/hermes/.venv/bin/python", "-u", "/opt/data/agentbot/channelpost.py", "run"],
+   "command": [],
+   "logging": {"driver": "json-file", "options": {"max-size": "1m", "max-file": "2"}}
+  }
+ }
+}

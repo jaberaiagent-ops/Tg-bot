@@ -2,7 +2,7 @@
 import json, os, sqlite3, sys, tempfile
 T = tempfile.mkdtemp(); D, B = T + "/d", T + "/b"
 for p in (D + "/agentbot", D + "/vondoapp/spool", B): os.makedirs(p)
-os.makedirs(T + "/say"); os.environ.update(SAY=T + "/say", SRC=D, BK=B, URL="", OWNER="1")
+os.makedirs(T + "/say"); os.environ.update(SAY=T + "/say", CARDS=T + "/c", SRC=D, BK=B, URL="", OWNER="1")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "project")); import watch as W
 bad = 0
 def ok(n, c, x=""):
@@ -52,5 +52,12 @@ W.count(b, N + 30, call); ok("nothing new: nothing sent", len(log) == 1); orders
 W.count(b, N + 601, call); ok("after ten minutes a new one, the old one goes", [m for m, _ in log[2:]] == ["sendMessage", "deleteMessage"] and log[-1][1]["message_id"] == 101, log)
 x("delete from orders"); W.count(b, N + 630, call); n = len(log); W.count(b, N + 660, call); ok("over: said once in the same message", n == 4 and log[-1][0] == "editMessageText" and "✅" in log[-1][1]["text"] and not b, log); W.count(b, N + 690, call); ok("then silent", len(log) == 5)
 b = {}; orders(4, 0, 0); W.count(b, N, lambda *a, **k: None); ok("not sent: tried again", not b)
+# ---- 2026-12-28: the channel's cards
+x("delete from orders"); x("delete from withdrawals"); x("create table meta(k,v)"); ok("no card list yet: silent", W.cards(N) is None)
+x("alter table orders add column sell_hash"); os.makedirs(T + "/c"); k = sqlite3.connect(T + "/c/cards.db"); k.execute("create table card(k,st,at,mid)"); k.execute("insert into card values('floor','',?,0)", (N - 9000,)); k.commit()
+def alive(t): w(T + "/c/alive", ""); os.utime(T + "/c/alive", (t, t))
+alive(N); ok("cards: nothing to do", W.cards(N) is None, W.cards(N))
+x("insert into orders values(71,1,'w','done','0xaa',null,?,?,'a','0xbb')", N - 3100, N - 3000); ok("a task without a card for 50 minutes", "#71" in (W.cards(N) or "")); ok("20 minutes: still time", W.cards(N - 1800) is None)
+k.execute("insert into card values('m0xaa','done',1,5)"); k.commit(); ok("it has its card", W.cards(N) is None); alive(N - 1000); ok("the cards container is dead", W.cards(N))
 src = open(W.__file__, encoding="utf-8").read(); ok("reads only", "mode=ro" in src and not any(k in src for k in ("UPDATE ", "INSERT ", "DELETE ", "os.remove", '"w"')))
 print("FAILED" if bad else "ALL GOOD"); sys.exit(bool(bad))

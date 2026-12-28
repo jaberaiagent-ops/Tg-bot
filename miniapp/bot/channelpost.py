@@ -1,314 +1,327 @@
-"""Finished tasks and paid withdrawals go to the public channel, not to the owner's chat (owner 2026-12-26).
+"""The cards of the public channel: every finished task and every paid withdrawal, once each (owner 2026-12-26/28).
 
-Posting runs on its own thread, after the money work is over, one post at a time and slower
-than Telegram's channel limit, so it can never hold up a mint, a sell or a payout.
- - A task is posted as a low, wide card like the withdrawal's, with the figures of the user's own
-   receipt, checked on the chain by the same code (never the balance), with a button to the wallet on BscScan. If the chain says the task is not
-   right, the owner gets it instead.
- - A withdrawal is posted as a picture with the amount that really arrived.
- - Each one is posted once. If the channel cannot be reached the owner gets the text, so
-   nothing is lost. Problems of any kind still go to the owner only.
-If a picture cannot be made (the server is full) it is tried again later, and in the end a short text goes out:
-never the long receipt with the user's number, address and balance (that happened on 2026-12-27).
+They are made and posted by a container of their own, `vondopay-cards` (project/cards.compose.json), so that a busy bot
+never delays a card and a card never takes time from a mint. It reads the bot's database (read-only), finds what has no
+card yet and posts it, oldest first and slower than Telegram's limit. The bot posts nothing while that container lives; its
+heartbeat is the file `alive`. When that is older than STALE the bot posts what is late (look()), with the same code.
+ - `cards.db`, in a folder both can write to, holds one row per card. The row is written just before the post, by one of
+   the two only (primary key), so a card can never go out twice, also after a restart of either. A post whose answer never came is
+   not repeated, unless the number of the next post in the channel proves that it did not arrive.
+ - The figures are those of the user's own receipt, checked on the chain (vf_<order>.json, receipt.py); without them they are read
+   from the chain here. Never the balance or the user's number. If the chain says the task is not right the owner gets it instead.
+ - A picture that cannot be drawn is tried again later, and in the end a short text goes out.
 """
-import collections
+import contextlib
+import html
+import http.client
 import json
 import os
+import signal
+import sqlite3
 import subprocess
 import sys
 import threading
 import time
 
 CHANNEL = -1004363253379   # @VondoPay
-AGAIN = (45.0, 120.0, 240.0)   # a card that could not be drawn is tried again after so many seconds
+AGAIN = (45.0, 120.0, 240.0)   # a card that could not be made is tried again after so many seconds
 GAP = 3.2                  # seconds between posts (Telegram allows about 20 a minute in one channel)
-WAIT = 12.0                # let the user's own receipt go first
+WAIT = 12                  # let the user's own receipt go first
+FIGS = 45                  # so long the figures of the user's receipt may take; then the chain is asked
+STALE = 300                # the container is taken for dead after so many seconds
+LATE = 240                 # and the bot posts only what is older than this
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = "/tmp/vondo_rcpt"
-_Q = collections.deque()
-_LOCK = threading.Lock()
-_EV = threading.Event()
-_T = [None]
+DB = os.environ.get("AGENTBOT_DB") or "/opt/data/agentbot/bot.db"
+SPOOL = os.environ.get("APP_SPOOL", "/opt/data/vondoapp/spool")
+BOOK = os.environ.get("CARDS", "/opt/data/vondocards")
+WBNB = "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c"
+_STOP = [False]            # the container is told to go
+_BOX = [False]             # True in the container
+_ILL = [False]             # the last post got no answer: ask Telegram something harmless before the next one
+_TRY = {}                  # card -> (how often it failed, not before)
 
 
-def _start(bot):
-    with _LOCK:
-        if _T[0] is None or not _T[0].is_alive():
-            _T[0] = threading.Thread(target=_loop, args=(bot,), daemon=True, name="channelpost")
-            _T[0].start()
+class Down(Exception):
+    """Telegram or the channel takes nothing at the moment."""
 
 
-def _put(bot, item):
-    item["at"] = time.time()
-    _Q.append(item)
-    _start(bot)
-    _EV.set()
+def _rest(sec):
+    end = time.time() + sec
+    while time.time() < end and not _STOP[0]:
+        time.sleep(max(0.0, min(.5, end - time.time())))
 
 
-def _once(bot, key):
-    """True the first time only, also after a restart."""
-    k = "chpost:" + key
-    if bot.db.meta_get(k):
-        return False
-    bot.db.meta_set(k, str(int(time.time())))
-    return True
+@contextlib.contextmanager
+def _book():
+    """The list of the cards. mid: the post's number in the channel, or the last one known before it was sent."""
+    c = sqlite3.connect(os.path.join(BOOK, "cards.db"), timeout=20)
+    try:
+        with c:
+            c.execute("CREATE TABLE IF NOT EXISTS card(k TEXT PRIMARY KEY, st TEXT, at INT, mid INT)")
+            yield c
+    finally:
+        c.close()
 
 
-def task(bot, d):
-    """d: text(offer name, cost line) -> message, mint, sell, addr, b0, px, line (the bot's own figures), owner_text."""
-    _put(bot, dict(d, kind="task"))
-
-
-def paid(bot, tg_id, wid, addr, amount, tx):
-    _put(bot, {"kind": "wd", "tg": tg_id, "wid": wid, "addr": addr, "amount": float(amount), "tx": str(tx or "")})
-
-
-def cost_line(cost, b0, px):
-    """The real cost of the task from the wallet's own balance on the chain."""
-    s = "" if cost >= 0 else "+"
-    out = "\U0001F4B8 *Mint\u2192Sell cost:* %s%.5f BNB \u2248 %s$%.2f" % (s, abs(cost), s, abs(cost) * float(px or 0))
-    if b0 is not None:
-        out += "\n   wallet %.5f \u2192 %.5f BNB" % (b0, b0 - cost)
-    return out
-
-
-def _real(d):
-    """(line, ok, cost): the cost checked on chain; ok False = the chain says this task is not right."""
-    import receipt
-    v = receipt.verify(d.get("mint"), d.get("sell"), d.get("addr"), tries=4)
-    if not v.get("ok"):
-        why = str(v.get("why") or "")
-        return d["line"], not (why.startswith("tx failed") or why.startswith("other sender") or why.startswith("missing")), None
-    c, b = v.get("cost_bnb"), v.get("bal0")
-    if c is None or b is None:
-        return d["line"], True, None
-    try:  # a task can be many mints: count from the balance before the first one
-        if d.get("b0") is not None and float(d["b0"]) > b:
-            c += float(d["b0"]) - b
-            b = float(d["b0"])
-    except Exception:  # noqa: BLE001
-        pass
-    return cost_line(c, b, d.get("px")), True, c
-
-
-def _try(fn):
-    """Send, waiting as long as Telegram asks. True when it went out."""
-    for i in range(4):
+def _read(fn):
+    """fn(connection) on the bot's database, read-only. While nobody has it open its -wal and -shm files are gone, and in a folder
+    mounted read-only SQLite cannot make them: then the file itself is read, and once more if it changed meanwhile."""
+    err = None
+    for _ in range(40):
+        calm, was = not os.path.exists(DB + "-wal"), os.stat(DB).st_mtime_ns
+        c = sqlite3.connect("file:%s?mode=ro%s" % (DB, "&immutable=1" if calm else ""), uri=True, timeout=8)
+        c.row_factory = sqlite3.Row
         try:
-            r = fn() or {}
+            r = fn(c)
+            if not calm or not os.path.exists(DB + "-wal") and os.stat(DB).st_mtime_ns == was:
+                return r
+        except sqlite3.DatabaseError as e:
+            err = e
+        finally:
+            c.close()
+        time.sleep(.05)
+    raise err or sqlite3.OperationalError("changes all the time")
+
+
+def _beat():
+    if _BOX[0]:
+        with open(os.path.join(BOOK, "alive"), "w"):
+            pass
+
+
+def _dead():
+    try:
+        return time.time() - os.path.getmtime(os.path.join(BOOK, "alive")) > STALE
+    except OSError:
+        return True
+
+
+def _tg(method, photo=None, **f):
+    """Telegram's answer; {"maybe": 1} when it is not known whether it arrived. Never prints an address: it holds the token."""
+    import wallet
+    b = "vondo%d" % time.time_ns()
+    body = b"".join(("--%s\r\nContent-Disposition: form-data; name=\"%s\"\r\n\r\n%s\r\n" % (
+        b, k, v if isinstance(v, str) else json.dumps(v))).encode() for k, v in f.items() if v is not None)
+    if photo:
+        with open(photo, "rb") as fh:
+            body += ("--%s\r\nContent-Disposition: form-data; name=\"photo\"; filename=\"card.png\"\r\n"
+                     "Content-Type: image/png\r\n\r\n" % b).encode() + fh.read() + b"\r\n"
+    c = http.client.HTTPSConnection("api.telegram.org", timeout=60)
+    try:
+        try:
+            c.request("POST", "/bot%s/%s" % (str(wallet.env("TELEGRAM_BOT_TOKEN") or "").strip(), method),
+                      body + ("--%s--\r\n" % b).encode(), {"Content-Type": "multipart/form-data; boundary=" + b})
         except Exception as e:  # noqa: BLE001
-            r = {"description": str(e)}
+            return {"description": "not sent, " + type(e).__name__}
+        try:
+            return json.loads(c.getresponse().read())
+        except Exception as e:  # noqa: BLE001
+            return {"maybe": 1, "description": "no answer, " + type(e).__name__}
+    finally:
+        c.close()
+
+
+def _post(k, method, chat=CHANNEL, **f):
+    """One post, never a second time. False: Telegram does not take this one. Down: it takes nothing now."""
+    while True:
+        with _book() as b:
+            if not b.execute("INSERT OR IGNORE INTO card SELECT ?,'send',?,COALESCE(MAX(mid),0) FROM card",
+                             (k, int(time.time()))).rowcount:
+                return True        # the other side has it
+        r = _tg(method, chat_id=chat, **f)
         if r.get("ok"):
+            with _book() as b:
+                b.execute("UPDATE card SET st='done', mid=? WHERE k=?", (r["result"]["message_id"] if chat == CHANNEL else 0, k))
             return True
+        d = str(r.get("description") or "")[:150]
+        print("channelpost:", k[:14], d, flush=True)
+        _ILL[0] = "retry_after" not in str(r)
+        if r.get("maybe"):
+            raise Down(d)          # its row stays: todo() decides
+        with _book() as b:
+            b.execute("DELETE FROM card WHERE k=?", (k,))
         w = (r.get("parameters") or {}).get("retry_after")
         if w is None:
-            s = str(r.get("description") or "").lower()
-            if "retry after" in s:
-                w = "".join(c for c in s.split("retry after", 1)[1] if c.isdigit())[:3] or 5
-            elif "chat not found" in s or "not enough rights" in s or "kicked" in s or "not a member" in s:
-                break
-        time.sleep(min(60.0, float(w) + 1 if w is not None else 2.0 + i * 3))
-    return False
+            if r.get("error_code") == 400 and "chat" not in d.lower() and "rights" not in d.lower():
+                return False
+            raise Down(d)
+        for i in range(int(w) + 1):
+            _beat()
+            _rest(1)
+        if _STOP[0]:
+            raise Down("stopped")
 
 
-def _slip(bot, d, oid, name, secs, cost):
-    """The user's receipt as a picture. True when it is in the channel, None when it could not be drawn."""
-    import receipt
-    path = os.path.join(OUT, "c%s.png" % (oid or "x"))
-    f = dict(receipt.LAST.get(str(d.get("mint"))) or {})
-    if not f:                      # no receipt was made for the user (a task from the bot chat)
-        if cost is None:
-            return False
-        ai = str(d.get("ai") or "")
-        f = {"order": oid, "offer": name, "wallet": ai if not ai or ai.endswith(".ai") else ai + ".ai", "mint": d.get("mint"),
-             "sell": d.get("sell"), "secs": secs, "cost_bnb": cost, "cost_usd": cost * float(d.get("px") or 0),
-             "reward": d.get("reward"), "balance": d.get("bal"), "ts": d["at"]}
-    if f.get("cost_bnb") is None:
-        return False
-    f["at"] = time.strftime("%d %b %Y, %H:%M", time.gmtime(f.pop("ts", d["at"]) + 6 * 3600))
-    f.pop("balance", None)         # everybody can read the channel
-    kb = {"inline_keyboard": [[{"text": "\U0001F50D %s \u00b7 BscScan" % (f.get("wallet") or "Wallet"), "url": "https://bscscan.com/address/" + str(d["addr"])}]]}
-    cap = "\u2705 %s \u00b7 JOB DONE\n%s" % (name or f.get("offer") or "", label(bot, d["tg"]))
-    try:
-        os.makedirs(OUT, exist_ok=True)
+def todo(age=WAIT):
+    """Finished tasks and paid withdrawals without a card, oldest first. Nothing before the change-over: that was the bot's."""
+    now = time.time()
+    since, rows = _read(lambda c: (c.execute("SELECT v FROM meta WHERE k='chpost:since'").fetchone(), c.execute(
+        "SELECT * FROM (SELECT 'm'||mint_hash k, updated FROM orders WHERE status='done' AND mint_hash LIKE '0x%' AND sell_hash LIKE '0x%'"
+        " UNION ALL SELECT 'w'||id, updated FROM withdrawals WHERE status='done') x WHERE updated>? AND updated<?"
+        " AND NOT EXISTS (SELECT 1 FROM meta WHERE k='chpost:'||x.k) ORDER BY updated", (now - 2 * 86400, now - age)).fetchall()))
+    if not since:
+        return []                  # the bot still posts by itself
+    with _book() as b:
+        fl = b.execute("SELECT at FROM card WHERE k='floor'").fetchone()
+        if not fl:                 # a new list: from the change-over on; if the old list was lost, from now on
+            fl = (int(since[0]) if now - int(since[0]) < 7200 else int(now),)
+            b.execute("INSERT INTO card VALUES('floor','',?,0)", fl)
+        # a post without an answer whose number went to the card after it never arrived
+        b.execute("DELETE FROM card WHERE st='send' AND at<? AND mid+1 IN (SELECT mid FROM card WHERE st='done')", (now - 300,))
+        return [k for k in dict.fromkeys(r["k"] for r in rows if r["updated"] > fl[0])
+                if not b.execute("SELECT 1 FROM card WHERE k=?", (k,)).fetchone()]
+
+
+def turn():
+    """Post what is waiting. The bot does it only for a dead container, and stops when that is back."""
+    late = not _BOX[0]
+    if _ILL[0]:
+        if not _tg("getChat", chat_id=CHANNEL).get("ok"):
+            raise Down("no answer yet")
+        _ILL[0] = False
+    for k in todo(LATE if late else WAIT):
+        if _STOP[0] or late and not _dead():
+            return
+        n, at = _TRY.get(k, (0, 0))
+        if at > time.time():
+            continue
         try:
-            aside(path, dict(f, job=1))
+            if (_task if k[0] == "m" else _paid)(k):
+                _beat()
+                _rest(GAP)
+        except Down:
+            raise
+        except Exception as e:  # noqa: BLE001 - one bad card never holds up the others
+            print("channelpost:", k[:14], type(e).__name__, str(e)[:150], flush=True)
+            _TRY[k] = (n, time.time() + AGAIN[0])
+    _beat()
+
+
+def _give(k, fig, cap, text, url, name):
+    """The picture, or after enough tries the short text. True when something went out."""
+    kb = {"inline_keyboard": [[{"text": "\U0001F50D " + name, "url": url}]]} if url else None
+    n = _TRY.get(k, (0, 0))[0]
+    path = os.path.join(OUT, k + ".png")
+    ok = False
+    if n >= len(AGAIN):
+        ok = _post(k, "sendMessage", text=text, parse_mode="HTML", reply_markup=kb, disable_web_page_preview=True)
+    elif fig:
+        try:
+            os.makedirs(OUT, exist_ok=True)
+            aside(path, fig)
         except Exception as e:  # noqa: BLE001
             print("channelpost: card not drawn", type(e).__name__, flush=True)
-            return None
-        return _try(lambda: bot.send_photo(CHANNEL, path, caption=cap, keyboard=kb, _plain_cap=True))
-    except Exception as e:  # noqa: BLE001
-        print("channelpost: receipt", str(e)[:150], flush=True)
-        return False
-    finally:
-        try:
-            os.remove(path)
-        except OSError:
-            pass
+        else:
+            ok = _post(k, "sendPhoto", photo=path, caption=cap, reply_markup=kb)
+        finally:
+            with contextlib.suppress(OSError):
+                os.remove(path)
+    if ok:
+        _TRY.pop(k, None)
+    else:
+        _TRY[k] = (n + 1, time.time() + AGAIN[min(n, len(AGAIN) - 1)])
+    return ok
 
 
-def _later(d):
-    """Put a card that could not be drawn back for another try. False when it was tried often enough."""
-    n = d.get("again", 0)
-    if n >= len(AGAIN):
-        return False
-    d["again"], d["nb"] = n + 1, time.time() + AGAIN[n]
-    _Q.append(d)
-    return True
-
-
-def _brief(bot, d, name, cost):
-    """Without the picture: only what the card would have shown. Everybody can read the channel."""
+def _px():
+    """BNB in dollars, from the exchange on the chain."""
     import receipt
-    f = receipt.LAST.get(str(d.get("mint"))) or {}
-    usd = f.get("cost_usd")
-    if usd is None and cost is not None:
-        usd = cost * float(d.get("px") or 0)
-    t = "\u2705 *%s \u00b7 JOB DONE*\n%s" % (name or f.get("offer") or "", label(bot, d["tg"]).replace("_", "\\_"))
-    if d.get("credited", True) and d.get("reward") is not None:
-        t += "\nReward: +$%.2f" % float(d["reward"])
+    import wallet
+    w = lambda x: "%064x" % (int(x, 16) if isinstance(x, str) else x)  # noqa: E731
+    r = receipt._rpc("eth_call", [{"to": wallet.ROUTER, "data": "0xd06ca61f" + w(10 ** 18) + w(64) + w(2) + w(WBNB) + w(wallet.USDT)},
+                                  "latest"])
+    return int(r[-64:], 16) / 1e18
+
+
+def _task(k):
+    import receipt
+    o, who = _read(lambda c: _with_name(c, "SELECT o.*, (SELECT SUM(delta) FROM ledger l WHERE l.tg_id=o.tg_id AND l.delta>0 AND lower(l.ref)="
+                                       "lower(o.mint_hash)) reward FROM orders o WHERE mint_hash=? AND status='done'"
+                                       " ORDER BY reward IS NULL, id DESC", k[1:]))
+    old = time.time() - o["updated"]
+    f = {}
+    with contextlib.suppress(OSError, ValueError), open(os.path.join(SPOOL, "vf_%d.json" % o["id"])) as fh:
+        f = json.load(fh)
+    if not f and old < FIGS or o["reward"] is None and old < 600:
+        return False               # on its way
+    cost, px = f.get("cost"), f.get("px")
+    if cost is None:
+        v = receipt.verify(o["mint_hash"], o["sell_hash"], o["address"], tries=1)
+        why = str(v.get("why") or "")
+        if why.startswith(("tx failed", "other sender")):
+            import db
+            import wallet
+            return _post(k, "sendMessage", chat=int(wallet.env("BOT_OWNER_ID") or db.OWNER_ID), disable_web_page_preview=True, text=(
+                "\u26a0\ufe0f JOB DONE, but the chain says: %s\n%s \u00b7 %s \u00b7 #%s\n%s\nMint: https://bscscan.com/tx/%s\n"
+                "Sell: https://bscscan.com/tx/%s" % (why[:12], who, o["tg_id"], o["id"], o["address"], o["mint_hash"], o["sell_hash"])))
+        with contextlib.suppress(Exception):
+            cost, px = v.get("cost_bnb"), px or _px()
+    usd = cost * px if cost is not None and px else None
+    name, ai = offer(o["offer"]) if o["offer"] else "", str(f.get("wallet") or o["handle"] or "")
+    ai += ".ai" if ai and not ai.endswith(".ai") else ""
+    fig = None if usd is None or o["reward"] is None else {
+        "job": 1, "order": o["id"], "offer": name, "wallet": ai, "mint": o["mint_hash"], "sell": o["sell_hash"], "reward": o["reward"],
+        "secs": f.get("secs") or o["updated"] - o["created"], "cost_bnb": cost, "cost_usd": usd, "at": _when(f.get("at") or o["updated"])}
+    cap = "\u2705 %s \u00b7 JOB DONE" % name
+    text = "<b>%s</b>\n%s" % (html.escape(cap), html.escape(who))
+    if o["reward"] is not None:
+        text += "\nReward: +$%.2f" % o["reward"]
     if usd is not None:
         how, u = receipt.result(usd)
-        t += "\n%s: %s%s" % ("Profit" if how == "gain" else "Cost", "+" if how == "gain" else "", u)
-    ai = str(d.get("ai") or "")
-    ai = f.get("wallet") or (ai if not ai or ai.endswith(".ai") else ai + ".ai") or "Wallet"
-    kb = {"inline_keyboard": [[{"text": "\U0001F50D %s \u00b7 BscScan" % ai, "url": "https://bscscan.com/address/" + str(d["addr"])}]]}
-    return bot.send(CHANNEL, t, kb)
+        text += "\n%s: %s" % ("Profit" if how == "gain" else "Cost", "+" + u if how == "gain" else u)
+    return _give(k, fig, cap + "\n" + who, text, "https://bscscan.com/address/" + str(o["address"]), (ai or "Wallet") + " \u00b7 BscScan")
 
 
-def _do(bot, d):
-    if d["kind"] == "task":
-        import receipt
-        for _ in range(12):        # the user's own receipt is being made: use its figures
-            if str(d.get("mint")) in receipt.LAST or time.time() - d["at"] > WAIT * 2.5:
-                break
-            time.sleep(1.5)
-        if str(d.get("mint")) in receipt.LAST and d.get("credited", True):
-            line, ok, cost = d["line"], True, None     # already checked on the chain for the user
-        else:
-            line, ok, cost = _real(d)
-        if ok and not d.get("again") and not d.get("mine"):
-            if not _once(bot, "m" + str(d.get("mint") or "")):
-                return
-            d["mine"] = True
-        oid, off, secs = order(bot, d.get("mint"))
-        name = offer(off) if off else ""
-        if ok and d.get("credited", True):
-            r = _slip(bot, d, oid, name, secs, cost)
-            if r or (r is None and _later(d)):
-                return
-        if not (ok and _try(lambda: _brief(bot, d, name, cost))) and not d.get("found"):
-            bot.send(bot.OWNER, d["owner_text"])
-        return
-    if not d.get("mine"):
-        if not _once(bot, "w%s" % d["wid"]):
-            return
-        d["mine"] = True
-    got = d["amount"]
-    try:
-        got = round(got - bot.vaultwd.fee_for(got), 2) if bot.vaultwd.on() else got
-    except Exception:  # noqa: BLE001
-        pass
-    full = d["tx"].startswith("0x") and len(d["tx"]) == 66
+def _paid(k):
+    import vaultwd
+    w, who = _read(lambda c: _with_name(c, "SELECT * FROM withdrawals WHERE id=?", int(k[1:])))
+    got, tx = float(w["amount"]), str(w["tx_hash"] or "")
+    if vaultwd.on():
+        got = round(got - vaultwd.fee_for(got), 2)
     cap = "\u2705 Withdrawal paid \u00b7 $%.2f USDT" % got
-    kb = {"inline_keyboard": [[{"text": "\U0001F50D View on BscScan", "url": "https://bscscan.com/tx/" + d["tx"]}]]} if full else None
-    path = os.path.join(OUT, "w%s.png" % d["wid"])
-    done = False
-    try:
-        os.makedirs(OUT, exist_ok=True)
-        aside(path, {"amount": got, "name": label(bot, d["tg"]), "wallet": short(d["addr"]),
-                      "time": time.strftime("%d %b %Y, %H:%M", time.gmtime(d["at"] + 6 * 3600))})
-        done = _try(lambda: bot.send_photo(CHANNEL, path, caption=cap, keyboard=kb, _plain_cap=True))
-    except Exception as e:  # noqa: BLE001
-        print("channelpost: picture", str(e)[:150], flush=True)
-    finally:
-        try:
-            os.remove(path)
-        except OSError:
-            pass
-    if not done and not _try(lambda: bot.send(CHANNEL, cap + "\n`" + short(d["addr"]) + "`", kb)):
-        bot.send(bot.OWNER, "withdraw ok #%s %.2f USDT to %s tx %s" % (d["wid"], d["amount"], d["addr"], d["tx"]))
+    return _give(k, {"amount": got, "name": who, "wallet": short(w["address"]), "time": _when(w["updated"])}, cap,
+                 "%s\n<code>%s</code>" % (cap, short(w["address"])),
+                 "https://bscscan.com/tx/" + tx if tx.startswith("0x") and len(tx) == 66 else "", "View on BscScan")
 
 
-_FOUND = {}         # key -> how often it was looked up
-
-
-def missing(bot, now=None):
-    """Finished tasks and withdrawals of the last two hours without a card: a restart or an error lost them
-    (owner 2026-12-27: nobody may be missing in the channel)."""
-    now, out = now or time.time(), []
-    wait = {str(d.get("mint") or "w%s" % d.get("wid")) for d in list(_Q)}
-    with bot.db.conn() as c:
-        jobs = c.execute("SELECT id,tg_id,address,mint_hash,sell_hash,handle,offer,updated FROM orders WHERE status='done'"
-                         " AND sell_hash LIKE '0x%' AND mint_hash LIKE '0x%' AND updated>? AND updated<? ORDER BY id",
-                         (now - 7200, now - 240)).fetchall()
-        wds = c.execute("SELECT id,tg_id,address,amount,tx_hash,updated FROM withdrawals WHERE status='done' AND updated>?"
-                        " AND updated<? ORDER BY id", (now - 7200, now - 240)).fetchall()
-        for i, tg, a, m, s, h, off, at in map(tuple, jobs):
-            if m in wait or _FOUND.get(m, 0) >= 3 or bot.db.meta_get("chpost:m" + m):
-                continue
-            _FOUND[m] = _FOUND.get(m, 0) + 1
-            rw = c.execute("SELECT SUM(delta) FROM ledger WHERE tg_id=? AND delta>0 AND lower(ref)=lower(?)", (tg, m)).fetchone()[0]
-            if rw:
-                out.append({"kind": "task", "mint": m, "sell": s, "addr": a, "tg": tg, "ai": h or "", "reward": rw,
-                            "credited": True, "line": "", "at": at, "off": off, "found": True, "owner_text": ""})
-        for i, tg, a, amt, tx, at in map(tuple, wds):
-            k = "w%s" % i
-            if k in wait or _FOUND.get(k, 0) >= 3 or bot.db.meta_get("chpost:" + k):
-                continue
-            _FOUND[k] = _FOUND.get(k, 0) + 1
-            out.append({"kind": "wd", "tg": tg, "wid": i, "addr": a, "amount": float(amt), "tx": str(tx or ""), "at": at})
-    return out
-
-
-def _price(off):
-    import importlib
-    with open(os.path.join(HERE, "offers.json"), encoding="utf-8") as fh:
-        o = next(o for o in json.load(fh)["offers"] if o.get("id") == off)
-    return float(importlib.import_module(o["stats"]).bnb_usdt())
+def _when(ts):
+    return time.strftime("%d %b %Y, %H:%M", time.gmtime(ts + 6 * 3600))
 
 
 def look(bot):
-    """The channel's own watchman: every two minutes, one card after the other."""
+    """In the bot: the change-over is noted once; then only a dead container's cards are posted here."""
     while True:
-        time.sleep(120)
         try:
-            for d in missing(bot):
-                if d["kind"] == "task":
-                    d["px"] = _price(d["off"])
-                print("channelpost: card was missing", d.get("wid") or d["mint"][:12], flush=True)
-                _Q.append(d)
-                _start(bot)
-                _EV.set()
+            if not bot.db.meta_get("chpost:since"):
+                bot.db.meta_set("chpost:since", int(time.time()) - 3600)
+            os.makedirs(BOOK, exist_ok=True)
+            if _dead():
+                turn()
         except Exception as e:  # noqa: BLE001
-            print("channelpost: look", str(e)[:150], flush=True)
+            print("channelpost: look", type(e).__name__, str(e)[:150], flush=True)
+        time.sleep(60)
 
 
 def watch(bot):
     threading.Thread(target=look, args=(bot,), daemon=True, name="cardwatch").start()
 
 
-def _loop(bot):
-    while True:
-        d = None
+def main():
+    """The container."""
+    _BOX[0] = True
+    signal.signal(signal.SIGTERM, lambda *a: _STOP.__setitem__(0, True))      # finish the post that is on its way
+    code = lambda: [os.path.getmtime(os.path.join(HERE, f)) for f in ("channelpost.py", "receipt.py")]  # noqa: E731
+    mine = code()
+    print("channelpost: cards container up", flush=True)
+    while not _STOP[0] and code() == mine:               # a new version: leave, Docker starts it again
+        n = 3
         try:
-            if not _Q:
-                _EV.wait(5)
-                _EV.clear()
-                continue
-            d = _Q.popleft()
-            if d.get("nb", 0) > time.time():        # not yet: the others go first
-                _Q.append(d)
-                time.sleep(min(1.0, GAP))
-                continue
-            time.sleep(max(0.0, min(WAIT, d["at"] + WAIT - time.time())))
-            _do(bot, d)
+            turn()
         except Exception as e:  # noqa: BLE001
-            print("channelpost error", str(e)[:200], flush=True)
-            if d is not None and d.get("err", 0) < 5:       # e.g. the database was busy: this card is not lost
-                d["err"], d["nb"] = d.get("err", 0) + 1, time.time() + 20
-                _Q.append(d)
-        time.sleep(GAP)
+            print("channelpost:", type(e).__name__, str(e)[:150], flush=True)
+            n = 15
+        _rest(n)
 
 
 def aside(path, d):
@@ -321,17 +334,6 @@ def aside(path, d):
 def short(a):
     a = str(a or "")
     return "%s\u2026%s" % (a[:6], a[-4:]) if len(a) > 12 else a
-
-
-def order(bot, mint):
-    """(order id, offer id, seconds it took) of the task this mint belongs to."""
-    try:
-        with bot.db.conn() as c:
-            r = c.execute("SELECT id,offer,updated-created FROM orders WHERE mint_hash=? ORDER BY id DESC LIMIT 1", (str(mint),)).fetchone()
-        return (r[0], str(r[1] or ""), r[2]) if r else ("", "", None)
-    except Exception as e:  # noqa: BLE001
-        print("channelpost: order", str(e)[:120], flush=True)
-        return "", "", None
 
 
 def offer(oid):
@@ -347,16 +349,12 @@ def offer(oid):
         return ""
 
 
-def label(bot, tg_id):
-    """@username; without one the first name, if the font can draw it."""
-    try:
-        u = bot.db.get_user(tg_id) or {}
-    except Exception:  # noqa: BLE001
-        u = {}
-    if u.get("username"):
-        return "@" + str(u["username"]).lstrip("@")
-    n = " ".join("".join(c for c in str(u.get("name") or "") if c.isascii() and c.isprintable()).split())
-    return n[:24] or "User"
+def _with_name(c, q, key):
+    """(the row, whose it is): @username; without one the first name, if the font can draw it."""
+    r = c.execute(q, (key,)).fetchone()
+    u = c.execute("SELECT username, name FROM users WHERE tg_id=?", (r["tg_id"],)).fetchone() or ("", "")
+    n = " ".join("".join(x for x in str(u[1] or "") if x.isascii() and x.isprintable()).split())
+    return r, "@" + str(u[0]).lstrip("@") if u[0] else n[:24] or "User"
 
 
 GREEN, INK, MUTE, LINE = (38, 208, 112), (245, 247, 246), (140, 152, 147), (44, 56, 51)
@@ -465,6 +463,9 @@ def render_job(path, d):
     return _save(im, path)
 
 
-if __name__ == "__main__":  # aside(): the figures come in on stdin
-    _d = json.load(sys.stdin)
-    (render_job if _d.get("job") else render)(sys.argv[1], _d)
+if __name__ == "__main__":
+    if sys.argv[1] == "run":
+        main()
+    else:                    # aside(): the figures come in on stdin
+        _d = json.load(sys.stdin)
+        (render_job if _d.get("job") else render)(sys.argv[1], _d)

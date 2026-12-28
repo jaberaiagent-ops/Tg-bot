@@ -113,7 +113,26 @@ def payouts(now):
         return "উইথড্র পাঠানোর মাঝে ১৫ মিনিট ধরে আটকে: %dটা" % n
 
 
-HEADS = [files, lost, disk, pulse, app, offers, speed, sell, money, wallets, payouts]
+def cards(now):
+    """The cards of the public channel (channelpost.py): its container must be alive and nobody left without a card."""
+    if not os.path.exists(E("CARDS", "/c") + "/cards.db"):      # not in use yet
+        return
+    c = sqlite3.connect("file:%s/cards.db?mode=ro" % E("CARDS", "/c"), uri=True, timeout=8)
+    try:
+        have = dict(c.execute("SELECT k, at FROM card"))
+    finally:
+        c.close()
+    n = [x[1] for x in rows("SELECT 'm'||mint_hash, '#'||id FROM orders WHERE status='done' AND mint_hash LIKE '0x%' AND sell_hash LIKE '0x%'"
+                            " AND updated BETWEEN ? AND ? UNION ALL SELECT 'w'||id, 'উইথড্র '||id FROM withdrawals WHERE status='done'"
+                            " AND updated BETWEEN ? AND ?", *(max(have["floor"], now - 86400), now - 2400) * 2)
+         if x[0] not in have and not rows("SELECT 1 FROM meta WHERE k=?", "chpost:" + x[0])]
+    if n:
+        return "চ্যানেলে কার্ড যায়নি: %d টা (%s)" % (len(n), ", ".join(n[:6]))
+    if age(E("CARDS", "/c") + "/alive", now) > 900:
+        return "চ্যানেলের কার্ডের আলাদা সার্ভার বন্ধ, এখন বট নিজে কার্ড পাঠাচ্ছে"
+
+
+HEADS = [files, lost, disk, pulse, app, offers, speed, sell, money, wallets, payouts, cards]
 
 
 def tg(method, **kw):
@@ -206,7 +225,7 @@ def turn(st, now, say, heads=HEADS):
 
 
 NAMES = dict(files="ব্যাকআপ", lost="দরকারি ফাইল", disk="সার্ভারের জায়গা", pulse="বট", app="মিনি অ্যাপ", offers="অফারের আপডেট", speed="মিন্ট",
-             sell="সেল", money="রিওয়ার্ড", wallets="ওয়ালেটের লগইন", payouts="উইথড্র")
+             sell="সেল", money="রিওয়ার্ড", wallets="ওয়ালেটের লগইন", payouts="উইথড্র", cards="চ্যানেলের কার্ড")
 
 if __name__ == "__main__":
     st, n, b = {}, 0, {}

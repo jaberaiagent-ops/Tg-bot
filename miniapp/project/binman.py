@@ -8,10 +8,10 @@ On 27 Dec a delete reached 253 wallet logins through a mount. So here nothing is
 It also looks every minute whether wallet logins or needed files vanished; `rescue` takes them from the full copies.
 
   run [--real]      every minute the look, every hour the round (without --real it only prints what it would do)
-  sweep [--real] [--max=N]   one round     list    what is held     accept   what is missing now is known, no alarm
+  sweep [--real] [--max=N] [--only=words of a kind]   one round     list    what is held     accept   what is missing now is known, no alarm
   back <id | run | all> [--over]           rescue  everything the alarm names, from the newest full copy that has it
 """
-import collections, fcntl, glob, hashlib, json, os, re, signal, sqlite3, struct, sys, tarfile, time
+import ast, collections, fcntl, glob, hashlib, json, os, re, signal, sqlite3, struct, sys, tarfile, time
 
 E = os.environ.get
 D, K, B, H = E("SRC", "/d"), E("DK", "/dk"), E("BK", "/b"), E("HOLD", "/h")
@@ -24,7 +24,9 @@ KINDS = [("old copy made by an install", "backups", r"(heads|bot\d+)-\d{10}", "d
          ("rest of a broken write", "vondoapp", r".+\.(new|tmp|part)", "f", 3, 0),
          ("compiled python", "agentbot/__pycache__", r".+\.pyc", "f", 30, 0),
          ("rest of a finished request", "vondoapp/spool", r"((res|qr|code|cancel)_|\.).+\.(json|png|tmp)", "f", 3, 0),
-         ("picture of a connect code", "cache/scratch", r"qr_\d+_\w+\.png", "f", 3, 0)]
+         ("picture of a connect code", "cache/scratch", r"qr_\d+_\w+\.png", "f", 3, 0),
+         # by name only, and only when no running code uses it any more (used); offers.json and the orders stay for ever
+         ("code of an offer that is over", "agentbot", r"(shib|niulai|ao(ignisv2|miexiangxiang|asteroid|dogeai|aipro))(ui)?\.py", "f", 1, 0)]
 # one of these anywhere in an item and it stays: logins, databases, keys, what users have, Hermes
 NEVER = re.compile(r"(^|/)(\.baw|baw-\w+|session[^/]*|login\.keep|moneylock|doorwatch|wallout|vondopay|vondo27|\.hermes|\.env[^/]*"
                    r"|config\.yaml|key|[^/]*([._]key|secret|token)[^/]*|vault\.json|(word|dev)_[^/]*|[^/]*\.(db|sqlite)[^/]*)(/|$)", re.I)
@@ -34,6 +36,7 @@ MUST = ["agentbot/bot.db", "agentbot/vault_operator.key", "agentbot/vault.json",
 MANY = ["agentbot/*.py", "agentbot/*.mjs", "moneylock/*", "vondoapp/spool/word_*.json", "vondoapp/spool/dev_*.json"]
 say = lambda *a: print(time.strftime("%FT%TZ", time.gmtime()), *a, flush=True)
 J, W = os.path.join, "home/baw-slots/"
+SEEN = {}      # (program, its time) -> names()
 
 
 class Keep(Exception):
@@ -123,6 +126,36 @@ def safe(p, ms):
     return s
 
 
+def names(f):
+    """The modules a program can load: imports, import_module and its texts; comments and descriptions do not count."""
+    k = (f, os.stat(f).st_mtime_ns)
+    if k not in SEEN:
+        with open(f, encoding="utf-8") as h:
+            t = ast.parse(h.read()); w = set()  # not readable: an error, and the item stays
+        text = {id(x.value) for x in ast.walk(t) if isinstance(x, ast.Expr)}
+        for x in ast.walk(t):
+            if isinstance(x, (ast.Import, ast.ImportFrom)):
+                w |= {a.name for a in x.names} | {getattr(x, "module", "")}
+            elif isinstance(x, ast.Call) and getattr(x.func, "attr", getattr(x.func, "id", "")) in ("import_module", "__import__"):
+                w |= {c.value for c in ast.walk(x) if isinstance(c, ast.Constant)}
+            elif isinstance(x, ast.Constant) and isinstance(x.value, str) and id(x) not in text:
+                w |= {y for y in re.findall(r"\w+", x.value) if y[:2] == "ao" or y[-2:] == "ui"}   # "shib" alone is the offer's own name
+        SEEN[k] = w
+    return SEEN[k]
+
+
+def used(p, kind):
+    """Which program or offer still needs this module, or None."""
+    n = os.path.basename(p)[:-3].removesuffix("ui"); n = {n, n + "ui"}      # the two halves of an offer go or stay together
+    for f in glob.glob(J(D, "agentbot/*.py")) + glob.glob(J(D, "vondoapp/*.py")):
+        if not re.fullmatch(kind[2], os.path.basename(f)) and n & names(f):
+            return os.path.basename(f)
+    with open(J(D, "agentbot/offers.json"), encoding="utf-8") as h:
+        for o in json.load(h)["offers"]:
+            if n & {o.get("stats"), o.get("ui")} and not o.get("removed"):
+                return "offers.json"
+
+
 def judge(p, kind, now, ms, text):
     _, _, name, typ, days, _ = kind
     if not re.fullmatch(name, os.path.basename(p)) or (typ == "d") != os.path.isdir(p):
@@ -131,14 +164,22 @@ def judge(p, kind, now, ms, text):
     new = max(max(x.st_mtime, x.st_ctime) for x in (os.lstat(J(p, n) if n else p) for n in s))
     if now - new < days * DAY:
         raise Keep("only %d of %d days old" % ((now - new) // DAY, days))
-    if any(os.path.basename(p) in t for t in text):
+    code = kind[1] == "agentbot" and p.endswith(".py")
+    if code:
+        try:
+            by = used(p, kind)
+        except (SyntaxError, ValueError, KeyError, TypeError) as e:
+            by = "something that cannot be read (%s)" % type(e).__name__
+        if by:
+            raise Keep("still used by " + by)
+    if any(os.path.basename(p) in t for t in (mentions(False) if code else text)):
         raise Keep("named in the code, a compose file or the database")
     return s
 
 
-def mentions():
+def mentions(py=True):
     t = []
-    for g in ("agentbot/*.py", "agentbot/*.mjs", "agentbot/*.sh", "agentbot/*.json", "vondoapp/*.py", "vondoapp/*.html", "config.yaml"):
+    for g in ("agentbot/*.py",) * py + ("vondoapp/*.py",) * py + ("agentbot/*.mjs", "agentbot/*.sh", "agentbot/*.json", "vondoapp/*.html", "config.yaml"):
         t += glob.glob(J(D, g))
     t = [open(f, errors="replace").read() for f in t + glob.glob(J(K, "*", "*.y*ml"))]
     for (n,) in db("SELECT name FROM sqlite_master WHERE type='table'"):
@@ -236,6 +277,9 @@ def finish(m):
         raise
     for n in sorted(now, reverse=True):         # what is inside comes before its folder
         (os.rmdir if now[n][0] == "d" else os.unlink)(J(q, n) if n else q)
+    st = state()
+    if st and m["path"] in st["files"]:         # taken away on purpose: that is no alarm, not even in 15 days
+        st["files"].remove(m["path"]); write(J(H, "state.json"), json.dumps(st).encode())
 
 
 def take(p, s, why, now):
@@ -269,7 +313,7 @@ def purge(now):
             say("held long enough, gone:", m["id"], m["path"])
 
 
-def sweep(real, most=MAX_KIND, now=None):
+def sweep(real, most=MAX_KIND, now=None, only=""):
     now = now or time.time(); kinds, stay = [], []
     try:
         n = busy(now)
@@ -287,7 +331,7 @@ def sweep(real, most=MAX_KIND, now=None):
     if real:
         mend(); purge(now)
     seen = set()
-    for k in KINDS:
+    for k in [k for k in KINDS if only in k[0]]:
         L = [J(D, k[1], n) for n in (os.listdir(J(D, k[1])) if os.path.isdir(J(D, k[1])) else []) if not n.startswith(".binman")]
         L.sort(key=lambda p: -int((re.findall(r"\d+", os.path.basename(p)) or [0])[-1]))      # the newest first: its number is the time
         mine = [p for p in L if re.fullmatch(k[2], os.path.basename(p))]
@@ -477,12 +521,13 @@ def main(a):
     for x in ("items", "say"):
         os.makedirs(J(H, x), exist_ok=True)
     most = max([MAX_KIND] + [int(x[6:]) for x in a if x.startswith("--max=")]); last = 0
+    only = "".join(x[7:] for x in a if x.startswith("--only="))
     while True:
         with open(J(H, "lock"), "w") as lk:     # one at a time, across containers
             fcntl.flock(lk, fcntl.LOCK_EX)
             try:
                 if a[0] == "sweep":
-                    sweep(real, most)
+                    sweep(real, most, only=only)
                 elif a[0] == "back":
                     back(a[1], "--over" in a)
                 elif a[0] == "rescue":

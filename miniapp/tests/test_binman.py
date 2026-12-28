@@ -168,6 +168,26 @@ def sound():
 k, o = crash(lambda first: None if first else M.sweep(True, now=NOW), lambda: (M.mend(), M.back("all")), sound); ok("killed at each of %d steps of a round: everything can be had back whole" % k, o is None and k > 15, o)
 k, o = crash(lambda first: run(M.sweep, True, now=NOW) if first else M.back("all"), lambda: M.back("all"), sound); ok("killed at each of %d steps of the way back: the second try does it" % k, o is None and k > 10, o)
 
+# --- the code of an offer that is over
+CODE = ("shib.py", "shibui.py", "aoasteroid.py", "aoasteroidui.py")
+def offer(bot="import aoyibinui\nid = 'shib'\n", removed=True):
+    fresh()
+    for f in CODE: w("agentbot/" + f, '"""%s, copied from shibui.py"""\nimport %s\n' % (f, f[:-3].replace("ui", "")))
+    w("agentbot/bot.py", bot); w("agentbot/aoyibin.py", ""); w("agentbot/aoyibinui.py", '"""copied from shibui.py"""\nimport aoyibin   # not aoasteroid\n')
+    w("vondoapp/server.py", "NAMES = {'shib': 1}\n"); w("agentbot/offers.json", json.dumps({"offers": [{"id": "yibin", "stats": "aoyibin", "ui": "aoyibinui"}, {"id": "asteroid", "stats": "aoasteroid", "ui": "aoasteroidui", "removed": removed}]})); full()
+there = lambda: [f for f in CODE if os.path.exists(D + "/agentbot/" + f)]
+one = lambda **k: run(M.sweep, True, now=NOW, only="offer", **k)
+offer(); M.look(NOW); o = one()
+ok("old offer: its files go, and only they", not there() and len(M.held()) == 4 and all(os.path.exists(D + x) for x in ("/agentbot/aoyibin.py", "/agentbot/aoyibinui.py", "/agentbot/offers.json")) and all(map(os.path.exists, OLD)), o)
+ok("... taken on purpose: no alarm, now and after the copy has gone", M.look(NOW) == [] and (run(M.purge, time.time() + 15 * 86400), M.look(NOW))[1] == [])
+offer(); was = {f: M.snap(D + "/agentbot/" + f) for f in CODE}; M.look(NOW); one(); o = run(M.back, "all"); ok("... back in one command, exactly as before", {f: M.snap(D + "/agentbot/" + f) for f in there()} == was, o)
+M.look(NOW); os.remove(D + "/agentbot/shib.py"); ok("... and lost after that it is an alarm again", "shib.py" in "".join(M.look(NOW)))
+def needed(name, left, **k): offer(**k); o = one(); ok("old offer, " + name, there() == left and "still used by" in o, o)
+needed("imported by the bot: stays", ["shib.py", "shibui.py"], bot="def f():\n    import shibui\n"); needed("loaded by its name: stays", ["shib.py", "shibui.py"], bot="import importlib\nimportlib.import_module('shib' if 1 else 'x')\n")
+needed("named in a list: stays", ["shib.py", "shibui.py"], bot="UI = {'shib': 'shibui'}\n"); needed("not marked removed in offers.json: stays", ["aoasteroid.py", "aoasteroidui.py"], removed=False)
+needed("a program that cannot be read: all stay", list(CODE), bot="def f(:\n")
+offer(); w("x/docker-compose.yml", "- python shib.py", K); o = one(); ok("old offer, named in a compose file: stays", "shib.py" in there() and "aoasteroid.py" not in there(), o)
+
 # --- 14 days
 fresh(); run(M.sweep, True, now=NOW); ok("held", len(M.held()) == 2)
 run(M.purge, time.time() + 13 * 86400); ok("13 days: still held", len(M.held()) == 2); run(M.purge, time.time() + 15 * 86400); ok("15 days: gone for good", not os.listdir(H + "/items"))

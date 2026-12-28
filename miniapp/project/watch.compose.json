@@ -16,7 +16,8 @@
     "/docker/hermes-agent-buwz/data/vondoapp/spool:/d/vondoapp/spool:ro",
     "/var/backups/vondopay:/b:ro",
     "/var/backups/vondobin/say:/say:ro",
-    "/docker/hermes-agent-buwz/data/.env:/env:ro"
+    "/docker/hermes-agent-buwz/data/.env:/env:ro",
+    {"type": "bind", "source": "/docker/hermes-agent-buwz/data/vondocards", "target": "/c", "read_only": true, "bind": {"create_host_path": false}}
    ],
    "environment": {
     "OWNER": "",
