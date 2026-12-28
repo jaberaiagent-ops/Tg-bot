@@ -1,5 +1,5 @@
 # Sends the wallet video. STEP=1: count the people and one test to the owner. STEP=2: the channel once, then everyone with a
-# connected wallet once. Each id is written down before its message goes out, so a second run never sends twice.
+# connected wallet once. STEP=3: those who had a wallet once and have none now, not the channel. Each id is written down before its message goes out, so a second run never sends twice.
 import os,sys,json,time,hashlib,urllib.request,urllib.error
 B="/opt/data/agentbot"; os.chdir(B); sys.path.insert(0,B); sys.dont_write_bytecode=True
 import db,wallet
@@ -43,11 +43,17 @@ def post(chat):
         except Exception as e: return {"ok":None,"description":type(e).__name__}
     return {"ok":False,"description":"429"}
 
-if STEP==2:
+if STEP==3:   # a wallet row that is off, an address on the account, or an order: each means a wallet was connected once
+    act={x["tg_id"] for x in r}; had=set()
+    with db.conn() as c:
+        for q in ("SELECT DISTINCT tg_id FROM wallets WHERE active=0","SELECT tg_id FROM users WHERE COALESCE(address,'')!=''","SELECT DISTINCT tg_id FROM orders","SELECT DISTINCT tg_id FROM old_orders"): had|={x[0] for x in c.execute(q)}
+        ok=[{"tg_id":x[0]} for x in c.execute("SELECT tg_id FROM users WHERE COALESCE(banned,0)=0 ORDER BY tg_id") if x[0] in had and x[0] not in act]
+    print("VS3 had a wallet, none now",len(ok),flush=True)
+if STEP in (2,3):
     import collections
     from channelpost import CHANNEL
     F="/opt/data/backups/wvideo_sent.txt"; f=open(F,"a+"); f.seek(0); done={l.split()[0] for l in f if l.strip()}
-    if "channel" not in done:
+    if STEP==2 and "channel" not in done:
         f.write("channel\n"); f.flush(); r=post(CHANNEL); print("VS2 channel",r.get("ok"),r.get("description"),(r.get("result") or {}).get("message_id"),flush=True)
         if not r.get("ok"): print("VS2 STOP: channel failed, nobody else written to"); sys.exit()
     n=collections.Counter(); t0=time.time()
@@ -57,4 +63,4 @@ if STEP==2:
         t=time.time(); f.write("%d\n"%u); f.flush(); r=post(u)
         n["sent" if r.get("ok") else str(r.get("description"))[:60]]+=1
         time.sleep(max(0,.09-(time.time()-t)))
-    print("VS2 END",len(ok),dict(n),"%.0fs"%(time.time()-t0))
+    print("VS%d END"%STEP,len(ok),dict(n),"%.0fs"%(time.time()-t0))
