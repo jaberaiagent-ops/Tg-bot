@@ -33,13 +33,13 @@ OPEN = "('running','queued','new','pending','minting','selling','holding')"
 FRESH = 60          # a wallet asked this recently is not asked again
 FRESH_EACH = 6      # ... and with many wallets this long for each of them: every question is a program start
 FRESH_BUSY = 600    # ... while orders are open: the mint goes first
-AGAIN = (2.5, 8)    # seconds before the second and the third question
-TELL = 2            # seconds after the last lost wallet the user is told; one message, when all their wallets were looked at
-RATE = 3.0          # questions a second when nobody mints (Binance is content with 14)
+AGAIN = (0.7, 1.3)  # seconds before the second and the third question (259 ended logins: not one first "no" was a slip)
+TELL = 0.5          # seconds after the last lost wallet the user is told; one message for those that are in doubt together
+RATE = 6.0          # questions a second when nobody mints (Binance is content with 14)
 SOFT, FEW = 0.5, 3  # ... with up to FEW open orders; with more none at all, the mint goes first
-WATCH, EACH, NEAR = 45, 8, 4    # seconds: a user counts as looking, how often each of their wallets then, at the least
-ROUND = 120         # nobody's wallet is asked more often than this while its user is away
-_WATCH, _NOW, _LATE = {}, {}, {}    # tg id -> looking until, all wallets due since, last slow look
+WATCH, EACH = 900, 2            # seconds: who had the app open so lately comes first (one leaves the app to disconnect), each wallet so often
+ROUND = 60          # nobody's wallet is asked more often than this while its user is away
+_WATCH, _LATE = {}, {}          # tg id -> comes first until, last slow look
 _OPEN = [0.0, 0]    # when the open orders were counted, how many
 _ROWS = [0.0, [], 0]            # when the list was read, the list, turns
 _GOING, _NOS = set(), set()     # wallets being asked in the round; wallets that heard a first "no"
@@ -47,7 +47,7 @@ _L = threading.Lock()
 _AT = {}            # (tg id, address) -> when it was last asked
 _USERS = set()      # users being looked at
 _OK = [0.0]         # when any wallet was last seen signed in
-_SEM = threading.Semaphore(3)
+_SEM = threading.Semaphore(6)
 COPY = "login.keep"
 _BACK = {}          # slot -> when its login was put back for a waiting order
 _SURE = {}          # slot -> (when, did Binance end this login?)
@@ -327,6 +327,7 @@ def _drop(db, tid, slot, addr):
         traceback.print_exc()
     print(time.strftime("%H:%M:%S"), "sesswatch: Binance ended the login, off the list", tid, addr[:8], flush=True)
     with _L:
+        _ROWS[0] = 0.0          # the list is read again: from the old one this wallet was asked once more, and the message waited for it
         q = _LOST.setdefault(tid, [0, []])
         q[0] = time.time()
         q[1].append(addr)
@@ -337,8 +338,8 @@ def tell(db):
     """The users whose wallets were lost get one message, once no more are coming."""
     with _L:
         now = time.time()
-        wait = {t for t, _a in _NOS} | {r[0] for r in _ROWS[1] if _AT.get((r[0], r[2]), 0) < _NOW.get(r[0], 0) and _WATCH.get(r[0], 0) > now}
-        due = [t for t, q in _LOST.items() if now - q[0] >= TELL and (now - q[0] >= 40 or t not in _USERS and t not in wait)]
+        wait = {t for t, _a in _NOS}
+        due = [t for t, q in _LOST.items() if now - q[0] >= TELL and (now - q[0] >= 15 or t not in _USERS and t not in wait)]
         due = [(t, _LOST.pop(t)[1]) for t in due]
     for tid, addrs in due:
         try:
@@ -390,10 +391,10 @@ def _check(db, tid, slot, addr):
         if s != 0:
             _put_back(slot, was)
             return -1
-        if not n:               # the user's other wallets are looked at now, so it becomes one message
+        if not n:               # the user's other wallets are looked at now: when they went together, it becomes one message
             with _L:
                 _NOS.add((tid, addr))
-                _WATCH[tid], _NOW[tid] = max(_WATCH.get(tid, 0), first + WATCH), first
+                _WATCH[tid] = max(_WATCH.get(tid, 0), first + 45)
     if not _works(db, slot, first) or not _drop(db, tid, slot, addr):
         _put_back(slot, was)
         return -1
@@ -463,20 +464,18 @@ def pace(db):
         return SOFT if n <= FEW else 0.0
     try:
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "tune.json")) as f:
-            return max(0.2, min(6.0, float(json.load(f).get("sess_rate", RATE))))
+            return max(0.2, min(10.0, float(json.load(f).get("sess_rate", RATE))))
     except Exception:  # noqa: BLE001
         return RATE
 
 
-def watch(db, tid, now=False):
-    """This user has the app open: their wallets come first, every few seconds (now: at once)."""
+def watch(db, tid):
+    """This user has the app open: their wallets come first, every few seconds."""
     t = time.time()
     with _L:
         _WATCH[tid] = t + WATCH
-        if now:
-            _NOW[tid] = t
         for k in [k for k, v in _WATCH.items() if v < t]:
-            _WATCH.pop(k), _NOW.pop(k, None)
+            _WATCH.pop(k)
     if _busy(db) > FEW and t - _LATE.get(tid, 0) > 60:      # an offer is on: the old, slow look
         _LATE[tid] = t
         soon(db, tid)
@@ -490,7 +489,7 @@ def pick(db):
     at = lambda r: _AT.get((r[0], r[2]), 0)
     with _L:
         rows = [r for r in _ROWS[1] if (r[0], r[2]) not in _GOING]
-        see = [r for r in rows if _WATCH.get(r[0], 0) > t and (t - at(r) >= EACH or at(r) < _NOW.get(r[0], 0) and t - at(r) >= NEAR)]
+        see = [r for r in rows if _WATCH.get(r[0], 0) > t and t - at(r) >= EACH]
         rest = [r for r in rows if t - at(r) >= ROUND]
         _ROWS[2] += 1
         for L in ((rest, see) if _ROWS[2] % 3 == 0 else (see, rest)):
@@ -548,4 +547,4 @@ def scan(db):
             since = t
         except Exception as e:  # noqa: BLE001
             print("sesswatch:", str(e)[:120], flush=True)
-        time.sleep(1)
+        time.sleep(0.5)

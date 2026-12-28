@@ -351,12 +351,26 @@ def kb_settings(bot, lang):
                                 _back(lang)]}
 
 
+def _line(bot, own, r):
+    """`the user's own name` · `name.ai  (0x12…34)`"""
+    n = own.get(str(r.get("address") or "").lower())
+    return ("`%s` \u00b7 " % n if n else "") + _wl(bot, r)
+
+
+def joined(bot, tid, r):
+    """A wallet {handle, address} was connected in the app: tell the user, in the chat (owner 2026-12-28)."""
+    lang = (bot.db.get_user(tid) or {}).get("lang") or "en"
+    out = ["\U0001F517  *%s*" % _p(lang, "ওয়ালেট কানেক্ট হয়েছে", "Wallet connected"), LINE, "", "\U0001F7E2 " + _line(bot, _own(tid), r), "",
+           _p(lang, "এখন এই ওয়ালেট দিয়ে মিন্ট করতে পারবেন।", "You can mint with this wallet now.")]
+    return bot._send_raw(tid, "\n".join(out), {"inline_keyboard": [[open_btn(lang, "offers")]]})
+
+
 def lost(bot, tid, rows):
     """Binance ended the login of these wallets [{handle, address}]: tell the user, in the chat."""
     lang = (bot.db.get_user(tid) or {}).get("lang") or "en"
     out = ["\U0001F50C  *%s*" % _p(lang, "ওয়ালেট ডিসকানেক্ট হয়েছে", "Wallet disconnected"), LINE, ""]
     own = _own(tid)
-    out += ["\U0001F534 " + ("`%s` · " % own[r["address"].lower()] if own.get(str(r.get("address") or "").lower()) else "") + _wl(bot, r) for r in rows[:30]] + ([" +%d" % (len(rows) - 30)] if len(rows) > 30 else [])
+    out += ["\U0001F534 " + _line(bot, own, r) for r in rows[:30]] + ([" +%d" % (len(rows) - 30)] if len(rows) > 30 else [])
     out += ["", _p(lang, "এই ওয়ালেটের লগইন Binance-এ আর নেই। Binance থেকে ডিসকানেক্ট করলে, অন্য বট বা সাইটে কানেক্ট করলে, বা মেয়াদ শেষ হলে এমন হয়।\n\n"
                          "আপনার ব্যালেন্স আর হিস্টোরি ঠিক আছে। আবার কাজ করতে অ্যাপে গিয়ে কানেক্ট করুন।",
                    "Binance has ended the login of this wallet. It happens when it is disconnected in Binance, connected to another bot or site, or its time has run out.\n\n"

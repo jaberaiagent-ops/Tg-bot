@@ -15,7 +15,13 @@ W.__dict__.update(CHAIN=56,WARM_JS=P+'_warm.mjs',_wsh=sh,_wenv=lambda s:dict(os.
 sys.modules['db']=types.ModuleType('db'); sys.modules['db'].is_banned=lambda t:(False,''); import bawfast; bawfast.g=W.__dict__
 import pairfast,devmode,appbridge as A
 rows=[]; ws=types.ModuleType('wallets'); ws.count=lambda t:sum(r['tg']==t for r in rows); ws.init=lambda:None; ws.add=lambda t,s,a:rows.append({'tg':t,'slot':s,'address':a}); ws.all_for=lambda t:[r for r in rows if r['tg']==t]; sys.modules['wallets']=ws
-A._fill_names=A._warm=lambda *a:None
+real_say=A._say_connected; SAID=[]; A._fill_names=A._warm=lambda *a:None; A._say_connected=lambda b,t,a:SAID.append((t,a))
+def said():        # the real one: only a wallet that is still connected is told
+    import contextlib,sqlite3 as q; c=q.connect(':memory:',check_same_thread=False); c.row_factory=q.Row; c.executescript("create table wallets(tg_id,handle,address,active);insert into wallets values(5,'me','0xab',1),(5,'no','0xcd',0)")
+    cv=types.ModuleType('chatview'); got=[]; cv.joined=lambda b,t,r:got.append((t,r['handle'])) or {'ok':True}; old=sys.modules.get('chatview'); sys.modules['chatview']=cv
+    b=types.SimpleNamespace(db=types.SimpleNamespace(conn=lambda:contextlib.nullcontext(c))); real_say(b,5,'0xAB'); real_say(b,5,'0xCD')
+    sys.modules.pop('chatview') if old is None else sys.modules.update(chatview=old); return got
+ok('connected: told in the bot chat, only what is connected',said()==[(5,'me')])
 db=types.SimpleNamespace(bot_paused=lambda:False,claim_qr_slot=lambda t,c=60:(True,0,''),meta_get=lambda k:None,meta_del=lambda k:None,clear_qr=lambda t:None,upsert_user=lambda t,**k:None)
 def nsf(t):
     k=1

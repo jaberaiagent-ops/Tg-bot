@@ -924,7 +924,7 @@ _TXW = {}    # (tg_id, address) -> when its wallet tool was started ahead of a t
 _TXS = {}    # tg_id -> (the transfer, when), so a double tap is not two transfers
 
 
-def _alive(tid, every, now=False):
+def _alive(tid, every):
     """Tell the bot that this user has the app open: are their wallets still signed in? (sesswatch.watch)"""
     now = time.time()
     if now - _ALV.get(tid, 0) > every:
@@ -932,7 +932,7 @@ def _alive(tid, every, now=False):
             _ALV.clear()
         _ALV[tid] = now
         try:
-            _spool(tid, dict({"kind": "alive"}, **({"now": 1} if now else {})))
+            _spool(tid, {"kind": "alive"})
         except Exception:  # noqa: BLE001
             pass
 _CONN = {}  # tg_id -> (rid, started) of the in-app QR
@@ -1039,7 +1039,7 @@ def act(user, body):
             a = [r[0] for r in c.execute("SELECT lower(address) FROM wallets WHERE tg_id=? AND active=1"
                                          " ORDER BY id", (tid,)) if r[0]]
         if a:
-            _alive(tid, 6 if body.get("look") else 20, bool(body.get("look")))
+            _alive(tid, 6 if body.get("look") else 20)
         return {"ok": True, "w": list(dict.fromkeys(a))[-WMAX:]}
     now = time.time()
     if kind in ("cstat", "ccode"):

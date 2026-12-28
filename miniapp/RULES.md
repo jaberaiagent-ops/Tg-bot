@@ -105,6 +105,7 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
     every card; it asks first: "Disconnect and delete" for a connected one, "Not connecting it again?" for the others. Not while the
     wallet mints or sells. Wallets that were off before this went live do not come back (walorder.start, once, wkeep.json).
 28. **A lost connection is told at once, in the bot chat and in the app** (owner 2026-12-28), with the name the user gave the wallet.
-    sesswatch.py asks all day long: with the app open every wallet of that user every 8 seconds, all others every few minutes
+    A newly connected wallet is told in the bot chat as well (chatview.joined).
+    sesswatch.py asks all day long: who has the app open, or had in the last 15 minutes, has every wallet asked every 2 seconds, all others about every two minutes
     ("sess_rate" in tune.json, questions a second). Three times "no" and another wallet that works, as before: nobody is taken off
     on a guess. With orders open it asks hardly at all, during an offer not at all: the mint goes first.

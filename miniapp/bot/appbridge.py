@@ -90,6 +90,21 @@ def _fill_names(bot, tid=None, limit=WMAX):
         traceback.print_exc()
 
 
+def _say_connected(bot, tid, addr):
+    """The user hears in the bot chat which wallet was connected (owner 2026-12-28); its .ai name may take 3 seconds."""
+    try:
+        th = threading.Thread(target=_fill_names, args=(bot, tid, 5), daemon=True)
+        th.start()
+        th.join(3)
+        with bot.db.conn() as c:
+            r = c.execute("SELECT handle, address FROM wallets WHERE tg_id=? AND active=1 AND lower(address)=?", (tid, addr.lower())).fetchone()
+        if r:
+            import chatview
+            print("appbridge: told, connected", tid, addr[:8], (chatview.joined(bot, tid, dict(r)) or {}).get("ok"), flush=True)
+    except Exception:  # noqa: BLE001
+        traceback.print_exc()
+
+
 def _eligc_path(tid):
     return os.path.join(SPOOL, "eligc_%d.json" % int(tid))
 
@@ -868,7 +883,7 @@ def _connect_app(bot, j):
         devmode.put(tid, addr, dev, max(0, exp))
         print("appbridge: wallet connected in app %s %s code->done %.1fs" % (tid, addr[:8], time.time() - t2), flush=True)
         _cstat(rid, tid, stage="done", addr=addr, dev=(dev != 0))
-        threading.Thread(target=_fill_names, args=(bot, tid, 5), daemon=True).start()
+        threading.Thread(target=_say_connected, args=(bot, tid, addr), daemon=True).start()
         threading.Thread(target=_warm, args=(bot, tid), daemon=True).start()
     except Exception:  # noqa: BLE001
         traceback.print_exc()
@@ -1022,7 +1037,7 @@ def _handle(bot, j):
         return devmode.ask_many(int(j["tg_id"]), [str(a).lower() for a in (j.get("addrs") or [])[:WMAX]])
     if kind == "alive":     # this user has the app open: are their wallets still signed in here?
         import sesswatch
-        return sesswatch.watch(bot.db, int(j["tg_id"]), bool(j.get("now")))
+        return sesswatch.watch(bot.db, int(j["tg_id"]))
     if kind == "txwarm":
         return threading.Thread(target=_warm_tx, args=(bot, j), daemon=True).start()
     if kind == "transfer":
