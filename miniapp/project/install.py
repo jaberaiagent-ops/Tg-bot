@@ -1,6 +1,7 @@
 """One install, run inside the bot's container by a small loader that sets JOB (the last step of the `problems` skill).
 
-JOB = {"sha": commit, "do": 0 or 1, "ops": server-only changes, "repo": {file: [hash before, hash after]}, "app": the same for the app}
+JOB = {"sha": commit, "do": 0 or 1, "patch": file in patches/ with the changes of files that are only on the server,
+"ops": the same for what may not be in a public place, "repo": {file: [hash before, hash after]}, "app": the same for the app}
 Nothing is written unless every live file is exactly the one the change was made for, every result has the
 expected hash, everything compiles, and no order, sale, withdrawal or request is on its way for 12 seconds.
 The old files are kept in a folder of their own under backups/, then the bot is restarted once."""
@@ -9,7 +10,9 @@ A='/opt/data/agentbot/';V='/opt/data/vondoapp/';print('MARK',JOB.get('mark'),tim
 H=lambda b:hashlib.sha256(b).hexdigest()[:16]
 T=tarfile.open(fileobj=io.BytesIO(urllib.request.urlopen('https://codeload.github.com/jaberaiagent-ops/Tg-bot/tar.gz/'+JOB['sha'],timeout=60).read()))
 G={m.name.split('/miniapp/',1)[1]:T.extractfile(m).read() for m in T if m.isfile() and '/miniapp/' in m.name}
-P=json.loads(lzma.decompress(base64.b85decode(JOB['ops'])));R=JOB['repo'];new={};bad=[]
+P=json.loads(G['patches/'+JOB['patch']]) if JOB.get('patch') else {}
+if JOB.get('ops'): P.update(json.loads(lzma.decompress(base64.b85decode(JOB['ops']))))
+R=JOB['repo'];new={};bad=[]
 for f,(a,b,ops) in P.items():
     s=open(A+f,'rb').read()
     if H(s)==b: print('already',f);continue

@@ -1,0 +1,372 @@
+{
+"aoaibianrensheng.py": [
+"47d052352b9f6036",
+"4df268581f582a12",
+[
+[
+1206,
+1206,
+"            receipt(r.get(\"hash\"), timeout=12, interval=0.3)   # until it is mined the tokens still show: not a second sale\n"
+],
+[
+1224,
+1240,
+""
+],
+[
+1629,
+1632,
+"            # The caller goes on selling (sell_held), after it sellguard and the hold loop: one\n            # after the other, never two at the same time (2026-12-28).\n"
+],
+[
+2076,
+2076,
+"            time.sleep(0.5)             # a node may be a block behind\n"
+],
+[
+2078,
+2078,
+"            if __import__(\"orderflow\").own(last[\"err\"]):\n                break                   # login, Developer Mode, daily limit: only the user can change that\n"
+],
+[
+2174,
+2237,
+""
+],
+[
+2341,
+2341,
+"\n\n# The reward follows the site. Started last, when the rule above is the only one there is (28 Dec 2026: an older\n# rule ran once at every start and, when the site did not answer, set $2.00 and left it there).\ndef _reward_loop():\n    while True:\n        try:\n            _yb_sync_reward()\n        except Exception as e:  # noqa: BLE001\n            log(\"reward sync error %s\" % e)\n        time.sleep(3)\n\n\nthreading.Thread(target=_reward_loop, daemon=True).start()\n"
+]
+]
+],
+"aoaibianrenshengui.py": [
+"87e57fd4545bb798",
+"787896aee89ccfc0",
+[
+[
+1350,
+1350,
+"        if not res.get(\"ok\"):\n            _NEXT[oid] = time.time() + 5        # the lane goes to the next one first\n            if __import__(\"orderflow\").own(res.get(\"err\")):\n                return _refused(row, res.get(\"err\"))\n"
+],
+[
+1381,
+1381,
+"\n\ndef _refused(row, err):\n    \"\"\"The wallet itself refuses the sale: Developer Mode is off or its daily limit is used up. Only the\n    user can change that: told every 6 hours at most, tried again every minute (2026-12-28).\"\"\"\n    if \"log\" in str(err).lower() or \"session\" in str(err).lower():\n        return _signed_out(row)\n    from bot import send, notify_owner\n    oid, tg_id = row[\"id\"], int(row[\"tg_id\"])\n    _NEXT[oid] = time.time() + 60\n    if time.time() - _TOLD.get((\"own\", oid), 0) < 6 * 3600:\n        return\n    _TOLD[(\"own\", oid)] = time.time()\n    bn = ((db.get_user(tg_id) or {}).get(\"lang\") or \"bn\") == \"bn\"\n    a = str(row[\"address\"])\n    send(tg_id, \"\\u26a0\\ufe0f \" + (\n        \"অর্ডার #%d: মিন্ট হয়েছে, কিন্তু `%s` ওয়ালেট সেল করতে দিচ্ছে না। Binance অ্যাপে Developer Mode চালু আছে কি না আর আজকের লিমিট শেষ কি না দেখুন। ঠিক করলেই টোকেন নিজে থেকে সেল হবে।\" if bn else\n        \"Order #%d: minted, but wallet `%s` does not allow the sale. In the Binance app, check that Developer Mode is on and that its daily limit is not used up. Once that is fixed the tokens are sold automatically.\")\n        % (oid, a[:6] + \"\\u2026\" + a[-4:]))\n    notify_owner(\"HOLD: user %s, the wallet refuses the sale\\n%s\\n%s\" % (tg_id, a, str(err)[:120]))\n"
+]
+]
+],
+"aobianrenv2.py": [
+"a93ce04c8f8450f3",
+"5449fd9a480518d8",
+[
+[
+1206,
+1206,
+"            receipt(r.get(\"hash\"), timeout=12, interval=0.3)   # until it is mined the tokens still show: not a second sale\n"
+],
+[
+1224,
+1240,
+""
+],
+[
+1629,
+1632,
+"            # The caller goes on selling (sell_held), after it sellguard and the hold loop: one\n            # after the other, never two at the same time (2026-12-28).\n"
+],
+[
+2076,
+2076,
+"            time.sleep(0.5)             # a node may be a block behind\n"
+],
+[
+2078,
+2078,
+"            if __import__(\"orderflow\").own(last[\"err\"]):\n                break                   # login, Developer Mode, daily limit: only the user can change that\n"
+],
+[
+2174,
+2237,
+""
+],
+[
+2341,
+2341,
+"\n\n# The reward follows the site. Started last, when the rule above is the only one there is (28 Dec 2026: an older\n# rule ran once at every start and, when the site did not answer, set $2.00 and left it there).\ndef _reward_loop():\n    while True:\n        try:\n            _yb_sync_reward()\n        except Exception as e:  # noqa: BLE001\n            log(\"reward sync error %s\" % e)\n        time.sleep(3)\n\n\nthreading.Thread(target=_reward_loop, daemon=True).start()\n"
+]
+]
+],
+"aobianrenv2ui.py": [
+"a8aa608e714b3617",
+"5cc8a6dece8dfe28",
+[
+[
+1344,
+1344,
+"        if not res.get(\"ok\"):\n            _NEXT[oid] = time.time() + 5        # the lane goes to the next one first\n            if __import__(\"orderflow\").own(res.get(\"err\")):\n                return _refused(row, res.get(\"err\"))\n"
+],
+[
+1375,
+1375,
+"\n\ndef _refused(row, err):\n    \"\"\"The wallet itself refuses the sale: Developer Mode is off or its daily limit is used up. Only the\n    user can change that: told every 6 hours at most, tried again every minute (2026-12-28).\"\"\"\n    if \"log\" in str(err).lower() or \"session\" in str(err).lower():\n        return _signed_out(row)\n    from bot import send, notify_owner\n    oid, tg_id = row[\"id\"], int(row[\"tg_id\"])\n    _NEXT[oid] = time.time() + 60\n    if time.time() - _TOLD.get((\"own\", oid), 0) < 6 * 3600:\n        return\n    _TOLD[(\"own\", oid)] = time.time()\n    bn = ((db.get_user(tg_id) or {}).get(\"lang\") or \"bn\") == \"bn\"\n    a = str(row[\"address\"])\n    send(tg_id, \"\\u26a0\\ufe0f \" + (\n        \"অর্ডার #%d: মিন্ট হয়েছে, কিন্তু `%s` ওয়ালেট সেল করতে দিচ্ছে না। Binance অ্যাপে Developer Mode চালু আছে কি না আর আজকের লিমিট শেষ কি না দেখুন। ঠিক করলেই টোকেন নিজে থেকে সেল হবে।\" if bn else\n        \"Order #%d: minted, but wallet `%s` does not allow the sale. In the Binance app, check that Developer Mode is on and that its daily limit is not used up. Once that is fixed the tokens are sold automatically.\")\n        % (oid, a[:6] + \"\\u2026\" + a[-4:]))\n    notify_owner(\"HOLD: user %s, the wallet refuses the sale\\n%s\\n%s\" % (tg_id, a, str(err)[:120]))\n"
+]
+]
+],
+"aopepeai.py": [
+"d0b9809b48eb97b7",
+"d20ac3323c01f498",
+[
+[
+1206,
+1206,
+"            receipt(r.get(\"hash\"), timeout=12, interval=0.3)   # until it is mined the tokens still show: not a second sale\n"
+],
+[
+1224,
+1240,
+""
+],
+[
+1629,
+1632,
+"            # The caller goes on selling (sell_held), after it sellguard and the hold loop: one\n            # after the other, never two at the same time (2026-12-28).\n"
+],
+[
+2076,
+2076,
+"            time.sleep(0.5)             # a node may be a block behind\n"
+],
+[
+2078,
+2078,
+"            if __import__(\"orderflow\").own(last[\"err\"]):\n                break                   # login, Developer Mode, daily limit: only the user can change that\n"
+],
+[
+2174,
+2237,
+""
+],
+[
+2341,
+2341,
+"\n\n# The reward follows the site. Started last, when the rule above is the only one there is (28 Dec 2026: an older\n# rule ran once at every start and, when the site did not answer, set $2.00 and left it there).\ndef _reward_loop():\n    while True:\n        try:\n            _yb_sync_reward()\n        except Exception as e:  # noqa: BLE001\n            log(\"reward sync error %s\" % e)\n        time.sleep(3)\n\n\nthreading.Thread(target=_reward_loop, daemon=True).start()\n"
+]
+]
+],
+"aopepeaiui.py": [
+"beb24eba3fd9f4e2",
+"2c95e2a4aa4bb3c9",
+[
+[
+1319,
+1319,
+"        if not res.get(\"ok\"):\n            _NEXT[oid] = time.time() + 5        # the lane goes to the next one first\n            if __import__(\"orderflow\").own(res.get(\"err\")):\n                return _refused(row, res.get(\"err\"))\n"
+],
+[
+1350,
+1350,
+"\n\ndef _refused(row, err):\n    \"\"\"The wallet itself refuses the sale: Developer Mode is off or its daily limit is used up. Only the\n    user can change that: told every 6 hours at most, tried again every minute (2026-12-28).\"\"\"\n    if \"log\" in str(err).lower() or \"session\" in str(err).lower():\n        return _signed_out(row)\n    from bot import send, notify_owner\n    oid, tg_id = row[\"id\"], int(row[\"tg_id\"])\n    _NEXT[oid] = time.time() + 60\n    if time.time() - _TOLD.get((\"own\", oid), 0) < 6 * 3600:\n        return\n    _TOLD[(\"own\", oid)] = time.time()\n    bn = ((db.get_user(tg_id) or {}).get(\"lang\") or \"bn\") == \"bn\"\n    a = str(row[\"address\"])\n    send(tg_id, \"\\u26a0\\ufe0f \" + (\n        \"অর্ডার #%d: মিন্ট হয়েছে, কিন্তু `%s` ওয়ালেট সেল করতে দিচ্ছে না। Binance অ্যাপে Developer Mode চালু আছে কি না আর আজকের লিমিট শেষ কি না দেখুন। ঠিক করলেই টোকেন নিজে থেকে সেল হবে।\" if bn else\n        \"Order #%d: minted, but wallet `%s` does not allow the sale. In the Binance app, check that Developer Mode is on and that its daily limit is not used up. Once that is fixed the tokens are sold automatically.\")\n        % (oid, a[:6] + \"\\u2026\" + a[-4:]))\n    notify_owner(\"HOLD: user %s, the wallet refuses the sale\\n%s\\n%s\" % (tg_id, a, str(err)[:120]))\n"
+]
+]
+],
+"aoximflow.py": [
+"c5d9ffe598142b45",
+"52b0f0c0b645e41f",
+[
+[
+1226,
+1226,
+"            receipt(r.get(\"hash\"), timeout=12, interval=0.3)   # until it is mined the tokens still show: not a second sale\n"
+],
+[
+1244,
+1260,
+""
+],
+[
+1649,
+1652,
+"            # The caller goes on selling (sell_held), after it sellguard and the hold loop: one\n            # after the other, never two at the same time (2026-12-28).\n"
+],
+[
+2096,
+2096,
+"            time.sleep(0.5)             # a node may be a block behind\n"
+],
+[
+2098,
+2098,
+"            if __import__(\"orderflow\").own(last[\"err\"]):\n                break                   # login, Developer Mode, daily limit: only the user can change that\n"
+],
+[
+2194,
+2257,
+""
+],
+[
+2361,
+2361,
+"\n\n# The reward follows the site. Started last, when the rule above is the only one there is (28 Dec 2026: an older\n# rule ran once at every start and, when the site did not answer, set $2.00 and left it there).\ndef _reward_loop():\n    while True:\n        try:\n            _yb_sync_reward()\n        except Exception as e:  # noqa: BLE001\n            log(\"reward sync error %s\" % e)\n        time.sleep(3)\n\n\nthreading.Thread(target=_reward_loop, daemon=True).start()\n"
+]
+]
+],
+"aoximflowui.py": [
+"348fe1487fceedee",
+"e23235629fa32232",
+[
+[
+1350,
+1350,
+"        if not res.get(\"ok\"):\n            _NEXT[oid] = time.time() + 5        # the lane goes to the next one first\n            if __import__(\"orderflow\").own(res.get(\"err\")):\n                return _refused(row, res.get(\"err\"))\n"
+],
+[
+1381,
+1381,
+"\n\ndef _refused(row, err):\n    \"\"\"The wallet itself refuses the sale: Developer Mode is off or its daily limit is used up. Only the\n    user can change that: told every 6 hours at most, tried again every minute (2026-12-28).\"\"\"\n    if \"log\" in str(err).lower() or \"session\" in str(err).lower():\n        return _signed_out(row)\n    from bot import send, notify_owner\n    oid, tg_id = row[\"id\"], int(row[\"tg_id\"])\n    _NEXT[oid] = time.time() + 60\n    if time.time() - _TOLD.get((\"own\", oid), 0) < 6 * 3600:\n        return\n    _TOLD[(\"own\", oid)] = time.time()\n    bn = ((db.get_user(tg_id) or {}).get(\"lang\") or \"bn\") == \"bn\"\n    a = str(row[\"address\"])\n    send(tg_id, \"\\u26a0\\ufe0f \" + (\n        \"অর্ডার #%d: মিন্ট হয়েছে, কিন্তু `%s` ওয়ালেট সেল করতে দিচ্ছে না। Binance অ্যাপে Developer Mode চালু আছে কি না আর আজকের লিমিট শেষ কি না দেখুন। ঠিক করলেই টোকেন নিজে থেকে সেল হবে।\" if bn else\n        \"Order #%d: minted, but wallet `%s` does not allow the sale. In the Binance app, check that Developer Mode is on and that its daily limit is not used up. Once that is fixed the tokens are sold automatically.\")\n        % (oid, a[:6] + \"\\u2026\" + a[-4:]))\n    notify_owner(\"HOLD: user %s, the wallet refuses the sale\\n%s\\n%s\" % (tg_id, a, str(err)[:120]))\n"
+]
+]
+],
+"aoyibin.py": [
+"f2e85b3457b03f18",
+"6609b6c42d57b5b4",
+[
+[
+1200,
+1200,
+"            receipt(r.get(\"hash\"), timeout=12, interval=0.3)   # until it is mined the tokens still show: not a second sale\n"
+],
+[
+1218,
+1234,
+""
+],
+[
+1626,
+1629,
+"            # The caller goes on selling (sell_held), after it sellguard and the hold loop: one\n            # after the other, never two at the same time (2026-12-28).\n"
+],
+[
+2073,
+2073,
+"            time.sleep(0.5)             # a node may be a block behind\n"
+],
+[
+2075,
+2075,
+"            if __import__(\"orderflow\").own(last[\"err\"]):\n                break                   # login, Developer Mode, daily limit: only the user can change that\n"
+],
+[
+2480,
+2480,
+"    if not partner.site_config(\"yibin\"):     # not readable now: unit() would answer with a made-up rate\n        return None\n"
+]
+]
+],
+"aoyibinui.py": [
+"b03a42d19bc702be",
+"58edfefa8d6e2da2",
+[
+[
+1349,
+1349,
+"        if not res.get(\"ok\"):\n            _NEXT[oid] = time.time() + 5        # the lane goes to the next one first\n            if __import__(\"orderflow\").own(res.get(\"err\")):\n                return _refused(row, res.get(\"err\"))\n"
+],
+[
+1380,
+1380,
+"\n\ndef _refused(row, err):\n    \"\"\"The wallet itself refuses the sale: Developer Mode is off or its daily limit is used up. Only the\n    user can change that: told every 6 hours at most, tried again every minute (2026-12-28).\"\"\"\n    if \"log\" in str(err).lower() or \"session\" in str(err).lower():\n        return _signed_out(row)\n    from bot import send, notify_owner\n    oid, tg_id = row[\"id\"], int(row[\"tg_id\"])\n    _NEXT[oid] = time.time() + 60\n    if time.time() - _TOLD.get((\"own\", oid), 0) < 6 * 3600:\n        return\n    _TOLD[(\"own\", oid)] = time.time()\n    bn = ((db.get_user(tg_id) or {}).get(\"lang\") or \"bn\") == \"bn\"\n    a = str(row[\"address\"])\n    send(tg_id, \"\\u26a0\\ufe0f \" + (\n        \"অর্ডার #%d: মিন্ট হয়েছে, কিন্তু `%s` ওয়ালেট সেল করতে দিচ্ছে না। Binance অ্যাপে Developer Mode চালু আছে কি না আর আজকের লিমিট শেষ কি না দেখুন। ঠিক করলেই টোকেন নিজে থেকে সেল হবে।\" if bn else\n        \"Order #%d: minted, but wallet `%s` does not allow the sale. In the Binance app, check that Developer Mode is on and that its daily limit is not used up. Once that is fixed the tokens are sold automatically.\")\n        % (oid, a[:6] + \"\\u2026\" + a[-4:]))\n    notify_owner(\"HOLD: user %s, the wallet refuses the sale\\n%s\\n%s\" % (tg_id, a, str(err)[:120]))\n"
+]
+]
+],
+"autooffer.py": [
+"4ba98b395853f25a",
+"3c91abfc70c9f411",
+[
+[
+147,
+148,
+"        refresh()                    # its threads, and the pool address: before the opening there was none\n"
+]
+]
+],
+"bot.py": [
+"5897758a14a1675e",
+"a2842501e24f21ee",
+[
+[
+2782,
+2783,
+"        r = send(OWNER, txt)\n        if isinstance(r, dict) and not r.get(\"ok\"):\n            _OWNER_ALERT_SEEN.pop(key, None)      # not told: the same text may come again\n        return r\n"
+],
+[
+3505,
+3505,
+"        import mintbook\n        mintbook.boot()\n    except Exception as e:\n        print(\"mintbook boot failed: %s\" % e, flush=True)\n    try:\n"
+],
+[
+3534,
+3534,
+"        import mintbook\n"
+],
+[
+3535,
+3536,
+"        orderflow.resume(_again, lambda r: mintbook.again(r, lambda x: appbridge.again(__import__('sys').modules[__name__], x)))\n"
+],
+[
+3548,
+3550,
+"            return _send_raw(OWNER, txt, {\"inline_keyboard\": [[{      # not a menu card: the next one must not delete it\n                \"text\": \"\\u2699\\uFE0F অফার খুলুন / বন্ধ করুন\",\n"
+]
+]
+],
+"cleanup.py": [
+"5272c455f2b9cf87",
+"be9b393844722328",
+[
+[
+52,
+52,
+"            # RULES.md no. 9: the block lives in this row, without it the person and his wallets are free again\n            \"   AND COALESCE(u.banned,0)=0\"\n"
+]
+]
+],
+"offeralert.py": [
+"32a29f94e4fc1a97",
+"010d2b798c72c186",
+[
+[
+107,
+109,
+"                # the note about the new offer has just told the opening time\n"
+],
+[
+118,
+118,
+"            continue\n        if not s.get(\"last\"):        # the opening itself has just been told: the first reminder in 15 minutes\n            s[\"last\"] = now\n"
+]
+]
+],
+"wallet.py": [
+"065d686969ec5b0a",
+"fb8d68c5df3db246",
+[
+[
+260,
+261,
+"        return {\"__error\": err_msg(ex), \"asked\": 1}      # it may be on its way: appbridge._unclear\n"
+],
+[
+264,
+265,
+"        return {\"__error\": \"execute returned no txHash\", \"asked\": 1}\n"
+],
+[
+552,
+552,
+"\n# ---- v6 (2026-12-28): a mint is written down before it is sent, see mintbook.py ----\ntry:\n    import mintbook as _mb\n    _mb.install(globals())\nexcept Exception as _e:  # noqa: BLE001\n    print(\"mintbook off:\", _e, flush=True)\n"
+]
+]
+]
+}
