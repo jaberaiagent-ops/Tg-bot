@@ -472,3 +472,10 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - Dec 25 09:53 UTC: resolver bot update (RPC fallback) deployed after the owner approved it; cron unchanged (every minute), first 2 runs after the update succeeded with 0 errors. User reminder: keep the project exactly as it is under the ecosystem rules; no game/site/contract changes without OK.
 - Dec 25 site cleanup (owner asked to delete unused code): removed js/pxcard.js (old card renderer, fully overridden by bcard.js; pages identical with/without it) + its 3 script tags, the unused copy site/functions/ (live function is root functions/api/rpc.js), and the two finished one-time payout tools owner/payout.html + owner/bonus.html. Kept: rewards.html (proof page), rewards-pay.html (next round Dec 30), owner/index.html + owner/cards.html (withdraw / add packs), cards/*.png (NFT images), skill.md, llms.txt. Tested locally on 7 pages before push.
 - Dec 25: owner asked to make the old repo private. NOT done yet on purpose: this repo was given as the public repo in the Binance Agent ID Hackathon submission and the Pioneer award (#5) payout window is still open; closing the repo before the reward arrives could cause a problem. Do it after the reward is received (admin access confirmed).
+
+## Dec 28 — Vondo City (নতুন আলাদা গেম, ডেমো পর্যায়)
+- ব্যবহারকারীর আইডিয়া: realistic 3D multiplayer শহর "Vondo City" (দোকান, বাজার, বাসা, বিল্ডিং, আলাদা আলাদা মানুষ, আসল গাছ, একে অপরের সাথে কথা)। AGC সাইট/contract-এর সাথে কোনো সংযোগ নেই।
+- কোড: `vondo-city/` (গঠন README-তে)। Private ডেমো artifact: https://claude.ai/artifact/Wvpt2RcbqwBSeHCgNCabkB (slug f25cf2a8-86c4-45ef-b8bb-40085491aac8; room + microphone + ui capability)।
+- নিজস্ব WebSocket সার্ভার `vondo-city/server/server.js`; দুই-ক্লায়েন্ট পরীক্ষা `server/e2e.cjs` 18/18। কোথাও deploy করা হয়নি, অনুমতির অপেক্ষা।
+- সীমা: টাকা/বাসা শুধু ব্রাউজারে জমা (account/database নেই); আসল GPU/ফোনে fps মাপা হয়নি।
+- ম্যাপ: Google Maps-এর 3D/ছবি কপি করা তাদের শর্তে নিষেধ; বিকল্প OpenStreetMap (রাস্তা + বিল্ডিংয়ের আকার, credit দিতে হয়)।
