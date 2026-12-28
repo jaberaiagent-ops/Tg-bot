@@ -36,3 +36,7 @@ one head. All heads work at the same time. The lead alone puts the results toget
 - **Test**: command and result, as it was.
 - **Restart needed?** bot / app / none.
 - **For the owner to decide**, if anything.
+
+**Asking the wallet tool on the server from outside the bot:** take the environment from the running bot (`/proc/<pid>/environ`),
+and ask on a copy of the login folder. Without the bot's variables the tool cannot open any login and says "UNCONNECTED" for
+every wallet, which looks like a disaster and is none (28 Dec 2026). `"baw_pool": 0` in `tune.json` turns the shared workers off at once.
