@@ -259,16 +259,5 @@
 "    with db.conn() as c:        # it locks the whole database: never while people mint\n        busy = c.execute(\"SELECT 1 FROM orders WHERE status IN ('running','queued') LIMIT 1\").fetchone()\n    if not dry_run and not busy:\n"
 ]
 ]
-],
-"tpl_offerui.py": [
-"9e8670966a6c914e",
-"6866c02be871e0ca",
-[
-[
-1216,
-1253,
-"    return False    # RULES.md: the bot never disconnects a wallet\n"
-]
-]
 ]
 }

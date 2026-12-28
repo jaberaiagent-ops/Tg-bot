@@ -2,12 +2,9 @@
 
 cleanup.py   prune() ran every hour and at every start and removed every login folder whose user is not in the
              database. With an older bot.db put back that is every newer user. All folders together are 4 MB: not needed.
-tpl_offerui.py  retire(), in the template of the offers, still held a sign-out and a rmtree; the offers' own files already
-             say "return False". Nothing calls it today, a new offer must not get it.
 The hourly VACUUM of cleanup.py locks the whole database: it now waits until no order is open.
-python3 p1244.py <folder>    checks both files first, writes nothing if one does not fit."""
+python3 p1244.py <folder>    writes nothing if it does not fit."""
 import os
-import re
 import sys
 
 
@@ -34,15 +31,7 @@ def cleanup(s):
     return once(s, "  - baw slot directories belonging to those removed rows\n", "", what)
 
 
-def template(s):
-    m = re.findall(r"^def retire\(chat_id, tg_id, lang, slot, address\):\n.*?(?=^def )", s, re.S | re.M)
-    if len(m) != 1 or m[0].count("shutil.rmtree(slot") != 1 or s.count("shutil.rmtree") != 1:
-        raise SystemExit("tpl_offerui.py: the old text is not there exactly once, nothing changed")
-    return s.replace(m[0], "def retire(chat_id, tg_id, lang, slot, address):\n"
-                           "    return False    # RULES.md: the bot never disconnects a wallet\n\n\n")
-
-
-WORK = {"cleanup.py": cleanup, "tpl_offerui.py": template}
+WORK = {"cleanup.py": cleanup}
 
 if __name__ == "__main__":
     new = {}

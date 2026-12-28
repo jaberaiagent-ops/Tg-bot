@@ -3,7 +3,7 @@ LIVE=<folder with a copy of the server's files> [FIX=0 shows the fault] python3 
 import os, shutil, sys, tempfile, time
 HERE = os.path.dirname(os.path.abspath(__file__)); LIVE = os.environ["LIVE"]; D = tempfile.mkdtemp(); bad = 0
 sys.path.insert(0, os.path.join(HERE, "..", "patches")); import p1244
-for f in ("db.py", "cleanup.py", "banwall.py", "wallets.py", "tpl_offerui.py"): shutil.copy(os.path.join(LIVE, f), D)
+for f in ("db.py", "cleanup.py", "banwall.py", "wallets.py"): shutil.copy(os.path.join(LIVE, f), D)
 if os.environ.get("FIX") != "0":
     for f, fn in p1244.WORK.items():
         s = open(D + "/" + f, encoding="utf-8").read()
@@ -21,5 +21,5 @@ for t in range(50001, 50004): db.upsert_user(t, username="u%d" % t)      # the o
 with db.conn() as c: c.execute("UPDATE users SET seen=? WHERE tg_id=50001", (int(time.time()) - 31 * 86400,))
 r = cleanup.prune(); n = len(os.listdir(S)); ok("older database put back, first clean-up at the start: all 20 folders stay", n == 20, "%d left, %s" % (n, r))
 ok("the rest of the clean-up works as before", r["users"] == 1 and db.get_user(50001) is None and set(r) == {"orders", "users", "slots", "freed_kb"}, r)
-ok("no file of the offers' template takes a folder away", "rmtree" not in open(D + "/tpl_offerui.py", encoding="utf-8").read())
+ok("the pattern for new offers takes no folder away", "rmtree" not in open(LIVE + "/aopepeaiui.py", encoding="utf-8").read())
 shutil.rmtree(D); print("ALL GOOD" if not bad else "%d BAD" % bad); sys.exit(bool(bad))
