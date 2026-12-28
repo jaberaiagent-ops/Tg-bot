@@ -57,4 +57,17 @@ ok("a tool that hangs: the next one goes meanwhile", out.get("ok"), round(time.t
 EX["a31"] = "mint not answered yet, looking on the chain"; g3 = G({"race_turns": 1}, wallet=types.SimpleNamespace(preview=lambda slot, a, *x: (time.sleep(.05), {"requestId": a})[1], execute=execute, warm=lambda *a: None))
 r3 = R.install(g3, "o"); out = {}; threading.Thread(target=lambda: g3["mint"]("s", "a31"), daemon=True).start(); time.sleep(.2); th = threading.Thread(target=lambda: out.update(g3["mint"]("s", "a32")), daemon=True); th.start(); th.join(15)
 ok("a wallet whose mint is still looked up lets the next one go, and is no measure for the sending time", out.get("ok") and len(r3.sends) == 1, r3.sends)
+# --- more races side by side, only while Binance is slow (owner 2026-12-28)
+F.Line.ALL.clear(); SL, EZ, TU, LD = [0.0], [True], {}, [0.5]; keep = sys.modules.get("bawfast"), os.getloadavg
+sys.modules["bawfast"] = types.SimpleNamespace(slow=lambda now=None: SL[0], eased=lambda: EZ[0]); os.getloadavg = lambda: (LD[0], 0, 0)
+r = R.Race(G(TU), "o"); r.since = {a: [i, 0, 0] for i, a in enumerate("abcdefghijkl")}; r.now_in = list("abcdefghijkl"); r.num = {a: i for i, a in enumerate("abcdefghijkl", 1)}
+def W(t, ez=True, load=0.5): SL[0], EZ[0], LD[0], r.weighed = t, ez, load, 0.0; return r.weigh(), sum(r.lanes(a) > 0 for a in "abcdefghijkl")
+q = [W(0.0), W(0.35), W(0.62), W(0.7), W(0.9)]; ok("one race; two and three when a check takes long", q == [(1, 3)] * 3 + [(2, 6), (3, 9)], q)
+q = [W(0.6), W(0.4)]; ok("closed again only when it is really quick", q == [(3, 9), (1, 3)], q)
+q = [W(0.9, ez=False), W(0.9), W(0.9, load=5.0)]; ok("not after a 429 and not when our own server is full", q == [(1, 3), (3, 9), (1, 3)], q)
+W(0.9); ok("still one of ours for one serial", r.claim(11, "a") and not any(r.claim(11, a) for a in "bcdefghi") and r.claim(21, "b"))
+ok("nobody asks more than four at once", max(r.lanes(a) for a in "abcdefghi") <= R.EACH and sum(r.lanes(a) for a in "abcdefghi") <= 3 * R.CHECKS)
+TU["race_more"] = 1; ok("switch: always one", W(0.9) == (1, 3)); TU["race_more"] = 9; ok("never more than three", W(0.9) == (3, 9)); TU["race_turns"] = 0; ok("the way before stays as it was", r.turns() == 0 and r.front() == R.FRONT)
+del sys.modules["bawfast"]; r.weighed = 0.0; ok("without the shared workers: one", r.weigh() == 1); os.getloadavg = keep[1]
+if keep[0]: sys.modules["bawfast"] = keep[0]
 print("FAILED" if bad else "ALL GOOD", bad); sys.stdout.flush(); os._exit(bool(bad))

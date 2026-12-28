@@ -10,6 +10,7 @@ user, and a new program for every "still signed in?", took most of the two proce
 Anything unexpected falls back to the old way. tune.json, without a restart: {"baw_pool": 0} a worker per wallet as
 before, {"bawfast": 0} a new program for each command.
 """
+import collections
 import json
 import os
 import queue
@@ -354,6 +355,21 @@ def _fill(slot):
         x.kill()
 
 
+_LOOKS = collections.deque(maxlen=15)       # (when, seconds): how long Binance took for the last checks of a mint
+
+
+def slow(now=None):
+    """Seconds a check takes at the moment, without our own waiting for a free worker. 0.0 = not known."""
+    now = now or time.time()
+    v = sorted(d for at, d in list(_LOOKS) if now - at < 20)
+    return v[len(v) // 2] if len(v) >= 5 else 0.0
+
+
+def eased():
+    """Binance is content and we may ask at full speed: nobody was told to slow down lately."""
+    return not held() and _R["rate"] >= min(10.0, _top())
+
+
 _WAIT = []          # who waits for a shared worker, sends and people before checks, each in the order they came
 
 
@@ -449,7 +465,10 @@ def _run(slot, args, timeout):
             threading.Thread(target=_want, args=(slot, 1), daemon=True).start()
         return g["_run_cold"](slot, *args, timeout=timeout)
     try:
+        t0 = time.time()
         out = w.call(args, timeout, slot)
+        if look:
+            _LOOKS.append((time.time(), time.time() - t0))
     except Dead as e:
         w.dead = True
         if e.args[0] and args[1:2] not in (("preview",), ("status",)):

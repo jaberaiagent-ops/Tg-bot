@@ -13,10 +13,11 @@ winner per serial and everybody else's transaction fails. What this adds:
   * nobody is minted at a reward much lower than the one they agreed to.
 
 install(names, offer) replaces mint / mint_fast of an offer's engine. tune.json, no restart:
-{"race": 0} old way, "race_turns" users looking out (0: several for one serial as before), "race_checks" checks at once in all, "race_late" ms after which an open
+{"race": 0} old way, "race_more" races side by side while Binance is slow (3; 1 = never more than one), "race_turns" users looking out (0: several for one serial as before), "race_checks" checks at once in all, "race_late" ms after which an open
 serial counts as gone while others are minting.
 """
 import concurrent.futures as cf
+import os
 import sys
 import threading
 import time
@@ -47,6 +48,11 @@ TURNS = 3       # one of our mints per serial, this many users look out for it (
                 # the serials. The processors were full (load 17) and could not start the four or five wallet tools of
                 # each new user in time. So: one mint per serial, mostly one tool per user, started before the turn comes
                 # Three, not five, since the tools are shared (bawfast.py): as fast, and fewer are overtaken
+MORE = ((0.68, 2), (0.80, 3))       # a check takes this long: so many races side by side ("race_more": 3 at most, 1 = always one)
+CALM = 0.55     # back to one race below this. When Binance is slow one race's checks come back too late for every third
+                # serial; two or three, each for a serial of its own, get them (owner 2026-12-28). At the usual speed
+                # (0.3 to 0.4 s), and up to 0.6 s, more races win nothing and only ask Binance more
+LOAD = 3.0      # ... but not when it is our own server that is slow: more work would make that worse
 UNSURE = "mint not answered yet"    # mintbook: an earlier mint of this wallet is still looked up on the chain
 SLOW = 6        # seconds without an answer to a check: the tool hangs, the next one gets the place meanwhile
 
@@ -58,6 +64,7 @@ class Race:
         self.g, self.offer = g, offer
         self.L = threading.Lock()
         self.now_in = []            # addresses racing now
+        self.races, self.weighed = 1, 0.0
         self.since = {}             # address -> [first try, last seen, reward then]
         self.num = {}               # address -> order number: the lower one is in front (owner 2026-12-27)
         self.rest = {}              # address -> lets others pass until then
@@ -144,8 +151,31 @@ class Race:
         return self.g["SHARES"] if 0.15 < now - self.at < 2.5 * self.typical() else 0
 
     # ---- who gets how much
+    def weigh(self, now=None):
+        """How many races run side by side: one, and up to three while Binance is slow. They share one line and one list
+        of claimed serials, so two of ours never go for the same one, and one count of questions to Binance."""
+        now = now or time.time()
+        if now - self.weighed < 2:
+            return self.races
+        self.weighed = now
+        most = max(1, min(3, self.g["_tune"]("race_more", 3)))
+        b = sys.modules.get("bawfast")
+        try:
+            t, free = b.slow(now), b.eased() and os.getloadavg()[0] < LOAD
+        except Exception:  # noqa: BLE001
+            t, free = 0.0, False
+        n = max([1] + [k for s, k in MORE if t >= s]) if free else 1
+        if free and t >= CALM:
+            n = max(n, self.races)          # not back and forth at every answer
+        n = min(n, most)
+        if n != self.races:
+            print("race %s: %d side by side (a check takes %.2f s)" % (self.offer, n, t), flush=True)
+            self.races = n
+        return n
+
     def turns(self):
-        return max(0, self.g["_tune"]("race_turns", TURNS))
+        n = max(0, self.g["_tune"]("race_turns", TURNS))
+        return n * self.weigh() if n else 0
 
     def front(self):
         return self.turns() or max(1, self.g["_tune"]("race_front", FRONT))
@@ -164,7 +194,7 @@ class Race:
         l = l[:self.front()]
         if address not in l:
             return 0
-        total = max(1, self.g["_tune"]("race_checks", CHECKS))
+        total = max(1, self.g["_tune"]("race_checks", CHECKS)) * (self.races if self.turns() else 1)
         n = [1] * len(l)
         left = total - len(l)
         while left > 0:
@@ -398,7 +428,7 @@ class Race:
                         return no("reward changed from $%.2f to $%.2f, nothing was minted" % (rw0, rw))
                 if left and now - min(left.values()) > SLOW and self.lanes(address):
                     self.back(address)
-                if now >= next_at and now >= self.asked + (GAP if self.turns() else 0) and self.due() and not self.hot() and len(left) < self.lanes(address) and self.quick(slot):
+                if now >= next_at and now >= self.asked + (GAP / self.races if self.turns() else 0) and self.due() and not self.hot() and len(left) < self.lanes(address) and self.quick(slot):
                     self.asked = now
                     left[pool.submit(self.shot, slot, address, shares, bal)] = now
                     shots += 1

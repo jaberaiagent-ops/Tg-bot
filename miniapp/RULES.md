@@ -91,3 +91,7 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
 24. **The bot is back within seconds** (owner 2026-12-28). `keeper/keep.sh` starts it two seconds after its process is gone and twenty
     seconds after its pulse (`bot/pulse.py`) stands still. A minted token is sold also while the bot is gone: `bot/sellhelp.py` is a
     process of its own, `bot/saleturn.py` sees to it that only one of the two sells a wallet at a time.
+25. **More races while Binance is slow** (owner 2026-12-28, `bot/racefast.py` `weigh()`). One race as a rule. When Binance needs 0.68 s
+    or longer for a check a second one opens by itself, from 0.80 s a third; each goes for a serial of its own, all share one line (lowest
+    order number first) and one count of questions to Binance. Not after a 429 and not when our own server is full. Separate
+    servers or addresses to get past Binance's limit are not used: that could cost the users their wallets. `"race_more": 1` = off.
