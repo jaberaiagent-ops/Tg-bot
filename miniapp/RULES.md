@@ -99,3 +99,4 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
     top of the card, the .ai name and the address below. Kept in the same `word_<tg id>.json` as the numbers (bot/walorder.py),
     also while the wallet is off; no other user sees it. Only the pencil opens it, a tap on the name opens the wallet.
     Right below the BNB stands what it is worth, then USDT; the .ai name is shown on every phone. The BNB price itself is not shown there.
+    Card and name have the colour of the number tile, no grey (owner, after two demos).
