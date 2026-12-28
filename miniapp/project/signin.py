@@ -17,7 +17,7 @@ bn = lambda s: str(s).translate(str.maketrans("0123456789", "০১২৩৪৫�
 
 def when(ts, now):
     """Bangladesh time in words."""
-    d, n = (datetime.datetime.utcfromtimestamp(x + 21600) for x in (ts, now))
+    d, n = (datetime.datetime.fromtimestamp(x + 21600, datetime.timezone.utc) for x in (ts, now))
     far = (d.date() - n.date()).days
     if far > 2:
         return bn(d.day) + " " + MONTH[d.month - 1]
@@ -131,9 +131,16 @@ def send(M):
                 if e.code == 429:
                     time.sleep(int((r.get("parameters") or {}).get("retry_after", 5)) + 1)
                     continue
+            except urllib.error.URLError as e:      # no connection: nothing went out, so it is safe to try again
+                r = {"description": type(e).__name__}
+                time.sleep(3)
+                continue
             except Exception as e:
                 r = {"description": type(e).__name__}
             break
+        if not r.get("ok"):
+            f.write("failed %d %s\n" % (t, str(r.get("description"))[:60]))
+            f.flush()
         n["sent" if r.get("ok") else str(r.get("description"))[:60]] += 1
         time.sleep(.08)
     print("SG2 END people", len(M), dict(n))
