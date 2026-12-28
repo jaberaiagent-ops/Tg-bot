@@ -60,3 +60,9 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
 16. **Small helpers, each with one job** (owner 2026-12-27): `sellguard` sells what is still unsold, `orderflow` ends orders that
     cannot go on (closed, BNB gone) and says why, `channelpost` sends every card that is missing, `bawfast` keeps us below
     Binance's limit, `fastwatch` follows the offers. After a restart the old orders go first, by number.
+17. **Nothing is deleted by mistake again** (owner 2026-12-28, after the loss of 27 Dec). `project/safekeeper.py` runs in its own
+    container `vondopay-project`: the database every 10 minutes, everything needed every hour, into `/var/backups/vondopay`,
+    outside the bot's folder and immutable. Before any delete on the server: name the exact folder, look inside, never a
+    folder that is mounted from the live data, never `rm -rf` on a variable, and a fresh `full-*` copy must exist. Do not
+    remove this container or its folder. Restore: unpack the newest good `full-*.tgz`; `data/` belongs in the Hermes data
+    folder (uid 10000), `docker/` in the compose folders; stop the bot before putting `bot.db` back.
