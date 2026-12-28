@@ -388,3 +388,8 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - Prizes: 200×1, 50×8, 20×20 USDT, merch×7 (36 winners in total).
 - PANews video note: on headless Chromium here the site falls back from WebCodecs (H.264/AAC) to MediaRecorder → ~4fps choppy. Fix: Playwright route patches card-video.js so the clock runs 8x slower and the 10MB limit is raised → record → ffmpeg setpts=PTS/8, fps30, x264 crf17, audio = first 6s. Result: smooth (promo/panews-eth-night-smooth.mp4). Script: scratchpad px/v.js (not saved in the repo).
 - 12-25 v1.3/server v3 deployed. Details: docs/xbot-memory.md
+
+## Squbit NFT (squbit.ink), checked 2026-12-28
+- 555 NFTs on Ink, free mint (gas only), 1 per X account (90+ days old, 10+ followers). Not AGC related.
+- Flow: add connector https://squbit.ink/mcp to Claude/ChatGPT/Gemini -> sign in with X -> AI solves 5 puzzles (tunnel, lattice, entangle, superposition, collapse) -> mint from own wallet within 48 h.
+- Status on 12-28: puzzles CLOSED, opening time to be posted on X @Squbitink. Contract unaudited (site says so); no independent info found; no contract address seen on the page.
