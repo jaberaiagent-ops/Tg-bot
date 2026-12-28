@@ -48,15 +48,13 @@ if STEP==2:
     from channelpost import CHANNEL
     F="/opt/data/backups/wvideo_sent.txt"; f=open(F,"a+"); f.seek(0); done={l.split()[0] for l in f if l.strip()}
     if "channel" not in done:
-        f.write("channel
-"); f.flush(); r=post(CHANNEL); print("VS2 channel",r.get("ok"),r.get("description"),(r.get("result") or {}).get("message_id"),flush=True)
+        f.write("channel\n"); f.flush(); r=post(CHANNEL); print("VS2 channel",r.get("ok"),r.get("description"),(r.get("result") or {}).get("message_id"),flush=True)
         if not r.get("ok"): print("VS2 STOP: channel failed, nobody else written to"); sys.exit()
     n=collections.Counter(); t0=time.time()
     for x in ok:
         u=x["tg_id"]
         if u==db.OWNER_ID or str(u) in done: n["had it"]+=1; continue
-        t=time.time(); f.write("%d
-"%u); f.flush(); r=post(u)
+        t=time.time(); f.write("%d\n"%u); f.flush(); r=post(u)
         n["sent" if r.get("ok") else str(r.get("description"))[:60]]+=1
         time.sleep(max(0,.09-(time.time()-t)))
     print("VS2 END",len(ok),dict(n),"%.0fs"%(time.time()-t0))
