@@ -59,4 +59,9 @@ jg = types.ModuleType("jager"); jg.rpc = None; sm = types.ModuleType("simplemint
 ids = {"a1": ("0xgood", None), "a2": ("0xbad", AT), "a3": ("0xwho", None), "a4": (None, AT), "a5": (None, None)}
 up._tell(w, [{"id": i} for i in ids], {i: ("soon", None) for i in ids}, dict({i: {"sale_contract": a, "x": 1} for i, (a, _t) in ids.items()}), [{"id": i, "name": i, "at": t} for i, (_a, t) in ids.items()])
 ok("told: only a contract the bot can surely mint; a time alone is not enough", set(up.SOON) == {"a1"}, up.SOON); up._other_kind = real
+X = {"ui_caps": {"chain_id": 196, "native_symbol": "OKB"}, "sale_opened": True, "unit_usdt": 0.35, "mint_cost10_bnb": 0.11, "sale_contract": "0xgood", "token_contract": "0x1", "token_max_supply": 9}
+W = {"id": next(iter(up.WANTED)), "name": "\u72d7", "status": "live"}
+ok("one the owner wants shown: in the app, never open, whatever its settings say", up.classify(W, X) == ("soon", None) and up.classify(dict(W, desc_en="X Layer"), {}) == ("soon", None) and up.classify(dict(W, status="ended"), X)[0] == "skip")
+ok("... it is not built", up.hold(w, W, X) != "" and "\u26A0" in up.hold(w, W, X))
+ok("... only the user's reward, no cost in BNB", up.first_sale(X) == {"reward": 0.15} and up._name(W) == "QUANTUMDOG", up.first_sale(X))
 print("RESULT", "FAIL" if bad else "PASS"); sys.exit(bad > 0)

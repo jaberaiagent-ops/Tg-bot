@@ -30,6 +30,7 @@ DEAD_FLAGS = ("archived", "supply_sold_out")
 _TKEY = re.compile(r"^(sale_|mint_)?(open|opens|start|starts|launch|begin)(s|ing)?_?(at|ts|time|unix)?(_?ms)?$")
 _RX = re.compile(r"(20\d\d)-(\d\d?)-(\d\d?)[ T]+(\d{1,2}):(\d\d)(?::\d\d)?\s*(Z\b|\(?\s*UTC\s*(?:([+-]\d{1,2}))?)?")
 _NET = re.compile(r"x ?layer|solana|arbitrum|polygon|avalanche|\bmonad\b|\bopbnb\b|\btron\b|\bsui\b|\bbase (chain|network)\b", re.I)
+WANTED = {"liangzigou": "QUANTUMDOG"}      # of another network, shown in the app by the owner's order (2026-12-29): minting stays off, the bot never opens it
 _LOGO_TRY = {}
 SOON = {}                    # coming offers the channel may be told of: id -> (name, opening time or None). offerpost.py
 _FITS = {}                   # sale contract -> the bot has code for it
@@ -132,8 +133,10 @@ def classify(p, c, now=None):
     s = str(p.get("status") or "").strip().lower()
     if s not in OPENISH and s not in SOONISH:
         return "skip", None
-    if any(c.get(k) is True for k in DEAD_FLAGS) or foreign(p, c):
+    if any(c.get(k) is True for k in DEAD_FLAGS):
         return "skip", None
+    if foreign(p, c):
+        return ("soon", None) if str(p.get("id")) in WANTED else ("skip", None)
     t = open_time(p, c, now)
     if s in SOONISH or t or pre_open(c):
         return "soon", t
@@ -184,6 +187,9 @@ def first_sale(c):
     pool, the rate now, and what a mint of today would lose when the pool opens."""
     if not c:
         return None
+    if foreign({}, c):          # its cost is not in BNB: only what a user gets, by the same rule as everywhere (20 cents less)
+        u = _f(c.get("unit_usdt"))
+        return {"reward": round(max(min(0.05, u), u - 0.20), 2)}
     out = {"reward": round(_f(c.get("unit_usdt")), 2), "cost": round(_f(c.get("mint_cost10_bnb")), 5)}
     if c.get("sale_opened") is not False:
         return out
@@ -213,7 +219,7 @@ def title(pid):
 
 
 def _name(p, hide=()):
-    n = str(p.get("name") or "")
+    n = WANTED.get(str(p.get("id"))) or str(p.get("name") or "")
     n = title(p.get("id")) if not re.search(r"[A-Za-z]", n) else n
     n = re.sub(r"[^\w .$+\-]", "", n, flags=re.U).strip()[:24]
     if not n or any(w in n.lower() for w in hide):
