@@ -1,0 +1,293 @@
+import bpy,json,math,random,sys
+import numpy as np
+from mathutils import Vector as V,Matrix as M,Euler
+D='/tmp/claude-0/s/838404106459/scratchpad/axil/'
+C=json.load(open(D+'a/cue.json'));FPS=24;S0,FN,Q=C['S0'],C['F'],C['q']
+bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene;col=sc.collection
+sin,cos,pi,exp=math.sin,math.cos,math.pi,math.exp
+cl=lambda x,a=0.,b=1.:max(a,min(b,x));lerp=lambda a,b,k:a+(b-a)*k
+def ss(t,a,b): k=cl((t-a)/(b-a));return k*k*(3-2*k)
+def back(t,a,d=.45):   # springy 0->1
+    k=(t-a)/d
+    return 0. if k<=0 else 1-exp(-5.5*k)*cos(k*7.5)
+# ---------- materials
+def mat(n,c,r=.5,m=0.,sheen=0.,bump=0.,bs=60.,em=0.,coat=0.,sss=0.,alpha=1.):
+    x=bpy.data.materials.new(n);x.use_nodes=True;nt=x.node_tree;p=nt.nodes['Principled BSDF'] if 'Principled BSDF' in nt.nodes else None
+    if p is None:
+        nt.nodes.clear();p=nt.nodes.new('ShaderNodeBsdfPrincipled');o=nt.nodes.new('ShaderNodeOutputMaterial');nt.links.new(p.outputs[0],o.inputs[0])
+    I=p.inputs;I['Base Color'].default_value=(*c,1);I['Roughness'].default_value=r;I['Metallic'].default_value=m
+    I['Sheen Weight'].default_value=sheen;I['Coat Weight'].default_value=coat;I['Coat Roughness'].default_value=.08
+    if sss: I['Subsurface Weight'].default_value=sss;I['Subsurface Radius'].default_value=(.1,.05,.03)
+    if em: I['Emission Color'].default_value=(*c,1);I['Emission Strength'].default_value=em
+    if bump:
+        z=nt.nodes.new('ShaderNodeTexNoise');z.inputs['Scale'].default_value=bs;z.inputs['Detail'].default_value=3
+        tc=nt.nodes.new('ShaderNodeTexCoord');nt.links.new(tc.outputs['Object'],z.inputs['Vector'])
+        b=nt.nodes.new('ShaderNodeBump');b.inputs['Strength'].default_value=bump;b.inputs['Distance'].default_value=.02
+        nt.links.new(z.outputs[0],b.inputs['Height']);nt.links.new(b.outputs[0],I['Normal'])
+    return x
+def em(x,v): next(n for n in x.node_tree.nodes if n.type=='BSDF_PRINCIPLED').inputs['Emission Strength'].default_value=v
+RED=mat('red',(.72,.035,.03),.75,sheen=.5,bump=.25,bs=90);FUR=mat('fur',(.93,.91,.95),.95,sheen=.6,bump=.9,bs=38)
+BEARD=mat('beard',(.95,.94,.97),.8,sheen=.4,bump=.35,bs=14);SKIN=mat('skin',(.86,.47,.33),.5,sss=.25);NOSE=mat('nose',(.85,.3,.22),.45,sss=.3)
+BLK=mat('blk',(.012,.011,.016),.35,coat=.4);EYE=mat('eye',(.004,.004,.006),.05,coat=1);WHT=mat('wht',(.95,.95,.97),.2,coat=.6)
+GOLD=mat('gold',(.95,.56,.10),.24,1.);PUR=mat('pur',(.235,.10,.68),.6,sheen=.45,bump=.3,bs=70);PURD=mat('purd',(.12,.04,.40),.6,sheen=.4)
+LAV=mat('lav',(.33,.27,.95),.3,coat=.5);PALE=mat('pale',(.68,.70,.96),.3,coat=.5);DKP=mat('dkp',(.13,.05,.80),.3,coat=.5)
+MOU=mat('mou',(.09,.004,.02),.7);TNG=mat('tng',(.85,.16,.22),.45,sss=.2);SNOW=mat('snow',(.60,.55,.90),.85,sss=0.,bump=.35,bs=9)
+GRN=mat('grn',(.05,.30,.10),.6,sheen=.3,bump=.2);PINE=mat('pine',(.16,.12,.42),.8);WOOD=mat('wood',(.30,.13,.06),.7)
+WHL=mat('whl',(1,1,1),.35,em=.55);BLUE=mat('blue',(.03,.20,.75),.3,.5,coat=.5);FL=mat('fl',(1,1,1),.6,em=.6)
+MOON=mat('moon',(1,.86,.72),.9,em=2.2);STAR=mat('star',(1,.93,.85),.9,em=5);WIN=mat('win',(1,.62,.22),.6,em=5)
+LAMP=mat('lamp',(1,.80,.45),.5,em=0);POTG=mat('potg',(1,.7,.25),.5,em=0);ORN=mat('orn',(1,.55,.10),.25,.6,em=.0);PHB=mat('phb',(.03,.025,.06),.25,.6,coat=.6)
+GR=mat('gr',(.62,.48,.34),.9);RIB=mat('rib',(.75,.03,.05),.4);G2=mat('g2',(.04,.28,.16),.5);BLUSH=mat('blush',(.9,.25,.2),.6)
+# ---------- geometry
+def link(o,p=None,m=None):
+    col.objects.link(o)
+    if p: o.parent=p
+    if m: o.data.materials.append(m)
+    return o
+def E(p=None,l=(0,0,0)): o=bpy.data.objects.new('e',None);o.location=l;return link(o,p)
+def mesh(vs,fs,m,p=None,l=(0,0,0),sub=0,smooth=True):
+    d=bpy.data.meshes.new('m');d.from_pydata([tuple(map(float,v)) for v in vs],[],fs);d.update()
+    if smooth: d.polygons.foreach_set('use_smooth',[True]*len(d.polygons))
+    o=link(bpy.data.objects.new('m',d),p,m);o.location=l
+    if sub: x=o.modifiers.new('s','SUBSURF');x.levels=x.render_levels=sub
+    return o
+def sph(r,m,p=None,l=(0,0,0),s=(1,1,1),n=32,noise=0,nf=6,seed=0):
+    h=n//2;rg=random.Random(seed);ph=[rg.uniform(0,6.28) for _ in range(9)]
+    def f(v):
+        k=1+noise*(sin(v[0]*nf+ph[0])*sin(v[1]*nf+ph[1])*sin(v[2]*nf+ph[2])+.6*sin(v[0]*nf*2.1+ph[3])*sin(v[2]*nf*1.9+ph[4])*sin(v[1]*nf*2+ph[5]))
+        return [v[i]*r*s[i]*k for i in range(3)]
+    vs=[f((0,0,1))]+[f((sin(pi*i/h)*cos(2*pi*j/n),sin(pi*i/h)*sin(2*pi*j/n),cos(pi*i/h))) for i in range(1,h) for j in range(n)]+[f((0,0,-1))]
+    fs=[(0,1+j,1+(j+1)%n) for j in range(n)]+[(1+(i-1)*n+j,1+i*n+j,1+i*n+(j+1)%n,1+(i-1)*n+(j+1)%n) for i in range(1,h-1) for j in range(n)]
+    L=len(vs)-1;fs+=[(L,1+(h-2)*n+(j+1)%n,1+(h-2)*n+j) for j in range(n)]
+    return mesh(vs,fs,m,p,l)
+def lathe(prof,m,p=None,l=(0,0,0),n=48,sub=1,wob=None):
+    vs=[];fs=[];k=len(prof)
+    for i,(r,z) in enumerate(prof):
+        for j in range(n):
+            a=2*pi*j/n;rr=r*(wob(a,i) if wob else 1);vs.append((rr*cos(a),rr*sin(a),z))
+    for i in range(k-1):
+        for j in range(n): fs.append((i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j))
+    fs.append(tuple(range(n))[::-1]);fs.append(tuple((k-1)*n+j for j in range(n)))
+    return mesh(vs,fs,m,p,l,sub)
+def tor(R,r,m,p=None,l=(0,0,0),s=(1,1,1),lump=0,n=64,k=16):
+    vs=[];fs=[]
+    for i in range(n):
+        a=2*pi*i/n
+        for j in range(k):
+            b=2*pi*j/k;rr=r*(1+lump*(sin(a*13+b*2)+.7*sin(a*23-b*3+1)))
+            vs.append(((R+rr*cos(b))*cos(a)*s[0],(R+rr*cos(b))*sin(a)*s[1],rr*sin(b)*s[2]));fs.append((i*k+j,((i+1)%n)*k+j,((i+1)%n)*k+(j+1)%k,i*k+(j+1)%k))
+    return mesh(vs,fs,m,p,l)
+def box(s,m,p=None,l=(0,0,0),bev=.03):
+    a,b,c=[x/2 for x in s];o=mesh([(x,y,z) for x in(-a,a) for y in(-b,b) for z in(-c,c)],[(0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3)],m,p,l,smooth=False)
+    x=o.modifiers.new('b','BEVEL');x.width=bev;x.segments=4;return o
+def tube(n,rad,m,p=None,bev=6):
+    d=bpy.data.curves.new('t','CURVE');d.dimensions='3D';d.bevel_depth=1;d.bevel_resolution=bev;d.resolution_u=10;d.use_fill_caps=True
+    s=d.splines.new('NURBS');s.points.add(n-1);s.use_endpoint_u=True;s.order_u=3
+    for q,r in zip(s.points,rad): q.radius=r
+    return link(bpy.data.objects.new('t',d),p,m)
+def tset(o,pts):
+    for q,v in zip(o.data.splines[0].points,pts): q.co=(*v,1)
+    o.data.update_tag()
+def poly(polys,m,p=None,ex=.05,bv=.012,sc_=1.,off=(0,0),l=(0,0,0),holes=True):
+    d=bpy.data.curves.new('p','CURVE');d.dimensions='2D';d.fill_mode='BOTH';d.extrude=ex;d.bevel_depth=bv;d.bevel_resolution=2
+    for P in polys:
+        s=d.splines.new('POLY');s.points.add(len(P)-1);s.use_cyclic_u=True
+        for q,(x,y) in zip(s.points,P): q.co=((x-off[0])*sc_,-(y-off[1])*sc_,0,1)
+    o=link(bpy.data.objects.new('p',d),p,m);o.rotation_euler=(pi/2,0,0);o.location=l;return o
+fonts={}
+def text(t,m,size,p=None,l=(0,0,0),font='outfit800',ex=.05,bv=.012,al='CENTER'):
+    if font not in fonts: fonts[font]=bpy.data.fonts.load(D+font+'.ttf')
+    d=bpy.data.curves.new('x','FONT');d.body=t;d.font=fonts[font];d.size=size;d.extrude=ex;d.bevel_depth=bv;d.bevel_resolution=3;d.align_x=al
+    o=link(bpy.data.objects.new('x',d),p,m);o.rotation_euler=(pi/2,0,0);o.location=l;return o
+# ---------- logos
+rect=lambda a,b,c,d:[(a,b),(c,b),(c,d),(a,d)]
+ring=lambda cx,cy,R,r:[[(cx+R*cos(i*pi/24),cy+R*sin(i*pi/24)) for i in range(48)],[(cx+r*cos(-i*pi/24),cy+r*sin(-i*pi/24)) for i in range(48)]]
+AX=[[(75,402),(215,102),(350,102),(495,402),(272,402),(378,338),(283,175),(165,402)],[(535,102),(635,102),(940,402),(845,402),(740,300),(640,402),(540,402),(690,255)],[(855,102),(945,102),(845,212),(800,160)],rect(1012,102,1092,402),[(1172,102),(1255,102),(1255,322),(1370,322),(1370,402),(1172,402)]]
+def axil(w,m,p=None,l=(0,0,0),ex=.03,bv=.006): return poly(AX,m,p,ex,bv,w/1300,(722,252),l)
+def topnod(w,m,p=None,l=(0,0,0),ex=.03,bv=.004):
+    s=w/1315;o=(727,770);e=E(p,l)
+    N=[(685,900),(745,668),(822,668),(865,850),(915,665),(895,662),(980,618),(905,900),(820,900),(780,725),(735,900)]
+    poly([rect(70,648,272,688),N],m,e,ex,bv,s,o);poly([rect(150,680,195,900)],m,e,ex*.99,bv,s,o)
+    for cx in(345,575,1058,1283): poly(ring(cx,802,98,56),m,e,ex*.98,bv,s,o)
+    poly([rect(475,705,520,980)],m,e,ex,bv,s,o);poly([rect(1340,640,1382,900)],m,e,ex,bv,s,o);return e
+def pharosm(h,m,p=None,l=(0,0,0),ex=.03,bv=.004):
+    e=E(p,l);s=h/512;o=(270,344)
+    poly([[(235,125),(412,88),(412,140),(318,162),(300,180),(330,215),(235,185)],[(208,265),(438,210),(438,292),(315,322),(292,345),(320,405),(208,350)],[(70,498),(470,380),(470,498),(175,600)]],m,e,ex,bv,s,o)
+    poly([[(300,166),(398,182),(330,216)],[(296,330),(435,345),(320,406)]],PALE,e,ex*.6,bv,s,o);return e
+def pharos(w,m,p=None,l=(0,0,0),ex=.03):
+    e=E(p,l);pharosm(w*.26,m,e,(-w*.42,0,0),ex);text('PHAROS',m,w*.235,e,(w*.12,0,-w*.083),'outfit600',ex,.004);return e
+def pmark(h,p,l=(0,0,0),ex=.02,flip=1):
+    e=E(p,l);s=h/290;o=(948,343)
+    poly([[(855,205),(892,205),(862,388),(975,385),(962,487),(808,487)]],DKP,e,ex,.004,s,o)
+    poly([[(912,200),(1005,200),(978,385),(885,385)]],LAV,e,ex*1.05,.004,s,o)
+    poly([[(1005,200)]+[(1035+52*sin(a),292-92*cos(a)*1.0) for a in[i*pi/14 for i in range(15)]]+[(978,385)]],PALE,e,ex,.004,s,o);return e
+def coin(r,p=None,l=(0,0,0),kind='P'):
+    e=E(p,l);b=E(e);b.rotation_euler=(pi/2,0,0);m=GOLD if kind=='P' else BLUE;t=r*.13
+    lathe([(0.001,-t*.6),(r*.8,-t*.6),(r*.83,-t),(r*.97,-t),(r,-t*.6),(r,t*.6),(r*.97,t),(r*.83,t),(r*.8,t*.6),(0.001,t*.6)],m,b,n=40)
+    if kind=='P':
+        pmark(r*.95,e,(0,-t*.7,0),t*.25);q=pmark(r*.95,e,(0,t*.7,0),t*.25);q.rotation_euler=(0,0,pi)
+    else:
+        text('$',WHT,r*1.25,e,(0,-t*.7,-r*.42),ex=t*.3,bv=.003)
+        for s in(-1,1): pass
+    return e
+# ---------- world set
+def ground(x,y): return .05*sin(x*.9+1)*sin(y*.7)+ .9*cl((y-5)/9)**2+ (.10*sin(x*2.1)*sin(y*1.7) if abs(x)>3.4 or y>3 else 0)*.5
+n=90;xs=np.linspace(-22,22,n);ys=np.linspace(-9,26,n)
+mesh([(x,y,ground(x,y)-.02) for y in ys for x in xs],[(j*n+i,j*n+i+1,(j+1)*n+i+1,(j+1)*n+i) for j in range(n-1) for i in range(n-1)],SNOW)
+sph(1,SNOW,None,(-9,17,-.6),(8,5,2.6),48);sph(1,SNOW,None,(8,20,-.8),(10,5,3.4),48);sph(1,SNOW,None,(0,24,-1),(9,5,3),48)
+moon=sph(2.1,MOON,None,(-6.5,25,8.2),n=48)
+R=random.Random(5)
+for i in range(70): sph(R.uniform(.02,.05),STAR,None,(R.uniform(-19,19),25.5,R.uniform(4,15)),n=8)
+def pine(x,y,h,m=PINE):
+    e=E(None,(x,y,ground(x,y)-.05))
+    for i in range(3):
+        z=h*(.12+.25*i);r=h*(.30-.07*i);lathe([(r,z),(r*.93,z+.05*h),(r*.45,z+h*.24),(.01,z+h*.42)],m,e,n=20);
+        lathe([(r*.5,z+h*.215),(r*.46,z+h*.25),(.01,z+h*.43)],SNOW,e,n=16)
+for x,y,h in[(-5.4,6.5,2.6),(-7.2,8.5,3.4),(-4.2,9.5,2.3),(-8.8,6,2.4),(6.9,9.5,2.8),(8.4,7.5,3.5),(10,10,3),(-11,10,3.6),(1.6,13,2.4),(-1.6,14,2.8)]: pine(x,y,h)
+# cabin
+cb=E(None,(-3.6,10.8,.55));cb.scale=(1.2,)*3
+box((1.8,1.4,1.1),WOOD,cb,(0,0,.5));mesh([(-1.15,-1,.95),(1.15,-1,.95),(1.15,1,.95),(-1.15,1,.95),(-1.0,0,1.9),(1.0,0,1.9)],[(0,1,5,4),(2,3,4,5),(0,4,3),(1,2,5),(0,3,2,1)],SNOW,cb,smooth=False).modifiers.new('b','BEVEL').width=.08
+for x in(-.5,.5): box((.36,.05,.36),WIN,cb,(x,-.71,.55),.02)
+# lighthouse with the Pharos spiral
+LX,LY=3.5,6.6;lh=E(None,(LX,LY,.1))
+STR=mat('str',(1,1,1),.45,coat=.3);nt=STR.node_tree;tc=nt.nodes.new('ShaderNodeTexCoord');sx=nt.nodes.new('ShaderNodeSeparateXYZ');nt.links.new(tc.outputs['Object'],sx.inputs[0])
+def mt(op,a,b=None):
+    x=nt.nodes.new('ShaderNodeMath');x.operation=op
+    for i,q in enumerate((a,b)):
+        if q is None: continue
+        if isinstance(q,(int,float)): x.inputs[i].default_value=q
+        else: nt.links.new(q,x.inputs[i])
+    return x.outputs[0]
+an=mt('DIVIDE',mt('ARCTAN2',sx.outputs[1],sx.outputs[0]),2*pi);fr=mt('FRACT',mt('ADD',mt('MULTIPLY',sx.outputs[2],.62),mt('ADD',an,5.)));gt=mt('GREATER_THAN',fr,.55)
+mx=nt.nodes.new('ShaderNodeMix');mx.data_type='RGBA';mx.inputs[6].default_value=(.93,.92,.97,1);mx.inputs[7].default_value=(.24,.11,.70,1);nt.links.new(gt,mx.inputs[0])
+nt.links.new(mx.outputs[2],next(q for q in nt.nodes if q.type=='BSDF_PRINCIPLED').inputs['Base Color'])
+lathe([(1.0,0),(.95,.1)]+[(.86-.33*i/10,.15+4.0*i/10) for i in range(11)],STR,lh,sub=1);sph(1,SNOW,lh,(0,0,-.1),(1.7,1.4,.45))
+lathe([(.72,4.1),(.76,4.15),(.76,4.25),(.70,4.3)],PURD,lh);lathe([(.36,4.3),(.36,4.95)],LAMP,lh,sub=0)
+for i in range(8): a=i*pi/4;tset(tube(2,(.025,.025),PURD,lh,3),[(.42*cos(a),.42*sin(a),4.28),(.42*cos(a),.42*sin(a),4.98)])
+lathe([(.56,4.92),(.55,4.98),(.30,5.25),(.02,5.42)],PURD,lh);sph(.08,GOLD,lh,(0,0,5.48));sph(1,SNOW,lh,(0,0,5.16),(.36,.36,.12))
+BM=bpy.data.materials.new('beam');BM.use_nodes=True;nt=BM.node_tree;nt.nodes.clear();o=nt.nodes.new('ShaderNodeOutputMaterial');ms=nt.nodes.new('ShaderNodeMixShader');tr=nt.nodes.new('ShaderNodeBsdfTransparent');beamE=nt.nodes.new('ShaderNodeEmission');beamE.inputs[0].default_value=(1,.80,.50,1)
+tc=nt.nodes.new('ShaderNodeTexCoord');sx=nt.nodes.new('ShaderNodeSeparateXYZ');nt.links.new(tc.outputs['Object'],sx.inputs[0]);lw=nt.nodes.new('ShaderNodeLayerWeight');lw.inputs[0].default_value=.35
+fa=mt('MULTIPLY',mt('POWER',mt('MAXIMUM',mt('SUBTRACT',1.,mt('DIVIDE',mt('ABSOLUTE',sx.outputs[0]),13.)),0.),1.6),mt('MULTIPLY',mt('POWER',mt('SUBTRACT',1.,lw.outputs[1]),1.5),.42))
+nt.links.new(fa,ms.inputs[0]);nt.links.new(tr.outputs[0],ms.inputs[1]);nt.links.new(beamE.outputs[0],ms.inputs[2]);nt.links.new(ms.outputs[0],o.inputs[0])
+bm=E(lh,(0,0,4.62))
+for s in(-1,1):
+    n=40;vs=[(s*(.2+13*k),(.16+1.5*k)*cos(2*pi*j/n),(.16+1.5*k)*sin(2*pi*j/n)) for k in(0,1) for j in range(n)];b=mesh(vs,[(j,(j+1)%n,n+(j+1)%n,n+j) for j in range(n)],None,bm);b.data.materials.append(BM);b.visible_shadow=False;b.visible_diffuse=False;b.visible_glossy=False
+# tree
+tr_=E(None,(-2.35,2.2,0));lathe([(.17,0),(.15,.5)],WOOD,tr_,sub=0)
+for i in range(4):
+    z=.35+.55*i;r=1.0-.21*i;lathe([(r*.5,z-.02),(r*.97,z-.05),(r,z+.03),(r*.62,z+.38),(r*.25,z+.72)],GRN,tr_,wob=lambda a,i:1+.035*sin(a*9))
+    for j in range(7-i): a=j*2*pi/(7-i)+i*.6;sph(.075,ORN,tr_,(r*.93*cos(a),r*.93*sin(a),z+.06),n=16)
+star=E(tr_,(0,0,2.85));poly([[((.24 if i%2==0 else .11)*sin(i*pi/5),-(.24 if i%2==0 else .11)*cos(i*pi/5)) for i in range(10)]],GOLD,star,.03,.02)
+# gifts
+def gift(x,y,s,m,r=0): e=E(None,(x,y,s/2));e.rotation_euler=(0,0,r);box((s,s,s),m,e,bev=.03);box((s*1.02,s*.2,s*1.02),RIB if m!=RED else GOLD,e,bev=.01);box((s*.2,s*1.02,s*1.02),RIB if m!=RED else GOLD,e,bev=.01);[tor(s*.16,s*.05,RIB if m!=RED else GOLD,e,(q*s*.17,0,s*.6)).__setattr__('rotation_euler',(pi/2,q*.5,0)) for q in(-1,1)];return e
+gifts=[gift(-1.75,1.3,.42,PUR,.3),gift(-2.5,1.0,.36,G2,-.3),gift(-1.35,1.75,.34,RED,.8)]
+# ---------- Santa
+S=E();B=E(S);body=lathe([(.30,.30),(.55,.32),(.66,.42),(.71,.62),(.70,.82),(.63,1.05),(.52,1.27),(.38,1.42),(.15,1.5)],RED,B)
+tor(.655,.10,FUR,B,(0,0,.37),lump=.13);lathe([(.665,.93),(.695,.94),(.67,1.05),(.64,1.06)],BLK,B,sub=1)
+bk=E(B,(0,-.69,.995));bk.rotation_euler=(-.22,0,0);poly([rect(-.13,-.095,.13,.095),rect(-.08,-.05,.08,.05)[::-1]],GOLD,bk,.02,.012)
+H=E(B,(0,-.02,1.62));sph(.37,SKIN,H,(0,0,.08),(1,.95,1),48);sph(1,BEARD,H,(0,-.10,-.17),(.43,.33,.43),48,.045,5,2)
+for x,z,r in[(-.27,-.02,.2),(.27,-.02,.2),(-.2,-.38,.2),(.2,-.38,.2),(0,-.5,.2)]: sph(r,BEARD,H,(x,-.12,z),(1,.9,1.1),24,.05,6,int(z*50))
+stache=[]
+for s in(-1,1):
+    t=tube(4,(.075,.10,.075,.012),BEARD,H);tset(t,[(s*.01,-.40,.03),(s*.12,-.44,.0),(s*.24,-.38,.01),(s*.33,-.30,.09)]);stache.append(t)
+sph(.068,NOSE,H,(0,-.43,.10),n=24);mouth=sph(1,MOU,H,(0,-.385,-.12),(.11,.06,.085),24);tong=sph(1,TNG,H,(0,-.425,-.165),(.06,.03,.03),16)
+SE=[];SP=[];BR=[]
+for s in(-1,1):
+    e=E(H,(s*.125,-.325,.19));SE.append(e);sph(.072,WHT,e,s=(.95,.5,1.1),n=24);q=E(e);SP.append(q);sph(.052,EYE,q,(0,-.018,0),(.95,.5,1.1),24);sph(.014,FL,q,(.018,-.05,.026),n=10)
+    b=tube(3,(.022,.036,.018),BEARD,H);BR.append(b);sph(.06,BLUSH,H,(s*.235,-.275,.09),(1,.35,.7),20)
+for s in(-1,1): sph(.075,SKIN,H,(s*.37,0,.08),n=20)
+hat=tube(5,(.355,.31,.22,.12,.05),RED,H,10);tor(.345,.082,FUR,H,(0,0,.32),(1,1,1),.13);pom=sph(.095,FUR,H,n=24,noise=.08,nf=7)
+arms=[tube(4,(.19,.175,.15,.135),RED,B) for _ in(0,1)];cuf=[];mit=[]
+for s in(-1,1):
+    cuf.append(tor(.115,.055,FUR,B,lump=.12,n=40));e=E(B);mit.append(e);sph(.135,BLK,e,(0,0,.07),(1,.75,1.05),28);sph(.055,BLK,e,(-s*.12,-.02,.05),(1,.9,1.3),16)
+legs=[tube(3,(.21,.19,.17),RED,S) for _ in(0,1)];boot=[]
+for s in(-1,1): e=E(S);boot.append(e);sph(.17,BLK,e,(0,-.09,.10),(1,1.45,.72),28);lathe([(.15,.08),(.155,.28)],BLK,e);tor(.145,.05,FUR,e,(0,0,.29),lump=.12,n=40)
+# ---------- Pocket
+def cushion(hw,hh,cz,tf,tb,m,p,n=3.2,taper=0.,N=72,K=14):
+    vs=[];fs=[]
+    def o(a): c,s=cos(a),sin(a);r=(abs(c/hw)**n+abs(s/hh)**n)**(-1/n);x,z=r*c,r*s;return x*(1-taper*(.5-z/hh/2)),z
+    for sd,th in((-1,tf),(1,tb)):
+        for k in range(K+1):
+            r=sin(k/K*pi/2);h=(1-r**2.6)**.5
+            for j in range(N): x,z=o(2*pi*j/N);vs.append((x*r,sd*th*h,cz+z*r))
+    for q in(0,1):
+        b=q*(K+1)*N
+        for k in range(K):
+            for j in range(N): f=(b+k*N+j,b+k*N+(j+1)%N,b+(k+1)*N+(j+1)%N,b+(k+1)*N+j);fs.append(f if q==0 else f[::-1])
+    return mesh(vs,fs,m,p),o
+P=E();PB=E(P);pouch=E(PB);_,po=cushion(.5,.36,.35,.17,.10,PUR,pouch,3.0,.16)
+for j in range(34):
+    a=2*pi*(j+.5)/34;x,z=po(a);r=.86;h=(1-r**2.6)**.5
+    x2,z2=po(a+.05)
+    if z*r>.24: continue
+    q=sph(1,WHT,pouch,(x*r,-.17*h-.004,.35+z*r),(.028,.012,.010),10);q.rotation_euler=(0,-math.atan2(z2-z,x2-x),0)
+axil(.46,WHL,pouch,(0,-.172,.26),.012,.003)
+cav=sph(1,MOU,PB,(0,0,.62),(.43,.09,.22),32);ptg=sph(1,TNG,PB,(0,-.09,.66),(.2,.07,.10),24)
+flap=E(PB,(0,.03,.84));fm,fo=cushion(.55,.20,-.14,.21,.10,PURD,flap,3.4)
+ft=tube(9,[.045]*9,FUR,flap);tset(ft,[(lerp(-.52,.52,i/8),-.10-.10*sin(pi*i/8),-.30-.05*sin(pi*i/8)+(.10 if i in(0,8) else 0)) for i in range(9)])
+tooth=box((.09,.05,.09),WHT,flap,(.10,-.10,-.36),.02)
+PE=E(PB,(0,-.06,.90));pe=[];pp=[];pl=[];gp=[]
+for s in(-1,1):
+    e=E(PE,(s*.185,0,.10));pe.append(e);sph(.175,WHT,e,n=36);q=E(e);pp.append(q);sph(.088,EYE,q,(0,-.125,0),(1,.55,1),28);sph(.026,FL,q,(.035,-.172,.038),n=10)
+    g=E(e,(0,-.17,0));gp.append(g);c=coin(.115,g)
+    k=E(e);pl.append(k);n=28;hh=9;vs=[(.187*sin(pi/2*i/hh)*cos(2*pi*j/n),.187*sin(pi/2*i/hh)*sin(2*pi*j/n),.187*cos(pi/2*i/hh)) for i in range(hh+1) for j in range(n)];mesh(vs,[(i*n+j,(i+1)*n+j,(i+1)*n+(j+1)%n,i*n+(j+1)%n) for i in range(hh) for j in range(n)],PUR,k)
+pa=[tube(4,(.045,)*4,PURD,PB,4) for _ in(0,1)];ph=[E(PB) for _ in(0,1)];[(sph(.10,WHT,e,n=24),sph(.04,WHT,e,(0,-.03,.10),(.8,.8,1.5),12)) for e in ph]
+pg=[tube(3,(.045,)*3,PURD,P,4) for _ in(0,1)];pf=[E(P) for _ in(0,1)];[sph(.11,RED,e,(0,-.05,.05),(1,1.5,.75),24) for e in pf]
+LIMB=pa+ph+pg+pf
+# ---------- phone, pot, coins, moth, notes, snow
+PH=E();box((.80,.10,1.62),PHB,PH,(0,0,.81),.045)
+SCR=mat('scr',(1,1,1),.3);nt=SCR.node_tree;pr=next(q for q in nt.nodes if q.type=='BSDF_PRINCIPLED');im=nt.nodes.new('ShaderNodeTexImage');im.image=bpy.data.images.load(D+'ui.png');nt.links.new(im.outputs[0],pr.inputs['Emission Color']);pr.inputs['Emission Strength'].default_value=1.0;pr.inputs['Base Color'].default_value=(0,0,0,1)
+sw,sh=.735,1.51;scr=mesh([(-sw/2,-.052,.81-sh/2),(sw/2,-.052,.81-sh/2),(sw/2,-.052,.81+sh/2),(-sw/2,-.052,.81+sh/2)],[(0,1,2,3)],SCR,PH,smooth=False);u=scr.data.uv_layers.new();[setattr(u.data[i],'uv',c) for i,c in enumerate([(0,0),(1,0),(1,1),(0,1)])]
+PT=E(None,(1.55,-.55,0));PX=E(PT);lathe([(.22,.02),(.40,.06),(.56,.22),(.62,.42),(.56,.62),(.44,.74),(.42,.80),(.36,.80),(.36,.70),(.45,.55),(.01,.5)],PUR,PX);tor(.43,.055,GOLD,PX,(0,0,.80));glow=lathe([(.36,.70),(.01,.72)],POTG,PX)
+for s in(-1,1): h=tor(.12,.035,GOLD,PX,(s*.60,0,.60));h.rotation_euler=(pi/2,0,0)
+axil(.66,WHL,PX,(0,-.605,.42),.03,.004);pcs=[coin(.15,PX) for _ in range(9)]
+for i,c in enumerate(pcs): a=i*2.4;c.location=(.2*cos(a)*(i<7),.2*sin(a)*(i<7),.80+.03*(i%3));c.rotation_euler=(1.1+.4*sin(i),.3*cos(i*2),a)
+pl_=bpy.data.lights.new('pot','POINT');pl_.color=(1,.65,.25);pl_.shadow_soft_size=.3;plo=link(bpy.data.objects.new('pot',pl_),PX);plo.location=(0,-.2,1.25)
+uc=coin(.20,None,kind='U');bc=coin(.17)
+fly=[coin(.22) for _ in range(10)]
+MO=E();sph(.035,GR,MO,s=(1,1.6,1),n=12);mw=[E(MO) for _ in(0,1)];[sph(1,GR,w,(s*.07,0,0),(.07,.05,.008),14) for s,w in zip((-1,1),mw)];lint=[sph(R.uniform(.02,.04),GR,None,n=10,noise=.2) for _ in range(9)]
+def note(m,p=None): e=E(p);sph(.09,m,e,(-.13,0,0),(1.2,.6,.85),20);sph(.09,m,e,(.15,0,.05),(1.2,.6,.85),20);box((.035,.05,.42),m,e,(-.045,0,.2),.012);box((.035,.05,.42),m,e,(.235,0,.25),.012);q=box((.32,.06,.09),m,e,(.095,0,.43),.015);q.rotation_euler=(0,-.17,0);return e
+notes=[note([LAV,GOLD,PALE,RIB][i%4]) for i in range(12)]
+fl=sph(1,FL,None,(0,0,-50),n=14);flk=[]
+for i in range(240):
+    o=bpy.data.objects.new('f',fl.data);col.objects.link(o);r=R.uniform(.010,.026);o.scale=(r,r,r);flk.append((o,R.uniform(-6,6),R.uniform(-3.4,8),R.uniform(0,7),R.uniform(.5,1.0),R.uniform(0,6.3)))
+# ---------- finale
+FI=E();ttl=[];GOLDT=mat('goldt',(1,.60,.08),.35,em=.45)
+def word3(t,size,y,x0,m):
+    o0=text(t,m,size,None,al='LEFT',ex=.05,bv=.022);bpy.context.view_layer.update();out=[];x=x0
+    f=fonts['outfit800'];o0.data.body=''
+    import PIL.ImageFont as IF
+    fo_=IF.truetype(D+'outfit800.ttf',1000)
+    for i,c in enumerate(t):
+        if c!=' ':
+            adv=fo_.getlength(t[:i])/1000*size*SCF;h=E(FI,(x0+adv+fo_.getlength(c)/2000*size*SCF,0,y+size*.25));text(c,m,size,h,(-fo_.getlength(c)/2000*size*SCF,-.07,-size*.25),ex=.02,bv=.008,al='LEFT');text(c,DKP,size,h,(-fo_.getlength(c)/2000*size*SCF,.03,-size*.25),ex=.06,bv=.035,al='LEFT');out.append(h)
+    bpy.data.objects.remove(o0);return out
+probe=text('MMMMMMMMMM',WHL,1,None,al='LEFT',ex=0,bv=0);bpy.context.view_layer.update();import PIL.ImageFont as IF;SCF=probe.dimensions.x/(IF.truetype(D+'outfit800.ttf',1000).getlength('M'*10)/1000);SCF=1. if not .5<SCF<1.6 else round(SCF,3);bpy.data.objects.remove(probe)
+WH2=mat('wh2',(1,1,1),.35,em=.35,coat=.6)
+ttl=word3('Merry',.80,1.95,-3.05,WH2)+word3('Axil-mas!',.80,1.25,-3.05,WH2)
+tag=E(FI,(-1.55,0,.86));text('#PocketEarn',GOLDT,.36,tag,(0,-.05,0),ex=.02,bv=.006);text('#PocketEarn',DKP,.36,tag,(0,.02,0),ex=.03,bv=.022)
+lg=[axil(.95,WHL,E(FI,(-2.55,0,2.98))),topnod(.98,WHL,E(FI,(-1.25,0,2.98))),pharos(1.15,WHL,E(FI,(.10,0,2.98)))];lgp=[o.parent for o in lg]
+xs2=[text('×',PALE,.22,E(FI,(x,0,2.98)),(0,0,-.07),'outfit500',.01,.002).parent for x in(-1.90,-.61)]
+FI.rotation_euler=(0,0,0)
+# ---------- light / world / camera
+def area(l,tgt,e,c,sz):
+    d=bpy.data.lights.new('a','AREA');d.energy=e;d.color=c;d.size=sz;o=link(bpy.data.objects.new('a',d));o.location=l;o.rotation_euler=(V(tgt)-V(l)).to_track_quat('-Z','Y').to_euler();return o
+key=area((-4,-5.5,5.5),(0,0,.9),430,(1,.86,.72),2.6);rim=area((4.2,3.6,4.2),(0,0,1),520,(.78,.55,1),1.8);rim2=area((-4,4,3.4),(0,0,1),260,(1,.45,.75),1.6);fil=area((5,-5,2.5),(0,0,.8),130,(.62,.6,1),4)
+bgl=area((0,3,9),(0,10,0),520,(.7,.55,1),8)
+w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;nt=w.node_tree;nt.nodes.clear();o=nt.nodes.new('ShaderNodeOutputWorld');b1=nt.nodes.new('ShaderNodeBackground');b2=nt.nodes.new('ShaderNodeBackground');ms=nt.nodes.new('ShaderNodeMixShader');lp=nt.nodes.new('ShaderNodeLightPath')
+b1.inputs[0].default_value=(.42,.33,.85,1);b1.inputs[1].default_value=.34
+tc=nt.nodes.new('ShaderNodeTexCoord');sx=nt.nodes.new('ShaderNodeSeparateXYZ');rp=nt.nodes.new('ShaderNodeValToRGB');nt.links.new(tc.outputs['Generated'],sx.inputs[0]);nt.links.new(sx.outputs[2],rp.inputs[0]);el=rp.color_ramp.elements
+el[0].position=.0;el[0].color=(.80,.30,.62,1);el[1].position=.62;el[1].color=(.045,.018,.20,1);e=el.new(.14);e.color=(.30,.12,.58,1);e=el.new(.33);e.color=(.075,.028,.32,1)
+nt.links.new(rp.outputs[0],b2.inputs[0]);nt.links.new(lp.outputs['Is Camera Ray'],ms.inputs[0]);nt.links.new(b1.outputs[0],ms.inputs[1]);nt.links.new(b2.outputs[0],ms.inputs[2]);nt.links.new(ms.outputs[0],o.inputs[0])
+cd=bpy.data.cameras.new('c');cam=link(bpy.data.objects.new('c',cd));sc.camera=cam;cd.sensor_width=36
+sc.render.engine='CYCLES';cy=sc.cycles;cy.use_denoising=True;cy.denoiser='OPENIMAGEDENOISE';cy.use_adaptive_sampling=True;cy.adaptive_threshold=.05;sc.render.use_persistent_data=True;cy.max_bounces=4;cy.diffuse_bounces=2;cy.glossy_bounces=2;cy.transparent_max_bounces=8;cy.caustics_reflective=cy.caustics_refractive=False;cy.sample_clamp_indirect=3
+sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - High Contrast';sc.view_settings.exposure=0.0
+sc.render.image_settings.file_format='PNG';sc.render.threads_mode='AUTO'
+# bake modifiers/text to plain meshes
+bpy.context.view_layer.update();dg=bpy.context.evaluated_depsgraph_get();DYN=set(arms+legs+BR+stache+[hat]+pa+pg)
+for o in list(bpy.data.objects):
+    if o in DYN or o.type not in('MESH','CURVE','FONT') or (o.type=='MESH' and not o.modifiers): continue
+    me=bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+    if o.type=='MESH': o.modifiers.clear();o.data=me
+    else:
+        n_=bpy.data.objects.new('b',me);col.objects.link(n_);n_.parent=o.parent;n_.location=o.location;n_.rotation_euler=o.rotation_euler;n_.scale=o.scale;bpy.data.objects.remove(o)
+exec(open(D+'anim.py').read())

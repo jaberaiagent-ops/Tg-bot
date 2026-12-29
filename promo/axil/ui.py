@@ -1,0 +1,21 @@
+from PIL import Image,ImageDraw,ImageFont
+F=lambda n,s:ImageFont.truetype(n+'.ttf',s)
+W,H=720,1480;im=Image.new('RGB',(W,H),(246,244,255));d=ImageDraw.Draw(im)
+for y in range(620):
+    k=y/620;d.line([(0,y),(W,y)],fill=(int(104+50*k),int(76+60*k),int(214+30*k)))
+c=lambda t,y,f,col:d.text((W/2,y),t,font=f,fill=col,anchor='mm')
+def topnod(x0,y0,s,col):
+    p=lambda x,y:(x0+x*s,y0+y*s)
+    R=lambda a,b,c_,e:d.rectangle([*p(a,b),*p(c_,e)],fill=col)
+    R(70,48,272,88);R(150,48,195,300)
+    for cx in(345,575,1058,1283):d.ellipse([*p(cx-98,104),*p(cx+98,300)],outline=col,width=max(2,int(41*s)))
+    R(475,105,520,380);R(1340,40,1382,300)
+    d.polygon([p(*q) for q in[(685,300),(745,68),(822,68),(865,250),(915,65),(895,62),(980,18),(905,300),(820,300),(780,125),(735,300)]],fill=col)
+topnod(180,120,.25,'white')
+c('Pocket Earn',330,F('outfit800',96),'white');c('Make your pocket sing',430,F('outfit500',42),(232,226,255))
+d.rounded_rectangle([50,530,W-50,1130],50,fill='white')
+c('Axil Pot',630,F('outfit800',84),(44,30,92));c('USDC vault on Pharos',715,F('outfit500',40),(120,108,160))
+c('~8%',860,F('outfit800',170),(108,78,220));c('target APY, variable',980,F('outfit500',42),(120,108,160))
+d.line([(110,1040),(W-110,1040)],fill=(228,222,246),width=3);c('Curated by AXIL',1085,F('outfit600',38),(44,30,92))
+d.rounded_rectangle([50,1200,W-50,1350],75,fill=(108,78,220));c('Deposit',1275,F('outfit800',66),'white')
+im.save('ui.png')
