@@ -51,6 +51,8 @@ _RID = {}           # request id -> (offer, wallet, digest of the call data, tim
 _SALE = {}          # sale contract -> offer
 _OPEN = {}          # key -> {"k","o","a","t","te","st","h"}: st flying / unclear / sent / landed
 _WENT = {}          # (offer, wallet) -> [(time, digest)] of everything sent
+_HAD = {}           # hashes the wallet tool answered with -> time: none of them is the mint that got no answer
+_LATE = {}          # (offer, wallet) -> [(time sent, hash)] of those found on the chain
 _AGAIN = {}         # order -> [tries, next look]
 _ON = [False, 0]    # started, first start ever
 
@@ -89,6 +91,7 @@ def _load(now):
             continue
         elif d.get("h"):
             go[k].update(st="sent", h=d["h"])
+            _HAD[d["h"]] = go[k]["t"]
         elif "no" in d or "end" in d:
             go[k]["st"] = "over"
         if k in go:
@@ -178,6 +181,10 @@ def _answer(g, ex):
         g["te"] = time.time()
         if str(h).startswith("0x") and len(str(h)) == 66:
             g.update(st="sent", h=str(h).lower())
+            _HAD[g["h"]] = g["te"]
+            if len(_HAD) > 5000:
+                for x in [x for x, t in _HAD.items() if g["te"] - t > 3600]:
+                    del _HAD[x]
             _put({"k": g["k"], "h": g["h"]})
         elif err and "timeout" not in err.lower() and any(w in err.lower() for w in NOT_SENT):
             _put({"k": g["k"], "no": err[:80]})
@@ -225,9 +232,10 @@ def _ours(oid, a, t0, data):
     return len(rec) == 40 and str(data or "").lower().endswith(rec)
 
 
-def find(oid, address, t0, t1):
+def find(oid, address, t0, t1, but=()):
     """(the mint this wallet did through us between t0 and t1 or a little later, or None; how far the chain was
-    read, as a time). Raises when the chain did not answer: that is not a "no"."""
+    read, as a time). Raises when the chain did not answer: that is not a "no". but: hashes that are not meant; the
+    mints of one YIBIN order look all the same and are a second apart (2026-12-29: the 3rd was taken for the lost 5th)."""
     from vaultpay import rpc            # its nodes serve logs
     eng, a = _engine(oid), str(address).lower()
     tip, at = _ts(rpc, "latest")
@@ -239,6 +247,8 @@ def find(oid, address, t0, t1):
         if not isinstance(got, list):
             raise RuntimeError("logs not read")
         for h in dict.fromkeys(str(x.get("transactionHash")).lower() for x in got):
+            if h in but:
+                continue
             t = rpc("eth_getTransactionByHash", [h])
             if not isinstance(t, dict):
                 raise RuntimeError("transaction not read")
@@ -317,7 +327,7 @@ def _step(g, now):
         return
     if g["st"] == "unclear":
         g["next"] = now + 2
-        h, at = find(g["o"], g["a"], g["t"], g["te"])
+        h, at = find(g["o"], g["a"], g["t"], g["te"], _HAD)
         if h is None:
             if at - g["te"] >= SURE:
                 _close(g, "never sent")
@@ -325,6 +335,8 @@ def _step(g, now):
         print("mintbook: found on the chain, sent without an answer:", g["a"][:10], h, flush=True)
         _put({"k": g["k"], "h": h})
         g.update(st="landed", h=h)
+        _HAD[h] = now
+        _LATE[(g["o"], g["a"])] = _LATE.get((g["o"], g["a"]), [])[-19:] + [(g["t"], h)]
     if not g.get("in"):
         if g["st"] == "sent" and now - g["te"] < 2:
             return                      # the usual way writes it down itself
@@ -333,11 +345,26 @@ def _step(g, now):
             return
         g["in"] = True
     if g["st"] == "landed":             # its order, if it is still racing, must not send another one
-        o = _order(g["o"], g["a"], g["t"])
+        o = None if getattr(_engine(g["o"]), "MANY", False) else _order(g["o"], g["a"], g["t"])
         if o and o["status"] in ("running", "queued"):
             g["next"] = now + 2
             return
     _close(g, "ok")
+
+
+def settle(oid, address, since, wait=30):
+    """For a job of many mints (engine.MANY), after a send without a clear answer: waits until the chain has told what
+    became of it. -> (True = the next one may go, the hashes of all that landed so since then). False: not known in
+    time, send nothing."""
+    a, end = str(address).lower(), time.time() + wait
+    while True:
+        with _L:
+            busy = any((g["o"], g["a"]) == (oid, a) and g["st"] in ("flying", "unclear", "landed") for g in _OPEN.values())
+            late = [h for t, h in _LATE.get((oid, a), []) if t >= since]
+        if not busy or time.time() >= end:
+            return not busy, late
+        _WAKE.set()
+        time.sleep(0.3)
 
 
 def _ended(now):

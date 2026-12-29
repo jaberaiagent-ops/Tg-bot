@@ -82,7 +82,9 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
     taps one ready wallet, it goes into the line; then the next one, if it has its own BNB. No tick marks, nothing starts by
     itself, and the bot never moves BNB from one wallet to another. The user's running and ended orders of the offer stand
     under "Mint + Sell". How many orders one user may have open is `open_orders` in `tune.json` (no restart needed); missing
-    or unreadable = 1 = one at a time. It stays 1 until the owner says to switch it on, first for a few people.
+    or unreadable = 1 = one at a time. Switched on for everybody in every offer (owner 2026-12-29): 20, the most there is.
+    An order of ten mints (YIBIN) makes all ten before it sells, also when Binance fails in between (`tests/test_tenmints.py`);
+    after 75 seconds of failing it sells what it has.
 22. **Channel cards are sent by their own container** (owner 2026-12-28, `project/cards.compose.json`), not by the bot. If it has not
     been alive for five minutes the bot sends them itself. Before going back to an older bot, stop that container first.
 23. **No work in the bot chat** (owner 2026-12-28), neither the owner's nor the users'. It shows news and views only; a button there opens
