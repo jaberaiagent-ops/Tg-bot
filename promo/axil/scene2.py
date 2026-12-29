@@ -129,7 +129,7 @@ def coin(r,p=None,l=(0,0,0),kind='P'):
         pmark(r*.95,e,(0,-t*.7,0),t*.25);q=pmark(r*.95,e,(0,t*.7,0),t*.25);q.rotation_euler=(0,0,pi)
     else:
         text('$',WHT,r*1.25,e,(0,-t*.7,-r*.42),ex=t*.3,bv=.003)
-        for s in(-1,1): pass
+        bk=E(e);bk.rotation_euler=(0,0,pi);text('$',WHT,r*1.25,bk,(0,-t*.7,-r*.42),ex=t*.3,bv=.003)
     return e
 # ---------- world set
 def ground(x,y): return .05*sin(x*.9+1)*sin(y*.7)+ .9*cl((y-5)/9)**2+ (.10*sin(x*2.1)*sin(y*1.7) if abs(x)>3.4 or y>3 else 0)*.5
