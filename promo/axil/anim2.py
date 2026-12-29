@@ -25,21 +25,21 @@ def pose(T):
     aL=[V((-.55,0,1.28)),V((-.88,-.05,1.05)),V((-.95,-.22,.80))];aR=[V((.55,0,1.28)),V((.88,-.05,1.05)),V((.95,-.22,.80))]
     idle=.02*sin(t*2.1);aL[2].z+=idle;aR[2].z-=idle
     if shot in(0,1,2,3,4):
-        hx=.0;lk=ss(t,2.5,2.9);hx=.30*lk;look=[0,-.022*lk]
+        hx=.0;lk=ss(t,2.5,2.9);hx=.13*lk;look=[0,-.022*lk]
         if shot==1:
             j=exp(-((t-3.35)/.10)**2);pos.z=.16*j;sq*=1+.06*j;wide=ss(t,3.2,3.35);br=wide
             k=back(t,3.25,.4);aL[1]=aL[1].lerp(V((-.98,-.1,1.35)),k);aL[2]=aL[2].lerp(V((-1.0,-.35,1.72)),k);aR[1]=aR[1].lerp(V((.98,-.1,1.35)),k);aR[2]=aR[2].lerp(V((1.0,-.35,1.72)),k)
         if shot==2:
             wide=1-ss(t,5.4,5.8);br=.5;k=1;aL[1]=V((-.95,-.12,1.12));aL[2]=V((-.98,-.42,1.15));aR[1]=V((.95,-.12,1.12));aR[2]=V((.98,-.42,1.15))
-            m=ss(t,6.9,7.3);hx=.30-.45*m;hz=.5*sin((t-6.9)*3)*m;look=[.02*m*sin((t-6.9)*3),-.022+.04*m]
+            m=ss(t,6.9,7.3);hx=.13-.28*m;hz=.5*sin((t-6.9)*3)*m;look=[.02*m*sin((t-6.9)*3),-.022+.04*m]
         if shot==3:
-            hx=.22+.05*sin(t*5);hy=.13*sin((t-7.6)*1.6+.4);br=.6;aR[1]=V((.92,-.32,1.18));aR[2]=V((.52,-.72,1.42));lean=.05
+            hx=.10+.04*sin(t*5);hy=.13*sin((t-7.6)*1.6+.4);br=.6;aR[1]=V((.92,-.32,1.18));aR[2]=V((.52,-.72,1.42));lean=.05
     if shot==5:
         k=back(t,11.35,.5);rz=.18*k;aR[1]=aR[1].lerp(V((.98,-.12,1.35)),k);aR[2]=aR[2].lerp(V((1.28,-.25,1.62+.03*sin(t*6))),k);aL[2]=V((-.72,-.45,.98));aL[1]=V((-.98,-.05,1.0));hz=.35*k;br=.7;hx=.05*sin(t*7);look=[.02,0]
     if shot==6:
         pos=V((-.55,.55,0));rz=.35;aR[1]=V((.95,-.2,1.3));aR[2]=V((1.12,-.42,1.5+.08*sin(t*5)));hx=-.12*ss(t,16.2,16.6)+.08;hz=.3;wide=ss(t,16.25,16.5);br=wide;look=[.02,.02*wide]
     if shot==7:
-        hx=.32;look=[0,-.022];wide=.6;br=.8;aL[1]=V((-.95,-.12,1.2));aL[2]=V((-.92,-.42,1.4));aR[1]=V((.95,-.12,1.2));aR[2]=V((.92,-.42,1.4))
+        hx=.15;look=[0,-.022];wide=.6;br=.8;aL[1]=V((-.95,-.12,1.2));aL[2]=V((-.92,-.42,1.4));aR[1]=V((.95,-.12,1.2));aR[2]=V((.92,-.42,1.4))
     if song:
         pos=V((0 if shot!=8 else .0,1.15,0));pos.x=1.15+.10*sin(pi*b/4);pos.z=.10*hop;sq=1+.05*(hop-.5);lean=0;tilt=.10*sw_;hy=-.16*sw_;hx=.06*cos(pi*b);br=.6
         up=.5+.5*sw_;aL[1]=V((-.98,-.1,1.15+.35*up));aL[2]=V((-1.02+.2*up,-.3,1.05+.95*up));aR[1]=V((.98,-.1,1.5-.35*up));aR[2]=V((.82+.2*up,-.3,2.0-.95*up))
@@ -57,7 +57,7 @@ def pose(T):
         z=0
         if song: z=.16*max(0,s*sw_)
         f=V((s*.27,0,z-pos.z*.75));tset(lg_,[V((s*.22,0,.48)),V((s*.27,-.02,.34)),f+V((0,0,.22))]);bo.location=f;bo.rotation_euler=(-.5*z,0,s*.25)
-    op=cl(ms_*1.15);mouth.scale=(.72+.18*op+.42*wS*op+.30*(happy>0)*(1-op),1,.22+(1.05-.35*wS)*op);mouth.location.z=-.105-.03*op;tong.scale=(1,1,max(.05,op));tong.location.z=-.135-.055*op
+    op=cl(ms_*1.15);mouth.scale=(.72+.18*op+.42*wS*op+.30*(happy>0)*(1-op),1,.22+(1.05-.35*wS)*op);mouth.location.z=-.105-.03*op;mh=.085*mouth.scale.z;tong.scale=(.95*mouth.scale.x,1,max(.02,mh*.42/.03));tong.location.z=mouth.location.z-mh*.52;tong.hide_render=bool(op<.22);TFE.location=(0,-.004*op,mouth.location.z-mh+.124)
     for s,x in zip((-1,1),stache): x.location.z=.012*op;x.rotation_euler=(0,-s*.06*op,0)
     bl=max([exp(-((t-x)/.055)**2) for x in(1.1,2.45,4.3,5.9,8.5,9.3,12.4,13.9,15.6,18.4,20.9,23.2,25.6,28.1,30.9,33.1)])
     for s,e,q_,bb in zip((-1,1),SE,SP,BR):
@@ -189,7 +189,7 @@ def pose(T):
     elif shot==11: k=ss(u,0,2.4);c,a,L=z((.3,-5.6,1.0),(-.1,-8.4,2.3),k),z((.38,0,1.12),(.45,1,1.75),k),[32,8]
     else: k=ss(u,0,5);c,a,L=z((-.45,-7.75,1.55),(-.45,-7.35,1.6),k),V((-.45,0,1.72)),[36,11];sh=.02*cl(1-u/.35)
     if song: c=c+V((0,.05*exp(-(b%1)*5),0))
-    for o,*_ in flk: o.hide_render=(o.location-c).length<2.7 or (fin and o.location.y<.4)
+    for o,*_ in flk: o.hide_render=(o.location-c).length<2.7 or bool(fin and o.location.y<.4)
     if sh: c=c+V((sh*sin(t*71),0,sh*sin(t*93+1)))
     cam.location=c;cam.rotation_euler=(a-c).to_track_quat('-Z','Y').to_euler();cd.lens=L[0];cd.dof.use_dof=True;cd.dof.aperture_fstop=L[1]*.55
     foc=P.matrix_world.translation if shot in(0,2,4,7,8,9,10,11) else V((0,-.4,1.2))

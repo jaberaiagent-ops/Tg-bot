@@ -407,3 +407,7 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - Coin check (corrected 2026-12-29): the "P" on the banner coin is the official Axil Pot (APT) logo, seen in Axil's own 4K launch video. APT = vault share token (USDC in/out); PROS = Pharos token. No separate "AXIL" token found.
 - Official sources that work here: api.fxtwitter.com/<user> and api.fxtwitter.com/2/profile/<user>/statuses (text + media URLs), files on pbs.twimg.com / video.twimg.com. Axil site is axil.pro. Contest post: x.com/Official_Axil/status/2135336321665400923 (Dec 22; on Dec 29: 667 quotes, 922 likes, so the first-100 early-bird is probably gone).
 - Logos are traced from official files (trace.py, trace2.py -> logos.json): AXIL from media HWwiEZ6a8AA0pmO.png, TopNod from its X banner, Pharos and the APT mark from Axil's 4K video. Final render is native 1080p, 5 spp, ~15-20 s/frame: scene2.py seq hd 1920 1080 5 1 0 0 936, then comp.py hd out.mp4 1.
+
+## Queue (user, 2026-12-29)
+- AFTER the Axil-mas video is finished: work on https://x.com/kolifa06/status/2136347947235188742 (video post). User asked only to note it for now; do not start until they say so.
+- Axil-mas order: show the 1080p sample first; hand over the full video when the user says so.

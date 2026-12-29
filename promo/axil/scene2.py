@@ -186,17 +186,18 @@ gifts=[gift(-1.75,1.3,.42,PUR,.3),gift(-2.5,1.0,.36,G2,-.3),gift(-1.35,1.75,.34,
 S=E();B=E(S);body=lathe([(.30,.30),(.55,.32),(.66,.42),(.71,.62),(.70,.82),(.63,1.05),(.52,1.27),(.38,1.42),(.15,1.5)],RED,B)
 tor(.655,.10,FUR,B,(0,0,.37),lump=.13);lathe([(.665,.93),(.695,.94),(.67,1.05),(.64,1.06)],BLK,B,sub=1)
 bk=E(B,(0,-.69,.995));bk.rotation_euler=(-.22,0,0);poly([rect(-.13,-.095,.13,.095),rect(-.08,-.05,.08,.05)[::-1]],GOLD,bk,.02,.012)
-CHIN=[];H=E(B,(0,-.02,1.62));sph(.37,SKIN,H,(0,0,.08),(1,.95,1),48);sph(1,BEARD,H,(0,-.10,-.17),(.43,.33,.43),48,.045,5,2)
+CHIN=[];H=E(B,(0,-.03,1.665));sph(.37,SKIN,H,(0,0,.08),(1,.95,1),48);sph(1,BEARD,H,(0,-.10,-.17),(.43,.33,.43),48,.045,5,2)
 for x,z,r in[(-.27,-.02,.2),(.27,-.02,.2),(-.2,-.38,.2),(.2,-.38,.2),(0,-.5,.2)]: CHIN.append((lambda e_:(sph(r,BEARD,e_,(x,-.12,z),(1,.9,1.1),24,.05,6,int(z*50)),e_)[1])(E(H)))
 stache=[]
+TFE=E(H);TF=sph(1,BEARD,TFE,(0,-.375,-.190),(.175,.085,.065),32)
 for s in(-1,1):
     t=tube(4,(.075,.10,.075,.012),BEARD,H);tset(t,[(s*.01,-.40,.03),(s*.12,-.44,.0),(s*.24,-.38,.01),(s*.33,-.30,.09)]);stache.append(t)
 sph(.068,NOSE,H,(0,-.43,.10),n=24);mouth=sph(1,MOU,H,(0,-.385,-.12),(.11,.06,.085),24);tong=sph(1,TNG,H,(0,-.425,-.165),(.06,.03,.03),16)
 SE=[];SP=[];BR=[];SLID=[];LIDM=mat('lidm',(.80,.40,.28),.5,sss=.2);BROW=mat('brow',(.88,.86,.92),.8,sheen=.3,bump=.5,bs=60)
 for s in(-1,1):
-    e=E(H,(s*.125,-.325,.19));SE.append(e);sph(.072,WHT,e,s=(.95,.5,1.1),n=24);q=E(e);SP.append(q);sph(.060,IRIS,q,(0,-.014,0),(.95,.5,1.1),48);sph(.046,EYE,q,(0,-.0235,0),(.95,.5,1.1),48);sph(.014,FL,q,(.018,-.05,.026),n=10)
+    e=E(H,(s*.125,-.325,.19));SE.append(e);sph(.072,WHT,e,s=(.95,.5,1.1),n=24);q=E(e);SP.append(q);sph(.060,IRIS,q,(0,-.014,0),(.95,.5,1.1),48);sph(.046,EYE,q,(0,-.0235,0),(.95,.5,1.1),48);sph(.014,FL,q,(.018,-.044,.026),(1,.4,1),n=10)
     b=tube(3,(.018,.030,.012),BROW,H);BR.append(b)
-    le=E(e);le.scale=(.95,.56,1.1);lk_=E(le);SLID.append(lk_);n_s=36;hh=10;mesh([(.079*sin(pi/2*i/hh)*cos(2*pi*j/n_s),.079*sin(pi/2*i/hh)*sin(2*pi*j/n_s),.079*cos(pi/2*i/hh)) for i in range(hh+1) for j in range(n_s)],[(i*n_s+j,(i+1)*n_s+j,(i+1)*n_s+(j+1)%n_s,i*n_s+(j+1)%n_s) for i in range(hh) for j in range(n_s)],LIDM,lk_);sph(.06,BLUSH,H,(s*.235,-.275,.09),(1,.35,.7),20)
+    le=E(e);le.scale=(.97,.76,1.1);lk_=E(le);SLID.append(lk_);n_s=36;hh=10;mesh([(.079*sin(pi/2*i/hh)*cos(2*pi*j/n_s),.079*sin(pi/2*i/hh)*sin(2*pi*j/n_s),.079*cos(pi/2*i/hh)) for i in range(hh+1) for j in range(n_s)],[(i*n_s+j,(i+1)*n_s+j,(i+1)*n_s+(j+1)%n_s,i*n_s+(j+1)%n_s) for i in range(hh) for j in range(n_s)],LIDM,lk_);sph(.06,BLUSH,H,(s*.235,-.275,.09),(1,.35,.7),20)
 for s in(-1,1): sph(.075,SKIN,H,(s*.37,0,.08),n=20)
 hat=tube(5,(.355,.31,.22,.12,.05),RED,H,10);tor(.345,.072,FUR,H,(0,.015,.405),(1,1,1),.13);pom=sph(.095,FUR,H,n=24,noise=.08,nf=7)
 arms=[tube(4,(.19,.175,.15,.135),RED,B) for _ in(0,1)];cuf=[];mit=[]
@@ -306,6 +307,7 @@ def furall():
             tr_h=o.parent==H and ar<1.6
             hair(o,int(min(26000,max(5000,ar*42000))),.036 if tr_h else .045,.0011,HW,wild=1.1,curl=.30,clump=700)
         elif m==GRN: hair(o,int(ar*6500),.075,.0024,HG,comb=(0,0,-.35),wild=.8,k=3)
+        elif o==TF: hair(o,12000,.095,.0012,HW,comb=(0,-.42,-.95),wild=.35,curl=.10,k=6,clump=330)
         elif m==BEARD:
             st=o in stache;big=ar>.5
             # keep the mouth open: no strands from the patch around the lips
