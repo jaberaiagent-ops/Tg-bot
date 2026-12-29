@@ -415,3 +415,9 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - GPU options (searched 2026-12-29, prices from search results, recheck before use): Kaggle free ~30 GPU h/week (phone verification usually needed); Modal $30/month free credits, up to 10 GPUs at once; RunPod/Vast.ai RTX 4090 ~$0.30-0.70/h. Suggested to user: Kaggle, for the video after Axil-mas. User has not chosen yet; speed gain for our Blender scene not tested.
 - Axil-mas final (2026-12-29): 1080p24, 39 s, H.264 ~21 Mbps + voice. Silent master: promo/axil/out/master.mp4; captions/audio via comp.py (voice files stay out of git). render.json "ranges" = [first, end, jobs, samples]: re-render only the bad frames. Full render took ~70 min on ~14 runners.
 - Things that broke and are fixed: flat logo floating off the round pot (turn pot to camera), dark lighthouse beam while switching on, 2-frame wing strobing, snowflakes next to end-card logos, captions over logos/eyes.
+
+## X "like animation" ট্রেন্ড (2026-12-29)
+- পোস্টের ধরন: Old | New পাশাপাশি, কালো ব্যাকগ্রাউন্ড, কয়েক সেকেন্ড। Hasib (@hasib_zone) 103K ভিউ, 8.8K লাইক।
+- X ক্রিসমাস ২০২৬-এ লাইকের হার্ট বদলে হরিণ দিয়েছিল (সার্চের তথ্য); নিউ ইয়ারেরটার কোনো ঘোষণা পাওয়া যায়নি।
+- X সরাসরি লাইক/রিপ্লাই চাওয়া পোস্ট নামিয়ে দেয় / আয় থেকে বাদ দেয় বলে খবর; তাই ভিডিওতে "2027 concept" লেখা।
+- আমাদের ডেমো: promo/like/ (go.sh), 1920x1080, 60fps, 3 s: হার্ট → হার্ট-আতশবাজি → 2❤27। ব্যবহারকারীর মত বাকি।
