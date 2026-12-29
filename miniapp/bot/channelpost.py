@@ -154,10 +154,12 @@ def _post(k, method, chat=CHANNEL, **f):
 
 
 def todo(age=WAIT):
-    """Finished tasks and paid withdrawals without a card, oldest first. Nothing before the change-over: that was the bot's."""
+    """Finished tasks and paid withdrawals without a card, oldest first. Nothing before the change-over: that was the bot's.
+    A task that is done but whose sale has no hash (sold by the rescue) is one of them: its figures cannot be checked on the
+    chain, so after the usual tries it gets the short text."""
     now = time.time()
     since, rows = _read(lambda c: (c.execute("SELECT v FROM meta WHERE k='chpost:since'").fetchone(), c.execute(
-        "SELECT * FROM (SELECT 'm'||mint_hash k, updated FROM orders WHERE status='done' AND mint_hash LIKE '0x%' AND sell_hash LIKE '0x%'"
+        "SELECT * FROM (SELECT 'm'||mint_hash k, updated FROM orders WHERE status='done' AND mint_hash LIKE '0x%'"   # also without the sale's hash
         " UNION ALL SELECT 'w'||id, updated FROM withdrawals WHERE status='done') x WHERE updated>? AND updated<?"
         " AND NOT EXISTS (SELECT 1 FROM meta WHERE k='chpost:'||x.k) ORDER BY updated", (now - 2 * 86400, now - age)).fetchall()))
     if not since:
@@ -246,6 +248,9 @@ def _task(k):
     if not f and old < FIGS or o["reward"] is None and old < 600:
         return False               # on its way
     cost, px = f.get("cost"), f.get("px")
+    if cost is not None and not px:    # the receipt had no BNB price at that moment
+        with contextlib.suppress(Exception):
+            px = _px()
     if cost is None:
         v = receipt.verify(o["mint_hash"], o["sell_hash"], o["address"], tries=1)
         why = str(v.get("why") or "")

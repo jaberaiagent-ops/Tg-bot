@@ -46,8 +46,9 @@ _GOING, _NOS = set(), set()     # wallets being asked in the round; wallets that
 _L = threading.Lock()
 _AT = {}            # (tg id, address) -> when it was last asked
 _USERS = set()      # users being looked at
-_OK = [0.0]         # when any wallet was last seen signed in
+_OK = [0.0]         # when the last question was sent that found a wallet signed in
 _SEM = threading.Semaphore(6)
+_SLOW = threading.Lock()        # the slow look during an offer: one user at a time
 COPY = "login.keep"
 _BACK = {}          # slot -> when its login was put back for a waiting order
 _SURE = {}          # slot -> (when, did Binance end this login?)
@@ -67,6 +68,7 @@ def ask(slot):
     b = sys.modules.get("bawfast")
     if b and not b.ask():       # Binance asked for a pause: no answer
         return -1
+    sent = time.time()
     try:
         if b and getattr(b, "pool", int)():     # by a tool that is open already: no program start (2026-12-28)
             out = b.quiet(slot, "wallet", "status")
@@ -81,9 +83,10 @@ def ask(slot):
     except Exception:  # noqa: BLE001
         return -1
     if d.get("success"):
-        s = str((d.get("data") or {}).get("status") or "").upper()
+        s = d.get("data")
+        s = str(s.get("status") or "").upper() if isinstance(s, dict) else ""      # an answer of another shape is no answer
         if s == "CONNECTED":
-            _OK[0] = time.time()
+            _OK[0] = max(_OK[0], sent)      # when it was asked, not when the answer came: see _works
             return 1
         return 0 if s == "UNCONNECTED" else -1
     er = d.get("error")
@@ -233,9 +236,11 @@ def _others_work(db, slot, since):
     except Exception:  # noqa: BLE001
         pass
     for _t, other, _a in _rows(db, "slot<>? ORDER BY id DESC LIMIT 4", (slot,)):
+        was = _login(other) or _copy(other)
         with _SEM:
             if ask(other) == 1:
                 return True
+        _put_back(other, was)       # a "no" emptied its file as well
     return False
 
 
@@ -248,18 +253,21 @@ def ended(slot):
     hit = _SURE.get(slot)
     if hit and time.time() - hit[0] < 60:
         return hit[1]
-    was, out, first = _login(slot) or _copy(slot), True, time.time()
+    was, out, said = _login(slot) or _copy(slot), True, time.time()
     if was:
-        for wait in (0,) + AGAIN:
+        for n, wait in enumerate((0,) + AGAIN):
             time.sleep(wait)
             _put_back(slot, was)
+            if n == len(AGAIN) and not _others_work(db, slot, said):    # before the last question, see _works
+                out = False
+                break
             with _SEM:
                 s = ask(slot)
             if s != 0:
                 out = False
                 break
-        if out and not _others_work(db, slot, first):
-            out = False
+            if not n:
+                said = time.time()
         _put_back(slot, was)
         if not out:             # tools that believed the "no" are closed, the remembered answer too
             import bawfast
@@ -297,12 +305,17 @@ def orders_open(db):
 
 def _works(db, not_slot, since):
     """Somebody else got through AFTER this wallet's first "no": so "signed out" is about this wallet, not about a
-    moment in which Binance says "no" to everybody (until 2026-12-28 a sign-in ten minutes old was taken as proof)."""
+    moment in which Binance says "no" to everybody (until 2026-12-28 a sign-in ten minutes old was taken as proof).
+    Looked at BEFORE this wallet's last question, and the other one must have been asked after the first "no" was
+    heard (2026-12-29): so the other's "yes" lies between two "no"s of this wallet. Before, the look came after the
+    third "no": when the trouble was just over, the others worked again and every wallet in doubt at that moment went."""
     if _OK[0] >= since:
         return True
     for _t, slot, _a in _rows(db, "slot<>? ORDER BY id DESC LIMIT 12", (not_slot,)):
+        was = _login(slot) or _copy(slot)
         if ask(slot) == 1:
             return True
+        _put_back(slot, was)        # a "no" emptied its file as well: back, so its own turn asks Binance, not the empty file
     return False
 
 
@@ -375,10 +388,13 @@ def _check(db, tid, slot, addr):
         devmode.put(tid, addr, devmode.LOST)
         return -1
     _put_back(slot, was)
+    said = first
     for n, wait in enumerate((0,) + AGAIN):
         if n:
             time.sleep(wait)
             _put_back(slot, was)
+            if n == len(AGAIN) and not _works(db, slot, said):
+                return -1
         with _SEM:
             s = ask(slot)
         if s == 1:
@@ -392,10 +408,11 @@ def _check(db, tid, slot, addr):
             _put_back(slot, was)
             return -1
         if not n:               # the user's other wallets are looked at now: when they went together, it becomes one message
+            said = time.time()
             with _L:
                 _NOS.add((tid, addr))
                 _WATCH[tid] = max(_WATCH.get(tid, 0), first + 45)
-    if not _works(db, slot, first) or not _drop(db, tid, slot, addr):
+    if not _drop(db, tid, slot, addr):
         _put_back(slot, was)
         return -1
     return 0
@@ -403,8 +420,16 @@ def _check(db, tid, slot, addr):
 
 def user(db, tid, only=None, now=False):
     """All wallets of one user, a few at a time. only: these addresses; now: also those asked just before."""
+    # The slow look during an offer (watch): one user at a time and SOFT questions a second for all of them together.
+    # Before 2026-12-29 every user's wallets were asked at once, six at a time: in a trial with 1,000 wallets 10 to 18
+    # questions a second while 300 orders stood open, more than Binance allows for everything ("baw_rate").
+    slow = not only and not now and orders_open(db)
+    if slow and not _SLOW.acquire(False):       # somebody else's turn: this user's comes with a later look
+        return
     with _L:
         if tid in _USERS and not only:
+            if slow:
+                _SLOW.release()
             return
         _USERS.add(tid)
     try:
@@ -422,7 +447,10 @@ def user(db, tid, only=None, now=False):
                         return
                     t, slot, a = rows.pop(0)
                 try:
+                    at = _AT.get((t, a))
                     check(db, t, slot, a)
+                    if slow and _AT.get((t, a)) != at:      # it was asked
+                        time.sleep(1 / SOFT)
                 except Exception:  # noqa: BLE001
                     traceback.print_exc()
         ts = [threading.Thread(target=run, daemon=True) for _ in range(1 if busy else 3)]
@@ -433,6 +461,8 @@ def user(db, tid, only=None, now=False):
     finally:
         with _L:
             _USERS.discard(tid)
+        if slow:
+            _SLOW.release()
 
 
 def soon(db, tid, only=None, now=False):
@@ -446,6 +476,22 @@ def _said_so(db, since):
             "SELECT DISTINCT tg_id, lower(address) FROM orders WHERE status='failed' AND updated>=? AND (lower(err) LIKE"
             " '%not logged in%' OR lower(err) LIKE '%log in first%' OR lower(err) LIKE '%session expired%'"
             " OR lower(err) LIKE '%session has expired%')", (int(since),))]
+
+
+_TOLD = {}          # (tg id, address) of a failed order -> when its wallet was handed on to be asked
+
+
+def _news(db, since, t):
+    """Failed orders that say "not logged in", each once. The database counts in whole seconds and the look comes
+    twice a second, so the same order was found two or three times and its wallet asked as often at the same moment."""
+    out = []
+    for k in _said_so(db, since):
+        if t - _TOLD.get(k, 0) > 3:
+            _TOLD[k] = t
+            out.append(k)
+    for k in [k for k, v in _TOLD.items() if t - v > 60]:
+        _TOLD.pop(k, None)
+    return out
 
 
 def _busy(db):
@@ -476,7 +522,7 @@ def watch(db, tid):
         _WATCH[tid] = t + WATCH
         for k in [k for k, v in _WATCH.items() if v < t]:
             _WATCH.pop(k)
-    if _busy(db) > FEW and t - _LATE.get(tid, 0) > 60:      # an offer is on: the old, slow look
+    if _busy(db) > FEW and t - _LATE.get(tid, 0) > 60 and not _SLOW.locked():      # an offer is on: the old, slow look
         _LATE[tid] = t
         soon(db, tid)
 
@@ -542,7 +588,7 @@ def scan(db):
                 look = t + 10
                 waiting(db)
             tell(db)
-            for tid, a in _said_so(db, since):
+            for tid, a in _news(db, since, t):
                 soon(db, tid, [a], True)
             since = t
         except Exception as e:  # noqa: BLE001

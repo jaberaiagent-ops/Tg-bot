@@ -5,7 +5,7 @@ import offercard as o, ownerchat as c, pulse
 bad = 0
 def ok(n, x, y=""):
     global bad; bad += not x; print("OK  " if x else "BAD ", n, "" if x else y)
-for t in ("aa HOLD sold ok", "HOLD: user 12 waits", "aa done\nuser 3", "aa: mint landed, sell failed x", "🛟 আটকে যাওয়া কাজ উদ্ধার: x", "AA turned ON from the admin panel"):
+for t in ("aa HOLD sold ok", "HOLD: user 12 waits", "aa done\nuser 3", "aa: mint landed, sell failed x", "aa: sell stuck -> moved to auto-sell (hold)\nuser 5\nwallet 0xab\nmint 0xcd", "🛟 আটকে যাওয়া কাজ উদ্ধার: x", "AA turned ON from the admin panel"):
     ok("only in the log: " + t[:25], c.say(t) is None)
 for t in ("withdraw FAILED after retries user 5 addr 0xab amt 2.5 err down\\nmore", "withdraw BLOCKED (security) user 5 addr 0xab amt 3 err odd", "withdraw BLOCKED: #7 has no valid address (user 5)", "Channel gate cannot verify members"):
     r = c.say(t); ok("in three lines: " + t[:28], all(w in r for w in ("কী হয়েছে", "বট কী করেছে", "আপনার কাজ")), r)

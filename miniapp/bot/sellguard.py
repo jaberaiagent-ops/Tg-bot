@@ -25,7 +25,11 @@ EVERY = 4
 GRACE = 20            # let the task itself finish writing its result first
 LOST = 1800           # a hash the chain still does not know after this is dead
 KEEP = 7 * 86400
+TIDY = 3.0            # seconds a round may spend on the other mints of finished orders: a rescue must not wait for them
+SOLD = 45             # so long "no tokens" alone is not taken for "sold": a node that is behind says the same
+LATER = 6 * 3600      # a finished order without the hash of its sale is looked up on the chain for so long
 _ON = {"t": None}
+_MADE = []
 _LOCK = threading.Lock()
 
 
@@ -34,6 +38,10 @@ def _init(c):
               " reward REAL, at INTEGER, state TEXT)")
     if "ord" not in [r[1] for r in c.execute("PRAGMA table_info(mint_guard)")]:
         c.execute("ALTER TABLE mint_guard ADD COLUMN ord INTEGER")     # the order this mint was sent for
+    if not _MADE:       # the list only grows: without these every round reads all of it (once per start)
+        c.execute("CREATE INDEX IF NOT EXISTS ix_guard_ord ON mint_guard(ord)")
+        c.execute("CREATE INDEX IF NOT EXISTS ix_guard_open ON mint_guard(at) WHERE state='open'")
+        _MADE.append(1)
 
 
 def _offer(oid):
@@ -133,9 +141,16 @@ def _one(g, now):
     sell = None
     if left <= 0:
         try:
-            sell = eng._find_sell_tx(g["address"], blk, set())
+            sell = _find_sale(eng, g["address"], blk)
         except Exception:  # noqa: BLE001
             pass
+        if not sell and now - g["at"] < 40:      # the engine's own look reaches back 80 blocks
+            try:
+                sell = eng._find_sell_tx(g["address"], blk, set())
+            except Exception:  # noqa: BLE001
+                pass
+        if not sell and now - g["at"] < SOLD:
+            return None     # no tokens and no sale on the chain: the node may not have the mint yet (2026-12-29)
     rw = float(g["reward"] or 0)
     kw = dict(mint_hash=g["hash"], usdt_out="%.2f" % rw, err="")
     if left > 0:
@@ -241,6 +256,58 @@ def _orphan(r, now):
                   % (r["id"], r["address"]))
 
 
+def _find_sale(eng, address, blk, span=8100):
+    """The wallet's own sale of this token at or after block blk (the first one), or None. Raises when the chain
+    does not answer. 2026-12-29: the engine's look reaches back 80 blocks (36 s), so an order rescued later than
+    that ended without the hash of its sale (#4103), and the channel has no card for such an order."""
+    import vaultpay as v        # its nodes serve logs
+    a, router = str(address).lower(), str(eng.ROUTER).lower()
+    tip, lo = int(v.rpc("eth_blockNumber", []), 16), int(blk)
+    end = min(tip, lo + span)
+    while lo <= end:
+        got = v.rpc("eth_getLogs", [{"address": eng.TOKEN, "fromBlock": hex(lo), "toBlock": hex(min(end, lo + 899)),
+                                     "topics": [TRANSFER, "0x" + "0" * 24 + a[2:]]}])
+        if not isinstance(got, list):
+            raise RuntimeError("logs not read")
+        for h in dict.fromkeys(str(x.get("transactionHash")) for x in got):
+            t = v.rpc("eth_getTransactionByHash", [h]) or {}
+            if str(t.get("from") or "").lower() == a and str(t.get("to") or "").lower() == router:
+                return h.lower()
+        lo += 900
+    return None
+
+
+_SALE = {}          # order -> [looks, next look]
+
+
+def _nosale(now):
+    """Orders that are done, but the hash of their sale is not written down: the task saw the tokens gone before it
+    saw its sale (#4074), or the hold loop found the wallet empty. Looked up on the chain; nothing else is changed."""
+    with db.conn() as c:
+        rows = [dict(r) for r in c.execute(
+            "SELECT id, address, offer, mint_hash FROM orders WHERE status='done' AND mint_hash LIKE '0x%'"
+            " AND coalesce(sell_hash,'')='' AND updated BETWEEN ? AND ? ORDER BY id DESC LIMIT 20", (now - LATER, now - 30))]
+    for k in set(_SALE) - {r["id"] for r in rows}:
+        _SALE.pop(k, None)
+    for r in rows:
+        n = _SALE.setdefault(r["id"], [0, 0])
+        if n[1] > now:
+            continue
+        n[0] += 1
+        n[1] = now + (30, 300, 1800, 9e9)[min(n[0], 4) - 1]
+        try:
+            eng = importlib.import_module(_offer(r["offer"])["stats"])
+            ok, blk = _receipt(eng, str(r["mint_hash"]).lower())
+            h = _find_sale(eng, r["address"], blk) if ok else None
+        except Exception as e:  # noqa: BLE001
+            print("sellguard: sale not looked up", r["id"], type(e).__name__, str(e)[:100], flush=True)
+            continue
+        if h:
+            with db.conn() as c:
+                c.execute("UPDATE orders SET sell_hash=? WHERE id=? AND status='done' AND coalesce(sell_hash,'')=''", (h, r["id"]))
+            print("sellguard: order", r["id"], "has the hash of its sale now", h, flush=True)
+
+
 def _helped():
     """What the seller beside the bot has sold (sellhelp.py): the hash of its sale goes into the order."""
     try:
@@ -269,15 +336,29 @@ def tick(now=None):
     now = now or time.time()
     with db.conn() as c:
         _init(c)
+        # 2026-12-29: the 200 oldest were looked at, whoever they belonged to. In a race every lost serial is one
+        # more line of an order that is still at work, and nothing can be done with those: with 300 orders racing
+        # they filled all 200 places and a mint that needed its sale was not seen. Now the lines of orders at work
+        # are left out, and the other mints of finished orders (a chain read or two each) come last.
         rows = [dict(r) for r in c.execute(
-            "SELECT * FROM mint_guard WHERE state='open' AND at>? ORDER BY at LIMIT 200", (now - KEEP,))]
+            "SELECT g.*, CASE WHEN o.status IN ('done','holding') THEN 2 WHEN lower(coalesce(o.mint_hash,''))=g.hash THEN 0"
+            " ELSE 1 END AS pri FROM mint_guard g LEFT JOIN orders o ON o.id=g.ord"
+            " WHERE g.state='open' AND g.at>? AND (o.id IS NULL OR o.status NOT IN ('running','queued','pending'))"
+            " ORDER BY pri, g.at LIMIT 200", (now - KEEP,))]      # first: the task itself wrote down that this mint is unsold
+    t0 = time.time()
     for g in rows:
+        if g.pop("pri") == 2 and time.time() - t0 > TIDY:
+            break
         try:
             _one(g, now)
         except Exception as e:  # noqa: BLE001
             print("sellguard", g["hash"][:12], str(e)[:120], flush=True)
     _orphans(now)
     _helped()
+    try:
+        _nosale(now)
+    except Exception as e:  # noqa: BLE001
+        print("sellguard nosale", str(e)[:120], flush=True)
 
 
 def _loop():

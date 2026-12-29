@@ -3,7 +3,9 @@
 Read-only: it never touches an order, an offer or money. Called once a minute.
 * several tasks of one offer failed lately for a reason that is not the user's own
   (a lost queue number, the chain, the partner, a crash);
-* a task has been running far longer than any task should.
+* a task has been running far longer than any task should. An order that stands in the line without a task
+  (multi.py, step "s_line") is waiting for its turn, however long the line is: that is no trouble. Counted is the
+  time since the order got its task or last moved on (updated), not since it was placed.
 """
 import time
 
@@ -49,7 +51,7 @@ def tick(db, notify, now=None):
             (now - WINDOW,))]
         stuck = [tuple(r) for r in c.execute(
             "SELECT id, offer FROM orders WHERE status IN ('running','queued','minting','selling')"
-            " AND created<? AND created>?", (now - STUCK, now - 86400))]
+            " AND COALESCE(step,'')<>'s_line' AND updated<? AND created>?", (now - STUCK, now - 86400))]
     by = {}
     for offer, status, err in rows:
         o = by.setdefault(offer, {"ok": 0, "why": {}})

@@ -318,6 +318,15 @@ def finished(now=None):
         return None
 
 
+def _sold():
+    """The offers that over() has written down as sold out: that is never taken back."""
+    try:
+        with open(os.path.join(SPOOL, "over.json"), encoding="utf-8") as h:
+            return set(json.load(h).get("sold") or {})
+    except Exception:  # noqa: BLE001
+        return set()
+
+
 def _rows():
     try:
         with open(os.path.join(SPOOL, "upcoming.json"), encoding="utf-8") as h:
@@ -409,10 +418,11 @@ def feed(w, hide=()):
     ps, mine = w.projects(), offerreg.all()
     have = {str(o.get("id")) for o in mine}
     kinds, info, was = {}, {}, _rows()
+    never = _known() | _old()       # publish() leaves these out whatever their settings say, so they are not asked for
     for p in ps:
         pid = str(p["id"])
-        if pid in have:
-            continue
+        if pid in have or pid in never or str(p.get("status") or "").strip().lower() not in OPENISH | SOONISH:
+            continue                # (29 Dec 2026: every ended project on the list was asked, one after another, at every look)
         c = w.details(pid)
         k = classify(p, c)
         if k[0] == "skip" and _slug(pid) in was and str(p.get("status") or "").lower() in OPENISH \
@@ -421,8 +431,12 @@ def feed(w, hide=()):
         kinds[pid], info[pid] = k, first_sale(c) if k[0] != "skip" else None
     closed, sites = [], {}
     dead = {str(p["id"]) for p in ps if str(p.get("status") or "").strip().lower() in ("ended", "archived", "closed")}
+    sold = _sold()
     for o in mine:
         if o.get("live") and not o.get("hidden") and (o.get("partner") or {}).get("api"):
+            if str(o["id"]) in sold:            # over for good and it stays so: its settings are not asked for any more
+                closed.append(str(o["id"]))
+                continue
             c = w.details(str(o["id"]))
             if str(o["id"]) in dead:            # the list says it is over, whatever its settings still say
                 c = dict(c, archived=True)

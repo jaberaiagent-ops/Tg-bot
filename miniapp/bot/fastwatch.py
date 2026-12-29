@@ -14,6 +14,7 @@ import urllib.error
 import upcoming
 
 LIST_S, SOON_S, LIVE_S = 5.0, 1.5, 3.0
+GONE_S = 30.0       # a project whose settings page answers 404
 SIG = ("orders_closed", "sale_opened", "sale_paused", "pool_stopped", "archived", "supply_sold_out", "unit_usdt")
 DEAD = ("ended", "archived", "closed")
 
@@ -21,7 +22,7 @@ DEAD = ("ended", "archived", "closed")
 class Watch:
     def __init__(self, src, notify, btn=None, clock=time.time):
         self.S, self.notify, self.btn, self.clock = src, notify, btn, clock
-        self.first, self.rate, self.done = set(), {}, {}
+        self.first, self.rate, self.done, self.gone = set(), {}, {}, set()
         self.ps, self.at, self.sig, self.ready, self.wait, self.slow = [], {}, {}, {}, 0.0, 0.0
 
     def due(self, k, every):
@@ -65,7 +66,19 @@ class Watch:
                 continue
             if not self.due(pid, LIVE_S if o else SOON_S):
                 continue
-            c = self.S.fresh(pid)
+            try:
+                c = self.S.fresh(pid)
+            except urllib.error.HTTPError as e:
+                if e.code != 404:
+                    raise
+                # No such page (a project without details yet, or one that is over while the list still names it): only
+                # this one is asked less often. It used to stop the whole watch, again and again, for every offer.
+                self.at[pid] = self.clock() + GONE_S - (LIVE_S if o else SOON_S)
+                if pid not in self.gone:
+                    self.gone.add(pid)
+                    print("fastwatch", pid, "has no settings page (404): asked every %d s" % GONE_S, flush=True)
+                continue
+            self.gone.discard(pid)
             if not c:
                 continue
             if o:
@@ -100,6 +113,7 @@ class Watch:
             if self.due("open:" + pid, 10):
                 import partner
                 partner.put(pid, c)         # what was just read counts for the first orders too
+                getattr(self.S, "put", lambda *a: None)(pid, c)     # ... and for the opening itself: not asked again
                 self.S.check(self.notify, self.btn, self.ps)
                 self._feed()
             return

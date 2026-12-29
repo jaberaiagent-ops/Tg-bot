@@ -86,16 +86,25 @@ def matches(now=None):
     if not b:
         return []
     nets, out = _nets(b), []
+    # every line of the book is looked at, each minute: a neighbour (the same first three numbers) is found in one step,
+    # only a wider network from the wall's own list is still tried one by one
+    near, wide = {}, []
+    for i, (n, src) in enumerate(nets.items()):
+        if n.prefixlen == 24:
+            near[str(n.network_address).rsplit(".", 1)[0]] = (i, src)
+        else:
+            wide.append((i, n, src))
     for ip, tid in _book("SELECT ip, tg_id FROM seen"):
         if ip in b and (not b[ip][3] or b[ip][3] == tid):
             out.append((tid, ip, ip, True, b[ip]))
             continue
         if nets and "/" not in ip:
-            a = ipaddress.ip_address(ip)
-            for n, src in nets.items():
-                if a.version == 4 and a in n:
-                    out.append((tid, ip, src, False, b[src]))
-                    break
+            hit = near.get(ip.rsplit(".", 1)[0])
+            if wide:
+                a = ipaddress.ip_address(ip)
+                hit = min(([hit] if hit else []) + [(i, src) for i, n, src in wide if a.version == 4 and a in n], default=None)
+            if hit:
+                out.append((tid, ip, hit[1], False, b[hit[1]]))
     return out
 
 

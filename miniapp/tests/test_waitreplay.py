@@ -26,7 +26,7 @@ def boom(*a, **k): raise E("timed out")
 REF, REC, A1 = "0x" + "11" * 20, "0x" + "22" * 20, "0x" + "33" * 20; FIX = {}
 def prep(ref=REF):
     env = dict(conf=lambda o: dict(recipient=REC, referrer=REF, api="http://x", prereg=True), _addr_ok=lambda a: len(str(a)) == 42, _PREP={}, _LIVE_REF={},
-               time=time, live_referrer=lambda o, force=False: ref, default_suffix=lambda r: "00", _http=boom, _log=lambda m: None,
+               time=time, live_referrer=lambda o, force=False: ref, _just_read=lambda o: False, default_suffix=lambda r: "00", _http=boom, _log=lambda m: None,
                payrate=types.SimpleNamespace(fixed=lambda o, a: FIX.get(a), put=lambda *a: None), _ensure_thread=lambda: None)
     mod("quota", second=lambda o, a: False, payer_ok=lambda *a: True)
     return fn("partner.py", "prepare", env)("x", A1)

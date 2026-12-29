@@ -26,7 +26,7 @@ _WAS = [None]
 
 
 def _row(tid, oid):
-    with db.conn() as c:
+    with orderflow._db() as c:
         r = c.execute("SELECT id, tg_id, address, offer, status, mint_hash, created FROM orders WHERE id=? AND tg_id=?",
                       (int(oid), int(tid))).fetchone()
     return dict(r) if r else None
@@ -39,7 +39,7 @@ def _sent(r):
     k = (str(r["offer"]), str(r["address"]).lower())
     if any((g["o"], g["a"]) == k for g in list(mintbook._OPEN.values())):
         return True
-    with db.conn() as c:
+    with orderflow._db() as c:
         if not c.execute("SELECT 1 FROM sqlite_master WHERE name='mint_guard'").fetchone():
             return False
         return bool(c.execute("SELECT 1 FROM mint_guard WHERE offer=? AND address=? AND at>=? AND state!='reverted'",
@@ -120,7 +120,7 @@ def register(pt, offer, address, oid, secs=60):
 def pace(now):
     """offer -> seconds one place took lately: everybody who left the line counts, minted or not. An order that was
     refused at the tap never stood in it."""
-    with db.conn() as c:
+    with orderflow._db() as c:
         rows = c.execute("SELECT offer, COUNT(*), MIN(updated) FROM orders WHERE id>(SELECT MAX(id) FROM orders)-1500"
                          " AND updated>? AND (status IN ('done','holding') OR status='failed' AND updated-created>30)"
                          " GROUP BY offer", (now - SPAN,)).fetchall()
@@ -131,7 +131,7 @@ def board(now=None):
     """w: every open order whose mint is not out, by number, also one still in its first checks. t: those of them whose turn
     has come. n: those the bot has not taken up again after a restart. All others can be cancelled."""
     now = now or time.time()
-    with db.conn() as c:
+    with orderflow._db() as c:
         rows = [tuple(r) for r in c.execute("SELECT id, offer FROM orders WHERE status IN ('running','queued')"
                                             " AND mint_hash IS NULL ORDER BY id")]
     if rows and now - _PAT[0] >= 10:

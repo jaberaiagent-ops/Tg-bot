@@ -19,6 +19,7 @@ LOST = -2                 # we have no login of this wallet: its user has to con
 _L = threading.Lock()
 _S = threading.Semaphore(3)
 _ASK = {}                 # address -> the question that is on its way
+_Q = set()                # (user, address) that wait for their turn in ask_many
 
 
 def _path(tid):
@@ -137,7 +138,13 @@ def failed(tid, addr, err):
 def ask_many(tid, addrs):
     import wallets
     rows = {str(r.get("address") or "").lower(): r.get("slot") for r in wallets.all_for(tid)}
-    todo = [a for a in addrs if rows.get(a)]
+    # The app asks again every 50 s for what it does not know yet. A wallet that still waits for its turn is not put in
+    # line a second time (2026-12-29: with 1,000 wallets every third question went to a wallet asked a moment before,
+    # and hundreds of threads stood waiting). One wallet alone (a tap, Refresh) does not wait behind the others: it is
+    # asked at once, unless its question is on its way this very moment.
+    with _L:
+        todo = [a for a in addrs if rows.get(a) and ((tid, a) not in _Q if len(addrs) > 1 else a not in _ASK)]
+        _Q.update((tid, a) for a in todo)
 
     def run():      # two at a time, so a mint that has to ask always gets the third place
         while True:
@@ -145,7 +152,10 @@ def ask_many(tid, addrs):
                 a = todo.pop(0)
             except IndexError:
                 return
-            ask(tid, rows[a], a)
+            try:
+                ask(tid, rows[a], a)
+            finally:
+                _Q.discard((tid, a))
     for _ in range(min(2, len(todo))):
         threading.Thread(target=run, daemon=True).start()
 

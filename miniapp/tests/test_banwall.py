@@ -60,6 +60,35 @@ w.ban(A(51)); r = w.blocked(); g = {x["w"]: x for x in r}; ok("the list has all,
 w.unban("@some_name1"); w.unban(A(51)); g = {x["w"] for x in w.blocked()}; ok("... and does open it", not g & {"@some_name1", A(51)} and "10" in g, g)
 q("INSERT INTO users(tg_id,username,name,seen) VALUES(90,'friend','F',0)"); ok("a friend with his wallet is blocked", w.caught(90, A(1), "connect")); q("INSERT INTO wallets VALUES(90,'s',?,1)", A(1)); r = w.unban("0090"); ok("opened: told that the other one stays blocked", not isb(90)[0] and isb(10)[0] and "এখনো ব্লক" in r and "@Bad_Guy" in r, r); said.clear()
 ok("nonsense is answered", "লিখুন" in w.ban("") and "লিখুন" in w.ban("???"))
+q("INSERT INTO wallets VALUES(78,'s',?,1)", A(61)); q("INSERT INTO wallets VALUES(78,'s',?,1)", A(62)); q("INSERT INTO orders VALUES(78,?,'holding')", A(61)); w.ban("0078")
+ok("a token that still waits for its sale keeps its wallet, the other one goes", q("SELECT address, active FROM wallets WHERE tg_id=78 ORDER BY address") == [(A(61), 1), (A(62), 0)]); w.unban("0078")
+ok("... and after unblocking both are there", q("SELECT SUM(active) FROM wallets WHERE tg_id=78") == [(2,)])
+# ---- the wallet's owner is looked up for every order: the answer is the same as the slow way gave, and it reads far less
+import random, time; random.seed(4)
+def slow(a, payout=False):        # whose() as it was until 2026-12-29
+    def f(tabs, col="address"):
+        for t in tabs:
+            r = q("SELECT x.tg_id FROM %s x JOIN users u ON u.tg_id=x.tg_id WHERE u.banned=1 AND lower(x.%s)=? LIMIT 1" % (t, col), a)
+            if r: return {x[0] for x in q("SELECT x.tg_id FROM %s x JOIN users u ON u.tg_id=x.tg_id WHERE u.banned=1 AND lower(x.%s)=?" % (t, col), a)}
+    return f(("wallets", "orders", "old_orders")) or (payout and (f(("withdrawals",)) or f(("users",), "wd_addr"))) or (q("SELECT 1 FROM wallet_bans WHERE address=?", a) and {0}) or {None}
+for i in range(300):
+    t, a = random.choice((10, 11, 12, 13, 77, 90, 3000 + i)), "0x%040x" % random.randrange(40)
+    q("INSERT OR IGNORE INTO users(tg_id,seen) VALUES(?,0)", t); q("INSERT INTO %s(tg_id,address) VALUES(?,?)" % random.choice(("orders", "old_orders", "withdrawals")), t, a if i % 2 else a.upper().replace("0X", "0x"))
+    if i % 9 == 0: q("UPDATE users SET wd_addr=? WHERE tg_id=?", a, t)
+    if i % 50 == 0: w.ban("0x%040x" % random.randrange(40))
+diff = [(a, p, w.whose(a, p), slow(a, p)) for a in ["0x%040x" % n for n in range(40)] + [A(n) for n in range(1, 70)] for p in (False, True) if w.whose(a, p) not in slow(a, p)]
+ok("who a wallet belongs to: the same answer as the slow way, for 218 questions", not diff, diff[:3])
+with conn() as c:
+    c.executemany("INSERT INTO users(tg_id,seen) VALUES(?,0)", [(t,) for t in range(50000, 52000)]); c.executemany("INSERT INTO orders VALUES(?,?,'done')", [(50000 + i % 2000, "0x%040x" % (10 ** 6 + i % 5000)) for i in range(20000)]); c.execute("CREATE INDEX io ON orders(tg_id)")
+def read(f):        # how many steps the database takes
+    with conn() as c:
+        n = [0]; c.set_progress_handler(lambda: n.__setitem__(0, n[0] + 1) or 0, 100); f(c); return n[0]
+new, was = read(lambda c: w._find(c, w.WORKED, "0x" + "f" * 40)), read(lambda c: c.execute("SELECT x.tg_id FROM orders x JOIN users u ON u.tg_id=x.tg_id WHERE u.banned=1 AND lower(x.address)=? LIMIT 1", ("0x" + "f" * 40,)).fetchone())
+ok("an honest wallet among 20000 orders, 100 people blocked: under a quarter of the reading (%d against %d)" % (new, was), new * 4 < was, (new, was))
+for t in [r[0] for r in q("SELECT tg_id FROM users WHERE banned=1")]: unban(t)
+with conn() as c: ok("nobody blocked: no table is read at all", w._find(c, ("no_such_table", "orders"), A(1)) is None and w.whose(A(1)) is None)
+for t in range(50000, 50600): ban(t)
+ok("more than 500 blocked: still found", w.whose("0x%040x" % (10 ** 6 + 599)) in (50599,) and w.whose("0x%040x" % (10 ** 6 + 700)) is None)
 keep = sys.modules["db"].conn; w.db.conn = lambda: 1 / 0; ok("a broken database stops nobody", w.caught(11, A(1), "connect") is False); w.db.conn = keep
 import p1229
 src = "    if not tg_id or not slot or not address:\n        return None\n    init()\n    now = int(time.time())\n"; ok("wallets.add asks first", "banwall.caught" in p1229.apply("wallets.py", src))

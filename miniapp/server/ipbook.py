@@ -10,6 +10,8 @@ import sqlite3
 import threading
 import time
 
+import door
+
 KEEP = 45 * 86400
 EVERY = 15
 _L = threading.Lock()
@@ -32,6 +34,7 @@ def key(ip):
 
 def seen(ip, tid, kind=""):
     """A user whose Telegram login was checked did something from here. kind: '' (opened), 'connect_app', 'mint'."""
+    door.known(ip, tid)     # the door gives this address room for one more
     k = key(ip)
     if k:
         with _L:

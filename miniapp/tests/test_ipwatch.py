@@ -52,6 +52,24 @@ ok("a user who floods with his own account: only he", len(said) == 1 and "আই
 ok("/ip, /ip id, /ip address", B in w.listing() and A in w.listing("5") and "আরও 2 জন" in w.listing("5") and "@u_5" in w.listing(A), w.listing("5"))
 t = time.time(); [k.seen("4.%d.%d.4" % (i % 200, i // 200), i) for i in range(30000)]; a = time.time() - t; k.save(w.BOOK); ok("30000 visits written in %.2f s, never more than 20000 kept" % a, a < 2 and k._seen == {})
 t = time.time(); w.matches(); ok("compared in %.2f s" % (time.time() - t), time.time() - t < 3)
+# ---- neighbours are found in one step (2026-12-29): the same pairs as the slow way, in a fraction of the time
+import ipaddress
+def slow(now=None):        # matches() as it was
+    b = w.bad(now); nets, out = w._nets(b), []
+    for ip, tid in w._book("SELECT ip, tg_id FROM seen"):
+        if ip in b and (not b[ip][3] or b[ip][3] == tid): out.append((tid, ip, ip, True, b[ip])); continue
+        if nets and "/" not in ip:
+            a = ipaddress.ip_address(ip)
+            for n, src in nets.items():
+                if a.version == 4 and a in n: out.append((tid, ip, src, False, b[src])); break
+    return out
+k.seen("2a01:4f8:1:2::5", 13); k.seen("4.7.0.9", 14); k.save(w.BOOK)
+L = ["4.%d.%d.9" % (i * 7 % 200, i % 100) for i in range(20)] + ["4.7.0.4", "4.7.0.200", "4.21.5.0/24", "2a01:4f8:1:2::/64", "4.150.3.0/26"]
+wall = lambda rows: open(w.WALL, "w").write("".join("%d %s 400\n" % (time.time(), a) for a in rows))
+wall(L + ["4.16.0.0/14"]); was, got = slow(), w.matches()
+ok("the same %d pairs as the slow way, wide networks and two attackers in one street too" % len(was), got == was and len(was) > 300 and any(not x[3] for x in was) and any(x[3] for x in was), (len(got), len(was)))
+wall(L); t = time.time(); was = slow(); t1 = time.time() - t; t = time.time(); got = w.matches(); t2 = time.time() - t
+ok("the wall's own bans, %d pairs: the same, in a third of the time at most (%.0f ms, it was %.0f ms)" % (len(was), t2 * 1000, t1 * 1000), got == was and len(was) > 20 and t2 * 3 < t1, (t1, t2, len(was)))
 k._ran[1] = 0; k.save(w.BOOK, time.time() + 46 * 86400); ok("old lines go away", w._book("SELECT COUNT(*) FROM seen") == [(0,)])
 import server as s
 s._secret = lambda: b"k"

@@ -8,6 +8,7 @@
   * resume(): orders cut off by a restart before their mint went out go on by themselves,
     under the same order number.
 """
+import contextlib
 import importlib
 import json
 import os
@@ -27,6 +28,18 @@ SETTLE = 10           # a mint sent just before the restart shows on chain by th
 APPROVE = threading.Semaphore(6)    # approvals at once: more only slows the small server down
 _TAKE = {}            # (tg_id, address, offer) -> order id waiting to go on
 _L = threading.Lock()
+
+
+@contextlib.contextmanager
+def _db():
+    """Closed at once, as in multi.py. A connection that is only let go stays open, two files each, until Python tidies up
+    (measured 29 Dec 2026: 24 orders waiting for their turn held 80 connections open, 30 of them made in this file)."""
+    c = db.conn()
+    try:
+        with c as x:
+            yield x
+    finally:
+        getattr(c, "close", bool)()     # (a test's stand-in has none)
 
 
 def own(err):
@@ -59,7 +72,7 @@ def slip(slot, err, res=None):
 
 def end(oid, err):
     """End an order that has not sent a mint. False: it has, or it is over already."""
-    with db.conn() as c:
+    with _db() as c:
         r = c.execute("SELECT id, address, offer, created FROM orders WHERE id=? AND mint_hash IS NULL", (oid,)).fetchone()
         if not r or _sent(c, dict(r)):
             return False
@@ -110,7 +123,7 @@ _LATE = {}            # order id -> since when it should have ended
 def sweep(now=None):
     """No order may stay open behind a closed offer: whatever has not minted is ended here."""
     now = now or time.time()
-    with db.conn() as c:
+    with _db() as c:
         rows = [dict(r) for r in c.execute("SELECT id, address, offer, created FROM orders WHERE mint_hash IS NULL"
                                            " AND status IN ('running','queued')")]
         rows = [r for r in rows if closed(r["offer"], r["created"]) and not _sent(c, r)]
@@ -133,7 +146,7 @@ def orphans(now=None):
     dead = [k for k, t in list(Line.TASK.items()) if not t.is_alive()]
     rows = []
     if dead:
-        with db.conn() as c:
+        with _db() as c:
             rows = [r[0] for r in c.execute("SELECT id FROM orders WHERE status IN ('running','queued') AND mint_hash IS NULL"
                                             " AND id IN (%s)" % ",".join("%d" % k for k in dead))]
     for k in dead:
@@ -148,6 +161,11 @@ def orphans(now=None):
             l.leave(k)
     if done:
         print("orderflow: their task was gone, ended", done, flush=True)
+    try:
+        import multi
+        multi.strays(now)       # ... and the one whose task never began goes back into the line
+    except Exception as e:  # noqa: BLE001
+        print("orderflow strays", str(e)[:120], flush=True)
     return done
 
 
@@ -212,7 +230,7 @@ def tell(send, now=None):
     import multi
     import offerreg
     now = now or time.time()
-    with db.conn() as c:
+    with _db() as c:
         rows = [dict(r) for r in c.execute(
             "SELECT id, tg_id, address, handle, offer, created, err FROM orders WHERE status='failed' AND mint_hash IS NULL"
             " AND (err LIKE '%offer closed%' OR err LIKE '%partner: closed%'"
@@ -310,7 +328,7 @@ def short(rows, bnb, cost, now=None):
         e[1] += 1
         if e[1] < LOW_READS or now - e[0] < LOW_FOR:
             continue
-        with db.conn() as q:
+        with _db() as q:
             sent = _sent(q, dict(r, created=_made(r["id"])[1]))
         if not sent and fail(r["id"], low(r["id"], have, c + RESERVE)):
             out.append(r["id"])
@@ -338,7 +356,7 @@ def in_line():
     ids = [w[0] for l in list(Line.ALL) for w in list(l.wait)]
     if not ids:
         return []
-    with db.conn() as c:
+    with _db() as c:
         return [dict(r) for r in c.execute("SELECT id, address, offer FROM orders WHERE status IN ('running','queued')"
                                            " AND mint_hash IS NULL AND id IN (%s)" % ",".join("%d" % i for i in ids))]
 
@@ -366,18 +384,26 @@ def watch(bot, every=2.0):
                 look(offerreg.all(), offerpost.state, db.bot_paused())
                 sweep()
                 orphans()
-                tell(bot.send)
             except Exception as e:  # noqa: BLE001
                 print("orderflow watch", str(e)[:120], flush=True)
             time.sleep(every)
+
+    def say():      # a thread of its own: 300 messages take a minute, and the look at the offers and the line stood still for it
+        while True:
+            try:
+                tell(bot.send)
+            except Exception as e:  # noqa: BLE001
+                print("orderflow tell", str(e)[:120], flush=True)
+            time.sleep(every)
     threading.Thread(target=run, daemon=True, name="offerclosed").start()
+    threading.Thread(target=say, daemon=True, name="ordertold").start()
     watch_bnb()
 
 
 def _made(oid):
     """(offer, created) of an order."""
     try:
-        with db.conn() as c:
+        with _db() as c:
             r = c.execute("SELECT offer, created FROM orders WHERE id=?", (oid,)).fetchone()
         return (r[0], r[1]) if r else ("", time.time())
     except Exception:  # noqa: BLE001
@@ -528,7 +554,7 @@ def lost(oid):
 
 def alive_order(oid):
     try:
-        with db.conn() as c:
+        with _db() as c:
             r = c.execute("SELECT status FROM orders WHERE id=?", (oid,)).fetchone()
         return bool(r) and r[0] in ("running", "queued")
     except Exception:  # noqa: BLE001
@@ -538,7 +564,7 @@ def alive_order(oid):
 def number(offer, address):
     """The number of the order behind this wallet's race."""
     try:
-        with db.conn() as c:
+        with _db() as c:
             r = c.execute("SELECT id FROM orders WHERE offer=? AND lower(address)=? AND status IN"
                           " ('running','queued') ORDER BY id DESC LIMIT 1", (offer, str(address).lower())).fetchone()
         return int(r[0]) if r else None
@@ -549,7 +575,7 @@ def number(offer, address):
 def alive_wallet(offer, address):
     """Is there still an order behind this wallet's race? Asked only before its mint."""
     try:
-        with db.conn() as c:
+        with _db() as c:
             r = c.execute("SELECT created FROM orders WHERE offer=? AND lower(address)=? AND status IN"
                           " ('running','queued') ORDER BY id DESC LIMIT 1", (offer, str(address).lower())).fetchone()
         return bool(r) and not closed(offer, r[0])
@@ -597,7 +623,7 @@ def _lost(h):
 
 
 def fail(oid, err=CUT):
-    with db.conn() as c:
+    with _db() as c:
         return c.execute("UPDATE orders SET status='failed', err=?, updated=? WHERE id=? AND status IN"
                          " ('running','queued')", (err, int(time.time()), oid)).rowcount
 
@@ -606,7 +632,7 @@ def boot(is_live, notify=None, now=None):
     """Called once at start-up, before anybody can tap. -> orders that will go on, oldest first."""
     import multi
     now = now or time.time()
-    with db.conn() as c:
+    with _db() as c:
         rows = [dict(r) for r in c.execute("SELECT id, tg_id, address, offer, created, mint_hash FROM orders"
                                            " WHERE status IN ('running','queued') ORDER BY id")]
         parked, began = multi.left(c)       # several orders of one user: these wait without a task and go on doing so
@@ -724,7 +750,7 @@ class Kept(dict):
 
 def broken(tg_id, offer, e):
     """The task of this user's order ended in an error before it began: close the order."""
-    with db.conn() as c:
+    with _db() as c:
         import multi
         import wpick
         w = wpick.fixed(tg_id)              # one of several orders of this user: only its own; else none of those

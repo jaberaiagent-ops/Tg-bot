@@ -1014,14 +1014,14 @@ def _handle(bot, j):
     kind = j.get("kind")
     if kind == "connect_app":
         return threading.Thread(target=_connect_app, args=(bot, j), daemon=True).start()
-    if kind == "payaddr":
-        return _payaddr(bot, j)
+    if kind == "payaddr":       # tells its user in the bot chat (Telegram): in its own thread, so nobody else's tap waits for that
+        return threading.Thread(target=_payaddr, args=(bot, j), daemon=True).start()
     if kind == "press":
         # owner-only admin buttons, pressed as the owner in the bot itself
         d = str(j.get("data") or "")
         if int(j["tg_id"]) == int(bot.OWNER) and re.match(r"^(wdap:\d+|wdno:\d+|adm_pjon:[a-z0-9_]+|adm_pjoff:[a-z0-9_]+|adm_pause|adm_resume)$", d):
             print("appbridge: admin press", d, flush=True)
-            return _press(bot, int(j["tg_id"]), d, quiet=True)
+            return threading.Thread(target=_press, args=(bot, int(j["tg_id"]), d, True), daemon=True).start()
         return
     if kind == "owner":         # the safety page of the admin panel, see ownerdesk.py
         return threading.Thread(target=_owner, args=(bot, j), daemon=True).start()
@@ -1205,6 +1205,9 @@ def _guard(bot):
     def api(method, *a, **kw):
         try:
             if hushed(kw.get("chat_id")):
+                return {"ok": True, "muted": True, "result": {}}
+            # a button pressed by the bridge itself (_press) has no Telegram callback to answer: no trip to Telegram for it
+            if method == "answerCallbackQuery" and str(kw.get("callback_query_id") or "").startswith("app"):
                 return {"ok": True, "muted": True, "result": {}}
         except Exception:  # noqa: BLE001
             pass

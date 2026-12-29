@@ -36,13 +36,14 @@ OPEN = "('running','queued')"
 HELD = "('running','queued','holding')"     # ... or its tokens wait for their sale
 LINE, FED = "s_line", "s_fed"
 AGAIN, TAKEN, LATER = 5, 20, 5     # a press that made no task within TAKEN seconds is repeated so often, LATER seconds more each time
+STRAY = 20                  # an order marked "its task has begun" that has had none for so long goes back into the line
 NOTE = """CREATE TABLE IF NOT EXISTS order_note(id INTEGER PRIMARY KEY, reward REAL, tz INTEGER, lang TEXT);"""
 ONE = "CREATE UNIQUE INDEX IF NOT EXISTS idx_one_open_wallet ON orders(lower(address)) WHERE status IN " + OPEN
 _L, _TH, _WAKE = threading.Lock(), None, threading.Event()
 _NAME = threading.Lock()
 _TAPS = threading.Semaphore(4)       # hundreds of taps in one moment: so many at a time (each has the database open several times)
 _READY = [False]            # the index is there
-_BUSY, _MISS, _DEAD, _PRE = {}, {}, {}, {}
+_BUSY, _MISS, _DEAD, _PRE, _STRAY = {}, {}, {}, {}, {}
 _BOT = [None]
 
 
@@ -306,8 +307,8 @@ def _feed(bot, r):
             orderflow._TAKE[key] = oid
         appbridge._mint(bot, int(r["tg_id"]), str(r["offer"]), key[1], n[1] if n else None, n[2] if n else None, own=True)
         end = time.time() + TAKEN
-        while orderflow._TAKE.get(key) == oid and time.time() < end:
-            time.sleep(0.2)
+        while orderflow._TAKE.get(key) == oid and time.time() < end and not orderflow.closed(r["offer"], r["created"]):
+            time.sleep(0.2)     # the offer closed meanwhile: no task will come, it ends with the others, not TAKEN seconds later
         with orderflow._L:
             left = orderflow._TAKE.get(key) == oid and orderflow._TAKE.pop(key)
         if left:                                    # nobody took it up (maintenance, all places taken): back in the line
@@ -326,6 +327,40 @@ def _feed(bot, r):
         orderflow.end(oid, "crash: %s" % e)
     finally:
         _BUSY.pop(oid, None)
+
+
+def strays(now=None):
+    """An order whose task was to begin and never did: the thread that starts it died, or could not write to the database
+    (27 Dec 2026: no free file at that moment). It kept the step "task begun" for ever: no task, no turn, its place among
+    the first FEED was lost to the others and its wallet could not order again, until the next restart. After STRAY seconds
+    it is back in the line under its number; the AGAIN-th time it ends. Called by orderflow.orphans(), every two seconds.
+    Not touched: an order that has, or ever had, a thread (Line.TASK: orphans() ends that one), one that _feed still
+    works on (_BUSY), one that waits to be taken up (orderflow._TAKE, also after a restart), and one with a mint that is
+    out and may have worked (a run before this one sent it: the mint book and the sell guard look after that)."""
+    import orderflow
+    now = now or time.time()
+    held = set(orderflow._TAKE.values())
+    with _db() as c:
+        rows = [dict(r) for r in c.execute("SELECT id, address, offer, created FROM orders WHERE step=? AND mint_hash IS NULL"
+                                           " AND status IN " + OPEN, (FED,))]
+        ids = [r["id"] for r in rows if r["id"] not in _BUSY and r["id"] not in orderflow.Line.TASK and r["id"] not in held
+               and not orderflow._sent(c, r)]
+    for k in set(_STRAY) - set(ids):
+        _STRAY.pop(k, None)
+    back = []
+    for i in ids:
+        if now - _STRAY.setdefault(i, now) < STRAY or not _BOT[0]:
+            continue
+        _STRAY.pop(i, None)
+        _MISS[i] = _MISS.get(i, 0) + 1
+        if _MISS[i] >= AGAIN:
+            orderflow.end(i, orderflow.CRASH)
+        elif _claim(i, FED, LINE):
+            back.append(i)
+    if back:
+        print("multi: no task had begun for", back, "- back in the line", flush=True)
+        start(_BOT[0])
+    return back
 
 
 def _shut(rows, now):
@@ -367,6 +402,9 @@ def tick(bot, now=None):
     with _db() as c:
         rows = [dict(r) for r in c.execute("SELECT id, tg_id, address, offer, step, created FROM orders WHERE status IN " + OPEN +
                                            " AND mint_hash IS NULL ORDER BY id")]
+    for d in (_MISS, _PRE):                         # what has ended needs no note any more
+        for k in set(d) - {r["id"] for r in rows}:
+            d.pop(k, None)
     wait = [r for r in rows if r["step"] == LINE]
     if not wait:
         return 0
@@ -384,7 +422,11 @@ def tick(bot, now=None):
                 or ownorder.busy(r["address"])):        # the task of a cancelled order still holds the wallet
             continue
         _BUSY[r["id"]] = now
-        threading.Thread(target=_feed, args=(bot, r), daemon=True, name="feed").start()
+        try:
+            threading.Thread(target=_feed, args=(bot, r), daemon=True, name="feed").start()
+        except Exception:  # noqa: BLE001     no thread to be had now: the note must not stay, or this order is never started
+            _BUSY.pop(r["id"], None)        # ... and after EACH of them nobody is (the next look tries again)
+            raise
     return len(wait)
 
 
@@ -414,10 +456,12 @@ def _loop(bot, first):
 def start(bot, first=0):
     """A thread only while orders wait without a task; at the bot's start only for those the last run left."""
     global _TH
+    _BOT[0] = bot
     with _L:
         if _TH is None and parked():
-            _TH = threading.Thread(target=_loop, args=(bot, first), daemon=True, name="multi")
-            _TH.start()
+            t = threading.Thread(target=_loop, args=(bot, first), daemon=True, name="multi")
+            t.start()
+            _TH = t         # noted only when it runs: one that could not start was noted for ever, and nobody got a task
 
 
 # ---- one message, not ten ----------------------------------------------------------------------

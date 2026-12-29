@@ -10,6 +10,7 @@ It also looks every minute whether wallet logins or needed files vanished; `resc
   run [--real]      every minute the look, every hour the round (without --real it only prints what it would do)
   sweep [--real] [--max=N] [--only=words of a kind]   one round     list    what is held     accept   what is missing now is known, no alarm
   back <id | run | all> [--over]           rescue  everything the alarm names, from the newest full copy that has it
+  restore list | check | db | user <tg id> | path <place> | all   the way back from the copies (restore.py, beside this file)
 """
 import ast, collections, fcntl, glob, hashlib, json, os, re, signal, sqlite3, struct, sys, tarfile, time
 
@@ -532,6 +533,11 @@ def main(a):
                     back(a[1], "--over" in a)
                 elif a[0] == "rescue":
                     rescue()
+                elif a[0] == "restore":     # under the same lock: the bin man and the way back never work at the same time
+                    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+                    import restore
+                    if restore.main(a[1:]):
+                        raise SystemExit(1)
                 elif a[0] == "accept":
                     say(look(time.time(), True))
                 elif a[0] == "list":

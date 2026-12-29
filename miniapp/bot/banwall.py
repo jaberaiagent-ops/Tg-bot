@@ -38,10 +38,19 @@ def _name(s):
 
 
 def _find(c, tables, addr, col="address"):
+    # asked for every order: only the blocked users' own lines are read (by the index on tg_id), not every line of
+    # every table as before; with nobody blocked nothing is read at all. More than 500 blocked: the old way.
+    ids = [r[0] for r in c.execute("SELECT tg_id FROM users WHERE banned=1 LIMIT 501")]
+    if not ids:
+        return None
     for t in tables:
         try:
-            r = c.execute("SELECT x.tg_id FROM %s x JOIN users u ON u.tg_id=x.tg_id WHERE u.banned=1"
-                          " AND lower(x.%s)=? LIMIT 1" % (t, col), (addr,)).fetchone()
+            if len(ids) <= 500:
+                r = c.execute("SELECT tg_id FROM %s WHERE tg_id IN (%s) AND lower(%s)=? LIMIT 1"
+                              % (t, ",".join("?" * len(ids)), col), ids + [addr]).fetchone()
+            else:
+                r = c.execute("SELECT x.tg_id FROM %s x JOIN users u ON u.tg_id=x.tg_id WHERE u.banned=1"
+                              " AND lower(x.%s)=? LIMIT 1" % (t, col), (addr,)).fetchone()
         except Exception as e:  # noqa: BLE001
             if "no such table" in str(e):
                 continue
@@ -104,11 +113,12 @@ def _told_of(tid, addr, of, what, banned):
 
 
 def _off(tid):
-    """The blocked user's wallets are no longer connected here, except one whose sale is still running."""
+    """The blocked user's wallets are no longer connected here, except one whose sale is still running or still
+    to come ("holding": the bot finds the wallet's login only on the connected list)."""
     init()
     with db.conn() as c:
         for (a,) in c.execute("SELECT address FROM wallets WHERE tg_id=? AND active=1 AND lower(address) NOT IN"
-                              " (SELECT lower(address) FROM orders WHERE tg_id=? AND status IN ('running','queued'))", (tid, tid)).fetchall():
+                              " (SELECT lower(address) FROM orders WHERE tg_id=? AND status IN ('running','queued','holding'))", (tid, tid)).fetchall():
             c.execute("INSERT OR IGNORE INTO ban_off VALUES(?,?)", (tid, a))
             c.execute("UPDATE wallets SET active=0 WHERE tg_id=? AND address=?", (tid, a))
 

@@ -4,6 +4,7 @@ A request that no page of ours would send is refused before it is read, and one 
 not take the whole server. Many people on a phone network share one address, so the limits
 are far above what they need together. Nothing here touches the bot, orders or balances.
 """
+import ipaddress
 import threading
 import time
 
@@ -12,15 +13,43 @@ SEC = 10            # one window
 MAX_HITS = 1200     # requests of one address in a window
 MAX_OPEN = 120      # requests of one address at the same moment
 MAX_ALL = 400       # connections at the same moment, everybody together (a container has 1024 files)
+PER_USER = 40       # requests in a window that every signed-in user seen at an address adds (a phone at its busiest sends 20)
+STAY = 300          # seconds a signed-in user counts for the address they came from
 _L = threading.Lock()
-_hits, _open, _cut = {}, {}, {}
-_said = [0.0]
+_hits, _open, _cut, _who = {}, {}, {}, {}
+_said, _swept = [0.0], [0.0]
 
 
 def address(h):
     """The visitor's address as Traefik saw it. Without it nothing is counted, so that a
-    missing header can never turn everybody into one visitor."""
-    return (h.headers.get("X-Real-Ip") or "").strip()[:64]
+    missing header can never turn everybody into one visitor. An IPv6 line has its whole first half
+    to itself, so that half is the visitor (as in the wall and in ipbook): a new address for every
+    request is still the same one."""
+    a = (h.headers.get("X-Real-Ip") or "").strip()[:64]
+    if ":" in a:
+        try:
+            x = ipaddress.ip_address(a)
+            a = str(x.ipv4_mapped or ipaddress.ip_network((x, 64), strict=False).network_address)
+        except ValueError:
+            pass
+    return a
+
+
+def known(ip, tid, now=None):
+    """A user whose Telegram login was checked came from here (told by ipbook.seen). The address of a phone
+    network is many people: its limits grow with them, so a full network is never taken for a flood
+    (measured 2026-12-29: without this the 62nd user minting from one address was refused). A login cannot
+    be made up, so a flood gains nothing by it."""
+    if not ip:
+        return
+    now = now or time.time()
+    with _L:
+        w = _who.get(ip)
+        if w is None:
+            if len(_who) >= 5000:
+                return
+            w = _who[ip] = {}
+        w[tid] = now
 
 
 def size(h):
@@ -43,11 +72,18 @@ def come(ip, now=None):
         if len(_hits) > 5000:
             for k in [k for k, v in _hits.items() if now - v[0] > SEC]:
                 del _hits[k]
+        if not 0 <= now - _swept[0] < 60:       # who has not been seen for a while no longer counts
+            _swept[0] = now
+            for k in list(_who):
+                _who[k] = {t: at for t, at in _who[k].items() if now - at < STAY}
+                if not _who[k]:
+                    del _who[k]
         v = _hits.get(ip)
         if not v or now - v[0] > SEC:
             v = _hits[ip] = [now, 0]
         v[1] += 1
-        if v[1] > MAX_HITS or _open.get(ip, 0) >= MAX_OPEN:
+        n = len(_who.get(ip) or ())
+        if v[1] > max(MAX_HITS, PER_USER * n) or _open.get(ip, 0) >= MAX_OPEN + 2 * n:
             return False
         _open[ip] = _open.get(ip, 0) + 1
         return True

@@ -70,4 +70,48 @@ order(81,"done",H(81));BAL[A(81)]=5
 for k in range(3): G.note("x",A(81),H(810+k),order=81);RC[H(810+k)]=L()
 G.tick();ok("a rest that is still being sold: looks again",len(told)==m and GS(H(810))=="open")
 G.tick(now+700);ok("a rest nobody sold: one message for the order",len(told)==m+1 and GS(H(812))=="second",told[m:])
+# ---- 2026-12-29: a race must not hide a mint that waits for its sale; the hash of a sale found later; a node that is behind
+for k in range(250): order(1000+k,"running"); G.note("x",A(1000+k),H(1000+k),order=1000+k); D.execute("UPDATE mint_guard SET at=? WHERE hash=?",(now-900+k,H(1000+k)))
+order(90,"failed",H(90),err="sell: timeout",up=0);G.note("x",A(90),H(90),order=90);RC[H(90)]=L();BAL[A(90)]=5;G.tick()
+ok("250 lost serials of orders still at work lie before it: the mint that needs its sale is seen in the same round",S(90)["status"]=="holding",S(90))
+D.execute("UPDATE orders SET status='done' WHERE id>=1000");D.execute("UPDATE mint_guard SET state='ok' WHERE ord>=1000")
+ok("the list has its two indexes",{"ix_guard_ord","ix_guard_open"}<={r[0] for r in D.execute("SELECT name FROM sqlite_master WHERE type='index'")})
+eng.ROUTER="0x"+"9"*40;LOGS={};TX={}
+def chain(m,p):
+    if m=="eth_blockNumber": return hex(0x10+5000)
+    if m=="eth_getLogs":
+        f=p[0];ok_=f["address"]==eng.TOKEN and f["topics"][0]==G.TRANSFER and len(f["topics"])==2
+        return [{"transactionHash":h} for a,(n,h) in LOGS.items() if ok_ and f["topics"][1]=="0x"+"0"*24+a[2:] and int(f["fromBlock"],16)<=n<=int(f["toBlock"],16)]
+    if m=="eth_getTransactionByHash": return TX.get(p[0])
+vp.rpc=chain;eng._find_sell_tx=lambda a,b,s:None        # the engine looks at the last 80 blocks only: too late for these
+def sale(i,blk=0x10+3,to=None,h=None):
+    h=h or "0x%064x"%(7000+i);LOGS[A(i)]=(blk,h);TX[h]={"from":A(i),"to":to or eng.ROUTER};return h
+old=lambda h,sec: D.execute("UPDATE mint_guard SET at=? WHERE hash=?",(now-sec,h))
+order(91,"failed",err="interrupted by a restart");G.note("x",A(91),H(91),order=91);RC[H(91)]=L();old(H(91),700);s91=sale(91);G.tick()
+ok("rescued 700 s after its mint (#4103): done WITH the hash of its sale",S(91)["status"]=="done" and S(91)["sell_hash"]==s91,S(91))
+order(92,"failed",err="interrupted by a restart");G.note("x",A(92),H(92),order=92);RC[H(92)]=L();old(H(92),700);sale(92,to=A(5));G.tick()
+ok("tokens that only went to another address are not a sale: done, no hash made up",S(92)["status"]=="done" and not S(92)["sell_hash"],S(92))
+n=len(cred);order(93,"failed",err="interrupted by a restart");G.note("x",A(93),H(93),order=93);RC[H(93)]=L();old(H(93),8);G.tick()
+ok("mint 8 s old, a node shows no tokens and the chain no sale: not taken for sold",S(93)["status"]=="failed" and len(cred)==n and GS(H(93))=="open",S(93))
+BAL[A(93)]=5;G.tick();ok("... the tokens show: it is sold by the hold loop and paid once",S(93)["status"]=="holding" and len(cred)==n+1,S(93))
+order(94,"failed",err="interrupted by a restart");G.note("x",A(94),H(94),order=94);RC[H(94)]=L();old(H(94),8);s94=sale(94);G.tick()
+ok("mint 8 s old, no tokens and its sale is on the chain: done at once",S(94)["status"]=="done" and S(94)["sell_hash"]==s94,S(94))
+order(95,"failed",err="interrupted by a restart");G.note("x",A(95),H(95),order=95);RC[H(95)]=L();old(H(95),50);G.tick()
+ok("still no tokens after 45 s: sold, as before",S(95)["status"]=="done",S(95))
+# finished orders that have no hash of their sale (#4074: the task saw the tokens gone before it saw the sale)
+for i,up in ((96,60),(97,60),(98,5),(99,7*3600)): order(i,"done",H(i),up=up);RC[H(i)]=L()
+s96=sale(96);sale(98);sale(99);D.execute("UPDATE orders SET sell_hash='0xmine' WHERE id=12");u96=S(96)["updated"];G._SALE.clear();G.tick()
+ok("done without the hash of its sale: looked up and written, nothing else changed",S(96)["sell_hash"]==s96 and S(96)["status"]=="done" and S(96)["updated"]==u96,S(96))
+ok("just finished, or older than six hours: left alone",not S(98)["sell_hash"] and not S(99)["sell_hash"])
+ok("no sale on the chain: nothing is written, a hash that is there stays",not S(97)["sell_hash"] and S(12)["sell_hash"]=="0xmine")
+asked=[];vp.rpc=lambda m,p:(asked.append(p[0]["topics"][1][-2:]+p[0]["fromBlock"]) if m=="eth_getLogs" else 0,chain(m,p))[1]
+for k in range(40): G.tick(now+k*600)
+ok("... and it is asked four times in all, not for ever",asked.count("610x10")==3,asked.count("610x10"))
+vp.rpc=chain
+# the other mints of finished orders come last and have their time
+order(100,"done",H(100));G.note("x",A(100),H(100100),order=100);RC[H(100100)]=L();old(H(100100),900)
+order(101,"failed",H(101),err="sell: timeout",up=0);G.note("x",A(101),H(101),order=101);RC[H(101)]=L();BAL[A(101)]=5
+t=G.TIDY;G.TIDY=-1;G.tick();G.TIDY=t
+ok("no time left for tidying: the rescue is done all the same, the rest waits for the next round",S(101)["status"]=="holding" and GS(H(100100))=="open")
+G.tick();ok("next round: tidied",GS(H(100100))=="second")
 print("RESULT","FAIL" if bad else "PASS")

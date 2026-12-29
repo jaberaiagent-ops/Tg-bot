@@ -9,7 +9,7 @@ import re
 
 LOG_ONLY = [re.compile(p) for p in (
     r"^\S+ HOLD (sold|sell not done yet|sell crashed|mint)\b", r"^(\S+ )?HOLD: user \d+", r"^\S+ done\n",
-    r"^\S+: (mint landed, sell failed|receipt failed|POOL OPEN|partner registration failed|partner payouts are behind)",
+    r"^\S+: (mint landed, sell failed|sell stuck|receipt failed|POOL OPEN|partner registration failed|partner payouts are behind)",
     r"^order \S+ was interrupted after the mint landed", r"^🛟 আটকে যাওয়া কাজ উদ্ধার",
     r"^withdraw retry user ", r"^withdraw row \S+ address repaired", r"^withdraw #\S+ (LOOKED failed|could not be verified|was interrupted)",
     r"^recovered: withdraw ", r"^.{1,40} turned (ON|OFF) from the admin panel$")]

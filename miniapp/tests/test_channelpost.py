@@ -12,7 +12,7 @@ V = types.ModuleType("vaultwd"); V.on = lambda: True; V.fee_for = lambda a: .01 
 import channelpost as cp, receipt
 REAL = cp.aside; A, X = "0x" + "c" * 40, "0x" + "b" * 64
 C = {"why": "", "cost": .001, "px": 600.0}
-def chain(m, s, a, tries=0): return {"ok": False, "why": C["why"]} if C["why"] else {"ok": True, "cost_bnb": C["cost"], "bal0": 1}
+def chain(m, s, a, tries=0): return {"ok": False, "why": C["why"] or "missing tx"} if C["why"] or not str(s or "").startswith("0x") else {"ok": True, "cost_bnb": C["cost"], "bal0": 1}
 receipt.verify = chain; cp._px = lambda: C["px"]
 cp.http = types.SimpleNamespace(client=types.SimpleNamespace(HTTPSConnection=lambda h, timeout=0: http.client.HTTPConnection("127.0.0.1", int(os.environ.get("PORT", 0)), timeout=timeout)))
 FIGS = []
@@ -67,14 +67,17 @@ os.makedirs(T + "/cards"); now = int(time.time())
 cp._BOX[0] = True; task(1, 300); ok("the old bot still posts by itself: the container is quiet", go() == [] and cp.todo() == [])
 q("INSERT INTO meta VALUES('chpost:since',?)", str(now - 3600)); task(2, 200); q("INSERT INTO meta VALUES('chpost:m'||?,'1')", hx(2)); task(3, 5000); wd(70, 3); wd(71, 3); q("INSERT INTO meta VALUES('chpost:w71','1')")
 task(4, 60, sell=None); task(5, 60, st="failed"); task(6, 60, st="holding")
-ok("change-over: only finished, not older, not what the bot has posted", cp.todo() == ["m" + hx(1), "w70"], cp.todo())
+ok("change-over: only finished (also without the sale's hash), not older, not what the bot has posted", cp.todo() == ["m" + hx(1), "m" + hx(4), "w70"], cp.todo())
 r = go(); ok("both posted, once", [x["m"] for x in r] == ["sendPhoto"] * 2 and go() == [] and card("w70")[0] == "done", r)
+r = go(2); ok("done, but the sale has no hash (sold by the rescue): its card too, the short text after the tries, once", [x["m"] for x in r] == ["sendMessage"] and u(r[0]["chat_id"]) == str(cp.CHANNEL)
+              and u(r[0]["text"]) == "<b>\u2705 XMF \u00b7 JOB DONE</b>\n@Demo_user\nReward: +$1.45" and go() == [] and card("m" + hx(4))[0] == "done", r)
 # ---- what is on them
 task(10, vf={}); r = go()[0]; f = FIGS[-1]; kb = json.loads(r["reply_markup"])["inline_keyboard"]
 ok("the figures of the user's receipt", f["cost_bnb"] == .00077 and round(f["cost_usd"], 3) == .462 and f["secs"] == 7.4 and f["order"] == 10 and f["reward"] == 1.45 and f["wallet"] == "w.ai" and f["at"] == "26 Dec 2026, 18:26" and f["offer"] == "XMF", f)
 cap, all_ = u(r["caption"]), str(r) + str(FIGS[-1])
 ok("caption, one button to the wallet, nothing private", cap == "\u2705 XMF \u00b7 JOB DONE\n@Demo_user" and len(kb) == len(kb[0]) == 1 and kb[0][0]["url"].endswith("/address/" + A) and "w.ai" in kb[0][0]["text"] and "88.77" not in all_ and "777000111" not in all_, (cap, kb))
 ok("sent to the channel", u(r["chat_id"]) == str(cp.CHANNEL))
+task(7, vf={"px": 0.0}); r = go(); ok("the receipt had no BNB price: asked here, still the picture", [x["m"] for x in r] == ["sendPhoto"] and round(FIGS[-1]["cost_usd"], 3) == .462, r)
 task(11, 20); ok("no figures yet: the user's receipt is waited for", go() == []); q("UPDATE orders SET updated=updated-40, created=created-40 WHERE id=11"); r = go()
 ok("none came: read from the chain", len(r) == 1 and FIGS[-1]["cost_bnb"] == .001 and round(FIGS[-1]["cost_usd"], 2) == .6 and FIGS[-1]["wallet"] == "demo.ai" and FIGS[-1]["secs"] == 9, FIGS[-1])
 task(12, 5, vf={}); ok("the user's own receipt goes first", go() == []); q("UPDATE orders SET updated=updated-9 WHERE id=12"); ok("then the card", len(go()) == 1)

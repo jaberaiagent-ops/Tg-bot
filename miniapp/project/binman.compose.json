@@ -9,8 +9,8 @@
    "security_opt": ["no-new-privileges:true"],
    "read_only": true,
    "volumes": ["/var/backups/vondobin/prog:/p"],
-   "environment": {"SHA": "COMMIT", "SUM": "SHA256 of binman.py"},
-   "command": ["python", "-c", "import hashlib,os,urllib.request as u;b=u.urlopen('https://raw.githubusercontent.com/jaberaiagent-ops/Tg-bot/'+os.environ['SHA']+'/miniapp/project/binman.py',timeout=30).read();assert hashlib.sha256(b).hexdigest()==os.environ['SUM'];open('/p/new','wb').write(b);os.replace('/p/new','/p/binman.py')"]
+   "environment": {"SHA": "COMMIT", "SUM": "SHA256 of binman.py", "SUMR": "SHA256 of restore.py"},
+   "command": ["python", "-c", "import hashlib,os,urllib.request as u\nfor n,k in(('binman.py','SUM'),('restore.py','SUMR')):b=u.urlopen('https://raw.githubusercontent.com/jaberaiagent-ops/Tg-bot/'+os.environ['SHA']+'/miniapp/project/'+n,timeout=30).read();assert hashlib.sha256(b).hexdigest()==os.environ[k],n;open('/p/new','wb').write(b);os.replace('/p/new','/p/'+n)"]
   },
   "bin": {
    "image": "python:3.12-alpine",
