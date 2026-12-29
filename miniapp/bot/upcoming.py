@@ -247,7 +247,9 @@ def _name(p, hide=()):
     n = WANTED.get(str(p.get("id"))) or str(p.get("name") or "")
     n = title(p.get("id")) if not re.search(r"[A-Za-z]", n) else n
     n = re.sub(r"[^\w .$+\-]", "", n, flags=re.U).strip()[:24]
-    if not n or any(w in n.lower() for w in hide):
+    if any(w in n.lower() for w in hide):       # a word that must not reach the users: shown all the same, without it
+        n = "NEW OFFER"
+    if not n:
         return ""
     return n.upper()
 
@@ -414,7 +416,7 @@ def publish(base, projects, kinds, closed=(), hide=(), info=None, can=()):
         w = (info or {}).get(pid) or (was.get(oid) or {}).get("w")     # one missed read changes nothing
         out.append(dict({"id": oid, "name": name, "at": t}, **({"w": w} if w else {}), **({"can": 1} if pid in can else {})))
     with _LOCK:
-        _write({"at": int(time.time()), "rows": out[:12], "closed": list(closed)})
+        _write({"at": int(time.time()), "rows": out[:30], "closed": list(closed)})
     return out
 
 
@@ -488,8 +490,7 @@ def _other_kind(w, c):
 
 
 def _fits(w, c):
-    """Surely a contract the bot can mint? Only then the channel hears of it before the opening, with a time or without:
-    what will not be added to the mini app is never told to the users (owner 2026-12-29)."""
+    """Surely a contract the bot can mint? Only then the owner's switch works for it (admin panel, Offers)."""
     a = c.get("sale_contract")
     if not a:
         return False
@@ -515,12 +516,13 @@ def _can(w, pid, c):
 
 
 def _tell(w, ps, kinds, sets, rows):
-    """What offerpost.py may announce: shown in the app as coming, settings readable, and a kind of offer we can do."""
+    """What offerpost.py announces: every offer the app shows as coming, of whatever network or contract (owner 2026-12-29:
+    "যে কোনো চেইনের হোক ... চ্যানেলে পাঠাই দেবে"). What is not in the app is not told."""
     out, shown = {}, {r["id"]: r for r in rows}
     for p in ps:
         pid = str(p["id"])
-        r, c = shown.get(_slug(pid)), sets.get(pid)
-        if r and (kinds.get(pid) or ("",))[0] == "soon" and (pid in WANTED or c and _fits(w, c)):
+        r = shown.get(_slug(pid))
+        if r and (kinds.get(pid) or ("",))[0] in ("soon", "open"):      # open: not in the bot, so it cannot be minted there yet
             out[r["id"]] = (r["name"], r["at"])
     for k in set(SOON) - set(out):
         SOON.pop(k, None)

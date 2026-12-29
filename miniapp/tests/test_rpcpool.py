@@ -22,6 +22,14 @@ assert asked.count(P.FAST[0]) == 1
 now[0] += 61; asked.clear()
 for _ in range(8): P.rpc("eth_call", [])
 assert asked.count(P.FAST[0]) == 1 and P._rest[P.FAST[0]][1] == 120
+# a node that never answers rests longer and longer, also when nobody asks for minutes; one good answer ends that
+for want in (240, 480, 960, 1920, 3600, 3600):
+    now[0] += P._rest[P.FAST[0]][1] + 200
+    for _ in range(8): P.rpc("eth_call", [])
+    assert P._rest[P.FAST[0]][1] == want, P._rest
+now[0] += 3601; ans[P.FAST[0]] = ok
+for _ in range(4): P.rpc("eth_call", [])
+assert P.FAST[0] not in P._rest
 # not more than RATE a second from one node, the others take over
 reset(); ans["*"] = ok
 for _ in range(P.RATE * 4 + 10): P.rpc("eth_call", [])

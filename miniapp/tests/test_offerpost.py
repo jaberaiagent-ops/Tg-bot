@@ -64,7 +64,10 @@ w = types.SimpleNamespace(_same_engine=lambda a: a == "0xgood"); up = upcoming; 
 jg = types.ModuleType("jager"); jg.rpc = None; sm = types.ModuleType("simplemint"); sm.matches = lambda r, a: None; sys.modules.update(jager=jg, simplemint=sm)
 ids = {"a1": ("0xgood", None), "a2": ("0xbad", AT), "a3": ("0xwho", None), "a4": (None, AT), "a5": (None, None)}
 up._tell(w, [{"id": i} for i in ids], {i: ("soon", None) for i in ids}, dict({i: {"sale_contract": a, "x": 1} for i, (a, _t) in ids.items()}), [{"id": i, "name": i, "at": t} for i, (_a, t) in ids.items()])
-ok("told: only a contract the bot can surely mint; a time alone is not enough", set(up.SOON) == {"a1"}, up.SOON); up._other_kind = real
+ok("told: every one the app shows, whatever its network or contract (owner 2026-12-29)", set(up.SOON) == set(ids), up.SOON); up._other_kind = real
+up._tell(w, [{"id": i} for i in ids], {"a1": ("soon", None), "a2": ("open", None), "a3": ("skip", None)}, {}, [{"id": i, "name": i, "at": None} for i in ("a1", "a2", "a3")])
+ok("... not one that is over or not in the app", set(up.SOON) == {"a1", "a2"}, up.SOON)
+ok("a name with a hidden word: shown without it", up._name({"id": "z", "name": "Partnerword Coin"}, ("partnerword",)) == "NEW OFFER")
 X = {"ui_caps": {"chain_id": 196, "native_symbol": "OKB"}, "sale_opened": True, "unit_usdt": 0.35, "mint_cost10_bnb": 0.11, "sale_contract": "0xgood", "token_contract": "0x1", "token_max_supply": 9}
 W = {"id": next(iter(up.WANTED)), "name": "\u72d7", "status": "live"}
 ok("one the owner wants shown: in the app, never open, whatever its settings say", up.classify(W, X) == ("soon", None) and up.classify(dict(W, desc_en="X Layer"), {}) == ("soon", None) and up.classify(dict(W, status="ended"), X)[0] == "skip")

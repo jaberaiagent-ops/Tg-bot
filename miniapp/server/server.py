@@ -1797,12 +1797,27 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, '{"ok":true}')
         return self._send(404, '{"ok":false}')
 
+    def _body(self, n, most=10.0):
+        """What was sent, in all at most `most` seconds: one byte now and then would have kept a place taken for ever."""
+        end, out = time.time() + most, b""
+        while len(out) < n:
+            left = end - time.time()
+            if left <= 0:
+                raise TimeoutError
+            self.connection.settimeout(left)
+            b = self.rfile.read1(n - len(out))
+            if not b:
+                break
+            out += b
+        self.connection.settimeout(self.timeout)
+        return out
+
     def _post(self):
         p = urllib.parse.urlparse(self.path).path
         if p not in (PREFIX + "/api/me", PREFIX + "/api/withdraw", PREFIX + "/api/act"):
             return self._send(404, '{"ok":false}')
         try:
-            body = json.loads(self.rfile.read(door.size(self)) or b"{}")
+            body = json.loads(self._body(door.size(self)) or b"{}")
             if not isinstance(body, dict):
                 raise ValueError
         except Exception:  # noqa: BLE001

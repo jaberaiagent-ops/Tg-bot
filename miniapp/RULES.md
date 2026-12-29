@@ -118,11 +118,10 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
     connect code, before its user has taken a .ai name; nothing can be minted with it. The chain is asked right after the code: a clear "no"
     (twice) and the wallet is not taken, the app says why. No answer from the chain keeps nobody out. The bot takes off no
     connected wallet for it (no. 1); the only one there was went by the owner's own order the same day.
-31. **What is not added to the mini app is never told to the users** (owner 2026-12-29). The channel hears of a coming offer
-    (`bot/offerpost.py`, "COMING SOON", with its opening time) only when the bot can surely mint its contract (`upcoming._fits`).
-    An offer of a network that is not in `bot/nets.py`, or another kind of contract, stands in the app without minting (no. 33),
-    and the channel is not told of it.
-    One the owner orders to be shown (`upcoming.WANTED`) stands in the app with minting off, and the channel hears of it like of any other.
+31. **Every offer on the partner's list is added, of whatever network, and told** (owner 2026-12-29: "যত অফারই আসবে সবগুলাই অ্যাড হবে ... যে কোনো
+    চেইনের হোক"). It comes into the mini app by itself with minting off, then the owner is told (his chat and the admin panel) and the
+    channel gets "COMING SOON" (`bot/offerpost.py`). Of a network or contract the bot has no code for, the owner's message says that new code
+    is needed; the code is written then, before he puts Mint + Sell on (no. 33). What is not in the app is never told to the users.
 32. **Users hold only BNB, whatever network an offer is on** (owner 2026-12-29, `bot/nets.py`, `bot/relay.py`, `bot/foreign.py`).
     For Ethereum, Base, Arbitrum and Optimism the bot changes the BNB of one task into that network's coin through relay.link, mints, sells
     and changes it back, all in the user's own wallet. Such an offer shows in the app by itself with minting off, and **opens only when
@@ -137,3 +136,6 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
     no new orders, the waiting ones end, what is minted is sold at once. Offers from before this rule stay as they are.
     When an offer that is off begins to pay (cost of mint + sale at most 85 % of the reward, for a minute, and the site lets people
     mint), the owner is told in his own chat with the bot, once (`bot/profitwatch.py`). Nobody else is told, and nothing goes on by itself.
+34. **Nothing goes live by itself** (owner 2026-12-29: "ফাইল প্রজেক্টের ভিতরে নিয়ে করবা, পরে আমি বললে তখন আপডেট করবা ... কখনো লাইভ করে দিবা না সাথে সাথে").
+    Every change is written and tested in the project first and waits in this repository. He is told what is ready; the server is updated
+    (backup, one install, one restart) only after he has said so.

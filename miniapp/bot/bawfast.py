@@ -173,6 +173,24 @@ class Dead(Exception):
     """args[0]: the command had already reached the worker."""
 
 
+def _rate_file(save=None):
+    """The speed Binance was content with outlives a restart: the first three minutes after one were slower than needed.
+    Only where the bot runs (its data is next to this file)."""
+    f = os.path.join(HERE, "bawrate.json")
+    if not os.path.exists(os.path.join(HERE, "bot.db")):
+        return
+    try:
+        if save is None:
+            with open(f) as h:
+                _R["rate"] = min(_top(), max(LOW, float(json.load(h)["rate"])))
+        else:
+            with open(f + ".tmp", "w") as h:
+                json.dump({"rate": save}, h)
+            os.replace(f + ".tmp", f)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def _home():
     """Where a shared worker lives when it has nothing to do: a folder without a login."""
     p = os.path.join(tempfile.gettempdir(), "bawpool-%d" % os.getuid())
@@ -547,8 +565,12 @@ def warm_exec(slot, n=2):
 
 
 def _reap():
+    was = None
     while True:
         time.sleep(10)
+        if _R["rate"] != was:
+            was = _R["rate"]
+            _rate_file(was)
         try:
             now, out = time.time(), []
             with _L:
@@ -583,6 +605,7 @@ def _files():
 def install(names):
     global g
     _files()
+    _rate_file()
     g = names
     for k in ("run", "execute", "warm", "warm_exec"):
         OLD[k] = names[k]

@@ -31,3 +31,13 @@ move it. `wallet settings` says `abnormalTxnHandling: AutoReject`; it was not tr
   Ethereum, Arbitrum and Optimism, and a real mint and sale on any of the four, are not proven yet.
 - X Layer is left out: with `abnormalTxnHandling` = "NeedConfirmation" the wallet still refuses it (351803), even 0.01 OKB sent to itself.
 - Tests: `test_relay.py`, `test_foreign.py`.
+
+## Could our own contract do it where the four networks end? (looked at 2026-12-29, nothing built)
+Owner's idea: the user's BNB goes to our contract, the contract changes it through Relay, the coin comes to the user's wallet, mint, sale, BNB back.
+- Relay is not what is missing: it lists 59 networks, X Layer, Monad, Linea, Mantle, Polygon, Avalanche and Solana among them.
+- What is missing is the signature. The mint has to be sent **from the user's own wallet** on that network, and the Binance agent wallet refuses
+  every transaction on X Layer (351803) and has no address on Monad, Linea and Mantle (351721). With our contract the coin would arrive and
+  then lie there: the wallet could neither mint with it nor send it back.
+- It would also take users' money out of their wallets (no. 6 of the rules), and needs an audited contract.
+- Can be done: more networks the wallet accepts. Polygon was accepted in a preview; its way back has to be proven first with a small amount.
+- To be looked at per offer: whether its contract lets somebody else pay the mint **for** the user's address. Then our side could mint there.

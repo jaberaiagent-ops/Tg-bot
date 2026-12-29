@@ -76,12 +76,12 @@ def _post(host, body, timeout):
 
 def _pause(host, why):
     """why: "refused", "many" or "error"."""
-    first, most = {"refused": (60, 900), "many": (3, 60)}.get(why, (3, 3))
+    first, most = {"refused": (60, 3600), "many": (3, 60)}.get(why, (3, 3))
     with _L:
         until, was = _rest.get(host, (0, 0))
         if until > time.time():
             return
-        s = min(most, max(first, was * 2 if time.time() - until < 120 else 0))
+        s = min(most, max(first, was * 2 if why == "refused" or time.time() - until < 120 else 0))
         _rest[host] = (time.time() + s, s)
     if why == "refused" or s >= 24:
         print("rpcpool: %s %s, left alone for %ds" % (host, why, s), flush=True)
@@ -162,6 +162,9 @@ def _ask(method, params, timeout=20):
             _pause(host, "error")
             continue
         if isinstance(d, dict) and "result" in d:
+            r = _rest.get(host)
+            if r and r[1] >= 60 and time.time() > r[0]:
+                _rest.pop(host, None)       # it answers again: its long rests are forgotten
             if d["result"] is None and method == "eth_getTransactionReceipt":
                 nones += 1          # not there yet, or this node is behind: ask one more
                 if nones < 2:

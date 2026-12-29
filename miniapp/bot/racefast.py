@@ -258,6 +258,16 @@ class Race:
         except Exception:  # noqa: BLE001
             return True
 
+    def shut(self, now=None):
+        """The site closed the offer at its last look (fastwatch reads it every second or two): nothing is asked or sent
+        until it says open again. The orders themselves end some seconds later, and until then mints went on (29 Dec 2026)."""
+        p, u = sys.modules.get("partner"), sys.modules.get("upcoming")
+        try:
+            hit = p._SITE.get(self.offer)
+            return bool(hit and hit[1] and (now or time.time()) - hit[0] < 15 and u.shut(hit[1]))
+        except Exception:  # noqa: BLE001
+            return False
+
     def number(self, address):
         try:
             import orderflow
@@ -428,7 +438,7 @@ class Race:
                         return no("reward changed from $%.2f to $%.2f, nothing was minted" % (rw0, rw))
                 if left and now - min(left.values()) > SLOW and self.lanes(address):
                     self.back(address)
-                if now >= next_at and now >= self.asked + (GAP / self.races if self.turns() else 0) and self.due() and not self.hot() and len(left) < self.lanes(address) and self.quick(slot):
+                if now >= next_at and now >= self.asked + (GAP / self.races if self.turns() else 0) and self.due() and not self.shut() and not self.hot() and len(left) < self.lanes(address) and self.quick(slot):
                     self.asked = now
                     left[pool.submit(self.shot, slot, address, shares, bal)] = now
                     shots += 1
@@ -475,6 +485,10 @@ class Race:
                     if self.tm >= start or (late < CHANCE and self.gone()):
                         late += self.tm < start     # always late: take the chance, never starve
                         skipped += 1
+                        continue
+                    if self.shut():
+                        skipped += 1
+                        last = "the site has closed the offer"
                         continue
                     if not self.claim(start, address):
                         skipped += 1

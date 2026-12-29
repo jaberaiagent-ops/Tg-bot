@@ -3,6 +3,7 @@
 Telegram bot @vondopaybot and its mini app. Talk to the owner in simple Bengali, always.
 
 - `miniapp/RULES.md`: the owner's permanent rules. Read them before changing anything.
+- **Never put a change live at once** (owner 2026-12-29): write and test it here, tell the owner, install only after he says so.
 - `miniapp/project/TEAM.md`: how the ten heads work and what every one of them must keep to.
 - **When the owner reports problems, use the `problems` skill**: several problems at once are worked on at the
   same time, one head each, not one after the other. Then one install and one restart.

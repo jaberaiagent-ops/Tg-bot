@@ -24,7 +24,7 @@ description: Use whenever the owner reports one or more problems with the Vondo 
    server-only or secret on its way into the repository, a `bot.py` patch that does not fit. Then
    `LIVE=<out>/live python3 miniapp/tests/run_all.py`: all tests, with all fixes in.
    **During a running offer**: TEAM.md, "While an offer is running" (the live book first, a switch before a restart).
-7. **Install once.** A fresh full backup first. App-only changes: the app only. Bot restart only with no mint, sale, transfer or
+7. **Install once, and only after the owner has said so** (2026-12-29); until then the work waits in the repository. A fresh full backup first. App-only changes: the app only. Bot restart only with no mint, sale, transfer or
    withdrawal on its way, once for all fixes. Afterwards look: bot running, app answers, orders go on, no new errors.
    Something wrong: put the backup back at once, then look for the reason.
 8. **Tell the owner** in Bengali, a short table: problem, cause, repaired or not. Say plainly what is not repaired and what they decide.

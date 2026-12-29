@@ -1285,9 +1285,9 @@ function admWd(id,pay){const w=(ADM.open||[]).find(x=>String(x.id)===String(id))
  admAsk(at(pay?"cfp":"cfc").replace("{id}",w.id).replace("{a}",usd(w.amt)),()=>admSend({kind:"awd",id:w.id,do:pay?"ok":"no"}))}
 function admOf(id){const o=(ADM.offers||[]).find(x=>x.id===id);if(!o)return;
  admAsk(at("cfo").replace("{o}",o.name).replace("{s}",at(o.on?"off":"on")),()=>admSend({kind:"aof",offer:o.id,on:!o.on}))}
-const MSW={en:{m:"Mint + Sell",s:"Show",q:"{o}: turn Mint + Sell {s}?",w:"Not open yet. Turned on now, minting starts by itself when it opens.",n:"The bot cannot mint this one yet (another network or contract).",p:"Profit after mint + sell now ≈ "},
-bn:{m:"মিন্ট+সেল",s:"দেখানো",q:"{o}: মিন্ট+সেল {s} করবেন?",w:"এখনো খোলেনি। এখন চালু করলে খোলার সাথে সাথে মিন্ট শুরু হবে।",n:"এটায় বট এখনো মিন্ট করতে পারে না (অন্য নেটওয়ার্ক বা আলাদা কন্ট্রাক্ট)।",p:"মিন্ট+সেলের পর এখন থাকে ≈ "},
-zh:{m:"铸造+卖出",s:"显示",q:"{o}：{s}铸造+卖出？",w:"尚未开放。现在开启，开放后自动开始铸造。",n:"机器人暂不支持铸造（其他网络或合约）。",p:"铸造+卖出后目前约剩 "}},ms=k=>(MSW[S.lang]||MSW.en)[k];
+const MSW={en:{m:"Mint + Sell",s:"Show",q:"{o}: turn Mint + Sell {s}?",w:"Not open yet. Turned on now, minting starts by itself when it opens.",n:"Shown to users. New code is needed before it can be minted: tell Claude.",a:"New offer, Mint + Sell is off",p:"Profit after mint + sell now ≈ "},
+bn:{m:"মিন্ট+সেল",s:"দেখানো",q:"{o}: মিন্ট+সেল {s} করবেন?",w:"এখনো খোলেনি। এখন চালু করলে খোলার সাথে সাথে মিন্ট শুরু হবে।",n:"ইউজাররা দেখছে। মিন্ট করাতে নতুন কোড লাগবে: Claude-কে বলুন।",a:"নতুন অফার, মিন্ট+সেল বন্ধ আছে",p:"মিন্ট+সেলের পর এখন থাকে ≈ "},
+zh:{m:"铸造+卖出",s:"显示",q:"{o}：{s}铸造+卖出？",w:"尚未开放。现在开启，开放后自动开始铸造。",n:"用户可见。需要新代码才能铸造：请告诉 Claude。",a:"新任务，铸造+卖出已关闭",p:"铸造+卖出后目前约剩 "}},ms=k=>(MSW[S.lang]||MSW.en)[k];
 function admMint(id){const o=(ADM.offers||[]).find(x=>x.id===id);if(!o||!o.can)return;const on=!o.mint;
  admAsk(ms("q").replace("{o}",o.name).replace("{s}",at(on?"on":"off")),()=>actPost({kind:"amint",offer:o.id,on}).then(d=>{if(d&&d.ok){toast(ms("m")+": "+at(on?"on":"off"));reload()}else toast(aErr("x"))}).catch(()=>toast(aErr("x"))))}
 function admOffer(o,i){const x=OFX[o.id],p=x&&typeof x.loss==="number"?o.reward-x.loss:null;
@@ -1324,6 +1324,7 @@ function liveAdmin(){const A=ADM||{},sg=S.aseg||"ov",P=A.open||[],D=A.recent||[]
   h+=`${A.paused?`<p class="note" style="color:var(--warn);text-align:left">⏸ ${at("paused")}</p>`:""}<div id="arun">${admRun((A.live||{}).run)}</div><div id="alife">${admLife((A.live||{}).life)}</div><div class="tiles"><button data-aseg="wd"><b style="color:#f59e0b">${P.length} · ${usd(P.reduce((a,w)=>a+w.amt,0))}</b><span>${t("pendsum")} ›</span></button><button data-aseg="us"><b>${(A.users||0).toLocaleString()}</b><span>${t("users")} ›</span></button>
   <div><b>${A.tasks_today||0}</b><span>${at("tdy")}</span></div><div><b>${A.workers_today||0}</b><span>${at("wkr")}</span></div>
   <button data-aseg="of"><b style="color:#16c060">${on}</b><span>${t("liveof")} ›</span></button><button data-aseg="of"><b>${(A.offers||[]).length-on}</b><span>${t("offof")} ›</span></button></div>
+  ${(A.offers||[]).filter(o=>o.on&&!o.mint).slice(0,5).map(o=>`<button class="lvc secb" data-aseg="of">${ico("offers")}<span><b>${esc(o.name)}</b><small>${ms(o.can?"a":"n")}</small></span><i>›</i></button>`).join("")}
   <button class="lvc secb" data-aseg="sec">${ico("shield")}<span><b>${at("sec")}</b><small>${at("secn")}</small></span><i>›</i></button>
   <button class="btn ${A.paused?"y":""} sm" data-act="apause" style="margin:6px 0 14px">${at(A.paused?"resb":"pausb")}</button>
   <div class="aor"><div class="mid"><b>${at("wsw")}</b><small>${at("wsn")}</small></div><button class="tg" data-act="awdsw" aria-pressed="${!A.wdoff}" aria-label="on/off"></button></div>

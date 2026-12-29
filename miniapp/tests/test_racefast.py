@@ -89,6 +89,12 @@ r.feed(10, 101); r.feed(20, 102.5); ok("one change is enough", not r.blind(102.6
 for w in ("This transaction exceeds the developer mode daily limit (1000 USDT).", "Developer mode is not enabled. Please enable it"):
     ch = Chain(others=False); g = engine(ch); g["wallet"].preview = lambda *a, w=w: {"__error": w}; t0 = time.time(); x = g["mint_fast"]("s", "lim")
     ok("the wallet itself refuses: told at once, line free", w[:30] in x["err"] and time.time() - t0 < 4 and "lim" not in g["_race"].now_in, x["err"])
+# the site closes in the middle: nothing is asked or sent any more, and it goes on when it opens again
+SITE = {"o": (time.time(), {"off": True})}; sys.modules["partner"] = types.SimpleNamespace(_SITE=SITE); sys.modules["upcoming"] = types.SimpleNamespace(shut=lambda c: bool(c.get("off")))
+ch = Chain(others=False); g = engine(ch); o = {}; t = threading.Thread(target=user, args=(g, ch, "c", o)); t.start(); time.sleep(2.5)
+ok("the site has closed: nothing asked, nothing sent", ch.n == 0 and not ch.sent and t.is_alive(), (ch.n, ch.sent)); SITE["o"] = (time.time(), {"off": False}); t.join(12)
+ok("... open again: minted", bool(o.get("c") and o["c"][0]), o); SITE["o"] = (time.time() - 60, {"off": True}); ok("an old look at the site stops nobody", not g["_race"].shut())
+del sys.modules["partner"], sys.modules["upcoming"]
 ch = Chain(others=False); g = engine(ch, {"race": 0}); ok("switch off", g["mint"]("s", "a") == {"old": 1})
 ch = Chain(others=False); g = engine(ch); g["jager"] = types.SimpleNamespace(rpc=lambda m, p: {"code": 3, "data": "0xb7920101"})
 x = g["mint"]("s", "used"); ok("a wallet that already minted is told at once", "quota" in x["err"] and ch.n == 0, x["err"])

@@ -115,7 +115,7 @@ ao.start_threads = lambda e: None
 ok("seen on the list: shown as coming, not open", upcoming.classify(P, C)[0] == "soon", upcoming.classify(P, C))
 ok("... what it takes is shown in BNB", abs(upcoming.first_sale(C)["cost"] - .065) < .002 and upcoming.first_sale(C)["reward"] == 5.8, upcoming.first_sale(C))
 line = upcoming.hold(lumwatch, P, C); ok("... the owner hears where to put it on", "অ্যাডমিন প্যানেল" in line, line)
-ok("... the channel may announce it (we can do it)", upcoming._fits(lumwatch, C) is True)
+ok("... the owner's switch works for it", upcoming._fits(lumwatch, C) is True)
 ent, why = ao.create(P, C, PAY); ok("without the owner's yes it is not opened", ent is None and "yes" in why and not offerreg.get("foxbase"), why)
 X = dict(C, ui_caps={"chain_id": 196}); ok("a network the wallets cannot use: shown, not built", upcoming.classify(P, X)[0] == "soon" and ao.create(P, X, PAY)[0] is None and "মিন্ট করতে পারে না" in upcoming.hold(lumwatch, P, X))
 ent, why = ao.create(P, C, PAY, commit=False); ok("it can be built beforehand", bool(ent) and why == "ready", why)
