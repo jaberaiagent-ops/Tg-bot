@@ -173,7 +173,7 @@ def cards(now):
         c.close()
     n = [x[1] for x in rows("SELECT 'm'||mint_hash, '#'||id FROM orders WHERE status='done' AND mint_hash LIKE '0x%' AND sell_hash LIKE '0x%'"
                             " AND updated BETWEEN ? AND ? UNION ALL SELECT 'w'||id, 'উইথড্র '||id FROM withdrawals WHERE status='done'"
-                            " AND updated BETWEEN ? AND ?", *(max(have["floor"], now - 86400), now - 2400) * 2)
+                            " AND updated BETWEEN ? AND ?", *(max(have.get("floor") or 0, now - 86400), now - 2400) * 2)
          if x[0] not in have and not rows("SELECT 1 FROM meta WHERE k=?", "chpost:" + x[0])]
     if n:
         return "চ্যানেলে কার্ড যায়নি", "%d টা কার্ড বাকি (%s)।" % (len(n), ", ".join(n[:6])), "মিন্ট, সেল, রিওয়ার্ড ঠিক আছে।", CLAUDE
@@ -181,9 +181,45 @@ def cards(now):
         return "চ্যানেলের কার্ডের সার্ভার বন্ধ", "আলাদা সার্ভারটা ১৫ মিনিট ধরে চলছে না।", "এখন বট নিজে কার্ড পাঠাচ্ছে।", CLAUDE
 
 
+# ---- 2026-12-29: what would go unseen with a thousand wallets
+def asks(now):
+    """What people tap in the app waits in the spool for the bot. It takes them within a second."""
+    old = [f for f in os.listdir(D + "/vondoapp/spool") if f.endswith(".req") and f.split("_")[0].isdigit()
+           and now - int(f.split("_")[0]) / 1000.0 > 90]
+    if old:
+        return ("অ্যাপের কাজ জমে আছে", "অ্যাপে চাপা %d টা কাজ দেড় মিনিটের বেশি ধরে বট নেয়নি।" % len(old),
+                "বট চালু, কিন্তু অ্যাপের কাজ নিচ্ছে না।", CLAUDE)
+
+
+def hang(now):
+    """An offer that is over leaves no order waiting (the owner's rule): the bot ends them at once."""
+    on = live()
+    q = [r for r in rows("SELECT id, offer FROM orders WHERE status='queued' AND created<? ORDER BY id", now - 300) if r[1] not in on]
+    if q:
+        return ("বন্ধ অফারে অর্ডার ঝুলে আছে", "%d টা অর্ডার (প্রথমটা #%s, %s) ৫ মিনিটের বেশি লাইনে, অথচ অফারটা চালু নেই।" % (
+            len(q), q[0][0], str(q[0][1]).upper()), "বট এগুলো নিজে বাতিল করেনি।", CLAUDE)
+
+
+def room(now):
+    with open(E("MEM", "/proc/meminfo")) as f:
+        free = int(f.read().split("MemAvailable:")[1].split()[0]) // 1024
+    if free < 350:
+        return "সার্ভারের মেমরি প্রায় শেষ", "মাত্র %d MB খালি।" % free, "বট চলছে, তবে ধীর হতে পারে বা বন্ধ হয়ে যেতে পারে।", CLAUDE
+
+
+def book(now):
+    """The database's side file is emptied all the time; one that only grows means something holds it, and reads get slow."""
+    try:
+        mb = os.path.getsize(A + "bot.db-wal") >> 20
+    except OSError:
+        return None
+    if mb >= 150:
+        return "ডাটাবেসের পাশের ফাইল বড় হয়ে যাচ্ছে", "এখন %d MB (সাধারণত ১০-এর নিচে)।" % mb, "বট চলছে; এভাবে বাড়লে ধীর হবে।", CLAUDE
+
+
 QUICK = [pulse, app]
-HEADS = [files, lost, disk, offers, speed, sell, helper, money, wallets, payouts, cards]
-HOLD = {"pulse": 0, "app": 55}      # so many seconds it has to be wrong before the owner hears of it (0: counted in the head itself)
+HEADS = [files, lost, disk, offers, speed, sell, helper, money, wallets, payouts, cards, asks, hang, room, book]
+HOLD = {"pulse": 0, "app": 55, "room": 120}      # so many seconds it has to be wrong before the owner hears of it (0: counted in the head itself)
 
 
 def tg(method, **kw):
@@ -215,32 +251,45 @@ def lasted(sec):
     return "%d ঘণ্টা %d মিনিট" % (m // 60, m % 60) if m >= 60 else "%d মিনিট" % m if m else "১ মিনিটের কম"
 
 
+def judge(st, k, bad, now, say, hold):
+    """st[k] = [times wrong, told at, times right, wrong since]: told when wrong twice in a row and for `hold` seconds,
+    once a day at most; and once when it is right again."""
+    s = st.setdefault(k, [0, 0, 0, 0])
+    if bad:
+        if not s[0] and not s[1]:
+            s[3] = now
+        s[0], s[2] = s[0] + 1, 0
+        if s[0] >= 2 and now - s[3] >= hold and now - s[1] > 86400 and say(words(bad)):
+            s[1] = now
+            print(k, "told", flush=True)
+    else:
+        s[0], s[2] = 0, s[2] + 1
+        if s[1] and s[2] >= 4 and say("✅ ঠিক হয়েছে: %s\n\nসমস্যা ছিল %s।" % (name(k), lasted(now - s[3]))):
+            s[1] = 0
+
+
 def turn(st, now, say, heads=HEADS):
-    """st: name -> [times wrong, told at, times right, wrong since]"""
+    """A look that fails is no alarm. A look that keeps failing is one of its own (k + "!"): a watchman who cannot see
+    guards nothing, and nobody would know (2026-12-29)."""
     for h in heads:
         k = h.__name__
-        s = st.setdefault(k, [0, 0, 0, 0])
         try:
-            bad = h(now)
+            bad, blind = h(now), None
         except Exception as e:  # noqa: BLE001
             print(k, type(e).__name__, str(e)[:80], flush=True)
-            continue
-        if bad:
-            if not s[0] and not s[1]:
-                s[3] = now
-            s[0], s[2] = s[0] + 1, 0
-            if s[0] >= 2 and now - s[3] >= HOLD.get(k, 0) and now - s[1] > 86400 and say(words(bad)):
-                s[1] = now
-                print(k, "told", flush=True)
-        else:
-            s[0], s[2] = 0, s[2] + 1
-            if s[1] and s[2] >= 4 and say("✅ ঠিক হয়েছে: %s\n\nসমস্যা ছিল %s।" % (NAMES.get(k, k), lasted(now - s[3]))):
-                s[1] = 0
+            blind = ("পাহারাদার দেখতে পাচ্ছে না", "«%s» অংশটা সে পড়তে পারছে না (%s)।" % (NAMES.get(k, k), type(e).__name__),
+                     "বট নিজের মতো চলছে। শুধু এই পাহারাটা এখন অন্ধ।", CLAUDE)
+        judge(st, k + "!", blind, now, say, BLIND)
+        if not blind:
+            judge(st, k, bad, now, say, HOLD.get(k, 0))
 
 
+BLIND = 600     # so long a look has to fail before the owner hears that the watchman is blind there
+name = lambda k: "পাহারা «%s»" % NAMES.get(k[:-1], k[:-1]) if k.endswith("!") else NAMES.get(k, k)  # noqa: E731
 CLAUDE = "Claude-কে বলুন।"
 NAMES = dict(files="ব্যাকআপ", lost="দরকারি ফাইল", disk="সার্ভারের জায়গা", pulse="বট", app="মিনি অ্যাপ", offers="অফারের আপডেট", speed="মিন্ট",
-             sell="সেল", helper="সেলের পাহারাদার", money="রিওয়ার্ড", wallets="ওয়ালেটের লগইন", payouts="উইথড্র", cards="চ্যানেলের কার্ড")
+             sell="সেল", helper="সেলের পাহারাদার", money="রিওয়ার্ড", wallets="ওয়ালেটের লগইন", payouts="উইথড্র", cards="চ্যানেলের কার্ড",
+             asks="অ্যাপের কাজ", hang="ঝুলে থাকা অর্ডার", room="মেমরি", book="ডাটাবেস")
 
 if __name__ == "__main__":
     st, n = {}, 0

@@ -2,7 +2,8 @@
 import json, os, sqlite3, sys, tempfile
 T = tempfile.mkdtemp(); D, B = T + "/d", T + "/b"
 for p in (D + "/agentbot", D + "/vondoapp/spool", B): os.makedirs(p)
-os.makedirs(T + "/say"); os.environ.update(SAY=T + "/say", CARDS=T + "/c", SRC=D, BK=B, URL="", OWNER="1")
+os.makedirs(T + "/say"); os.environ.update(SAY=T + "/say", CARDS=T + "/c", SRC=D, BK=B, URL="", OWNER="1", MEM=T + "/mem")
+open(T + "/mem", "w").write("MemTotal: 8000000 kB\nMemAvailable:   6000000 kB\n")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "project")); import watch as W
 bad = 0
 def ok(n, c, x=""):
@@ -53,5 +54,22 @@ def alive(t): w(T + "/c/alive", ""); os.utime(T + "/c/alive", (t, t))
 alive(N); ok("cards: nothing to do", W.cards(N) is None, W.cards(N))
 x("insert into orders values(71,1,'w','done','0xaa',null,?,?,'a','0xbb')", N - 3100, N - 3000); ok("a task without a card for 50 minutes", "#71" in (W.cards(N) or " ")[1]); ok("20 minutes: still time", W.cards(N - 1800) is None)
 k.execute("insert into card values('m0xaa','done',1,5)"); k.commit(); ok("it has its card", W.cards(N) is None); alive(N - 1000); ok("the cards container is dead", W.cards(N))
+# ---- 2026-12-29: a watchman who cannot see says so, once, and says when he sees again
+said, st, on[0] = [], {}, "x"; go(19); ok("blind for 9 minutes: silent", not said, said); go(3); ok("blind for 10: one message", len(said) == 1 and "দেখতে পাচ্ছে না" in said[0] and "OSError" in said[0], said)
+go(50); ok("... and only one", len(said) == 1); on[0] = BAD; go(4); ok("he sees again, and what he sees is wrong: both are told", len(said) == 3 and said[1].startswith("⚠️ bad") and said[2].startswith("✅") and "পাহারা" in said[2], said)
+on[0] = None; go(5); ok("all well again", len(said) == 4 and said[3].startswith("✅"), said)
+k.execute("delete from card where k='floor'"); k.commit(); alive(N); ok("a card list without its first line is read all the same", W.cards(N) is None)
+# ---- 2026-12-29: taps nobody takes, orders on a closed offer, memory, the database's side file
+SP = D + "/vondoapp/spool/"; x("delete from orders"); req = lambda t: w(SP + "%d_7_ab12cd.req" % (t * 1000), "{}")
+w(SP + "res_1.json", "{}"); w(SP + ".x.req.tmp", ""); req(N - 30); ok("a tap of 30 s ago: the bot is at it", W.asks(N) is None)
+req(N - 100); req(N - 200); ok("taps the bot does not take", "2 টা" in W.asks(N)[1], W.asks(N)); [os.remove(SP + f) for f in os.listdir(SP) if f.endswith(".req")]; ok("... taken", W.asks(N) is None)
+off(True, N); x("insert into orders values(80,1,'w','queued',null,null,?,?,'a',null)", N - 900, N); ok("a line on an open offer is no trouble", W.hang(N) is None)
+x("insert into orders values(81,1,'w','holding','0x1',null,?,?,'b',null)", N - 900, N); x("insert into orders values(82,1,'w','queued',null,null,?,?,'b',null)", N - 100, N); ok("closed offer: a fresh order has its five minutes, one that waits for its pool is none", W.hang(N) is None)
+x("insert into orders values(83,1,'w','queued',null,null,?,?,'b',null)", N - 400, N); q = W.hang(N); ok("an order left on a closed offer", "#83" in q[1] and "1 টা" in q[1] and "B" in q[1], q)
+off(False, N); ok("the offer goes off: its line is seen after five minutes", "2 টা" in W.hang(N)[1] and "#80" in W.hang(N)[1]); off(True, N); x("delete from orders")
+ok("memory fine", W.room(N) is None); w(T + "/mem", "MemTotal: 8000000 kB\nMemAvailable:   204800 kB\n"); ok("memory nearly gone", "200 MB" in W.room(N)[1], W.room(N)); w(T + "/mem", "MemAvailable: 6000000 kB\n")
+ok("no side file: fine", W.book(N) is None); f = open(A + "bot.db-wal", "wb"); f.truncate(20 << 20); f.close(); ok("20 MB: fine", W.book(N) is None)
+f = open(A + "bot.db-wal", "wb"); f.truncate(160 << 20); f.close(); ok("it only grows", "160 MB" in W.book(N)[1]); os.remove(A + "bot.db-wal")
+ok("every head has its name for the owner", all(h.__name__ in W.NAMES for h in W.HEADS + W.QUICK))
 src = open(W.__file__, encoding="utf-8").read(); ok("reads only", "mode=ro" in src and not any(k in src for k in ("UPDATE ", "INSERT ", "DELETE ", "os.remove", '"w"')))
 print("FAILED" if bad else "ALL GOOD"); sys.exit(bool(bad))

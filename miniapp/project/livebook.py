@@ -69,9 +69,21 @@ def count(b, now):
     wd = {s: [c, round(a or 0, 2)] for s, c, a in b.q("SELECT status, count(*), sum(amount) FROM withdrawals WHERE updated>=?"
                                                       " OR status NOT IN ('done','failed') GROUP BY status", day)}
     ow = b.one("SELECT COALESCE(sum(delta),0) FROM ledger WHERE status<>'void' AND tg_id=?", OWNER)
+    mints, many = {}, b.q("SELECT count(*), max(k) FROM (SELECT count(*) k FROM orders WHERE status IN ('queued','running')"
+                          " GROUP BY tg_id HAVING count(*)>1)")[0]
+    try:        # every mint sent is a line in mint_guard; "reverted" = another bot had the serial first
+        for o, sent, lost, s60, l60 in b.q("SELECT offer, count(*), SUM(state='reverted'), SUM(at>?), SUM(at>? AND state='reverted')"
+                                           " FROM mint_guard WHERE at>=? GROUP BY offer", n - 60, n - 60, day):
+            mints[o] = {"sent": sent, "lost": lost or 0, "min": [(s60 or 0) - (l60 or 0), l60 or 0], "best": [0, 0]}
+        for o, m, k in b.q("SELECT offer, at/60, count(*) FROM mint_guard WHERE at>=? AND state<>'reverted' GROUP BY offer, at/60", day):
+            if k > mints[o]["best"][0]:
+                mints[o]["best"] = [k, m * 60]
+    except sqlite3.OperationalError:
+        pass
     return {"users": b.one("SELECT count(*) FROM users"), "new_today": b.one("SELECT count(*) FROM users WHERE created>=?", day),
             "with_wallet": act, "wallets": wal, "workers_today": b.one("SELECT count(DISTINCT tg_id) FROM orders WHERE created>=?", day),
             "running": run, "today": t, "done10": ten.get("done", 0), "fail10": ten.get("failed", 0),
+            "mints": mints, "many": [many[0], many[1] or 0],
             "secs": secs[len(secs) // 2] if secs else None, "wd": wd,
             "bal": round(b.one("SELECT sum(delta) FROM ledger WHERE status<>'void'") - ow, 2),
             "bal_people": b.one("SELECT count(*) FROM (SELECT 1 FROM ledger WHERE status<>'void' AND tg_id<>?"
@@ -146,11 +158,17 @@ def text(s, now):
         g("vault"), g("bal"), g("bal_people"), "?" if more is None else more, g("paid_today"), g("wd")))
     r, t = s.get("running") or {}, s.get("today") or {}
     L.append("orders now %d %s | 10 min: done %s cancelled %s | one task %ss" % (sum(map(sum, r.values())), r or "", g("done10"), g("fail10"), g("secs")))
-    of = s.get("offers") or {}
+    if (s.get("many") or [0])[0]:
+        L.append("several orders at once: %d people, the most %d" % tuple(s["many"]))
+    of, mi = s.get("offers") or {}, s.get("mints") or {}
     for i in dict.fromkeys(list(of) + list(t)):
-        o, x = of.get(i) or {}, t.get(i) or [0, 0, 0]
+        o, x, m = of.get(i) or {}, t.get(i) or [0, 0, 0], mi.get(i)
         L.append("%s%s: today done %s cancelled %s people %s%s" % (i, "" if i in of else " (closed)", x[0], x[1], x[2],
                  " | reward $%s left %s%%" % (o.get("reward"), o.get("left")) if o else ""))
+        if m:       # how the race goes: what a question after an offer is about
+            L.append("  mints sent today %d, lost to others %d | last minute: held %d lost %d | best minute %d%s" % (
+                m["sent"], m["lost"], m["min"][0], m["min"][1], m["best"][0],
+                time.strftime(" at %H:%M", time.gmtime(m["best"][1] + BD)) if m["best"][0] else ""))
     return "\n".join(L)
 
 

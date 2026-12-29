@@ -35,4 +35,14 @@ for e in ("", "-wal", "-shm"):
 d = sqlite3.connect(A + "bot.db"); c.backup(d); d.execute("delete from users where tg_id=9"); d.commit(); B.turn(b, s, at, N + 303, lambda: {}, say); ok("another file in its place: opened again", s["users"] == 4, s["users"])
 open(A + "bot.heartbeat", "w").write("0"); B.turn(b, s, at, N + 340, lambda: {}, say); ok("bot off is shown", "bot OFF" in said[-1], said[-1]); ok("reads only", "mode=ro" in open(B.__file__).read())
 z = time.time(); [b.changed(N + 303) for _ in range(1000)]; ok("the question every second costs nothing", time.time() - z < .3, time.time() - z)
+# ---- 2026-12-29: how the race goes, and people with several orders at once
+ok("no mint list in the database: counted all the same", s.get("mints") == {} and s["many"] == [0, 0], (s.get("mints"), s.get("many")))
+d.execute("create table mint_guard(hash,offer,address,reward,at,state,ord)")
+for i, (at_, stt) in enumerate([(N + 340, "ok"), (N + 345, "ok"), (N + 350, "reverted"), (N + 200, "ok"), (N + 201, "ok"), (N + 202, "ok"), (N + 203, "rescued"), (N + 204, "reverted"), (N - 90000, "ok")]):
+    d.execute("insert into mint_guard values(?,?,?,?,?,?,?)", ("0xSECRET%d" % i, "a", "0xSECRET", 1, at_, stt, i))
+for t_ in (2, 2, 2, 3, 3, 4): d.execute("insert into orders(tg_id,status,mint_hash,created,updated,offer) values(?,'queued',null,?,?,'a')", (t_, N, N))
+d.commit(); said.clear(); B.turn(b, s, at, N + 380, lambda: {}, say); m = s["mints"]["a"]
+ok("mints of today: sent, lost, the last minute, the best minute", (m["sent"], m["lost"], m["min"], m["best"][0]) == (8, 2, [2, 1], 4), m)
+ok("several orders at once: how many people, the most of one", s["many"] == [2, 4], s["many"])
+t = said[-1]; ok("said in the log, without a name or wallet", "mints sent today 8, lost to others 2 | last minute: held 2 lost 1 | best minute 4 at " in t and "several orders at once: 2 people, the most 4" in t and "SECRET" not in t and len(t) < 1100, t)
 print("FAILED" if bad else "ALL GOOD"); sys.exit(bool(bad))
