@@ -27,7 +27,7 @@ move it. `wallet settings` says `abnormalTxnHandling: AutoReject`; it was not tr
   over after a stop, a failed mint or a refund; it waits while the order works or its tokens are unsold. The API key goes to `/opt/data/relay.key` on the server.
 - `bot/foreign.py` an offer has two files: the usual engine counting in ETH, and its face counting in BNB, which is what everything else asks.
 - Measured there and back for 0.12 BNB: Ethereum 1.26 %, Optimism 1.16 %, Base 1.16 %, Arbitrum 1.18 %, plus the network's gas.
-- Not proven with real money yet: before the first offer of a network opens, one small real task in a test wallet.
-- X Layer is left out as long as the wallet refuses it. `abnormalTxnHandling` can be set to "Need Confirmation" by the wallet's owner in the Binance app only;
-  whether that opens X Layer is to be tried.
+- Proven with real money (2026-12-29, Base, about $3 there and back, owner's own wallet, no mint in between): 7.7 s there, 5.6 s back, cost $0.08.
+  Ethereum, Arbitrum and Optimism, and a real mint and sale on any of the four, are not proven yet.
+- X Layer is left out: with `abnormalTxnHandling` = "NeedConfirmation" the wallet still refuses it (351803), even 0.01 OKB sent to itself.
 - Tests: `test_relay.py`, `test_foreign.py`.
