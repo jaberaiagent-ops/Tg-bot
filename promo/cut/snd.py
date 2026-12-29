@@ -18,13 +18,13 @@ def cut(t,g,pan,soft=1.,crisp=1.,rise=.105,wood=1.):
     q=T(.12);put(t+.004,(np.sin(2*np.pi*r.uniform(150,172)*q)*np.exp(-q*46)*.55+.16*nz(.12,1200,4200)*np.exp(-q*160))*g*wood,1,pan)
 for si,s in enumerate(stages):
     dt=s['dt'];m=s['n'];a0,b0=s['tc'][0],s['tc'][-1]
-    ts=s['tc'] if dt>.11 else np.arange(a0,b0+.02,STROKE)
+    ts=s['tc'] if dt>.10 else np.arange(a0,b0+.02,STROKE)
     for t in ts:
         x=(t-a0)/(b0-a0) if b0>a0 else .5;pan=(-.45+.9*x) if s['ax']=='x' else .1
-        if m<=2: cut(t,r.uniform(.95,1.05),pan,1.15,.9,.15)
+        if m<=2: cut(t,r.uniform(.95,1.05),pan,1.2,.75,.17)
         elif m<=8: cut(t,r.uniform(.86,1.0),pan,1.,1.,.115 if m==4 else .10,.9)
         elif m==16: cut(t,r.uniform(.70,.84),pan,.9,1.,.07,.7)
-        else: cut(t,r.uniform(.60,.76)*{32:1.,64:.92,128:.84}[m],pan,.8,1.05,.085,.42)
+        else: cut(t,r.uniform(.60,.76)*{32:.90,64:.78,128:.68}[m],pan,.9,.85,.105,.32)
     if si: d=.30;q=T(d);put(a0-.40,nz(d,500,2200)*np.sin(np.pi*q/d)**2*.035)
 d=SW1-SW0;q=T(d);put(SW0,nz(d,2500,9000)*(q/d)**1.6*np.minimum(1,(d-q)/.03)*.09)
 cut(SW1,.9,0,1.2,.5,.08,1.3)

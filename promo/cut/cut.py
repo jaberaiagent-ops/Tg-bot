@@ -4,12 +4,12 @@ import numpy as np
 D=os.environ.get('CUT_DIR') or os.getcwd()
 FPS=60
 # ---------------------------------------------------------------- timeline
-DT={1:.55,2:.60,4:.40,8:.25,16:.115,32:.056,64:.0285,128:.0142};TR=.44;STROKE=.165
+DT={1:.6,2:.80,4:.52,8:.31,16:.145,32:.074,64:.0365,128:.0182};TR=.62;STROKE=.20
 stages=[];t=.55
 nx=ny=1
 while nx<256 or ny<256:
     ax='x' if nx==ny else 'y';n=nx if ax=='x' else ny;dt=DT[n]
-    first=t+(.30 if n>1 else .36);tc=first+dt*np.arange(n)
+    first=t+(.30 if n>1 else .42);tc=first+dt*np.arange(n)
     stages.append(dict(ax=ax,n=n,m=ny if ax=='x' else nx,tc=tc,dt=dt,t0=t,t1=tc[-1]+.10));t=tc[-1]+.10+TR-.30
     if ax=='x': nx*=2
     else: ny*=2
@@ -29,26 +29,26 @@ def level(nx,ny):
     if p<=0: return A.mean((1,3))
     w=(A.max(4,keepdims=True)-.8*A.min(4,keepdims=True)+.003)**(1.6*p);return (A*w).sum((1,3))/w.sum((1,3))
 # ---------------------------------------------------------------- rounded box template
-def template(m):
-    a=np.tan(np.linspace(0,np.pi/4,m));p=np.r_[-a[::-1],a];sg=np.r_[-np.ones(m),np.ones(m)];V={};F=[]
+def template(m,K=0):
+    a=np.tan(np.linspace(0,np.pi/4,m));p=np.r_[-a[::-1],np.zeros(K),a];sg=np.r_[-np.ones(m),np.linspace(-1,1,K+2)[1:-1],np.ones(m)];V={};F=[]
     N=[];S=[]
     for axis in range(3):
         for s in(1,-1):
             if axis==2 and s==-1: continue
-            idx=np.zeros((2*m,2*m),int)
-            for i in range(2*m):
-                for j in range(2*m):
+            n2=2*m+K;idx=np.zeros((n2,n2),int)
+            for i in range(n2):
+                for j in range(n2):
                     v=np.zeros(3);g=np.zeros(3);o=[k for k in range(3) if k!=axis];v[axis]=s;g[axis]=s;v[o[0]]=p[i];v[o[1]]=p[j];g[o[0]]=sg[i];g[o[1]]=sg[j]
-                    v/=np.linalg.norm(v);key=tuple(np.round(v,5)+0.)+tuple(g)
+                    v/=np.linalg.norm(v);key=tuple(np.round(v,5)+0.)+tuple(np.round(g,5))
                     if key not in V: V[key]=len(N);N.append(v);S.append(g)
                     idx[i,j]=V[key]
-            for i in range(2*m-1):
-                for j in range(2*m-1):
+            for i in range(n2-1):
+                for j in range(n2-1):
                     q=[idx[i,j],idx[i+1,j],idx[i+1,j+1],idx[i,j+1]]
                     n=np.zeros(3);n[axis]=s;o=[k for k in range(3) if k!=axis];e1=np.zeros(3);e1[o[0]]=1;e2=np.zeros(3);e2[o[1]]=1
                     F.append(q if np.dot(np.cross(e1,e2),n)>0 else q[::-1])
     return np.array(N,np.float32),np.array(S,np.float32),np.array(F,np.int32)
-TP={m:template(m) for m in(7,4,2,1)}
+TP={m:template(m) for m in(4,2,1)};TP[9]=template(6,16);TP[8]=template(5,7)
 # ---------------------------------------------------------------- cells at time t
 def cells(t):
     k=0
@@ -66,50 +66,63 @@ def cells(t):
     A,B=np.meshgrid(c,-1+(np.arange(m)+.5)*2/m);HA=np.broadcast_to(h,A.shape);HO=np.full(A.shape,1/m)
     X,Y,HX,HY=(A,B,HA,HO) if ax=='x' else (B,A,HO,HA)
     return [v.ravel().astype(np.float32) for v in(X,Y,HX,HY)]+[col.reshape(-1,3)]
+LEAD=.36;DENT=.12
+def soft(n): return {1:1.,2:1.,4:.85,8:.60,16:.34,32:.16,64:.08,128:.04}[n]
 def knife(t):
     """edge position across the cut, height of the edge, heading, pitch"""
     def inside(s,t):
-        tc,n,dt=s['tc'],s['n'],s['dt'];w=2/n;px=-1+w*(np.arange(n)+.5);lift=min(.62,dt*2.1) if dt>.06 else 0.
+        tc,n,dt=s['tc'],s['n'],s['dt'];w=2/n;px=-1+w*(np.arange(n)+.5);dent=DENT*soft(n)
+        def down(tau,top,lead):                          # tau = time to the cut (negative before it)
+            if tau<-.15: return HB+(top-HB)*(1-float(ss(-lead,-.15,tau))**1.0)
+            if tau<-.035: return HB-dent*cl((tau+.15)/.115)**1.3
+            return (HB-dent)*(1-cl((tau+.035)/.035))
         i=int(np.clip(np.searchsorted(tc,t,side='right')-1,-1,n-1))
-        if i<0: u=(t-(tc[0]-.16))/.16;return px[0],HB+.45*(1-cl(u)**2)-(HB+.0)*cl(u)**2*1.0+0.0,1-cl(u)
-        if i==n-1: u=cl((t-tc[-1])/.16);return px[-1],(HB+.5)*u*u,u
+        if i<0: return px[0],down(t-tc[0],HB+.42,LEAD),1-float(ss(-LEAD,-.12,t-tc[0]))
+        if i==n-1: u=float(ss(.05,.20,t-tc[-1]));return px[-1],(HB+.42)*u,u
         u=(t-tc[i])/dt
-        if lift==0: return px[i]+(px[i+1]-px[i])*u,0.012,0.
-        z=(HB*.55+lift)*math.sin(math.pi*min(1,max(0,u)))**.8 if dt>.1 else (HB*.5+lift)*math.sin(math.pi*u)
-        return px[i]+(px[i+1]-px[i])*float(ss(.18,.82,u)),z,math.sin(math.pi*u)*min(1,dt*2.5)
+        if dt<.10: return px[i]+(px[i+1]-px[i])*u,0.012,0.
+        if dt<.25:
+            return px[i]+(px[i+1]-px[i])*float(ss(.18,.82,u)),(HB*.5+dt*1.9)*math.sin(math.pi*u),math.sin(math.pi*u)*.35
+        top=HB+min(.42,dt*.62);a=t-tc[i];up=.05+.30*(dt-.15);z=top*float(ss(.05,up,a)) if a<up else down(t-tc[i+1],top,min(.36,dt-up))
+        return px[i]+(px[i+1]-px[i])*float(ss(.12,1-.17/dt,u)),z,float(ss(.05,up,a)*(1-ss(up,dt-.13,a)))
     def pose(k,t):
         s=stages[k];p,z,q=inside(s,t);p=p if s['ax']=='x' else -p;return np.array([p if s['ax']=='x' else 0.,0. if s['ax']=='x' else p,max(z,.004),-90. if s['ax']=='x' else 180.,q])
     a=-9.
     for k,s in enumerate(stages):
-        lo=s['tc'][0]-.16;hi=s['tc'][-1]+.10
+        lo=s['tc'][0]-LEAD;hi=s['tc'][-1]+.20
         if t<lo:
             q1=pose(k,lo)
             if k==0: q0=np.array([1.9,-.6,1.3,-62.,1.]);T0=.0
-            else: q0=pose(k-1,stages[k-1]['tc'][-1]+.10);T0=stages[k-1]['tc'][-1]+.10
+            else: q0=pose(k-1,stages[k-1]['tc'][-1]+.20);T0=stages[k-1]['tc'][-1]+.20
             u=float(ss(T0,lo,t))
             if k and q0[3]<0: q0[3]=270.
             r=q0*(1-u)+q1*u
             if k and q1[3]<0: r[3]=q0[3]*(1-u)+270.*u
             r[2]+=.34*math.sin(math.pi*u)*(k>0);return r
         if t<=hi: return pose(k,t)
-    q0=pose(len(stages)-1,stages[-1]['tc'][-1]+.10);u=float(ss(hi,hi+.5,t))**1.0;return q0+(np.array([3.6,-1.2,1.6,215.,1.])-q0)*u
-def wobble(X,Y,t):
-    dx=np.zeros_like(X);dy=np.zeros_like(X);sz=np.ones_like(X)
+    q0=pose(len(stages)-1,stages[-1]['tc'][-1]+.20);u=float(ss(hi,hi+.5,t))**1.0;return q0+(np.array([3.6,-1.2,1.6,215.,1.])-q0)*u
+def field(X,Y,Z,t):
+    """soft body: the blade dents the block, the halves spring apart, then a wave runs through it. Z = height 0..1 (the base sticks to the table)"""
+    dx=np.zeros_like(X);dy=np.zeros_like(X);dz=np.zeros_like(X)
     for s in stages:
-        if s['tc'][0]>t or s['tc'][-1]<t-.9: continue
-        n=s['n'];P=X if s['ax']=='x' else Y;sel=[i for i in range(n) if 0<t-s['tc'][i]<.9]
-        if len(sel)>8: sel=sel[-8:]
-        amp=.030/n**.62
+        if s['tc'][0]-.15>t or s['tc'][-1]<t-1.3: continue
+        n=s['n'];k=soft(n);P=X if s['ax']=='x' else Y;sel=[i for i in range(n) if -.15<t-s['tc'][i]<1.3]
+        if n>=16: sel=[i for i in sel if t-s['tc'][i]<.5 and (t>=s['tc'][i])][-7:]
         for i in sel:
-            p=-1+(i+.5)*2/n;p=p if s['ax']=='x' else -p;tau=t-s['tc'][i];d=P-p;e=math.exp(-6.2*tau)*math.sin(19*tau);b=math.exp(-tau/.05)*.011/n**.4
-            f=np.sign(d)*np.exp(-abs(d)/(.30/n**.3))*(amp*e+b);sz+=-np.exp(-abs(d)/(.26/n**.3))*e*.085/n**.45
+            p=-1+(i+.5)*2/n;p=p if s['ax']=='x' else -p;tau=t-s['tc'][i];d=P-p;ad=abs(d);sg=np.sign(d)
+            near=np.exp(-ad/(.62/n**.35))
+            if tau<0:
+                u=cl((tau+.15)/.115)**1.3;dz-=DENT*k*u*np.exp(-(ad/(.10+.05*k))**1.4)*Z;dz+=.030*k*u*np.exp(-((ad-.30)/.16)**2)*Z;f=sg*.020*k*u*near*Z
+            else:
+                e=math.exp(-4.4*tau);w=2*math.pi*4.3;gap=.050*k**.8*math.exp(-tau/.085);ph=w*tau-4.2*ad
+                f=sg*(gap*np.exp(-ad/(.50/n**.35))*(.45+.55*Z)+.044*k*e*np.sin(ph)*near*Z);dz+=.052*k*e*np.sin(ph-.5)*near*Z*(1 if n<16 else .6)-.05*k*math.exp(-tau/.05)*np.exp(-ad/.09)*Z
             if s['ax']=='x': dx+=f
             else: dy+=f
-    return dx,dy,sz
+    return dx,dy,dz
 def saw(t):
     for s in stages:
-        if s['dt']<.06 and s['tc'][0]-.05<t<s['tc'][-1]+.05:
-            w=float(ss(0,.08,t-s['tc'][0]+.05)*(1-ss(-.08,0,t-s['tc'][-1]-.05)));f=2*math.pi*(t-s['tc'][0])/STROKE;return .055*math.sin(f/2*2)*w,(.5-.5*math.cos(f))*w
+        if s['dt']<.10 and s['tc'][0]-.05<t<s['tc'][-1]+.05:
+            w=float(ss(0,.08,t-s['tc'][0]+.05)*(1-ss(-.08,0,t-s['tc'][-1]-.05)));f=2*math.pi*(t-s['tc'][0])/STROKE;return .030*math.sin(f)*w,(.5-.5*math.cos(f))*.45*w
     return 0.,0.
 # the y cuts run from the top edge down, so mirror their order
 _c=cells
@@ -121,25 +134,36 @@ def cells(t):
     global L
     L0=L;L=L[::-1]
     X,Y,HX,HY,C=_c(t);L=L0;return [X,-Y,HX,HY,C]
+NOW=[0.]
 def build(t):
+    NOW[0]=t
     sweep=-1.25+2.5*float((t-SW0)/(SW1-SW0)) if t>SW0 else -9
     if t<stages[0]['tc'][0]: X=Y=np.zeros(1,np.float32);HX=HY=np.ones(1,np.float32);C=level(1,1).reshape(1,3)
     elif t>=SW1: X=Y=np.zeros(1,np.float32);HX=HY=np.ones(1,np.float32);C=L.mean((0,1)).reshape(1,3)
     else: X,Y,HX,HY,C=cells(t)
-    w=np.minimum(HX,HY)*2;r=np.minimum(.085,.24*w);g=np.minimum(.0085,.045*w);dx,dy,sz=wobble(X,Y,t);tilt=np.full_like(X,.085)
+    w=np.minimum(HX,HY)*2;r=np.minimum(.085,.24*w);g=np.minimum(.0085,.045*w);sz=np.ones_like(X);dx,dy=np.zeros_like(X),np.zeros_like(X);tilt=np.full_like(X,.085)
     fine=np.minimum(HX,HY)<.0045;r=np.where(fine,1e-5,r).astype(np.float32);g=np.where(fine,w*.05,g).astype(np.float32);tilt=np.where(fine,0,tilt)
     if len(X)>1 and sweep>-2: k=ss(-.02,.10,sweep-X);r=r*(1-k)+1e-5;g=g*(1-k);tilt=tilt*(1-k)
     if t>=SW1:
-        tau=t-SW1;r=np.array([.085*min(1,tau/.10)+1e-4],np.float32);sz=np.array([1+.16*math.exp(-5.5*tau)*math.sin(17*tau)]);g=np.array([-.03*math.exp(-5.5*tau)*math.sin(17*tau)*-1]);tilt=np.array([.06*min(1,tau/.1)])
+        tau=t-SW1;r=np.array([.085*min(1,tau/.10)+1e-4],np.float32);sz=np.array([1+.20*math.exp(-3.9*tau)*math.sin(22*tau)]);g=np.array([.034*math.exp(-3.9*tau)*math.sin(22*tau)]);tilt=np.array([.06*min(1,tau/.1)])
     if fine.all(): return geom(1,X,Y,HX,HY,C,r,g,tilt,dx,dy,sz)+(sweep,True)
-    if not fine.any(): return geom(7 if len(X)<=32 else 4 if len(X)<=2100 else 2,X,Y,HX,HY,C,r,g,tilt,dx,dy,sz)+(sweep,False)
+    if not fine.any(): return geom(9 if len(X)<=16 else 8 if len(X)<=128 else 4 if len(X)<=2100 else 2,X,Y,HX,HY,C,r,g,tilt,dx,dy,sz)+(sweep,False)
     A=[geom(m,*[v[k] for v in(X,Y,HX,HY,C,r,g,tilt,dx,dy,sz)]) for m,k in((2,~fine),(1,fine))]
     A[1]=(A[1][0],A[1][1],A[1][2]+len(A[0][0]),A[1][3]);return tuple(np.concatenate(v) for v in zip(*A))+(sweep,False)
 def geom(m,X,Y,HX,HY,C,r,g,tilt,dx,dy,sz):
     N,S,F=TP[m]
     H=np.stack([HX-g,HY-g,np.full_like(X,HB/2)],1)[:,None];R=r[:,None,None];hz=(HB/2)
-    P=S[None]*(H-R)+R*N[None];P[...,2]=(P[...,2]+hz)*sz[:,None];P[...,0]+=(X+dx)[:,None];P[...,1]+=(Y+dy)[:,None]
-    q=len(N);FF=(F[None]+(np.arange(len(X))*q)[:,None,None]).reshape(-1,4);nn=np.broadcast_to(N,P.shape).copy()
+    P=S[None]*(H-R)+R*N[None]
+    if m>=8: P[...,2]+=np.where(N[None,:,2]>.5,(1-S[None,:,0]**2)+(1-S[None,:,1]**2),0)*(tilt*np.minimum(HX,HY))[:,None]*.25
+    P[...,2]=(P[...,2]+hz)*sz[:,None];P[...,0]+=X[:,None];P[...,1]+=Y[:,None]
+    if len(X)>1:
+        if len(X)<=2100: a,b,c=field(P[...,0],P[...,1],np.clip(P[...,2]/HB,0,1.1),NOW[0])
+        else: a,b,c=[v[:,None] for v in field(X,Y,np.ones_like(X),NOW[0])];c=c*P[...,2]/HB
+        P[...,0]+=a;P[...,1]+=b;P[...,2]+=c
+    elif NOW[0]<SW0: a,b,c=field(P[...,0],P[...,1],np.clip(P[...,2]/HB,0,1.1),NOW[0]);P[...,0]+=a;P[...,1]+=b;P[...,2]+=c
+    q=len(N);FF=(F[None]+(np.arange(len(X))*q)[:,None,None]).reshape(-1,4)
+    if m>=8: return P.reshape(-1,3).astype(np.float32),None,FF,np.repeat(C,q,0).astype(np.float32)
+    nn=np.broadcast_to(N,P.shape).copy()
     if m>1: nn[...,:2]+=S[None,:,:2]*tilt[:,None,None]*(N[None,:,2:]>.5);nn/=np.linalg.norm(nn,axis=2,keepdims=True)
     return P.reshape(-1,3).astype(np.float32),nn.reshape(-1,3).astype(np.float32),FF,np.repeat(C,q,0).astype(np.float32)
 # ================================================================ Blender
@@ -222,7 +246,7 @@ for i in range(a,b,step):
     if jo: old=jo.data;bpy.data.objects.remove(jo);bpy.data.meshes.remove(old)
     me=bpy.data.meshes.new('j');me.vertices.add(len(P));me.vertices.foreach_set('co',P.ravel());me.loops.add(F.size);me.loops.foreach_set('vertex_index',F.ravel().astype(np.int32));me.polygons.add(len(F));me.polygons.foreach_set('loop_start',np.arange(0,F.size,4,dtype=np.int32))
     if big: me.update(calc_edges=False)                 # the smallest pieces are plain boxes: flat faces, no custom normals
-    else: me.update(calc_edges=True);me.shade_smooth();me.normals_split_custom_set_from_vertices(Nn)
+    else: me.update(calc_edges=True);me.shade_smooth();Nn is None or me.normals_split_custom_set_from_vertices(Nn)
     q=me.attributes.new('col','FLOAT_COLOR','POINT');q.data.foreach_set('color',np.c_[C,np.ones(len(C),np.float32)].ravel().astype(np.float32));me.materials.append(jm);jo=link(bpy.data.objects.new('j',me))
     sw.outputs[0].default_value=9. if t>=SW1 else sweep if sweep>-2 else -9.
     x,y,z,h,pt=knife(t);h=math.radians(h);u=Vector((math.cos(h),math.sin(h),0))                      # u points from the block to the handle
