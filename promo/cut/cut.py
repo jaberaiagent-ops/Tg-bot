@@ -4,16 +4,16 @@ import numpy as np
 D=os.environ.get('CUT_DIR') or os.getcwd()
 FPS=60
 # ---------------------------------------------------------------- timeline
-DT={1:.50,2:.52,4:.34,8:.20,16:.088,32:.037,64:.0145};TR=.42
+DT={1:.55,2:.60,4:.40,8:.25,16:.115,32:.056,64:.0285,128:.0142};TR=.44;STROKE=.165
 stages=[];t=.55
 nx=ny=1
-while nx<128 or ny<128:
+while nx<256 or ny<256:
     ax='x' if nx==ny else 'y';n=nx if ax=='x' else ny;dt=DT[n]
     first=t+(.30 if n>1 else .36);tc=first+dt*np.arange(n)
     stages.append(dict(ax=ax,n=n,m=ny if ax=='x' else nx,tc=tc,dt=dt,t0=t,t1=tc[-1]+.10));t=tc[-1]+.10+TR-.30
     if ax=='x': nx*=2
     else: ny*=2
-LAST=stages[-1]['tc'][-1];SW0=LAST+.45;SW1=SW0+.75;END=SW1+2.35;NF=int(END*FPS)
+LAST=stages[-1]['tc'][-1];SW0=LAST+.62;SW1=SW0+.75;END=SW1+2.35;NF=int(END*FPS)
 HB=.36                                              # block height
 cl=lambda x:np.clip(x,0,1)
 def ss(a,b,x): x=cl((x-a)/(b-a));return x*x*(3-2*x)
@@ -48,7 +48,7 @@ def template(m):
                     n=np.zeros(3);n[axis]=s;o=[k for k in range(3) if k!=axis];e1=np.zeros(3);e1[o[0]]=1;e2=np.zeros(3);e2[o[1]]=1
                     F.append(q if np.dot(np.cross(e1,e2),n)>0 else q[::-1])
     return np.array(N,np.float32),np.array(S,np.float32),np.array(F,np.int32)
-TP={m:template(m) for m in(7,4,2)}
+TP={m:template(m) for m in(7,4,2,1)}
 # ---------------------------------------------------------------- cells at time t
 def cells(t):
     k=0
@@ -106,6 +106,11 @@ def wobble(X,Y,t):
             if s['ax']=='x': dx+=f
             else: dy+=f
     return dx,dy,sz
+def saw(t):
+    for s in stages:
+        if s['dt']<.06 and s['tc'][0]-.05<t<s['tc'][-1]+.05:
+            w=float(ss(0,.08,t-s['tc'][0]+.05)*(1-ss(-.08,0,t-s['tc'][-1]-.05)));f=2*math.pi*(t-s['tc'][0])/STROKE;return .055*math.sin(f/2*2)*w,(.5-.5*math.cos(f))*w
+    return 0.,0.
 # the y cuts run from the top edge down, so mirror their order
 _c=cells
 def cells(t):
@@ -122,15 +127,21 @@ def build(t):
     elif t>=SW1: X=Y=np.zeros(1,np.float32);HX=HY=np.ones(1,np.float32);C=L.mean((0,1)).reshape(1,3)
     else: X,Y,HX,HY,C=cells(t)
     w=np.minimum(HX,HY)*2;r=np.minimum(.085,.24*w);g=np.minimum(.0085,.045*w);dx,dy,sz=wobble(X,Y,t);tilt=np.full_like(X,.085)
+    fine=np.minimum(HX,HY)<.0045;r=np.where(fine,1e-5,r).astype(np.float32);g=np.where(fine,w*.05,g).astype(np.float32);tilt=np.where(fine,0,tilt)
     if len(X)>1 and sweep>-2: k=ss(-.02,.10,sweep-X);r=r*(1-k)+1e-5;g=g*(1-k);tilt=tilt*(1-k)
     if t>=SW1:
         tau=t-SW1;r=np.array([.085*min(1,tau/.10)+1e-4],np.float32);sz=np.array([1+.16*math.exp(-5.5*tau)*math.sin(17*tau)]);g=np.array([-.03*math.exp(-5.5*tau)*math.sin(17*tau)*-1]);tilt=np.array([.06*min(1,tau/.1)])
-    N,S,F=TP[7 if len(X)<=32 else 4 if len(X)<=2100 else 2]
+    if fine.all(): return geom(1,X,Y,HX,HY,C,r,g,tilt,dx,dy,sz)+(sweep,True)
+    if not fine.any(): return geom(7 if len(X)<=32 else 4 if len(X)<=2100 else 2,X,Y,HX,HY,C,r,g,tilt,dx,dy,sz)+(sweep,False)
+    A=[geom(m,*[v[k] for v in(X,Y,HX,HY,C,r,g,tilt,dx,dy,sz)]) for m,k in((2,~fine),(1,fine))]
+    A[1]=(A[1][0],A[1][1],A[1][2]+len(A[0][0]),A[1][3]);return tuple(np.concatenate(v) for v in zip(*A))+(sweep,False)
+def geom(m,X,Y,HX,HY,C,r,g,tilt,dx,dy,sz):
+    N,S,F=TP[m]
     H=np.stack([HX-g,HY-g,np.full_like(X,HB/2)],1)[:,None];R=r[:,None,None];hz=(HB/2)
     P=S[None]*(H-R)+R*N[None];P[...,2]=(P[...,2]+hz)*sz[:,None];P[...,0]+=(X+dx)[:,None];P[...,1]+=(Y+dy)[:,None]
-    nn=np.broadcast_to(N,P.shape).copy();nn[...,:2]+=S[None,:,:2]*tilt[:,None,None]*(N[None,:,2:]>.5);nn/=np.linalg.norm(nn,axis=2,keepdims=True)
-    q=len(N);FF=(F[None]+(np.arange(len(X))*q)[:,None,None]).reshape(-1,4)
-    return P.reshape(-1,3).astype(np.float32),nn.reshape(-1,3).astype(np.float32),FF,np.repeat(C,q,0).astype(np.float32),sweep
+    q=len(N);FF=(F[None]+(np.arange(len(X))*q)[:,None,None]).reshape(-1,4);nn=np.broadcast_to(N,P.shape).copy()
+    if m>1: nn[...,:2]+=S[None,:,:2]*tilt[:,None,None]*(N[None,:,2:]>.5);nn/=np.linalg.norm(nn,axis=2,keepdims=True)
+    return P.reshape(-1,3).astype(np.float32),nn.reshape(-1,3).astype(np.float32),FF,np.repeat(C,q,0).astype(np.float32)
 # ================================================================ Blender
 import bpy
 from mathutils import Vector
@@ -207,12 +218,13 @@ area((-3.6,3.0,4.6),(0,0,0),1.7,1.7,330,(1,.96,.90));area((3.8,1.2,2.6),(0,0,0),
 cd=bpy.data.cameras.new('c');cam=link(bpy.data.objects.new('c',cd));cam.location=(0,-2.55,6.1);cam.rotation_euler=(Vector((0,-.05,.12))-cam.location).to_track_quat('-Z','Y').to_euler();cd.lens=36/2/math.tan(math.radians(25.4/2));S.camera=cam
 os.makedirs(out,exist_ok=True)
 for i in range(a,b,step):
-    t=i/FPS;P,Nn,F,C,sweep=build(t)
+    t=i/FPS;P,Nn,F,C,sweep,big=build(t)
     if jo: old=jo.data;bpy.data.objects.remove(jo);bpy.data.meshes.remove(old)
     me=bpy.data.meshes.new('j');me.vertices.add(len(P));me.vertices.foreach_set('co',P.ravel());me.loops.add(F.size);me.loops.foreach_set('vertex_index',F.ravel().astype(np.int32));me.polygons.add(len(F));me.polygons.foreach_set('loop_start',np.arange(0,F.size,4,dtype=np.int32))
-    me.update(calc_edges=True);me.shade_smooth();me.normals_split_custom_set_from_vertices(Nn)
+    if big: me.update(calc_edges=False)                 # the smallest pieces are plain boxes: flat faces, no custom normals
+    else: me.update(calc_edges=True);me.shade_smooth();me.normals_split_custom_set_from_vertices(Nn)
     q=me.attributes.new('col','FLOAT_COLOR','POINT');q.data.foreach_set('color',np.c_[C,np.ones(len(C),np.float32)].ravel().astype(np.float32));me.materials.append(jm);jo=link(bpy.data.objects.new('j',me))
     sw.outputs[0].default_value=9. if t>=SW1 else sweep if sweep>-2 else -9.
     x,y,z,h,pt=knife(t);h=math.radians(h);u=Vector((math.cos(h),math.sin(h),0))                      # u points from the block to the handle
-    kn.rotation_euler=(0,-math.radians(5.5)*pt*-1,h+math.pi);kn.location=Vector((x,y,z+.10*pt))+u*1.30
+    sl,up=saw(t);kn.rotation_euler=(0,math.radians(5.5)*pt+math.radians(2.6)*up,h+math.pi);kn.location=Vector((x,y,z+.10*pt+.05*up))+u*(1.30+sl)
     S.render.filepath=f'{os.path.abspath(out)}/{i:04d}.png';bpy.ops.render.render(write_still=True)
