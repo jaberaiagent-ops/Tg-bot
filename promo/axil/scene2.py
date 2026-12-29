@@ -249,7 +249,7 @@ for i,c in enumerate(pcs): a=i*2.4;c.location=(.2*cos(a)*(i<7),.2*sin(a)*(i<7),.
 pl_=bpy.data.lights.new('pot','POINT');pl_.color=(1,.65,.25);pl_.shadow_soft_size=.3;plo=link(bpy.data.objects.new('pot',pl_),PX);plo.location=(0,-.2,1.25)
 uc=coin(.20,None,kind='U');bc=coin(.17)
 fly=[coin(.22) for _ in range(10)]
-MO=E();sph(.035,GR,MO,s=(1,1.6,1),n=12);mw=[E(MO) for _ in(0,1)];[sph(1,GR,w,(s*.07,0,0),(.07,.05,.008),14) for s,w in zip((-1,1),mw)];lint=[sph(R.uniform(.02,.04),GR,None,n=10,noise=.2) for _ in range(9)]
+MO=E();sph(.035,GR,MO,s=(1,1.6,1),n=12);mw=[E(MO) for _ in(0,1)];[(sph(1,PALE,w,(s*.072,.022,0),(.064,.050,.007),16),sph(1,LAV,w,(s*.055,-.040,-.004),(.044,.034,.006),14),sph(.011,EYE,MO,(s*.017,.050,.026),n=10)) for s,w in zip((-1,1),mw)];lint=[sph(R.uniform(.02,.04),GR,None,n=10,noise=.2) for _ in range(9)]
 def note(m,p=None): e=E(p);sph(.09,m,e,(-.13,0,0),(1.2,.6,.85),20);sph(.09,m,e,(.15,0,.05),(1.2,.6,.85),20);box((.035,.05,.42),m,e,(-.045,0,.2),.012);box((.035,.05,.42),m,e,(.235,0,.25),.012);q=box((.32,.06,.09),m,e,(.095,0,.43),.015);q.rotation_euler=(0,-.17,0);return e
 notes=[note([LAV,GOLD,PALE,RIB][i%4]) for i in range(12)]
 fl=sph(1,FL,None,(0,0,-50),n=14);flk=[]
@@ -352,4 +352,11 @@ for s_ in(-1,1):
     fs=[(i*n2+j,(i+1)*n2+j,(i+1)*n2+(j+1)%n2,i*n2+(j+1)%n2) for i in range(n1) for j in range(n2)]
     o_=mesh(vs,fs,BEARD,H);BH.append(o_);hair(o_,3200,.042,.0011,HW,comb=(s_*.8,-.25,.25),wild=.8,curl=.15,k=5,clump=150)
 for b_ in BR: b_.hide_render=True
+from math import radians
+vs=[];n1,n2=30,18   # white hair on the back of the head, only shown while he spins
+for i in range(n1+1):
+    for j in range(n2+1):
+        az=radians(-8+196*i/n1);el_=radians(-62+107*j/n2);vs.append((.384*cos(el_)*cos(az),.372*cos(el_)*sin(az),.08+.384*sin(el_)))
+np_=mesh(vs,[(i*(n2+1)+j,(i+1)*(n2+1)+j,(i+1)*(n2+1)+j+1,i*(n2+1)+j+1) for i in range(n1) for j in range(n2)],BEARD,H)
+NAPE=[np_,hair(np_,16000,.085,.0012,HW,comb=(0,.1,-1.0),wild=.35,curl=.10,k=6,clump=520)]
 exec(open(D+'anim2.py').read())

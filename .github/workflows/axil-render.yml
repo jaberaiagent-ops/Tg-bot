@@ -22,9 +22,10 @@ jobs:
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json
-          c=json.load(open('promo/axil/render.json'));n=c['jobs'];lo,hi=c['lo'],c['hi']
-          e=[round(lo+(hi-lo)*i/n) for i in range(n+1)]
-          print('m='+json.dumps({'include':[{'lo':a,'hi':b,'tag':f'{a:04d}','spp':c['spp'],'w':c['w'],'h':c['h']} for a,b in zip(e,e[1:]) if b>a]}))
+          c=json.load(open('promo/axil/render.json'));q=[]   # ranges: [first, end, jobs]
+          for lo,hi,n in c['ranges']:
+              e=[round(lo+(hi-lo)*i/n) for i in range(n+1)];q+=[(a,b) for a,b in zip(e,e[1:]) if b>a]
+          print('m='+json.dumps({'include':[{'lo':a,'hi':b,'tag':f'{a:04d}','spp':c['spp'],'w':c['w'],'h':c['h']} for a,b in q]}))
           PY
   render:
     needs: plan
@@ -63,6 +64,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      OUT: fix.mp4
     steps:
       - uses: actions/checkout@v4
         with:
@@ -75,11 +78,11 @@ jobs:
           sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg > /dev/null
           for f in $(ls parts/*.mp4 | sort); do echo "file '$f'"; done > l.txt
           mkdir -p promo/axil/out
-          ffmpeg -v error -y -f concat -safe 0 -i l.txt -c:v libx265 -preset medium -crf 13 -pix_fmt yuv420p10le -tag:v hvc1 -x265-params log-level=error promo/axil/out/master.mp4
-          N=$(ffprobe -v error -count_frames -select_streams v -show_entries stream=nb_read_frames -of csv=p=0 promo/axil/out/master.mp4)
-          W=$(python3 -c "import json;c=json.load(open('promo/axil/render.json'));print(c['hi']-c['lo'])")
+          ffmpeg -v error -y -f concat -safe 0 -i l.txt -c:v libx265 -preset medium -crf 13 -pix_fmt yuv420p10le -tag:v hvc1 -x265-params log-level=error promo/axil/out/$OUT
+          N=$(ffprobe -v error -count_frames -select_streams v -show_entries stream=nb_read_frames -of csv=p=0 promo/axil/out/$OUT)
+          W=$(python3 -c "import json;c=json.load(open('promo/axil/render.json'));print(sum(r[1]-r[0] for r in c['ranges']))")
           ls -la promo/axil/out; echo "frames $N want $W"; test "$N" = "$W"
-          test "$(stat -c %s promo/axil/out/master.mp4)" -lt 95000000
+          test "$(stat -c %s promo/axil/out/$OUT)" -lt 95000000
           git config user.name github-actions; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add --sparse promo/axil/out/master.mp4; git commit -qm "Axil-mas: rendered master (no audio)"
+          git add --sparse promo/axil/out/$OUT; git commit -qm "Axil-mas: rendered master (no audio)"
           git pull -q --rebase; git push -q

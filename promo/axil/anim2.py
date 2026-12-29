@@ -32,7 +32,7 @@ def pose(T):
             k=back(t,3.25,.4);aL[1]=aL[1].lerp(V((-.98,-.1,1.35)),k);aL[2]=aL[2].lerp(V((-1.0,-.35,1.72)),k);aR[1]=aR[1].lerp(V((.98,-.1,1.35)),k);aR[2]=aR[2].lerp(V((1.0,-.35,1.72)),k)
         if shot==2:
             wide=1-ss(t,5.4,5.8);br=.5;k=1;aL[1]=V((-.95,-.12,1.12));aL[2]=V((-.98,-.42,1.15));aR[1]=V((.95,-.12,1.12));aR[2]=V((.98,-.42,1.15))
-            m=ss(t,6.9,7.3);hx=.13-.28*m;hz=.5*sin((t-6.9)*3)*m;look=[.02*m*sin((t-6.9)*3),-.022+.04*m]
+            m=ss(t,6.9,7.3);hx=.13-.17*m;hz=.5*sin((t-6.9)*3)*m;look=[.02*m*sin((t-6.9)*3),-.022+.04*m]
         if shot==3:
             hx=.10+.04*sin(t*5);hy=.13*sin((t-7.6)*1.6+.4);br=.6;aR[1]=V((.92,-.32,1.18));aR[2]=V((.52,-.72,1.42));lean=.05
     if shot==5:
@@ -75,8 +75,8 @@ def pose(T):
     scl=.60;kick_=0;attached=t<19.05
     on=attached;opn=mp;px=py=0;eyeop=1;lk=[0,0];gold=0;psq=1+.02*sin(t*5);ptz=0;pty=0
     if shot==0:
-        eyeop=back(t,.10,.30);opn=mp;psq=1+.05*sin(t*9)*mp;lk=[0,.05*ss(t,.6,.8)];pty=.05*sin(t*8)*mp
-        if t>1.85: gr=exp(-((t-2.15)/.2)**2);psq=1-.07*gr*sin(t*40);
+        eyeop=.55+.45*back(t,.10,.35);opn=mp;psq=1+.05*sin(t*9)*mp;lk=[0,.05*ss(t,.6,.8)];pty=.05*sin(t*8)*mp
+        if t>1.85: gr=exp(-((t-2.15)/.2)**2);psq=1-.05*gr*sin(T*20);
     if shot in(1,2,3): lk=[0,.055];pty=.04*sin(t*6)*mp
     if shot==2: 
         o2=ss(t,6.85,6.98)*(1-ss(t,7.35,7.5));opn=max(opn,.9*o2);lk=[.05*ss(t,7.1,7.3),.055]
@@ -107,7 +107,7 @@ def pose(T):
     bl2=max([exp(-((t-x)/.045)**2) for x in(1.75,3.9,6.1,8.3,12.9,15.2,17.9,21.8,24.6,27.2,30.3,31.4)]);
     dp=random.Random(int((t+.4)/.7)*5+1);lk=[lk[0]+dp.uniform(-.012,.012)*(shot not in(0,4)),lk[1]+dp.uniform(-.006,.006)];lid=cl((eyeop+.06-.05*opn+.10*sin(t*3))*(1-bl2),0,1.2);smile=.0
     for i,(e,pu,li,g) in enumerate(zip(pe,pp,pl,gp)):
-        e.scale=(1,1,1) if shot else (cl(.55+.45*eyeop,0,1.2),)*3
+        e.scale=(1,1,1)
         pu.location=(0,-.012,0);pu.rotation_euler=(-lk[1]/.13,0,(lk[0]+(.012 if i==0 else -.012))/.13);show(pu,(1-cl(gold)) if gold else 1.);show(g,cl(gold,0,1.25) if gold else 0);g.rotation_euler=(0,0,0)
         li.rotation_euler=(lerp(1.45,-.42-5*max(0,lk[1]),cl(lid)),0,0);li.scale=(1.01,)*3
         th=li.rotation_euler[0];al_=lk[1]/.13;hz_=.038*cos(al_)+.1775*sin(al_);hy_=.1775*cos(al_)-.038*sin(al_);show(PFL[i],float(cl(-(hy_*sin(th)+hz_*cos(th))/.026)))
@@ -143,7 +143,7 @@ def pose(T):
     for i,g in enumerate(gifts): g.location.z=[.21,.18,.17][i]+(.12*abs(sin(pi*b/2+i)) if song else 0)
     # moth + lint
     m=t-6.92
-    if 0<m<1.6 and shot==2: MO.location=(.10+.35*sin(m*4)+.25*m,-.95-.15*m,.92+.55*m+.06*sin(m*23));show(MO,min(2.0,m*11));MO.rotation_euler=(.5,.3*sin(m*9),m);f=sin(m*75);mw[0].rotation_euler=(0,f*.9,0);mw[1].rotation_euler=(0,-f*.9,0)
+    if 0<m<1.6 and shot==2: MO.location=(.10+.35*sin(m*4)+.25*m,-.95-.15*m,.92+.55*m+.06*sin(m*23));show(MO,min(2.0,m*11));MO.rotation_euler=(1.15,.25*sin(m*9),.25*sin(m*5));f=.25+.75*sin(m*28);mw[0].rotation_euler=(0,f*.9,0);mw[1].rotation_euler=(0,-f*.9,0)
     else: show(MO,0)
     for i,l in enumerate(lint):
         if 0<m<1.0 and shot==2: a=i*.7;l.location=(1.3*m*cos(a),-1.1-.9*m*(1+.3*sin(i*3)),.80+.75*m*(.6+.4*sin(i*5))-1.4*m*m*.5);show(l,1)
@@ -151,7 +151,7 @@ def pose(T):
     # dancing coins
     for i,c in enumerate(fly):
         if shot in(8,10,11):
-            if i<4: s=-1 if i%2 else 1;x=[1.95,-1.45,2.45,-2.0][i];h=abs(sin(pi*b/2+pi/2*(i//2)));c.location=(x,-1.15+.18*(i//2),.24+.45*h);c.rotation_euler=(0,.35*sin(pi*b/2+i),2*pi*ss(b%8,6-.0,7.6)*s);show(c,1.0)
+            if i<4: s=-1 if i%2 else 1;x=[1.48 if shot==10 else 1.80,-1.45,2.45,-2.0][i];h=abs(sin(pi*b/2+pi/2*(i//2)));c.location=(x,-1.15+.18*(i//2),.24+.45*h);c.rotation_euler=(0,.35*sin(pi*b/2+i),2*pi*ss(b%8,6-.0,7.6)*s);show(c,1.0 if i!=2 else 0)
             else: show(c,0)
         elif shot==9: a=pi*(.42+.80*((i/8+b*.05)%1));c.location=(-.5+1.22*cos(a),-.75+.2*sin(i*2),1.12+.86*sin(a));c.rotation_euler=(0,0,b*.8+i);show(c,.8*sin(pi*((i/8+b*.05)%1))**.4 if i<8 else 0)
         elif fin and i<6: show(c,0)
@@ -193,7 +193,7 @@ def pose(T):
     if song: c=c+V((0,.05*exp(-(b%1)*5),0))
     for o,*_ in flk: o.hide_render=(o.location-c).length<2.7 or bool(fin and o.location.y<.4)
     if sh: c=c+V((sh*sin(t*71),0,sh*sin(t*93+1)))
-    cam.location=c;cam.rotation_euler=(a-c).to_track_quat('-Z','Y').to_euler();cd.lens=L[0];cd.dof.use_dof=True;cd.dof.aperture_fstop=L[1]*.55
+    PT.rotation_euler=(0,0,float(np.arctan2(c.x-PT.location.x,PT.location.y-c.y)) if song else 0);[setattr(o,'hide_render',shot!=10) for o in NAPE];cam.location=c;cam.rotation_euler=(a-c).to_track_quat('-Z','Y').to_euler();cd.lens=L[0];cd.dof.use_dof=True;cd.dof.aperture_fstop=L[1]*.55
     foc=P.matrix_world.translation if shot in(0,2,4,7,8,9,10,11) else V((0,-.4,1.2))
     if shot==5: foc=V((1.6,0,1))
     if shot==6: foc=V((1.0,-1.3,.6))

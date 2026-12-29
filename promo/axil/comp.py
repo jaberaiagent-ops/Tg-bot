@@ -29,6 +29,7 @@ def draw(im,t):
             if tw<1640: break
             sz-=4
         x=(W-tw)/2;y=984
+        if ws[0][0]=='Excuse': x=560-tw/2;y=820
         for (w,t0,t1),wi in zip(ws,wid):
             k=(t-t0)/.16
             if k>=-.02 or a<=C['S0']-.2 or True:
