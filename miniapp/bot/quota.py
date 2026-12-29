@@ -93,6 +93,26 @@ def left(mint, address):
         return None
 
 
+def has_agent(address):
+    """Has this wallet an Agent ID (a .ai name)? True, False, or None when the chain did not answer.
+    "No" is said only after two answers: a name taken a moment ago may take a few seconds to show."""
+    no = 0
+    for n in range(4):
+        try:
+            import aoyibin as y
+            r, err = y._call(y.MINT, y.YB_SEL_IS_AGENT + y._w(address))
+            if not err and len(str(r or "")) >= 66:
+                if y._word(r):
+                    return True
+                no += 1
+                if no > 1:
+                    return False
+        except Exception as e:  # noqa: BLE001
+            print("quota agent", str(e)[:120], flush=True)
+        time.sleep(1.5 if no else 0.4)
+    return None
+
+
 def used(eng, address):
     """True: the contract would refuse this wallet's next mint."""
     mint = str(getattr(eng, "MINT", ""))

@@ -114,3 +114,6 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
 29. **The safety page names everybody who is blocked, each with an own "Unblock"** (owner 2026-12-28: one of two was opened, and the
     other was meant). After unblocking it says when another account with the same wallets is still blocked. Reading the page never
     blocks a button. The unblocked user gets one message from the bot (owner 2026-12-29), and the page says whether it arrived.
+30. **No wallet without an Agent ID** (owner 2026-12-29, `bot/quota.py` `has_agent()`). A Binance Agentic Wallet can be made, and gives its
+    connect code, before its user has taken a .ai name; nothing can be minted with it. The chain is asked right after the code: a clear "no"
+    (twice) and the wallet is not taken, the app says why. No answer from the chain keeps nobody out. Wallets already connected stay (no. 1).

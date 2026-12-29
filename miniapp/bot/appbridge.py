@@ -862,6 +862,10 @@ def _connect_app(bot, j):
         import banwall
         if banwall.caught(tid, addr, "connect"):    # a blocked person's wallet: the login is thrown away below
             return _cstat(rid, tid, stage="fail", err="blocked")
+        import quota
+        if quota.has_agent(addr) is False:          # RULES.md no. 30: nothing can be minted with it
+            print("appbridge: no Agent ID, not connected", tid, addr[:8], flush=True)
+            return _cstat(rid, tid, stage="fail", err="noagent")
         dev, exp = devmode.said(p.settings())
         with _SLOT_L:       # two wallets of one user at the same moment never get the same folder
             slot = bot.new_slot_for(tid)
