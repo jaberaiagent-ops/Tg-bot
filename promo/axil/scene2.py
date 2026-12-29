@@ -169,7 +169,7 @@ lathe([(.56,4.92),(.55,4.98),(.30,5.25),(.02,5.42)],PURD,lh);sph(.08,GOLD,lh,(0,
 BM=bpy.data.materials.new('beam');BM.use_nodes=True;nt=BM.node_tree;nt.nodes.clear();o=nt.nodes.new('ShaderNodeOutputMaterial');ms=nt.nodes.new('ShaderNodeMixShader');tr=nt.nodes.new('ShaderNodeBsdfTransparent');beamE=nt.nodes.new('ShaderNodeEmission');beamE.inputs[0].default_value=(1,.80,.50,1)
 tc=nt.nodes.new('ShaderNodeTexCoord');sx=nt.nodes.new('ShaderNodeSeparateXYZ');nt.links.new(tc.outputs['Object'],sx.inputs[0]);lw=nt.nodes.new('ShaderNodeLayerWeight');lw.inputs[0].default_value=.35
 fa=mt('MULTIPLY',mt('POWER',mt('MAXIMUM',mt('SUBTRACT',1.,mt('DIVIDE',mt('ABSOLUTE',sx.outputs[0]),13.)),0.),1.6),mt('MULTIPLY',mt('POWER',mt('SUBTRACT',1.,lw.outputs[1]),1.5),.42))
-nt.links.new(fa,ms.inputs[0]);nt.links.new(tr.outputs[0],ms.inputs[1]);nt.links.new(beamE.outputs[0],ms.inputs[2]);nt.links.new(ms.outputs[0],o.inputs[0])
+beamA=nt.nodes.new('ShaderNodeMath');beamA.operation='MULTIPLY';beamA.inputs[1].default_value=1;nt.links.new(fa,beamA.inputs[0]);nt.links.new(beamA.outputs[0],ms.inputs[0]);nt.links.new(tr.outputs[0],ms.inputs[1]);nt.links.new(beamE.outputs[0],ms.inputs[2]);nt.links.new(ms.outputs[0],o.inputs[0])
 bm=E(lh,(0,0,4.62))
 for s in(-1,1):
     n=40;vs=[(s*(.2+13*k),(.16+1.5*k)*cos(2*pi*j/n),(.16+1.5*k)*sin(2*pi*j/n)) for k in(0,1) for j in range(n)];b=mesh(vs,[(j,(j+1)%n,n+(j+1)%n,n+j) for j in range(n)],None,bm);b.data.materials.append(BM);b.visible_shadow=False;b.visible_diffuse=False;b.visible_glossy=False

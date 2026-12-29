@@ -138,7 +138,7 @@ def pose(T):
     if shot==6 and t<hit: a,z=V((-1.2,-.6,1.2)),V((1.0,-1.0,.85));k=cl((t-14.5+.35)/(hit-14.5+.35));p=a.lerp(z,k);p.z+=1.5*k*(1-k)*2;uc.location=p;show(uc,1);uc.rotation_euler=(k*2,0,k*9)
     elif shot==5 and t>13.2: show(uc,back(t,13.2,.4));uc.location=(.92,-.75,1.15+.05*sin(t*5));uc.rotation_euler=(0,0,(t-13.2)*3)
     else: show(uc,0)
-    lit=ss(t,16.25,16.45) if t<16.45 else 1;fk=1 if t>16.45 else lit*(.5+.5*sin(t*90));em(LAMP,32*lit*fk);beamE.inputs[1].default_value=2.2*lit*fk;show(bm,1 if lit>0 else 0);bm.rotation_euler=(0,0,(-.55+(t-16.3)*.55) if t<S0 else (b*pi/8 if song else .75+.12*sin(t*.6)))
+    lit=ss(t,16.25,16.62);em(LAMP,32*lit);beamA.inputs[1].default_value=lit;beamE.inputs[1].default_value=2.2;show(bm,1 if lit>0 else 0);bm.rotation_euler=(0,0,(-.55+(t-16.3)*.55) if t<S0 else (b*pi/8 if song else .75+.12*sin(t*.6)))
     em(ORN,(3.0*(1 if int(b)%2==0 else .5) if song else 1.6) if t>S0-.1 else .15);star.rotation_euler=(0,0,.4*sin(t*2))
     for i,g in enumerate(gifts): g.location.z=[.21,.18,.17][i]+(.12*abs(sin(pi*b/2+i)) if song else 0)
     # moth + lint
