@@ -230,8 +230,9 @@ flap=E(PB,(0,.03,.84));fm,fo=cushion(.55,.20,-.14,.21,.10,PURD,flap,3.4)
 ft=tube(9,[.045]*9,FUR,flap);tset(ft,[(lerp(-.52,.52,i/8),-.10-.10*sin(pi*i/8),-.30-.05*sin(pi*i/8)+(.10 if i in(0,8) else 0)) for i in range(9)])
 tooth=box((.09,.05,.09),WHT,flap,(.10,-.10,-.36),.02)
 PE=E(PB,(0,-.06,.90));pe=[];pp=[];pl=[];gp=[]
+PFL=[]
 for s in(-1,1):
-    e=E(PE,(s*.185,0,.10));pe.append(e);sph(.175,WHT,e,n=36);q=E(e);pp.append(q);sph(.088,EYE,q,(0,-.125,0),(1,.55,1),28);sph(.026,FL,q,(.035,-.172,.038),n=10)
+    e=E(PE,(s*.185,0,.10));pe.append(e);sph(.175,WHT,e,n=36);q=E(e);pp.append(q);sph(.088,EYE,q,(0,-.125,0),(1,.55,1),28);PFL.append(sph(.021,FL,q,(.035,-.1655,.038),(1,.2,1),n=14))
     g=E(e,(0,-.17,0));gp.append(g);c=coin(.115,g)
     k=E(e);pl.append(k);n=28;hh=9;vs=[(.187*sin(pi/2*i/hh)*cos(2*pi*j/n),.187*sin(pi/2*i/hh)*sin(2*pi*j/n),.187*cos(pi/2*i/hh)) for i in range(hh+1) for j in range(n)];mesh(vs,[(i*n+j,(i+1)*n+j,(i+1)*n+(j+1)%n,i*n+(j+1)%n) for i in range(hh) for j in range(n)],PUR,k)
 pa=[tube(4,(.045,)*4,PURD,PB,4) for _ in(0,1)];ph=[E(PB) for _ in(0,1)];[(sph(.10,WHT,e,n=24),sph(.04,WHT,e,(0,-.03,.10),(.8,.8,1.5),12)) for e in ph]

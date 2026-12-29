@@ -20,6 +20,7 @@ def pose(T):
             if t0-.03<=t<t1: k=(t-t0+.03)/(t1-t0+.03);mp=(.95 if t1-t0>.4 else .72)*ss(k,0,.18)*(1-.8*ss(k,.55,1))
     wS=lvl(EVW['S'],T,1.);wP=lvl(EVW['P'],T,1.);di=int(t/.85);dr=random.Random(di*7+3);dart=(dr.uniform(-.010,.010)*(shot in(3,5,6) or fin),dr.uniform(-.006,.006))
     happy=.45*(song or(fin and t<31.8))
+    if song: ms_=max(ms_,.80*mp);wS=max(wS,.45)
     # --- Santa pose
     pos=V((0,0,0));rz=0;lean=0;tilt=0;sq=1+.008*sin(t*2.4);hx=hz=hy=0;look=[0,0];br=0;wide=0
     aL=[V((-.55,0,1.28)),V((-.88,-.05,1.05)),V((-.95,-.22,.80))];aR=[V((.55,0,1.28)),V((.88,-.05,1.05)),V((.95,-.22,.80))]
@@ -109,6 +110,7 @@ def pose(T):
         e.scale=(1,1,1) if shot else (cl(.55+.45*eyeop,0,1.2),)*3
         pu.location=(0,-.012,0);pu.rotation_euler=(-lk[1]/.13,0,(lk[0]+(.012 if i==0 else -.012))/.13);show(pu,(1-cl(gold)) if gold else 1.);show(g,cl(gold,0,1.25) if gold else 0);g.rotation_euler=(0,0,0)
         li.rotation_euler=(lerp(1.45,-.42-5*max(0,lk[1]),cl(lid)),0,0);li.scale=(1.01,)*3
+        th=li.rotation_euler[0];al_=lk[1]/.13;hz_=.038*cos(al_)+.1775*sin(al_);hy_=.1775*cos(al_)-.038*sin(al_);show(PFL[i],float(cl(-(hy_*sin(th)+hz_*cos(th))/.026)))
     free=0. if attached else 1.
     if shot==7 and not attached: free=cl((t-19.05)/.2)
     for o in pa+pg: o.hide_render=free==0
@@ -126,7 +128,7 @@ def pose(T):
     # --- props
     show(bk,1-(attached*1.));cb.scale=(1.2,)*3 if not fin else (1e-4,)*3;tr_.location=(-2.35,2.2,0) if not fin else (3.9,2.6,0);moon.location=(-6.5,25,8.2) if not fin else (-30,25,8)
     for i,g in enumerate(gifts): g.location.x=[-1.75,-2.5,-1.35][i]+(5.0 if fin else 0)
-    k=back(t,11.25,.6) if shot==5 else (1 if shot in(6,) else 0);show(PH,1 if k else 0);PH.location=(1.62,.0,-1.7*(1-k)) if shot==5 else (-1.45,-.35,0);PH.rotation_euler=(-.05,0,-.20+.03*sin(t*2)) if shot==5 else (0,0,.42)
+    k=back(t,11.25,.6) if shot==5 else (1 if shot in(6,) else 0);show(PH,1 if k else 0);PH.location=(1.78,.0,-1.7*(1-k)) if shot==5 else (-1.45,-.35,0);PH.rotation_euler=(-.05,0,-.20+.03*sin(t*2)) if shot==5 else (0,0,.42)
     vis=shot in(6,8,9,10,11,12);show(PX,1 if vis else 0);PT.location=(1.0,-1.0,-.065) if shot==6 else ((4.2,1.0,-.05) if song else (7,-.6,0))
     hit=14.66;fill=cl((t-hit)/1.6) if shot==6 else(1 if t>14.5 else 0);pj=exp(-max(0,t-hit)*7)*(t>hit)*sin((t-hit)*26) if shot==6 else .06*(hop-.4)
     PX.scale=(1-.08*pj,1-.08*pj,1+.13*pj) if vis else (1e-4,)*3
@@ -174,11 +176,11 @@ def pose(T):
     # --- camera
     z=lambda a,b_,k:V(a).lerp(V(b_),k)
     L=[35,2.8];sh=0
-    if shot==0: k=ss(u,0,2.3);c,a,L=z((.30,-3.35,.92),(.10,-2.75,.90),k),V((0,-.7,.86)),[50,5.6];sh=.006*(t>1.85)
+    if shot==0: k=ss(u,0,2.3);c,a,L=z((.30,-3.35,.88),(.10,-2.85,.86),k),V((0,-.7,.78)),[45,5.6];sh=.006*(t>1.85)
     elif shot==1: k=ss(u,0,2.6);c,a,L=z((-.9,-5.2,1.25),(-.6,-4.7,1.2),k),V((0,0,1.12)),[42,5.6]
     elif shot==2: k=ss(u,0,2.7);c,a,L=z((.85,-3.6,.45),(.62,-3.45,.50),k),z((0,-.4,1.10),(.06,-.4,1.16),k),[34,5.6]
     elif shot==3: k=ss(u,0,2);c,a,L=z((.45,-3.7,1.45),(.30,-3.35,1.48),k),V((0,-.2,1.58)),[50,4]
-    elif shot==4: k=ss(u,0,.7);k2=back(t,10.36,.3);c=z((0,-2.9,.98),(0,-2.75,.96),k)+V((0,-.30*cl(k2,0,1.2),0));a=V((0,-.7,.92));L=[50,5.6];sh=.018*cl(1-(t-10.36)/.5)*(t>10.36)
+    elif shot==4: k=ss(u,0,.7);k2=back(t,10.36,.3);c=z((0,-2.95,.92),(0,-2.80,.90),k)+V((0,-.34*cl(k2,0,1.2),0));a=V((0,-.7,.83+.09*cl(k2,0,1.2)));L=[43,5.6];sh=.018*cl(1-(t-10.36)/.5)*(t>10.36)
     elif shot==5: k=ss(u,.9,3.2);c,a,L=z((.55,-5.8,1.3),(.80,-5.0,1.15),k),z((.45,0,1.12),(.74,0,1.06),k),[40,5.6]
     elif shot==6: k=ss(u,.9,2.6);c,a,L=z((.9,-5.0,.95),(.2,-6.6,1.05),k),z((.55,-.7,.95),(1.15,1.5,1.62),k),[33,8]
     elif shot==7: 
