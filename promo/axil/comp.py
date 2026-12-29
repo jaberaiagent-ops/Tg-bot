@@ -39,12 +39,13 @@ def draw(im,t):
             x+=wi+sp
     if 15.3<t<21 or t>35: d.text((W/2,1052),"Fan-made entry. Target yield is variable, not guaranteed. Not financial advice.",font=S,anchor='mm',fill=(255,255,255,215),stroke_width=2,stroke_fill=(*DK,170))
     return im
+LO=int(os.environ.get('LO',0));HI=int(os.environ.get('HI',936))
 get=lambda i:draw(Image.open(f'{src}/{i:04d}.png').convert('RGB').resize((W,H),Image.LANCZOS),i/24)
 if only:
     for t in only: get(int(t*24)//step*step).resize((960,540)).save(f'p/c{t:05.2f}.png')
     sys.exit()
-p=subprocess.Popen(f'ffmpeg -v error -y -f rawvideo -pix_fmt rgb24 -s {W}x{H} -r {24//step} -i - -i a/final.wav -vf "eq=saturation=1.06:contrast=1.03,format=yuv420p" -r 24 -c:v libx264 -preset medium -crf 19 -c:a aac -b:a 192k -shortest -movflags +faststart {out}',shell=True,stdin=subprocess.PIPE)
-for i in range(0,936,step):
+p=subprocess.Popen(f'ffmpeg -v error -y -f rawvideo -pix_fmt rgb24 -s {W}x{H} -r {24//step} -i - -ss {LO/24:.4f} -i a/final.wav -vf "eq=saturation=1.06:contrast=1.03,format=yuv420p" -r 24 -c:v libx264 -profile:v high -level 4.1 -preset slow -crf 14 -maxrate 24M -bufsize 24M -g 48 -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:a aac -b:a 256k -ar 48000 -shortest -movflags +faststart {out}',shell=True,stdin=subprocess.PIPE)
+for i in range(LO,HI,step):
     if not os.path.exists(f'{src}/{i:04d}.png'): break
     p.stdin.write(get(i).tobytes())
 p.stdin.close();p.wait()

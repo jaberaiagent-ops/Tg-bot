@@ -101,25 +101,27 @@ def text(t,m,size,p=None,l=(0,0,0),font='outfit800',ex=.05,bv=.012,al='CENTER'):
 # ---------- logos
 rect=lambda a,b,c,d:[(a,b),(c,b),(c,d),(a,d)]
 ring=lambda cx,cy,R,r:[[(cx+R*cos(i*pi/24),cy+R*sin(i*pi/24)) for i in range(48)],[(cx+r*cos(-i*pi/24),cy+r*sin(-i*pi/24)) for i in range(48)]]
-AX=[[(75,402),(215,102),(350,102),(495,402),(272,402),(378,338),(283,175),(165,402)],[(535,102),(635,102),(940,402),(845,402),(740,300),(640,402),(540,402),(690,255)],[(855,102),(945,102),(845,212),(800,160)],rect(1012,102,1092,402),[(1172,102),(1255,102),(1255,322),(1370,322),(1370,402),(1172,402)]]
-def axil(w,m,p=None,l=(0,0,0),ex=.03,bv=.006): return poly(AX,m,p,ex,bv,w/1300,(722,252),l)
-def topnod(w,m,p=None,l=(0,0,0),ex=.03,bv=.004):
-    s=w/1315;o=(727,770);e=E(p,l)
-    N=[(685,900),(745,668),(822,668),(865,850),(915,665),(895,662),(980,618),(905,900),(820,900),(780,725),(735,900)]
-    poly([rect(70,648,272,688),N],m,e,ex,bv,s,o);poly([rect(150,680,195,900)],m,e,ex*.99,bv,s,o)
-    for cx in(345,575,1058,1283): poly(ring(cx,802,98,56),m,e,ex*.98,bv,s,o)
-    poly([rect(475,705,520,980)],m,e,ex,bv,s,o);poly([rect(1340,640,1382,900)],m,e,ex,bv,s,o);return e
-def pharosm(h,m,p=None,l=(0,0,0),ex=.03,bv=.004):
-    e=E(p,l);s=h/512;o=(270,344)
-    poly([[(235,125),(412,88),(412,140),(318,162),(300,180),(330,215),(235,185)],[(208,265),(438,210),(438,292),(315,322),(292,345),(320,405),(208,350)],[(70,498),(470,380),(470,498),(175,600)]],m,e,ex,bv,s,o)
-    poly([[(300,166),(398,182),(330,216)],[(296,330),(435,345),(320,406)]],PALE,e,ex*.6,bv,s,o);return e
+import json as _j
+LG=_j.load(open(D+'logos.json'))
+def _bb(k): b=LG[k]['bb'];return b[2]-b[0],(b[0]+b[2])/2,(b[1]+b[3])/2
+def axil(w,m,p=None,l=(0,0,0),ex=.03,bv=.006): W_,cx,cy_=_bb('axil');return poly(LG['axil']['p'],m,p,ex,min(bv,w*.004),w/W_,(cx,cy_),l)
+SHD=mat('shd',(1,1,1),.35);nt=SHD.node_tree;pr=next(q for q in nt.nodes if q.type=='BSDF_PRINCIPLED');im=nt.nodes.new('ShaderNodeTexImage');im.image=bpy.data.images.load(D+'ov_topnod.png');nt.links.new(im.outputs[0],pr.inputs['Base Color']);nt.links.new(im.outputs[1],pr.inputs['Alpha'])
+FOLD=mat('fold',(.95,.94,1),.4);nt=FOLD.node_tree;pr=next(q for q in nt.nodes if q.type=='BSDF_PRINCIPLED');tc_=nt.nodes.new('ShaderNodeTexCoord');sp_=nt.nodes.new('ShaderNodeSeparateXYZ');mr_=nt.nodes.new('ShaderNodeMapRange');nt.links.new(tc_.outputs['Generated'],sp_.inputs[0]);nt.links.new(sp_.outputs[0],mr_.inputs[0]);mr_.inputs[1].default_value=.16;mr_.inputs[2].default_value=1.;mr_.inputs[3].default_value=1.;mr_.inputs[4].default_value=.04;nt.links.new(mr_.outputs[0],pr.inputs['Alpha'])
+def topnod(w,m,p=None,l=(0,0,0),ex=.03,bv=.003):
+    W_,cx,_=_bb('topnod');s=w/W_;e=E(p,l);poly(LG['topnod']['p'],m,e,ex,bv,s,(cx,66))
+    f=lambda x,y:((x-cx)*s,-ex-bv-.002,-(y-66)*s);o=mesh([f(-.125,154.9),f(494.9,154.9),f(494.9,-.125),f(-.125,-.125)],[(0,1,2,3)],SHD,e,smooth=False);u=o.data.uv_layers.new()
+    for q,v in zip(u.data,((0,0),(1,0),(1,1),(0,1))): q.uv=v
+    return e
 def pharos(w,m,p=None,l=(0,0,0),ex=.03):
-    e=E(p,l);pharosm(w*.26,m,e,(-w*.42,0,0),ex);text('PHAROS',m,w*.235,e,(w*.12,0,-w*.083),'outfit600',ex,.004);return e
+    e=E(p,l);x0=2510+15.5;x1=2690+LG['pharosw']['bb'][2];s=w/(x1-x0);cx=(x0+x1)/2;cy_=1000+(LG['pharosw']['bb'][1]+LG['pharosw']['bb'][3])/2
+    M_=lambda P:[[(2510+x/4,955+y/4) for x,y in c] for c in P]
+    poly(M_(LG['pharosm']['p']),m,e,ex,.003,s,(cx,cy_))
+    for c in M_(LG['pharosm']['fold']): poly([c],FOLD,e,ex*.4,.0005,s,(cx,cy_))
+    poly([[(2690+x,1000+y) for x,y in c] for c in LG['pharosw']['p']],m,e,ex,.003,s,(cx,cy_));return e
 def pmark(h,p,l=(0,0,0),ex=.02,flip=1):
-    e=E(p,l);s=h/290;o=(948,343)
-    poly([[(855,205),(892,205),(862,388),(975,385),(962,487),(808,487)]],DKP,e,ex,.004,s,o)
-    poly([[(912,200),(1005,200),(978,385),(885,385)]],LAV,e,ex*1.05,.004,s,o)
-    poly([[(1005,200)]+[(1035+52*sin(a),292-92*cos(a)*1.0) for a in[i*pi/14 for i in range(15)]]+[(978,385)]],PALE,e,ex,.004,s,o);return e
+    e=E(p,l);s=h/548;o=(1335,738)
+    for k_,m_ in(('L',DKP),('M',LAV),('D',PALE)): poly([LG['ap'][k_]],m_,e,ex,.0015,s,o)
+    return e
 def coin(r,p=None,l=(0,0,0),kind='P'):
     e=E(p,l);b=E(e);b.rotation_euler=(pi/2,0,0);m=GOLD if kind=='P' else BLUE;t=r*.13
     lathe([(0.001,-t*.6),(r*.8,-t*.6),(r*.83,-t),(r*.97,-t),(r,-t*.6),(r,t*.6),(r*.97,t),(r*.83,t),(r*.8,t*.6),(0.001,t*.6)],m,b,n=40)
@@ -138,7 +140,7 @@ moon=sph(2.1,MOON,None,(-6.5,25,8.2),n=48)
 R=random.Random(5)
 for i in range(70): sph(R.uniform(.02,.05),STAR,None,(R.uniform(-19,19),25.5,R.uniform(4,15)),n=8)
 def pine(x,y,h,m=PINE):
-    e=E(None,(x,y,ground(x,y)-.05))
+    e=E(None,(x,y,ground(x,y)-.05-.03*h));lathe([(.055*h,-.3),(.05*h,.22*h)],WOOD,e,n=14)
     for i in range(3):
         z=h*(.12+.25*i);r=h*(.30-.07*i);lathe([(r,z),(r*.93,z+.05*h),(r*.45,z+h*.24),(.01,z+h*.42)],m,e,n=20);
         lathe([(r*.5,z+h*.215),(r*.46,z+h*.25),(.01,z+h*.43)],SNOW,e,n=16)
@@ -266,7 +268,7 @@ probe=text('MMMMMMMMMM',WHL,1,None,al='LEFT',ex=0,bv=0);bpy.context.view_layer.u
 WH2=mat('wh2',(1,1,1),.35,em=.35,coat=.6)
 ttl=word3('Merry',.80,1.95,-3.05,WH2)+word3('Axil-mas!',.80,1.25,-3.05,WH2)
 tag=E(FI,(-1.55,0,.86));text('#PocketEarn',GOLDT,.36,tag,(0,-.05,0),ex=.02,bv=.006);text('#PocketEarn',DKP,.36,tag,(0,.02,0),ex=.03,bv=.022)
-lg=[axil(.95,WHL,E(FI,(-2.55,0,2.98))),topnod(.98,WHL,E(FI,(-1.25,0,2.98))),pharos(1.15,WHL,E(FI,(.10,0,2.98)))];lgp=[o.parent for o in lg]
+lg=[axil(.95,WHL,E(FI,(-2.55,0,2.98)),ex=.010,bv=.002),topnod(.98,WHL,E(FI,(-1.25,0,2.98)),ex=.010,bv=.002),pharos(1.15,WHL,E(FI,(.10,0,2.98)),ex=.010)];lgp=[o.parent for o in lg]
 xs2=[text('×',PALE,.22,E(FI,(x,0,2.98)),(0,0,-.07),'outfit500',.01,.002).parent for x in(-1.90,-.61)]
 FI.rotation_euler=(0,0,0)
 # ---------- fur
@@ -307,7 +309,7 @@ def furall():
         elif m==BEARD:
             st=o in stache;big=ar>.5
             # keep the mouth open: no strands from the patch around the lips
-            kp=None if st else (lambda P_,o=o:~((abs(P_[:,0]+o.location.x)<.10)&(P_[:,1]+o.location.y<-.15)&(P_[:,2]+o.location.z>-.185)&(P_[:,2]+o.location.z<.02)))
+            kp=None if st else (lambda P_,o=o:~((abs(P_[:,0]+o.location.x)<.10)&(P_[:,1]+o.location.y<-.15)&(P_[:,2]+o.location.z>-.30)&(P_[:,2]+o.location.z<.02)))
             hair(o,9000 if st else int(min(42000,max(9000,ar*36000))),.040 if st else(.105 if big else .085),.0012,HW,comb=(0,-.1,-.35) if st else (0,-.12,-1.0),wild=.35,curl=.10,k=6,clump=260 if st else int(1300 if big else 420),keep=kp)
 # ---------- light / world / camera
 def area(l,tgt,e,c,sz):
@@ -338,4 +340,13 @@ for o in list(bpy.data.objects):
 body=next(o for o in B.children if o.type=='MESH' and o.data.materials[0]==RED) if not body_ok() else body
 stache=[REP[n] for n in stn]
 fuzz=True;furall()
+BH=[]
+for s_ in(-1,1):
+    vs=[];fs=[];n1,n2=20,12
+    for i in range(n1+1):
+        u=-1+2*i/n1;r=.027*max(.004,(1-u*u))**.5;cx=u*.088;cy_=.030*u*u;cz=-.022*u*u
+        for j in range(n2): a_=2*pi*j/n2;vs.append((cx,cy_+r*.62*cos(a_),cz+r*sin(a_)))
+    fs=[(i*n2+j,(i+1)*n2+j,(i+1)*n2+(j+1)%n2,i*n2+(j+1)%n2) for i in range(n1) for j in range(n2)]
+    o_=mesh(vs,fs,BEARD,H);BH.append(o_);hair(o_,3200,.042,.0011,HW,comb=(s_*.8,-.25,.25),wild=.8,curl=.15,k=5,clump=150)
+for b_ in BR: b_.hide_render=True
 exec(open(D+'anim2.py').read())

@@ -62,9 +62,9 @@ def pose(T):
     bl=max([exp(-((t-x)/.055)**2) for x in(1.1,2.45,4.3,5.9,8.5,9.3,12.4,13.9,15.6,18.4,20.9,23.2,25.6,28.1,30.9,33.1)])
     for s,e,q_,bb in zip((-1,1),SE,SP,BR):
         e.scale=(1+.14*wide,1,1+.16*wide);q_.location=(cl(look[0]+dart[0],-.026,.026),0,cl(look[1]+dart[1],-.026,.026))
-        z=.300+.030*br+.022*wide+.012*op;sad=.016*(shot==2 and t<6.9);tset(bb,[(s*.045,-.372,z+.012+sad),(s*.125,-.385,z+.022),(s*.215,-.315,z-.030-sad)])
+        z=.300+.030*br+.022*wide+.012*op;sad=.016*(shot==2 and t<6.9);bh=BH[0 if s<0 else 1];bh.location=(s*.128,-.372,z+.004);bh.rotation_euler=(0,s*(.13+1.6*sad),s*.36)
     for i,k_ in enumerate(SLID):
-        o_=cl((1-.30*happy+.25*wide+2.5*max(0,look[1])-2*max(0,-look[1]))*(1-bl),0,1.3);k_.rotation_euler=(lerp(1.42,-.88,cl(o_,0,1.2)),0,0)
+        o_=cl((1-.30*happy+.25*wide+2.5*max(0,look[1])-.8*max(0,-look[1]))*(1-bl),0,1.3);k_.rotation_euler=(lerp(1.42,-1.18,cl(o_,0,1.2)),0,0)
     for i,e_ in enumerate(CHIN): e_.location=(0,-.008*op,-.050*op*(1 if i>=2 else .3))
     ph_=sin(t*2.2)*.03
     lag=-tilt*.9-hy*.8+(.10*sin(pi*b/2-.7) if song else 0)+.05*sin(t*2.6);dz=.12*hop
@@ -154,7 +154,7 @@ def pose(T):
         elif shot==9: a=pi*(.42+.80*((i/8+b*.05)%1));c.location=(-.5+1.22*cos(a),-.75+.2*sin(i*2),1.12+.86*sin(a));c.rotation_euler=(0,0,b*.8+i);show(c,.8*sin(pi*((i/8+b*.05)%1))**.4 if i<8 else 0)
         elif fin and i<6: show(c,0)
         else: show(c,0)
-    if fin and t>32.08: m=t-32.08;bc.location=(.58-.55*m,-1.0-.5*m,.95+2.2*m-3.2*m*m) if m<.86 else (.58-.473,-1.43,.17);bc.rotation_euler=(m*9,m*2,0) if m<.86 else (0,.0,-.2);show(bc,1)
+    if fin and t>32.08: m=t-32.08;bc.location=(.58-1.1*m,-1.0+.35*m,.80+1.1*m-2.13*m*m) if m<.86 else (.58-.946,-.70,.17);bc.rotation_euler=(m*9,m*2,0) if m<.86 else (0,.0,-.2);show(bc,1)
     else: show(bc,0)
     for i,n_ in enumerate(notes):
         if song:
@@ -189,7 +189,7 @@ def pose(T):
     elif shot==11: k=ss(u,0,2.4);c,a,L=z((.3,-5.6,1.0),(-.1,-8.4,2.3),k),z((.38,0,1.12),(.45,1,1.75),k),[32,8]
     else: k=ss(u,0,5);c,a,L=z((-.45,-7.75,1.55),(-.45,-7.35,1.6),k),V((-.45,0,1.72)),[36,11];sh=.02*cl(1-u/.35)
     if song: c=c+V((0,.05*exp(-(b%1)*5),0))
-    for o,*_ in flk: o.hide_render=(o.location-c).length<2.7
+    for o,*_ in flk: o.hide_render=(o.location-c).length<2.7 or (fin and o.location.y<.4)
     if sh: c=c+V((sh*sin(t*71),0,sh*sin(t*93+1)))
     cam.location=c;cam.rotation_euler=(a-c).to_track_quat('-Z','Y').to_euler();cd.lens=L[0];cd.dof.use_dof=True;cd.dof.aperture_fstop=L[1]*.55
     foc=P.matrix_world.translation if shot in(0,2,4,7,8,9,10,11) else V((0,-.4,1.2))
