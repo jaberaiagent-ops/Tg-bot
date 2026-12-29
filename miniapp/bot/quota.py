@@ -95,8 +95,21 @@ def left(mint, address):
 
 def used(eng, address):
     """True: the contract would refuse this wallet's next mint."""
-    n = left(str(getattr(eng, "MINT", "")), address)
+    mint = str(getattr(eng, "MINT", ""))
+    n = left(mint, address)
+    if n and resumed(mint, address):
+        return False
     return n is not None and n < int(getattr(eng, "SHARES", 10))
+
+
+def resumed(mint, address):
+    """An order that stopped half way (2026-12-29: Binance could not send the 5th of 10): the owner let this one wallet
+    do the rest. The note is written by hand for that wallet; the rest is paid as its part of the reward."""
+    try:
+        import db
+        return bool(db.meta_get("rest:%s:%s" % (mint.lower(), str(address).lower())))
+    except Exception:  # noqa: BLE001
+        return False
 
 
 # ---- a second mint, after one made before the pool opened ----------------------------------
