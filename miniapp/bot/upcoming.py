@@ -29,7 +29,10 @@ SIMPLE = ("ximflow",)        # sold unit by unit, see simplemint.py; its supply 
 DEAD_FLAGS = ("archived", "supply_sold_out")
 _TKEY = re.compile(r"^(sale_|mint_)?(open|opens|start|starts|launch|begin)(s|ing)?_?(at|ts|time|unix)?(_?ms)?$")
 _RX = re.compile(r"(20\d\d)-(\d\d?)-(\d\d?)[ T]+(\d{1,2}):(\d\d)(?::\d\d)?\s*(Z\b|\(?\s*UTC\s*(?:([+-]\d{1,2}))?)?")
+_NET = re.compile(r"x ?layer|solana|arbitrum|polygon|avalanche|\bmonad\b|\bopbnb\b|\btron\b|\bsui\b|\bbase (chain|network)\b", re.I)
 _LOGO_TRY = {}
+SOON = {}                    # coming offers the channel may be told of: id -> (name, opening time or None). offerpost.py
+_FITS = {}                   # sale contract -> the bot has code for it
 
 
 def _num_ts(v):
@@ -113,6 +116,15 @@ def _never_started(p, c):
         return True
 
 
+def foreign(p, c=None):
+    """Is it sold on another network than BNB Chain? Our users' wallets and engines cannot do it: only the owner hears of it
+    (2026-12-29: an offer on X Layer, whose settings could not be read, counted as "coming soon")."""
+    n = ((c or {}).get("ui_caps") or {}).get("chain_id") or (c or {}).get("chain_id") or p.get("chain_id")
+    if n:
+        return str(n) != "56"
+    return bool(_NET.search(" ".join(str(p.get(k) or "") for k in ("name", "desc", "desc_en"))))
+
+
 def classify(p, c, now=None):
     """-> (kind, opening time or None)"""
     now = now or time.time()
@@ -120,7 +132,7 @@ def classify(p, c, now=None):
     s = str(p.get("status") or "").strip().lower()
     if s not in OPENISH and s not in SOONISH:
         return "skip", None
-    if any(c.get(k) is True for k in DEAD_FLAGS):
+    if any(c.get(k) is True for k in DEAD_FLAGS) or foreign(p, c):
         return "skip", None
     t = open_time(p, c, now)
     if s in SOONISH or t or pre_open(c):
@@ -387,6 +399,8 @@ def touch(pid, c):
 
 def hold(w, p, c):
     """Why this project must not be built yet, as a line for the owner; "" = build it."""
+    if foreign(p, c):
+        return "\u23F3 \u26A0\uFE0F অন্য নেটওয়ার্কের অফার (BNB Chain নয়): বটে যোগ হবে না"
     kind, t = classify(p, c)
     if kind == "soon" and _other_kind(w, c):
         return "\u23F3 এখনো খোলেনি। \u26A0\uFE0F কন্ট্রাক্ট আলাদা: খুললেও নিজে থেকে মিন্ট চালু হবে না, Claude-কে এখনই বলুন"
@@ -412,20 +426,50 @@ def _other_kind(w, c):
         return False
 
 
+def _fits(w, c):
+    """Surely a contract the bot can mint? Only then the channel hears of it before the opening (without a time)."""
+    a = c.get("sale_contract")
+    if not a:
+        return False
+    if a not in _FITS:
+        r = w._same_engine(a)
+        if r is None or r is False and not _other_kind(w, c):
+            import jager
+            import simplemint
+            if simplemint.matches(jager.rpc, a) is not True:
+                return False                # not known: asked again at the next look
+            r = True
+        _FITS[a] = r
+    return _FITS[a]
+
+
+def _tell(w, ps, kinds, sets, rows):
+    """What offerpost.py may announce: shown in the app as coming, settings readable, and a kind of offer we can do."""
+    out, shown = {}, {r["id"]: r for r in rows}
+    for p in ps:
+        pid = str(p["id"])
+        r, c = shown.get(_slug(pid)), sets.get(pid)
+        if r and c and (kinds.get(pid) or ("",))[0] == "soon" and (_fits(w, c) or r["at"] and not _other_kind(w, c)):
+            out[r["id"]] = (r["name"], r["at"])
+    for k in set(SOON) - set(out):
+        SOON.pop(k, None)
+    SOON.update(out)
+
+
 def feed(w, hide=()):
     """Refresh what the app shows as coming soon, and which live offers are over."""
     import offerreg
     ps, mine = w.projects(), offerreg.all()
     have = {str(o.get("id")) for o in mine}
-    kinds, info, was = {}, {}, _rows()
+    kinds, info, was, sets = {}, {}, _rows(), {}
     never = _known() | _old()       # publish() leaves these out whatever their settings say, so they are not asked for
     for p in ps:
         pid = str(p["id"])
         if pid in have or pid in never or str(p.get("status") or "").strip().lower() not in OPENISH | SOONISH:
             continue                # (29 Dec 2026: every ended project on the list was asked, one after another, at every look)
-        c = w.details(pid)
+        c = sets[pid] = w.details(pid)
         k = classify(p, c)
-        if k[0] == "skip" and _slug(pid) in was and str(p.get("status") or "").lower() in OPENISH \
+        if k[0] == "skip" and not foreign(p, c) and _slug(pid) in was and str(p.get("status") or "").lower() in OPENISH \
                 and not any(c.get(f) is True for f in DEAD_FLAGS):
             k = ("soon", None)          # the short stop between the first sale and the pool
         kinds[pid], info[pid] = k, first_sale(c) if k[0] != "skip" else None
@@ -444,4 +488,9 @@ def feed(w, hide=()):
             if shut(c):
                 closed.append(str(o["id"]))
     closed += [x for x in over(sites, {str(p["id"]) for p in ps}) if x not in closed]
-    return publish(w.BASE, ps, kinds, closed, hide, info)
+    rows = publish(w.BASE, ps, kinds, closed, hide, info)
+    try:
+        _tell(w, ps, kinds, sets, rows)
+    except Exception as e:  # noqa: BLE001
+        print("upcoming: channel", str(e)[:120], flush=True)
+    return rows

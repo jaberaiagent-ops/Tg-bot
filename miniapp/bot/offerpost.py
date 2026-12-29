@@ -14,6 +14,10 @@ EVERY = 2.0
 HOLD = {"on": 4.0, "off": 15.0, "end": 60.0}    # a change has to last this long before it is told
 KEY = "chstate:"
 _RETRY = 20.0
+SOON = "chsoon:"             # what the channel was told about a coming offer
+STAY = 30.0                  # a coming offer has to stand so long before it is told
+MOVED = 600.0                # another opening time: a new card, but not more often than this
+GONE = 900.0                 # off the list for so long: its card is taken away
 
 
 def state(o):
@@ -43,6 +47,16 @@ def card(name, st, reward):
     return "\U0001F3C1 *%s has ENDED*\n\nThank you to everyone who joined.\n\nঅফারটি শেষ হয়ে গেছে।" % n
 
 
+def soon_card(name, at):
+    n = str(name).upper()
+    if not at:
+        return ("\u23F3 *%s is COMING SOON*\n\nMinting is not open yet. We will post here when it opens.\n\n"
+                "শীঘ্রই আসছে। মিন্ট খুললে এখানেই জানানো হবে।" % n)
+    d = time.gmtime(at + 6 * 3600)
+    return ("\u23F3 *%s is COMING SOON*\n\nOpens: *%s* (UTC+6)\nThe countdown is in the app.\n\n"
+            "শীঘ্রই আসছে। কত সময় বাকি, অ্যাপে দেখতে পাবেন।" % (n, time.strftime("%d %b, %I:%M %p", d)))
+
+
 def link(bot):
     """A channel cannot hold a mini-app button, only a link. With the main mini app set in
     BotFather the link opens the app itself, otherwise the bot, whose first card has the button."""
@@ -57,7 +71,7 @@ def keyboard(bot):
 
 class Poster:
     def __init__(self, bot, clock=time.time):
-        self.bot, self.clock, self.new, self.wait = bot, clock, {}, {}
+        self.bot, self.clock, self.new, self.wait, self.gone = bot, clock, {}, {}, {}
         self.first = not bot.db.meta_get(KEY + "ready")
 
     def saved(self, oid):
@@ -75,9 +89,59 @@ class Poster:
                 self.one(o)
             except Exception as e:  # noqa: BLE001
                 print("offerpost", o.get("id"), str(e)[:150], flush=True)
+        try:
+            self.soon()
+        except Exception as e:  # noqa: BLE001
+            print("offerpost soon", str(e)[:150], flush=True)
         if self.first:
             self.first = False
             self.bot.db.meta_set(KEY + "ready", "1")
+
+    def soon(self):
+        """One card for each coming offer, a new one when its time is announced or moved. It goes when the offer opens."""
+        import upcoming
+        now, rows = self.clock(), dict(upcoming.SOON)
+        try:
+            told = json.loads(self.bot.db.meta_get(SOON) or "{}")
+        except ValueError:
+            told = {}
+        for oid, (name, at) in rows.items():
+            t = told.get(oid)
+            if t:
+                if not at or t.get("at") and abs(t["at"] - at) < 60 or now - t["t"] < MOVED and t.get("at"):
+                    continue
+            if self.saved(oid):                             # it was open already: the open/closed cards speak for it
+                continue
+            seen = self.new.setdefault("soon:" + oid, now)
+            if now - seen < STAY or now < self.wait.get("soon:" + oid, 0):
+                continue
+            self.wait["soon:" + oid] = now + _RETRY
+            r = self.bot.api("sendMessage", chat_id=self.chat(), text=soon_card(name, at), parse_mode="Markdown",
+                             reply_markup=keyboard(self.bot), disable_web_page_preview=True) or {}
+            if not r.get("ok"):
+                print("offerpost", oid, "soon not sent:", str(r.get("description"))[:150], flush=True)
+                continue
+            told[oid] = {"mid": (r.get("result") or {}).get("message_id"), "at": at, "t": now}
+            self.bot.db.meta_set(SOON, json.dumps(told))
+            print("offerpost", oid, "soon", flush=True)
+            if t and t.get("mid"):
+                self.bot.api("deleteMessage", chat_id=self.chat(), message_id=t["mid"])
+        for oid in [k for k in self.new if k.startswith("soon:") and k[5:] not in rows]:
+            self.new.pop(oid)
+        have = {str(o["id"]) for o in self.bot.offerreg.all()}
+        for oid, t in list(told.items()):
+            up = (self.saved(oid) or {}).get("mid")
+            if oid in rows and not up or oid in have and not up:
+                continue                                    # still coming, or in the bot and not told as open yet
+            if not up and now - self.gone.setdefault(oid, now) < GONE:
+                continue
+            self.gone.pop(oid, None)
+            told.pop(oid)
+            self.bot.db.meta_set(SOON, json.dumps(told))
+            if t.get("mid"):
+                self.bot.api("deleteMessage", chat_id=self.chat(), message_id=t["mid"])
+        for oid in rows:
+            self.gone.pop(oid, None)
 
     def one(self, o):
         oid, now, st = str(o["id"]), self.clock(), state(o)

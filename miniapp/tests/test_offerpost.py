@@ -38,4 +38,25 @@ CFG["aa"] = SHUT; P = op.Poster(bot, clock=lambda: T[0]); r = go(30); ok("change
 OFF.append({"id": "nw", "name": "New", "live": True, "ended": False, "reward_usdt": 0.5}); CFG["nw"] = SHUT; ok("new offer, not open yet: quiet", go(60) == [])
 CFG["nw"] = OPEN; r = go(20); ok("new offer opens: told", len(r) == 1 and "NEW is OPEN" in r[0][1]["text"], r)
 OFF[2]["ended"] = True; r = go(80); ok("ended: told, without a button", "ENDED" in r[0][1]["text"] and r[0][1]["reply_markup"] is None, r)
+# ---- coming offers
+AT = 1000000.0
+upcoming.SOON["cc"] = ("Cc", None); r = go(20); ok("coming: not told at the first blink", r == [], r)
+r = go(40); ok("coming without a time: told once, with a button", len(r) == 1 and "CC is COMING SOON" in r[0][1]["text"] and r[0][1]["reply_markup"], r)
+ok("stays quiet", go(300) == [])
+upcoming.SOON["cc"] = ("Cc", AT); r = go(60); ok("the time is announced: a new card with it, the old one goes", [x[0] for x in r] == ["sendMessage", "deleteMessage"] and "Opens: *12 Jan, 07:46 PM* (UTC+6)" in r[0][1]["text"], r)
+upcoming.SOON["cc"] = ("Cc", AT + 20); ok("some seconds more or less: quiet", go(1000) == [])
+upcoming.SOON["cc"] = ("Cc", AT + 3600); r = go(60); ok("the time moved: told again", len(r) == 2 and "08:46 PM" in r[0][1]["text"], r)
+P = op.Poster(bot, clock=lambda: T[0]); ok("after a restart: not told twice", go(300) == [])
+OFF.append({"id": "cc", "name": "Cc", "live": True, "ended": False, "reward_usdt": 0.5}); CFG["cc"] = OPEN; upcoming.SOON.clear(); r = go(60)
+ok("it opens: the open card comes, the coming card goes", [x[0] for x in r] == ["sendMessage", "deleteMessage"] and "CC is OPEN" in r[0][1]["text"], r)
+upcoming.SOON["dd"] = ("Dd", AT); go(60); upcoming.SOON.clear(); ok("off the list for a moment: the card stays", go(300) == [])
+r = go(900); ok("off the list for good: the card goes, no new post", [x[0] for x in r] == ["deleteMessage"], r)
+P0 = {"id": "x", "name": "X", "status": "live"}; BSC = {"ui_caps": {"chain_id": 56}, "sale_opened": False}
+ok("another network is never shown or built", upcoming.classify(dict(P0, desc_en="X Layer post-open mint"), {})[0] == "skip" and upcoming.classify(P0, {"ui_caps": {"chain_id": 196}, "sale_opened": False})[0] == "skip")
+ok("BNB Chain is", upcoming.classify(P0, BSC)[0] == "soon" and upcoming.classify(dict(P0, desc="better than Solana"), BSC)[0] == "soon")
+w = types.SimpleNamespace(_same_engine=lambda a: a == "0xgood"); up = upcoming; real = up._other_kind; up._other_kind = lambda w, c: c.get("sale_contract") == "0xbad"
+jg = types.ModuleType("jager"); jg.rpc = None; sm = types.ModuleType("simplemint"); sm.matches = lambda r, a: None; sys.modules.update(jager=jg, simplemint=sm)
+ids = {"a1": ("0xgood", None), "a2": ("0xbad", AT), "a3": ("0xwho", None), "a4": (None, AT), "a5": (None, None)}
+up._tell(w, [{"id": i} for i in ids], {i: ("soon", None) for i in ids}, dict({i: {"sale_contract": a, "x": 1} for i, (a, _t) in ids.items()}), [{"id": i, "name": i, "at": t} for i, (_a, t) in ids.items()])
+ok("told: a kind we can do, or a time and nothing against it; never one we cannot do", set(up.SOON) == {"a1", "a4"}, up.SOON); up._other_kind = real
 print("RESULT", "FAIL" if bad else "PASS"); sys.exit(bad > 0)
