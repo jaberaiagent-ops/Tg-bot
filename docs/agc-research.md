@@ -411,3 +411,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 ## Queue (user, 2026-12-29)
 - AFTER the Axil-mas video is finished: work on https://x.com/kolifa06/status/2136347947235188742 (video post). User asked only to note it for now; do not start until they say so.
 - Axil-mas order: show the 1080p sample first; hand over the full video when the user says so.
+- Fast render: push a change to promo/axil/render.json on this branch -> .github/workflows/axil-render.yml renders on 20 free GitHub runners (public repo) and commits promo/axil/out/master.mp4 (no audio, no captions). Then locally: comp.py master.mp4 out.mp4 1 adds captions and a/final.wav. Artifact download is blocked here, so the result comes back through git.
