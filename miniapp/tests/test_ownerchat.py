@@ -23,12 +23,12 @@ insert into orders values(1,5,'ab','done','0xA'),(2,5,'ab','done','0xB'),(3,6,'a
 x = o.over("AB", "ab", d); ok("over: jobs, people, money, unsold", all(w in x for w in ("কাজ হয়েছে: 2 টা", "1 জন", "$3.00", "সেল বাকি: 1 টা")), x); o.told("ab", "over", x, {}); ok("and its card is closed", not o.cards())
 # ---- the desk
 L = []; m = lambda n, **k: sys.modules.__setitem__(n, types.SimpleNamespace(**k))
-m("db"); m("banwall", ban=lambda w, y: L.append(("ban", w, y)) or "B", unban=lambda w: L.append(("unban", w)) or "U", listing=lambda: "BL", _target=lambda w: ("id", int(w)) if w.isdigit() else ("name", w))
+m("db"); m("banwall", ban=lambda w, y: L.append(("ban", w, y)) or "B", unban=lambda w: L.append(("unban", w)) or "U", blocked=lambda: ["BL"], _target=lambda w: ("id", int(w)) if w.isdigit() else ("name", w))
 m("ipwatch", listing=lambda w="": "IP" + w); m("moneylock", _pass=lambda: None, _name=lambda b, t: "@x", _ST={"slow": {8: time.time() - 1000, 9: time.time() - 100}},
   _pending=lambda b: ([{"id": 3, "tg_id": 4, "delta": 5.0, "kind": "bonus"}], [{"id": i, "tg_id": 4, "delta": 1.0, "kind": "mint"} for i in (8, 9)], []), allow=lambda b, p, u: (p == "ok", "A%d" % u), new_pass=lambda a, b: (True, "N"))
 import ownerdesk as w
 go = lambda me=9, **j: w.do(9, dict(j, tg_id=me))
-ok("nobody else", not any(go(8, do=k, who="5", pw="ok")["ok"] for k in w.DO) and not L); r = go(do="look"); ok("the chain is silent for 15 minutes: he can release it", [h["id"] for h in r["held"]] == [3, 8], r); ok("look", r["held"][0]["usd"] == 5 and r["ban"] == "BL" and r["ips"] == "IP" and r["pass"] is False, r)
+ok("nobody else", not any(go(8, do=k, who="5", pw="ok")["ok"] for k in w.DO) and not L); r = go(do="look"); ok("the chain is silent for 15 minutes: he can release it", [h["id"] for h in r["held"]] == [3, 8], r); ok("look", r["held"][0]["usd"] == 5 and r["bans"] == ["BL"] and r["ips"] == "IP" and r["pass"] is False, r)
 ok("block, open, addresses", go(do="ban", who=" 5 ", why="w")["txt"] == "B" and go(do="unban", who="@a")["txt"] == "U" and go(do="ip", who="7")["txt"] == "IP7" and L == [("ban", "5", "w"), ("unban", "@a")], L)
 ok("not himself, not nothing", not go(do="ban", who="9")["ok"] and not go(do="ban", who="")["ok"] and len(L) == 2); ok("money and password", go(do="allow", pw="ok", upto=3) == {"ok": True, "txt": "A3"} and not go(do="allow", pw="no", upto=3)["ok"] and go(do="pass", new="n")["ok"])
 # ---- the pulse

@@ -283,26 +283,23 @@ def unban(word):
             for (a,) in c.execute("SELECT address FROM ban_off WHERE tg_id=?", (t,)).fetchall():
                 c.execute("UPDATE wallets SET active=1 WHERE tg_id=? AND address=?", (t, a))
             c.execute("DELETE FROM ban_off WHERE tg_id=?", (t,))
+    left = {u: n for t in ids for u, n in shared(t) if db.is_banned(u)[0]}
     with db.conn() as c:
-        return "\n".join("✅ খোলা হয়েছে: %s" % _line(c, t) for t in ids)
+        out = "\n".join("✅ খোলা হয়েছে: %s" % _line(c, t) for t in ids)
+        if left:                    # 2026-12-28: one of two was opened, and the owner took it for the other
+            out += "\n\n⚠️ একই ওয়ালেটের আরেক অ্যাকাউন্ট এখনো ব্লক আছে:\n" + "\n".join(_line(c, u) for u in left)
+    return out
 
 
-def listing():
+def blocked():
+    """Everybody who is blocked, one row each for the safety page: [{w: what unban() takes, who, why, n: wallets}]"""
     init()
     with db.conn() as c:
-        U = c.execute("SELECT tg_id, ban_reason FROM users WHERE banned=1 ORDER BY seen DESC").fetchall()
-        out = ["🚫 ব্লক করা অ্যাকাউন্ট: %d" % len(U)]
-        for i, (t, why) in enumerate([(r[0], r[1]) for r in U][:40], 1):
-            w = _wallets_of(c, t)
-            out.append("\n%d. %s\nকারণ: %s\nওয়ালেট %d%s" % (i, _line(c, t), why or "-", len(w),
-                                                        "".join("\n• " + a for a in w[:5]) + ("\n• …" if len(w) > 5 else "")))
-        N = [r[0] for r in c.execute("SELECT handle FROM name_bans ORDER BY created")]
-        W = [r[0] for r in c.execute("SELECT address FROM wallet_bans ORDER BY created")]
-    if N:
-        out.append("\nব্লক করা নাম: " + ", ".join("@" + n for n in N[:60]))
-    if W:
-        out.append("\nআলাদা ব্লক করা ওয়ালেট:\n" + "\n".join("• " + a for a in W[:30]))
-    return "\n".join(out)[:4000]
+        out = [{"w": str(r[0]), "who": _line(c, r[0]), "why": str(r[1] or ""), "n": len(_wallets_of(c, r[0]))} for r in c.execute(
+            "SELECT tg_id, ban_reason FROM users WHERE banned=1 ORDER BY seen DESC LIMIT 200").fetchall()]
+        for sql, mark in (("SELECT handle, reason FROM name_bans ORDER BY created DESC", "@"), ("SELECT address, reason FROM wallet_bans ORDER BY created DESC", "")):
+            out += [{"w": mark + str(r[0]), "who": mark + str(r[0]), "why": str(r[1] or ""), "n": 0} for r in c.execute(sql).fetchall()]
+    return out
 
 
 def start(bot):

@@ -109,3 +109,6 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
     sesswatch.py asks all day long: who has the app open, or had in the last 15 minutes, has every wallet asked every 2 seconds, all others about every two minutes
     ("sess_rate" in tune.json, questions a second). Three times "no" and another wallet that works, as before: nobody is taken off
     on a guess. With orders open it asks hardly at all, during an offer not at all: the mint goes first.
+29. **The safety page names everybody who is blocked, each with an own "Unblock"** (owner 2026-12-28: one of two was opened, and the
+    other was meant). After unblocking it says when another account with the same wallets is still blocked. Reading the page never
+    blocks a button.

@@ -29,7 +29,7 @@ def do(owner, j):
         return {"ok": False, "txt": ""}
     what, who = str(j.get("do") or ""), str(j.get("who") or "").strip()[:80]
     if what == "look":
-        out = {"ok": True, "ban": banwall.listing(), "ips": ipwatch.listing(), "pass": bool(moneylock._pass())}
+        out = {"ok": True, "bans": banwall.blocked(), "ips": ipwatch.listing(), "pass": bool(moneylock._pass())}
         try:
             out["held"] = held()
         except Exception as e:  # noqa: BLE001

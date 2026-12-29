@@ -51,7 +51,9 @@ ok("after changing the name still out", w.at_door(2000, "other")[0] and not said
 ok("no name at all is fine", not w.at_door(14, None)[0])
 w.ban(A(50)); ok("one wallet alone", w.caught(14, A(50), "connect") and isb(14)[0]); w.unban("0014"); said.clear()
 q("INSERT INTO wallets VALUES(77,'s',?,1)", A(60)); q("INSERT INTO orders VALUES(77,?,'running')", A(60)); w.ban("0077"); ok("a running sale keeps its wallet", q("SELECT active FROM wallets WHERE tg_id=77") == [(1,)])
-r = w.listing(); ok("the list has all", "@Bad_Guy" in r and "some_name1" in r and A(2) in r, r)
+w.ban(A(51)); r = w.blocked(); g = {x["w"]: x for x in r}; ok("the list has all, each with what opens it", "@Bad_Guy" in g["10"]["who"] and g["10"]["n"] == 3 and g["10"]["why"] == "spam" and "@some_name1" in g and A(51) in g, r)
+w.unban("@some_name1"); w.unban(A(51)); g = {x["w"] for x in w.blocked()}; ok("... and does open it", not g & {"@some_name1", A(51)} and "10" in g, g)
+q("INSERT INTO users(tg_id,username,name,seen) VALUES(90,'friend','F',0)"); ok("a friend with his wallet is blocked", w.caught(90, A(1), "connect")); q("INSERT INTO wallets VALUES(90,'s',?,1)", A(1)); r = w.unban("0090"); ok("opened: told that the other one stays blocked", not isb(90)[0] and isb(10)[0] and "এখনো ব্লক" in r and "@Bad_Guy" in r, r); said.clear()
 ok("nonsense is answered", "লিখুন" in w.ban("") and "লিখুন" in w.ban("???"))
 keep = sys.modules["db"].conn; w.db.conn = lambda: 1 / 0; ok("a broken database stops nobody", w.caught(11, A(1), "connect") is False); w.db.conn = keep
 import p1229
