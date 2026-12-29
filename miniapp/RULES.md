@@ -111,4 +111,4 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
     on a guess. With orders open it asks hardly at all, during an offer not at all: the mint goes first.
 29. **The safety page names everybody who is blocked, each with an own "Unblock"** (owner 2026-12-28: one of two was opened, and the
     other was meant). After unblocking it says when another account with the same wallets is still blocked. Reading the page never
-    blocks a button.
+    blocks a button. The unblocked user gets one message from the bot (owner 2026-12-29), and the page says whether it arrived.

@@ -276,6 +276,7 @@ def unban(word):
             return "✅ নামটা খোলা হয়েছে: @%s" % v if n else "@%s ব্লক করা ছিল না।" % v
     else:
         ids = [v]
+    were = [t for t in ids if db.is_banned(t)[0]]           # a second tap opens nothing and tells nobody again
     for t in ids:
         db.unban(t)
         with db.conn() as c:       # it may share a wallet with somebody who stays blocked: the owner let it through
@@ -288,7 +289,20 @@ def unban(word):
         out = "\n".join("✅ খোলা হয়েছে: %s" % _line(c, t) for t in ids)
         if left:                    # 2026-12-28: one of two was opened, and the owner took it for the other
             out += "\n\n⚠️ একই ওয়ালেটের আরেক অ্যাকাউন্ট এখনো ব্লক আছে:\n" + "\n".join(_line(c, u) for u in left)
+    if were and _BOT[0]:
+        got = [_told(t) for t in were]
+        out += "\n\n" + ("📩 তাকে বটে মেসেজ দেওয়া হয়েছে।" if all(got) else "⚠️ বটে মেসেজ যায়নি, হয়তো সে বট বন্ধ করে রেখেছে।")
     return out
+
+
+def _told(tg_id):
+    try:
+        import chatview
+        r = chatview.opened(_BOT[0], tg_id)
+        return bool(r.get("ok") if isinstance(r, dict) else r)
+    except Exception as e:  # noqa: BLE001 - the account is open either way
+        print("banwall: not told", tg_id, type(e).__name__, str(e)[:80], flush=True)
+        return False
 
 
 def blocked():

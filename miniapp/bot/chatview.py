@@ -365,6 +365,14 @@ def joined(bot, tid, r):
     return bot._send_raw(tid, "\n".join(out), {"inline_keyboard": [[open_btn(lang, "offers")]]})
 
 
+def opened(bot, tid):
+    """The owner unblocked this account: tell the user, in the chat (owner 2026-12-29)."""
+    lang = (bot.db.get_user(tid) or {}).get("lang") or "en"
+    return bot._send_raw(tid, _p(lang, "✅  *আপনার অ্যাকাউন্ট খুলে দেওয়া হয়েছে*\n\nএখন আপনি আবার ওয়ালেট কানেক্ট করতে পারবেন, আর আগের মতো সব কাজ করতে পারবেন।",
+                                 "✅  *Your account is unblocked*\n\nYou can connect your wallets again now and use everything as before."),
+                         {"inline_keyboard": [[open_btn(lang, "agent", "ওয়ালেট কানেক্ট করুন", "Connect wallet", "\U0001F517 ")]]})
+
+
 def lost(bot, tid, rows):
     """Binance ended the login of these wallets [{handle, address}]: tell the user, in the chat."""
     lang = (bot.db.get_user(tid) or {}).get("lang") or "en"
