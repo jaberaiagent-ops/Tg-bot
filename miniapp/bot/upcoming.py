@@ -400,15 +400,17 @@ def publish(base, projects, kinds, closed=(), hide=(), info=None, can=()):
     """kinds: {project id: (kind, time)} from classify(). closed: live offers whose sale is
     over. hide: words that must never reach the app. can: those the bot has code for (the owner's switch in the
     admin panel works for them). Returns the list written."""
-    skip = _known() | _old()
+    known = _known()
+    skip = known | _old()
     was, out = _rows(), []
     for p in projects:
         pid = str(p.get("id") or "")
         kind, t = kinds.get(pid) or ("skip", None)
         oid, name = _slug(pid), _name(p, hide)
+        if oid and (pid in known or kind in ("soon", "open") and pid not in skip):
+            _logo(base, p, oid)     # also of one that went straight into the bot (29 Dec 2026: such a one had none)
         if kind not in ("soon", "open") or pid in skip or not oid or not name:
             continue
-        _logo(base, p, oid)
         w = (info or {}).get(pid) or (was.get(oid) or {}).get("w")     # one missed read changes nothing
         out.append(dict({"id": oid, "name": name, "at": t}, **({"w": w} if w else {}), **({"can": 1} if pid in can else {})))
     with _LOCK:

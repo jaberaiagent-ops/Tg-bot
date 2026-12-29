@@ -135,3 +135,5 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
     Put on before the opening, it starts by itself when the pool opens. Nobody else puts it on, not the bot and not whoever works on it.
     Nothing of this is in the bot chat. An offer the bot has no code for stands in the panel with its switch locked. Switched off later:
     no new orders, the waiting ones end, what is minted is sold at once. Offers from before this rule stay as they are.
+    When an offer that is off begins to pay (cost of mint + sale at most 85 % of the reward, for a minute, and the site lets people
+    mint), the owner is told in his own chat with the bot, once (`bot/profitwatch.py`). Nobody else is told, and nothing goes on by itself.

@@ -204,5 +204,7 @@ def _run(bot):
 
 def start(bot):
     import orderflow
+    import profitwatch
+    profitwatch.start(bot)      # tells the owner when an offer that is off begins to pay
     orderflow.watch(bot)        # the same look also ends the orders still waiting when an offer closes
     threading.Thread(target=_run, args=(bot,), daemon=True, name="offerpost").start()
