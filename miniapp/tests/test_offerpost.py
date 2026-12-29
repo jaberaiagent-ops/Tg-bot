@@ -58,5 +58,5 @@ w = types.SimpleNamespace(_same_engine=lambda a: a == "0xgood"); up = upcoming; 
 jg = types.ModuleType("jager"); jg.rpc = None; sm = types.ModuleType("simplemint"); sm.matches = lambda r, a: None; sys.modules.update(jager=jg, simplemint=sm)
 ids = {"a1": ("0xgood", None), "a2": ("0xbad", AT), "a3": ("0xwho", None), "a4": (None, AT), "a5": (None, None)}
 up._tell(w, [{"id": i} for i in ids], {i: ("soon", None) for i in ids}, dict({i: {"sale_contract": a, "x": 1} for i, (a, _t) in ids.items()}), [{"id": i, "name": i, "at": t} for i, (_a, t) in ids.items()])
-ok("told: a kind we can do, or a time and nothing against it; never one we cannot do", set(up.SOON) == {"a1", "a4"}, up.SOON); up._other_kind = real
+ok("told: only a contract the bot can surely mint; a time alone is not enough", set(up.SOON) == {"a1"}, up.SOON); up._other_kind = real
 print("RESULT", "FAIL" if bad else "PASS"); sys.exit(bad > 0)

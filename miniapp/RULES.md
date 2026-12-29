@@ -118,3 +118,6 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
     connect code, before its user has taken a .ai name; nothing can be minted with it. The chain is asked right after the code: a clear "no"
     (twice) and the wallet is not taken, the app says why. No answer from the chain keeps nobody out. The bot takes off no
     connected wallet for it (no. 1); the only one there was went by the owner's own order the same day.
+31. **What is not added to the mini app is never told to the users** (owner 2026-12-29). The channel hears of a coming offer
+    (`bot/offerpost.py`, "COMING SOON", with its opening time) only when the bot can surely mint its contract (`upcoming._fits`).
+    An offer of another network or another kind of contract goes to the owner's chat alone.

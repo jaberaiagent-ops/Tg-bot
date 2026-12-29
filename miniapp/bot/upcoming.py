@@ -427,7 +427,8 @@ def _other_kind(w, c):
 
 
 def _fits(w, c):
-    """Surely a contract the bot can mint? Only then the channel hears of it before the opening (without a time)."""
+    """Surely a contract the bot can mint? Only then the channel hears of it before the opening, with a time or without:
+    what will not be added to the mini app is never told to the users (owner 2026-12-29)."""
     a = c.get("sale_contract")
     if not a:
         return False
@@ -449,7 +450,7 @@ def _tell(w, ps, kinds, sets, rows):
     for p in ps:
         pid = str(p["id"])
         r, c = shown.get(_slug(pid)), sets.get(pid)
-        if r and c and (kinds.get(pid) or ("",))[0] == "soon" and (_fits(w, c) or r["at"] and not _other_kind(w, c)):
+        if r and c and (kinds.get(pid) or ("",))[0] == "soon" and _fits(w, c):
             out[r["id"]] = (r["name"], r["at"])
     for k in set(SOON) - set(out):
         SOON.pop(k, None)
