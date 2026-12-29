@@ -26,12 +26,12 @@ def mat(n,c,r=.5,m=0.,sheen=0.,bump=0.,bs=60.,em=0.,coat=0.,sss=0.,alpha=1.):
         nt.links.new(z.outputs[0],b.inputs['Height']);nt.links.new(b.outputs[0],I['Normal'])
     return x
 def em(x,v): next(n for n in x.node_tree.nodes if n.type=='BSDF_PRINCIPLED').inputs['Emission Strength'].default_value=v
-RED=mat('red',(.72,.035,.03),.75,sheen=.5,bump=.25,bs=90);FUR=mat('fur',(.93,.91,.95),.95,sheen=.6,bump=.9,bs=38)
+RED=mat('red',(.72,.03,.03),.85,sheen=.18,bump=.5,bs=210);FUR=mat('fur',(.93,.91,.95),.95,sheen=.6,bump=.9,bs=38)
 BEARD=mat('beard',(.95,.94,.97),.8,sheen=.4,bump=.35,bs=14);SKIN=mat('skin',(.86,.47,.33),.5,sss=.25);NOSE=mat('nose',(.85,.3,.22),.45,sss=.3)
 BLK=mat('blk',(.012,.011,.016),.35,coat=.4);EYE=mat('eye',(.004,.004,.006),.05,coat=1);WHT=mat('wht',(.95,.95,.97),.2,coat=.6)
-GOLD=mat('gold',(.95,.56,.10),.24,1.);PUR=mat('pur',(.235,.10,.68),.6,sheen=.45,bump=.3,bs=70);PURD=mat('purd',(.12,.04,.40),.6,sheen=.4)
+GOLD=mat('gold',(.95,.56,.10),.24,1.);PUR=mat('pur',(.235,.10,.68),.8,sheen=.25,bump=.5,bs=170);PURD=mat('purd',(.12,.04,.40),.8,sheen=.25,bump=.5,bs=170)
 LAV=mat('lav',(.33,.27,.95),.3,coat=.5);PALE=mat('pale',(.68,.70,.96),.3,coat=.5);DKP=mat('dkp',(.13,.05,.80),.3,coat=.5)
-MOU=mat('mou',(.09,.004,.02),.7);TNG=mat('tng',(.85,.16,.22),.45,sss=.2);SNOW=mat('snow',(.60,.55,.90),.85,sss=0.,bump=.35,bs=9)
+IRIS=mat('iris',(.10,.045,.02),.12,coat=1);MOU=mat('mou',(.09,.004,.02),.7);TNG=mat('tng',(.85,.16,.22),.45,sss=.2);SNOW=mat('snow',(.60,.55,.90),.85,sss=0.,bump=.35,bs=9)
 GRN=mat('grn',(.05,.30,.10),.6,sheen=.3,bump=.2);PINE=mat('pine',(.16,.12,.42),.8);WOOD=mat('wood',(.30,.13,.06),.7)
 WHL=mat('whl',(1,1,1),.35,em=.55);BLUE=mat('blue',(.03,.20,.75),.3,.5,coat=.5);FL=mat('fl',(1,1,1),.6,em=.6)
 MOON=mat('moon',(1,.86,.72),.9,em=2.2);STAR=mat('star',(1,.93,.85),.9,em=5);WIN=mat('win',(1,.62,.22),.6,em=5)
@@ -79,8 +79,8 @@ def tor(R,r,m,p=None,l=(0,0,0),s=(1,1,1),lump=0,n=64,k=16):
 def box(s,m,p=None,l=(0,0,0),bev=.03):
     a,b,c=[x/2 for x in s];o=mesh([(x,y,z) for x in(-a,a) for y in(-b,b) for z in(-c,c)],[(0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3)],m,p,l,smooth=False)
     x=o.modifiers.new('b','BEVEL');x.width=bev;x.segments=4;return o
-def tube(n,rad,m,p=None,bev=6):
-    d=bpy.data.curves.new('t','CURVE');d.dimensions='3D';d.bevel_depth=1;d.bevel_resolution=bev;d.resolution_u=10;d.use_fill_caps=True
+def tube(n,rad,m,p=None,bev=16):
+    d=bpy.data.curves.new('t','CURVE');d.dimensions='3D';d.bevel_depth=1;d.bevel_resolution=bev;d.resolution_u=22;d.use_fill_caps=True
     s=d.splines.new('NURBS');s.points.add(n-1);s.use_endpoint_u=True;s.order_u=3
     for q,r in zip(s.points,rad): q.radius=r
     return link(bpy.data.objects.new('t',d),p,m)
@@ -184,18 +184,19 @@ gifts=[gift(-1.75,1.3,.42,PUR,.3),gift(-2.5,1.0,.36,G2,-.3),gift(-1.35,1.75,.34,
 S=E();B=E(S);body=lathe([(.30,.30),(.55,.32),(.66,.42),(.71,.62),(.70,.82),(.63,1.05),(.52,1.27),(.38,1.42),(.15,1.5)],RED,B)
 tor(.655,.10,FUR,B,(0,0,.37),lump=.13);lathe([(.665,.93),(.695,.94),(.67,1.05),(.64,1.06)],BLK,B,sub=1)
 bk=E(B,(0,-.69,.995));bk.rotation_euler=(-.22,0,0);poly([rect(-.13,-.095,.13,.095),rect(-.08,-.05,.08,.05)[::-1]],GOLD,bk,.02,.012)
-H=E(B,(0,-.02,1.62));sph(.37,SKIN,H,(0,0,.08),(1,.95,1),48);sph(1,BEARD,H,(0,-.10,-.17),(.43,.33,.43),48,.045,5,2)
-for x,z,r in[(-.27,-.02,.2),(.27,-.02,.2),(-.2,-.38,.2),(.2,-.38,.2),(0,-.5,.2)]: sph(r,BEARD,H,(x,-.12,z),(1,.9,1.1),24,.05,6,int(z*50))
+CHIN=[];H=E(B,(0,-.02,1.62));sph(.37,SKIN,H,(0,0,.08),(1,.95,1),48);sph(1,BEARD,H,(0,-.10,-.17),(.43,.33,.43),48,.045,5,2)
+for x,z,r in[(-.27,-.02,.2),(.27,-.02,.2),(-.2,-.38,.2),(.2,-.38,.2),(0,-.5,.2)]: CHIN.append((lambda e_:(sph(r,BEARD,e_,(x,-.12,z),(1,.9,1.1),24,.05,6,int(z*50)),e_)[1])(E(H)))
 stache=[]
 for s in(-1,1):
     t=tube(4,(.075,.10,.075,.012),BEARD,H);tset(t,[(s*.01,-.40,.03),(s*.12,-.44,.0),(s*.24,-.38,.01),(s*.33,-.30,.09)]);stache.append(t)
 sph(.068,NOSE,H,(0,-.43,.10),n=24);mouth=sph(1,MOU,H,(0,-.385,-.12),(.11,.06,.085),24);tong=sph(1,TNG,H,(0,-.425,-.165),(.06,.03,.03),16)
-SE=[];SP=[];BR=[]
+SE=[];SP=[];BR=[];SLID=[];LIDM=mat('lidm',(.80,.40,.28),.5,sss=.2);BROW=mat('brow',(.88,.86,.92),.8,sheen=.3,bump=.5,bs=60)
 for s in(-1,1):
-    e=E(H,(s*.125,-.325,.19));SE.append(e);sph(.072,WHT,e,s=(.95,.5,1.1),n=24);q=E(e);SP.append(q);sph(.052,EYE,q,(0,-.018,0),(.95,.5,1.1),24);sph(.014,FL,q,(.018,-.05,.026),n=10)
-    b=tube(3,(.022,.036,.018),BEARD,H);BR.append(b);sph(.06,BLUSH,H,(s*.235,-.275,.09),(1,.35,.7),20)
+    e=E(H,(s*.125,-.325,.19));SE.append(e);sph(.072,WHT,e,s=(.95,.5,1.1),n=24);q=E(e);SP.append(q);sph(.060,IRIS,q,(0,-.014,0),(.95,.5,1.1),48);sph(.046,EYE,q,(0,-.0235,0),(.95,.5,1.1),48);sph(.014,FL,q,(.018,-.05,.026),n=10)
+    b=tube(3,(.018,.030,.012),BROW,H);BR.append(b)
+    le=E(e);le.scale=(.95,.56,1.1);lk_=E(le);SLID.append(lk_);n_s=36;hh=10;mesh([(.079*sin(pi/2*i/hh)*cos(2*pi*j/n_s),.079*sin(pi/2*i/hh)*sin(2*pi*j/n_s),.079*cos(pi/2*i/hh)) for i in range(hh+1) for j in range(n_s)],[(i*n_s+j,(i+1)*n_s+j,(i+1)*n_s+(j+1)%n_s,i*n_s+(j+1)%n_s) for i in range(hh) for j in range(n_s)],LIDM,lk_);sph(.06,BLUSH,H,(s*.235,-.275,.09),(1,.35,.7),20)
 for s in(-1,1): sph(.075,SKIN,H,(s*.37,0,.08),n=20)
-hat=tube(5,(.355,.31,.22,.12,.05),RED,H,10);tor(.345,.082,FUR,H,(0,0,.32),(1,1,1),.13);pom=sph(.095,FUR,H,n=24,noise=.08,nf=7)
+hat=tube(5,(.355,.31,.22,.12,.05),RED,H,10);tor(.345,.072,FUR,H,(0,.015,.405),(1,1,1),.13);pom=sph(.095,FUR,H,n=24,noise=.08,nf=7)
 arms=[tube(4,(.19,.175,.15,.135),RED,B) for _ in(0,1)];cuf=[];mit=[]
 for s in(-1,1):
     cuf.append(tor(.115,.055,FUR,B,lump=.12,n=40));e=E(B);mit.append(e);sph(.135,BLK,e,(0,0,.07),(1,.75,1.05),28);sph(.055,BLK,e,(-s*.12,-.02,.05),(1,.9,1.3),16)
@@ -214,7 +215,7 @@ def cushion(hw,hh,cz,tf,tb,m,p,n=3.2,taper=0.,N=72,K=14):
         for k in range(K):
             for j in range(N): f=(b+k*N+j,b+k*N+(j+1)%N,b+(k+1)*N+(j+1)%N,b+(k+1)*N+j);fs.append(f if q==0 else f[::-1])
     return mesh(vs,fs,m,p),o
-P=E();PB=E(P);pouch=E(PB);_,po=cushion(.5,.36,.35,.17,.10,PUR,pouch,3.0,.16)
+P=E();PB=E(P);pouch=E(PB);pouch_m,po=cushion(.5,.36,.35,.17,.10,PUR,pouch,3.0,.16)
 for j in range(34):
     a=2*pi*(j+.5)/34;x,z=po(a);r=.86;h=(1-r**2.6)**.5
     x2,z2=po(a+.05)
@@ -249,7 +250,7 @@ def note(m,p=None): e=E(p);sph(.09,m,e,(-.13,0,0),(1.2,.6,.85),20);sph(.09,m,e,(
 notes=[note([LAV,GOLD,PALE,RIB][i%4]) for i in range(12)]
 fl=sph(1,FL,None,(0,0,-50),n=14);flk=[]
 for i in range(240):
-    o=bpy.data.objects.new('f',fl.data);col.objects.link(o);r=R.uniform(.010,.026);o.scale=(r,r,r);flk.append((o,R.uniform(-6,6),R.uniform(-3.4,8),R.uniform(0,7),R.uniform(.5,1.0),R.uniform(0,6.3)))
+    o=bpy.data.objects.new('f',fl.data);col.objects.link(o);r=R.uniform(.010,.026);o.scale=(r,r,r);flk.append((o,*(lambda x,y:(x,y if abs(x)>2.6 else max(y,.5+.4*abs(y))))(R.uniform(-6,6),R.uniform(-3.4,8)),R.uniform(0,7),R.uniform(.5,1.0),R.uniform(0,6.3)))
 # ---------- finale
 FI=E();ttl=[];GOLDT=mat('goldt',(1,.60,.08),.35,em=.45)
 def word3(t,size,y,x0,m):
@@ -268,6 +269,46 @@ tag=E(FI,(-1.55,0,.86));text('#PocketEarn',GOLDT,.36,tag,(0,-.05,0),ex=.02,bv=.0
 lg=[axil(.95,WHL,E(FI,(-2.55,0,2.98))),topnod(.98,WHL,E(FI,(-1.25,0,2.98))),pharos(1.15,WHL,E(FI,(.10,0,2.98)))];lgp=[o.parent for o in lg]
 xs2=[text('×',PALE,.22,E(FI,(x,0,2.98)),(0,0,-.07),'outfit500',.01,.002).parent for x in(-1.90,-.61)]
 FI.rotation_euler=(0,0,0)
+# ---------- fur
+NR=np.random.default_rng(7)
+def hmat(n,c,r=.55,ta=None):
+    x=mat(n,c,r,sheen=.0);p=next(q for q in x.node_tree.nodes if q.type=='BSDF_PRINCIPLED');p.inputs['Specular IOR Level'].default_value=.25;return x
+HW=hmat('hw',(.985,.975,.99),.45);next(q for q in HW.node_tree.nodes if q.type=='BSDF_PRINCIPLED').inputs['Emission Color'].default_value=(.95,.92,1,1);em(HW,.10);HR=hmat('hr',(.66,.02,.02),.8);HP=hmat('hp',(.20,.08,.60),.8);HPD=hmat('hpd',(.10,.03,.34),.8);HG=hmat('hg',(.035,.24,.08),.8)
+def tris(o):
+    me=o.data;me.calc_loop_triangles();n=len(me.loop_triangles);T_=np.empty(n*3,int);me.loop_triangles.foreach_get('vertices',T_);v=np.empty(len(me.vertices)*3);me.vertices.foreach_get('co',v);vn=np.empty(len(me.vertices)*3);me.vertices.foreach_get('normal',vn)
+    return v.reshape(-1,3),vn.reshape(-1,3),T_.reshape(-1,3)
+def scatter(o,n,keep=None):
+    v,vn,T_=tris(o);a,b,c=v[T_[:,0]],v[T_[:,1]],v[T_[:,2]];ar=np.linalg.norm(np.cross(b-a,c-a),axis=1);i=NR.choice(len(T_),n,p=ar/ar.sum());q=NR.random((n,2));f=q.sum(1)>1;q[f]=1-q[f]
+    w=np.stack([1-q.sum(1),q[:,0],q[:,1]],1)[:,:,None];P_=(v[T_[i]]*w).sum(1);N_=(vn[T_[i]]*w).sum(1);N_/=np.linalg.norm(N_,axis=1)[:,None]+1e-9
+    if keep is not None: k=keep(P_);P_,N_=P_[k],N_[k]
+    return P_,N_
+def hair(o,n,L,rad,m,comb=(0,0,0),wild=.35,curl=0.,k=5,keep=None,clump=0,par=None):
+    P_,N_=scatter(o,n,keep);n=len(P_);g=np.asarray(comb,float);d=N_+NR.normal(size=(n,3))*wild*.5
+    if clump:
+        ci=NR.choice(n,min(clump,n),False);cp=P_[ci];nn=np.empty(n,int)
+        for s_ in range(0,n,4000): nn[s_:s_+4000]=((P_[s_:s_+4000,None]-cp[None])**2).sum(2).argmin(1)
+        cd_=d[ci][nn];croot=cp[nn]
+    LL=L*NR.uniform(.65,1.15,n)[:,None];pts=np.zeros((n,k,3));ph_=NR.uniform(0,6.28,(n,1)) if not clump else (NR.uniform(0,6.28,len(cp))[nn])[:,None]
+    for j in range(k):
+        t_=j/(k-1);x_=P_+(d*(1-.55*t_)+g*t_)*LL*t_
+        if clump: tip=croot+(cd_*(1-.55*t_)+g*t_)*LL*t_;x_=x_+(tip-x_)*.75*t_
+        if curl: x_=x_+np.concatenate([np.sin(ph_+t_*7),np.cos(ph_+t_*7),np.sin(ph_*2+t_*5)],1)*curl*L*t_
+        pts[:,j]=x_
+    c=bpy.data.hair_curves.new('h');c.add_curves([k]*n);c.points.foreach_set('position',pts.astype('f4').ravel());ra=np.tile(np.linspace(1,.25,k)*rad,n).astype('f4');c.points.foreach_set('radius',ra)
+    h=bpy.data.objects.new('h',c);col.objects.link(h);c.materials.append(m);h.parent=par or o;return h
+FURS=[]
+def furall():
+    for o in [x for x in bpy.data.objects if x.type=='MESH' and x.data.materials]:
+        m=o.data.materials[0];ar=sum(p.area for p in o.data.polygons)
+        if m==FUR:
+            tr_h=o.parent==H and ar<1.6
+            hair(o,int(min(26000,max(5000,ar*42000))),.036 if tr_h else .045,.0011,HW,wild=1.1,curl=.30,clump=700)
+        elif m==GRN: hair(o,int(ar*6500),.075,.0024,HG,comb=(0,0,-.35),wild=.8,k=3)
+        elif m==BEARD:
+            st=o in stache;big=ar>.5
+            # keep the mouth open: no strands from the patch around the lips
+            kp=None if st else (lambda P_,o=o:~((abs(P_[:,0]+o.location.x)<.10)&(P_[:,1]+o.location.y<-.15)&(P_[:,2]+o.location.z>-.185)&(P_[:,2]+o.location.z<.02)))
+            hair(o,9000 if st else int(min(42000,max(9000,ar*36000))),.040 if st else(.105 if big else .085),.0012,HW,comb=(0,-.1,-.35) if st else (0,-.12,-1.0),wild=.35,curl=.10,k=6,clump=260 if st else int(1300 if big else 420),keep=kp)
 # ---------- light / world / camera
 def area(l,tgt,e,c,sz):
     d=bpy.data.lights.new('a','AREA');d.energy=e;d.color=c;d.size=sz;o=link(bpy.data.objects.new('a',d));o.location=l;o.rotation_euler=(V(tgt)-V(l)).to_track_quat('-Z','Y').to_euler();return o
@@ -282,12 +323,19 @@ cd=bpy.data.cameras.new('c');cam=link(bpy.data.objects.new('c',cd));sc.camera=ca
 sc.render.engine='CYCLES';cy=sc.cycles;cy.use_denoising=True;cy.denoiser='OPENIMAGEDENOISE';cy.use_adaptive_sampling=True;cy.adaptive_threshold=.05;sc.render.use_persistent_data=True;cy.max_bounces=4;cy.diffuse_bounces=2;cy.glossy_bounces=2;cy.transparent_max_bounces=8;cy.caustics_reflective=cy.caustics_refractive=False;cy.sample_clamp_indirect=3
 sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - High Contrast';sc.view_settings.exposure=0.0
 sc.render.image_settings.file_format='PNG';sc.render.threads_mode='AUTO'
+def body_ok():
+    try: body.name;return True
+    except ReferenceError: return False
 # bake modifiers/text to plain meshes
-bpy.context.view_layer.update();dg=bpy.context.evaluated_depsgraph_get();DYN=set(arms+legs+BR+stache+[hat]+pa+pg)
+bpy.context.view_layer.update();dg=bpy.context.evaluated_depsgraph_get();DYN=set(arms+legs+BR+[hat]+pa+pg)
+REP={};stn=[o.name for o in stache]
 for o in list(bpy.data.objects):
     if o in DYN or o.type not in('MESH','CURVE','FONT') or (o.type=='MESH' and not o.modifiers): continue
     me=bpy.data.meshes.new_from_object(o.evaluated_get(dg))
     if o.type=='MESH': o.modifiers.clear();o.data=me
     else:
-        n_=bpy.data.objects.new('b',me);col.objects.link(n_);n_.parent=o.parent;n_.location=o.location;n_.rotation_euler=o.rotation_euler;n_.scale=o.scale;bpy.data.objects.remove(o)
-exec(open(D+'anim.py').read())
+        n_=bpy.data.objects.new('b',me);REP[o.name]=n_;col.objects.link(n_);n_.parent=o.parent;n_.location=o.location;n_.rotation_euler=o.rotation_euler;n_.scale=o.scale;bpy.data.objects.remove(o)
+body=next(o for o in B.children if o.type=='MESH' and o.data.materials[0]==RED) if not body_ok() else body
+stache=[REP[n] for n in stn]
+fuzz=True;furall()
+exec(open(D+'anim2.py').read())

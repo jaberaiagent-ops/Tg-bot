@@ -1,15 +1,25 @@
-EVP=np.array(C['env']['P']);EVS=np.array(C['env']['S'])
+S0,FN=19.8,29.4;OFF=C['S0']-S0
+EVW={k:np.array(v) for k,v in C['wide'].items()};EVP=np.array(C['env']['P']);EVS=np.array(C['env']['S'])
 def lvl(a,t,g):
     i=t*FPS;k=int(i);return cl(np.mean(a[max(0,k-0):k+2])*g)
 def beat(t): return (t-S0)/Q
 def show(o,v):
     s=1. if v is True else float(v);o.scale=(max(s,1e-4),)*3
 CUTS=[0,2.3,4.9,7.6,9.65,11.2,14.5,17.4,S0,S0+8*Q,S0+16*Q,S0+24*Q,FN,99]
-def pose(t):
+SONG=[(a-OFF,b-OFF,w,j) for a,b,w,j in C['song']]
+WN=[b for _,b in C['warp']];WOL=[a for a,_ in C['warp']]
+def pose(T):
+    t=float(np.interp(T,WN,WOL)) if T<WN[-1] else WOL[-1]+T-WN[-1]
     shot=next(i for i in range(len(CUTS)-1) if CUTS[i]<=t<CUTS[i+1]);u=t-CUTS[shot]
     b=beat(t);song=0<=b<32;hop=abs(sin(pi*b/2)) if song else 0;sw_=sin(pi*b/2) if song else 0
-    mp=lvl(EVP,t,5.2);ms_=lvl(EVS,t,6)
+    mp=cl(1.08*max(0,lvl(EVP,T,5.6)-.05)**.62);ms_=cl(1.08*max(0,lvl(EVS,T,6)-.05)**.62)
     fin=t>=FN
+    if song:   # mouth follows the melody itself
+        mp=0
+        for t0,t1,_,_ in SONG:
+            if t0-.03<=t<t1: k=(t-t0+.03)/(t1-t0+.03);mp=(.95 if t1-t0>.4 else .72)*ss(k,0,.18)*(1-.8*ss(k,.55,1))
+    wS=lvl(EVW['S'],T,1.);wP=lvl(EVW['P'],T,1.);di=int(t/.85);dr=random.Random(di*7+3);dart=(dr.uniform(-.010,.010)*(shot in(3,5,6) or fin),dr.uniform(-.006,.006))
+    happy=.45*(song or(fin and t<31.8))
     # --- Santa pose
     pos=V((0,0,0));rz=0;lean=0;tilt=0;sq=1+.008*sin(t*2.4);hx=hz=hy=0;look=[0,0];br=0;wide=0
     aL=[V((-.55,0,1.28)),V((-.88,-.05,1.05)),V((-.95,-.22,.80))];aR=[V((.55,0,1.28)),V((.88,-.05,1.05)),V((.95,-.22,.80))]
@@ -47,16 +57,18 @@ def pose(t):
         z=0
         if song: z=.16*max(0,s*sw_)
         f=V((s*.27,0,z-pos.z*.75));tset(lg_,[V((s*.22,0,.48)),V((s*.27,-.02,.34)),f+V((0,0,.22))]);bo.location=f;bo.rotation_euler=(-.5*z,0,s*.25)
-    op=cl(ms_*1.15);mouth.scale=(.8+.25*op,1,.25+1.0*op);mouth.location.z=-.105-.03*op;tong.scale=(1,1,max(.05,op));tong.location.z=-.135-.055*op
+    op=cl(ms_*1.15);mouth.scale=(.72+.18*op+.42*wS*op+.30*(happy>0)*(1-op),1,.22+(1.05-.35*wS)*op);mouth.location.z=-.105-.03*op;tong.scale=(1,1,max(.05,op));tong.location.z=-.135-.055*op
     for s,x in zip((-1,1),stache): x.location.z=.012*op;x.rotation_euler=(0,-s*.06*op,0)
-    bl=max([exp(-((t-x)/.045)**2) for x in(1.1,2.45,4.3,5.9,8.5,9.3,12.4,13.9,15.6,18.4,20.9,23.2,25.6,28.1,30.9,33.1)])
-    happy=.45*(song or(fin and t<31.8))
+    bl=max([exp(-((t-x)/.055)**2) for x in(1.1,2.45,4.3,5.9,8.5,9.3,12.4,13.9,15.6,18.4,20.9,23.2,25.6,28.1,30.9,33.1)])
     for s,e,q_,bb in zip((-1,1),SE,SP,BR):
-        e.scale=(1+.18*wide,1,max(.07,(1+.25*wide-happy*.5)*(1-bl)));q_.location=(look[0],0,look[1])
-        z=.325+.05*br+.03*wide;tset(bb,[(s*.05,-.335,z+.034),(s*.13,-.355,z+.034),(s*.22,-.28,z-.045)])
+        e.scale=(1+.14*wide,1,1+.16*wide);q_.location=(cl(look[0]+dart[0],-.026,.026),0,cl(look[1]+dart[1],-.026,.026))
+        z=.300+.030*br+.022*wide+.012*op;sad=.016*(shot==2 and t<6.9);tset(bb,[(s*.045,-.372,z+.012+sad),(s*.125,-.385,z+.022),(s*.215,-.315,z-.030-sad)])
+    for i,k_ in enumerate(SLID):
+        o_=cl((1-.30*happy+.25*wide+2.5*max(0,look[1])-2*max(0,-look[1]))*(1-bl),0,1.3);k_.rotation_euler=(lerp(1.42,-.88,cl(o_,0,1.2)),0,0)
+    for i,e_ in enumerate(CHIN): e_.location=(0,-.008*op,-.050*op*(1 if i>=2 else .3))
     ph_=sin(t*2.2)*.03
     lag=-tilt*.9-hy*.8+(.10*sin(pi*b/2-.7) if song else 0)+.05*sin(t*2.6);dz=.12*hop
-    tip=V((.40+lag,.10,.62+dz));tset(hat,[(0,0,.28),(0,.02,.50),(.06+lag*.25,.05,.70),(.24+lag*.6,.08,.80+dz*.6),tip]);pom.location=tip+V((.05,0,-.05))
+    tip=V((.40+lag,.10,.62+dz));tset(hat,[(0,0,.36),(0,.02,.54),(.06+lag*.25,.05,.70),(.24+lag*.6,.08,.80+dz*.6),tip]);pom.location=tip+V((.05,0,-.05))
     # --- Pocket pose
     Bw=M.Translation(pos)@M.Rotation(rz,4,'Z')@Bm@M.Diagonal((q,q,sq,1)) if False else M.Translation(pos)@M.Rotation(rz,4,'Z')@Bm
     scl=.60;kick_=0;attached=t<19.05
@@ -89,10 +101,10 @@ def pose(t):
                 bu=exp(-((t-32.18)/.16)**2);opn=max(opn,cl(1.25*exp(-((t-32.17)/.17)**2)));psq=1+.18*bu-.12*exp(-((t-31.85)/.12)**2);lk=[.04*ss(t,32.4,32.6),.03*ss(t,32.4,32.6)];eyeop=1-.25*ss(t,32.4,32.6)
         W=M.Translation(p)@M.Rotation(ptz,4,'Z')
     P.matrix_world=W@M.Scale(scl,4);w_=1/math.sqrt(psq);PB.scale=(w_,w_,psq);PB.rotation_euler=(0,pty,0)
-    flap.rotation_euler=(.95*opn*-1 if False else -.95*opn,0,0);flap.location=(0,.03,.84+.10*opn);pouch.scale=(1+.04*opn,1,1-.13*opn);PE.location=(0,-.06-.02*opn,.90+.13*opn);PE.rotation_euler=(-.12*opn,0,0)
-    cav.scale=(1,1,1+.25*opn);cav.location.z=.60+.05*opn;ptg.location=(0,-.07-.05*opn,.60+.02*sin(t*14)*opn);ptg.scale=(1,1,.6+.5*opn)
+    flap.rotation_euler=(.95*opn*-1 if False else -.95*opn,0,0);flap.location=(0,.03,.84+.10*opn);pouch.scale=(1+.03*opn+.05*wP*opn,1,1-.13*opn);PE.location=(0,-.06-.02*opn,.90+.13*opn);PE.rotation_euler=(-.12*opn,0,0)
+    cav.scale=(1,1,1+.25*opn);cav.location.z=.60+.05*opn;ptg.location=(0,-.07-.05*opn,.60+.02*sin(t*14)*opn);ptg.scale=(.85+.35*wP,1,.6+.5*opn)
     bl2=max([exp(-((t-x)/.045)**2) for x in(1.75,3.9,6.1,8.3,12.9,15.2,17.9,21.8,24.6,27.2,30.3,31.4)]);
-    lid=cl(eyeop*(1-bl2),0,1.2);smile=.0
+    dp=random.Random(int((t+.4)/.7)*5+1);lk=[lk[0]+dp.uniform(-.012,.012)*(shot not in(0,4)),lk[1]+dp.uniform(-.006,.006)];lid=cl((eyeop+.06-.05*opn+.10*sin(t*3))*(1-bl2),0,1.2);smile=.0
     for i,(e,pu,li,g) in enumerate(zip(pe,pp,pl,gp)):
         e.scale=(1,1,1) if shot else (cl(.55+.45*eyeop,0,1.2),)*3
         pu.location=(0,-.012,0);pu.rotation_euler=(-lk[1]/.13,0,(lk[0]+(.012 if i==0 else -.012))/.13);show(pu,(1-cl(gold)) if gold else 1.);show(g,cl(gold,0,1.25) if gold else 0);g.rotation_euler=(0,0,0)
@@ -115,7 +127,7 @@ def pose(t):
     show(bk,1-(attached*1.));cb.scale=(1.2,)*3 if not fin else (1e-4,)*3;tr_.location=(-2.35,2.2,0) if not fin else (3.9,2.6,0);moon.location=(-6.5,25,8.2) if not fin else (-30,25,8)
     for i,g in enumerate(gifts): g.location.x=[-1.75,-2.5,-1.35][i]+(5.0 if fin else 0)
     k=back(t,11.25,.6) if shot==5 else (1 if shot in(6,) else 0);show(PH,1 if k else 0);PH.location=(1.62,.0,-1.7*(1-k)) if shot==5 else (-1.45,-.35,0);PH.rotation_euler=(-.05,0,-.20+.03*sin(t*2)) if shot==5 else (0,0,.42)
-    vis=shot in(6,8,9,10,11,12);show(PX,1 if vis else 0);PT.location=(1.0,-1.0,0) if shot==6 else ((4.2,1.0,0) if song else (7,-.6,0))
+    vis=shot in(6,8,9,10,11,12);show(PX,1 if vis else 0);PT.location=(1.0,-1.0,-.065) if shot==6 else ((4.2,1.0,-.05) if song else (7,-.6,0))
     hit=14.66;fill=cl((t-hit)/1.6) if shot==6 else(1 if t>14.5 else 0);pj=exp(-max(0,t-hit)*7)*(t>hit)*sin((t-hit)*26) if shot==6 else .06*(hop-.4)
     PX.scale=(1-.08*pj,1-.08*pj,1+.13*pj) if vis else (1e-4,)*3
     on_=ss(t,hit,hit+.3);em(POTG,9*on_);pl_.energy=(60*on_ if vis else 0)
@@ -139,7 +151,7 @@ def pose(t):
         if shot in(8,10,11):
             if i<4: s=-1 if i%2 else 1;x=[1.95,-1.45,2.45,-2.0][i];h=abs(sin(pi*b/2+pi/2*(i//2)));c.location=(x,-1.15+.18*(i//2),.24+.45*h);c.rotation_euler=(0,.35*sin(pi*b/2+i),2*pi*ss(b%8,6-.0,7.6)*s);show(c,1.0)
             else: show(c,0)
-        elif shot==9: a=i*2*pi/10+b*.35;c.location=(-.5+1.25*cos(a),-1.0+.35*sin(a),1.0+.72*sin(a)+.0);c.rotation_euler=(0,0,b*.8+i);show(c,.8)
+        elif shot==9: a=pi*(.42+.80*((i/8+b*.05)%1));c.location=(-.5+1.22*cos(a),-.75+.2*sin(i*2),1.12+.86*sin(a));c.rotation_euler=(0,0,b*.8+i);show(c,.8*sin(pi*((i/8+b*.05)%1))**.4 if i<8 else 0)
         elif fin and i<6: show(c,0)
         else: show(c,0)
     if fin and t>32.08: m=t-32.08;bc.location=(.58-.55*m,-1.0-.5*m,.95+2.2*m-3.2*m*m) if m<.86 else (.58-.473,-1.43,.17);bc.rotation_euler=(m*9,m*2,0) if m<.86 else (0,.0,-.2);show(bc,1)
@@ -168,7 +180,7 @@ def pose(t):
     elif shot==3: k=ss(u,0,2);c,a,L=z((.45,-3.7,1.45),(.30,-3.35,1.48),k),V((0,-.2,1.58)),[50,4]
     elif shot==4: k=ss(u,0,.7);k2=back(t,10.36,.3);c=z((0,-2.9,.98),(0,-2.75,.96),k)+V((0,-.30*cl(k2,0,1.2),0));a=V((0,-.7,.92));L=[50,5.6];sh=.018*cl(1-(t-10.36)/.5)*(t>10.36)
     elif shot==5: k=ss(u,.9,3.2);c,a,L=z((.55,-5.8,1.3),(.80,-5.0,1.15),k),z((.45,0,1.12),(.74,0,1.06),k),[40,5.6]
-    elif shot==6: k=ss(u,.9,2.6);c,a,L=z((.9,-5.0,.95),(.2,-6.6,1.05),k),z((.55,-.7,.95),(1.15,1.5,1.95),k),[36,8]
+    elif shot==6: k=ss(u,.9,2.6);c,a,L=z((.9,-5.0,.95),(.2,-6.6,1.05),k),z((.55,-.7,.95),(1.15,1.5,1.62),k),[33,8]
     elif shot==7: 
         k=ss(u,0,1.5);k2=ss(t,18.95,19.6);c,a,L=z((-.35,-3.9,.95),(0,-4.8,.95),k2),z((0,-.7,1.08),(-.1,-1.1,.92),k2),[42,5.6]
     elif shot==8: k=u/2.4;c,a,L=z((-1.2,-6.6,.75),(.8,-6.2,1.0),k),V((.38,0,1.15)),[34,8]
@@ -198,7 +210,7 @@ if __name__=='__main__' and len(sys.argv)>1 and sys.argv[1]=='b':
 
 if __name__=='__main__' and len(sys.argv)>1 and sys.argv[1]=='seq':
     import os
-    _,_,d,w,h,sp,st,off=sys.argv[:8];w,h,sp,st,off=map(int,(w,h,sp,st,off));os.makedirs(D+d,exist_ok=True)
-    for i in range(off,int(34.5*FPS),st):
+    _,_,d,w,h,sp,st,off,lo,hi=sys.argv[:10];lo,hi=int(lo),int(hi);w,h,sp,st,off=map(int,(w,h,sp,st,off));os.makedirs(D+d,exist_ok=True)
+    for i in range(off,int(39.0*FPS),st):
         f=D+f'{d}/{i:04d}.png'
-        if not os.path.exists(f): render(i/FPS+1e-4,f,w,h,sp)
+        if lo<=i<hi and not os.path.exists(f): render(i/FPS+1e-4,f,w,h,sp)
