@@ -239,10 +239,10 @@ if __name__ == "__main__":
     last = 0
     while True:
         now = time.time()
-        whole = now - last >= 3570
+        big = now - last >= 3570        # not `whole`: that is the function above
         try:
-            once(now, whole)
-            last = now if whole else last
+            once(now, big)
+            last = now if big else last
         except Exception as e:  # noqa: BLE001
             say("PROBLEM, old copies stay:", type(e).__name__, str(e)[:200])
         if "--once" in sys.argv:

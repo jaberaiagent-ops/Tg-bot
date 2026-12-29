@@ -94,6 +94,11 @@ for i in range(1, 60): os.link(B + "/full-%s.tgz" % st(t2), B + "/full-%s.tgz" %
 m.prune(*((t2 + 40 * 86400, 10 ** 9, ()) if hasattr(m, "worth") else (t2 + 40 * 86400,))); L = os.listdir(B)
 ok("clock 40 days ahead: the newest 6 database copies and 24 full copies are still there",
    len([n for n in L if n.startswith("db-")]) == 6 and len([n for n in L if n.startswith("full-")]) == 24 and "full-%s.tgz" % st(t2) in L, len(L))
+# 6b. run as the program itself, the way its container starts it: imported tests can not see a name the last lines take away
+OUT2 = T + "/b2"; os.makedirs(OUT2); src = open(m.__file__).read()
+p = subprocess.run([sys.executable, "-c", "import os;exec(compile(os.environ['Z'],'safekeeper.py','exec'))", "--once"], env=dict(os.environ, Z=src, OUT=OUT2), capture_output=True, text=True, timeout=60)
+L = sorted(n.split("-")[0] for n in os.listdir(OUT2))
+ok("started as a program it makes both copies and reports no problem", L == ["db", "full"] and "full copy" in p.stdout and "PROBLEM" not in p.stdout, (L, p.stdout[-300:], p.stderr[-300:]))
 # 7. the bot is stopped (no -wal, no -shm) and the live folder is mounted read-only, as in the container
 c.execute("PRAGMA wal_checkpoint(TRUNCATE)"); c.close()
 code = ("import importlib.util,os,subprocess,sys\nR=%r\nos.makedirs(R,exist_ok=True)\nsubprocess.run(['mount','--bind',%r,R],check=True);subprocess.run(['mount','-o','remount,ro,bind',R],check=True)\n"
