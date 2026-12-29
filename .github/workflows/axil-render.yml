@@ -22,15 +22,15 @@ jobs:
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json
-          c=json.load(open('promo/axil/render.json'));q=[]   # ranges: [first, end, jobs]
-          for lo,hi,n in c['ranges']:
-              e=[round(lo+(hi-lo)*i/n) for i in range(n+1)];q+=[(a,b) for a,b in zip(e,e[1:]) if b>a]
-          print('m='+json.dumps({'include':[{'lo':a,'hi':b,'tag':f'{a:04d}','spp':c['spp'],'w':c['w'],'h':c['h']} for a,b in q]}))
+          c=json.load(open('promo/axil/render.json'));q=[]   # ranges: [first, end, jobs, samples]
+          for lo,hi,n,spp in c['ranges']:
+              e=[round(lo+(hi-lo)*i/n) for i in range(n+1)];q+=[(a,b,spp) for a,b in zip(e,e[1:]) if b>a]
+          print('m='+json.dumps({'include':[{'lo':a,'hi':b,'tag':f'{a:04d}','spp':spp,'w':c['w'],'h':c['h']} for a,b,spp in q]}))
           PY
   render:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.plan.outputs.m) }}
@@ -65,7 +65,7 @@ jobs:
     permissions:
       contents: write
     env:
-      OUT: fix.mp4
+      OUT: master.mp4
     steps:
       - uses: actions/checkout@v4
         with:
@@ -78,7 +78,10 @@ jobs:
           sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg > /dev/null
           for f in $(ls parts/*.mp4 | sort); do echo "file '$f'"; done > l.txt
           mkdir -p promo/axil/out
-          ffmpeg -v error -y -f concat -safe 0 -i l.txt -c:v libx265 -preset medium -crf 13 -pix_fmt yuv420p10le -tag:v hvc1 -x265-params log-level=error promo/axil/out/$OUT
+          for q in 14 16 18 20; do
+            ffmpeg -v error -y -f concat -safe 0 -i l.txt -c:v libx265 -preset medium -crf $q -pix_fmt yuv420p10le -tag:v hvc1 -x265-params log-level=error promo/axil/out/$OUT
+            test "$(stat -c %s promo/axil/out/$OUT)" -lt 95000000 && break
+          done
           N=$(ffprobe -v error -count_frames -select_streams v -show_entries stream=nb_read_frames -of csv=p=0 promo/axil/out/$OUT)
           W=$(python3 -c "import json;c=json.load(open('promo/axil/render.json'));print(sum(r[1]-r[0] for r in c['ranges']))")
           ls -la promo/axil/out; echo "frames $N want $W"; test "$N" = "$W"

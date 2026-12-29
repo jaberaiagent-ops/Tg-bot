@@ -132,11 +132,14 @@ def coin(r,p=None,l=(0,0,0),kind='P'):
         bk=E(e);bk.rotation_euler=(0,0,pi);text('$',WHT,r*1.25,bk,(0,-t*.7,-r*.42),ex=t*.3,bv=.003)
     return e
 # ---------- world set
+LXX=3.5*17/6.6
 def ground(x,y): return .05*sin(x*.9+1)*sin(y*.7)+ .9*cl((y-5)/9)**2+ (.10*sin(x*2.1)*sin(y*1.7) if abs(x)>3.4 or y>3 else 0)*.5
 n=90;xs=np.linspace(-22,22,n);ys=np.linspace(-9,26,n)
 mesh([(x,y,ground(x,y)-.02) for y in ys for x in xs],[(j*n+i,j*n+i+1,(j+1)*n+i+1,(j+1)*n+i) for j in range(n-1) for i in range(n-1)],SNOW)
 sph(1,SNOW,None,(-9,17,-.6),(8,5,2.6),48);sph(1,SNOW,None,(8,20,-.8),(10,5,3.4),48);sph(1,SNOW,None,(0,24,-1),(9,5,3),48)
-moon=sph(2.1,MOON,None,(-6.5,25,8.2),n=48)
+moon=sph(2.1,MOON,None,(-6.5,25,8.2),n=64)
+_n=MOON.node_tree;_t=_n.nodes.new('ShaderNodeTexCoord');_a=_n.nodes.new('ShaderNodeTexNoise');_a.inputs['Scale'].default_value=.95;_a.inputs['Detail'].default_value=5;_r=_n.nodes.new('ShaderNodeValToRGB');_r.color_ramp.elements[0].position=.40;_r.color_ramp.elements[0].color=(.60,.47,.52,1);_r.color_ramp.elements[1].position=.60;_r.color_ramp.elements[1].color=(1,.88,.76,1)
+_n.links.new(_t.outputs['Object'],_a.inputs['Vector']);_n.links.new(_a.outputs[0],_r.inputs[0]);_p=next(q for q in _n.nodes if q.type=='BSDF_PRINCIPLED');_n.links.new(_r.outputs[0],_p.inputs['Emission Color']);_p.inputs['Emission Strength'].default_value=1.25
 R=random.Random(5)
 for i in range(70): sph(R.uniform(.02,.05),STAR,None,(R.uniform(-19,19),25.5,R.uniform(4,15)),n=8)
 def pine(x,y,h,m=PINE):
@@ -145,10 +148,19 @@ def pine(x,y,h,m=PINE):
         z=h*(.12+.25*i);r=h*(.30-.07*i);lathe([(r,z),(r*.93,z+.05*h),(r*.45,z+h*.24),(.01,z+h*.42)],m,e,n=20);
         lathe([(r*.5,z+h*.215),(r*.46,z+h*.25),(.01,z+h*.43)],SNOW,e,n=16)
 for x,y,h in[(-5.4,6.5,2.6),(-7.2,8.5,3.4),(-4.2,9.5,2.3),(-8.8,6,2.4),(6.9,9.5,2.8),(8.4,7.5,3.5),(10,10,3),(-11,10,3.6),(1.6,13,2.4),(-1.6,14,2.8)]: pine(x,y,h)
+R3=random.Random(11)
+for i in range(26):
+    x=R3.uniform(-16,16);y=R3.uniform(15.5,19)
+    if abs(x-LXX)>1.2 and not -5.6<x<-1.8: pine(x,y,R3.uniform(1.5,2.6))
+for i in range(150): _st=sph(R3.uniform(.012,.03),STAR,None,(R3.uniform(-20,20),25.4,R3.uniform(4.5,16)),n=6)
 # cabin
 cb=E(None,(-3.6,10.8,.55));cb.scale=(1.2,)*3
 box((1.8,1.4,1.1),WOOD,cb,(0,0,.5));mesh([(-1.15,-1,.95),(1.15,-1,.95),(1.15,1,.95),(-1.15,1,.95),(-1.0,0,1.9),(1.0,0,1.9)],[(0,1,5,4),(2,3,4,5),(0,4,3),(1,2,5),(0,3,2,1)],SNOW,cb,smooth=False).modifiers.new('b','BEVEL').width=.08
-for x in(-.5,.5): box((.36,.05,.36),WIN,cb,(x,-.71,.55),.02)
+for x in(-.5,.5):
+    box((.36,.05,.36),WIN,cb,(x,-.71,.55),.02);box((.46,.07,.05),SNOW,cb,(x,-.74,.34),.02)
+    box((.03,.07,.36),WOOD,cb,(x,-.73,.55),.005);box((.36,.07,.03),WOOD,cb,(x,-.73,.55),.005)
+for i in range(6): tor_=box((1.84,1.44,.02),BLK,cb,(0,0,.05+.17*i),.004)
+box((.30,.30,.7),WOOD,cb,(.55,.2,1.75),.03);box((.38,.38,.12),SNOW,cb,(.55,.2,2.12),.05)
 # lighthouse with the Pharos spiral
 LX,LY=3.5,6.6;lh=E(None,(LX,LY,.1))
 STR=mat('str',(1,1,1),.45,coat=.3);nt=STR.node_tree;tc=nt.nodes.new('ShaderNodeTexCoord');sx=nt.nodes.new('ShaderNodeSeparateXYZ');nt.links.new(tc.outputs['Object'],sx.inputs[0])
@@ -277,7 +289,7 @@ FI.rotation_euler=(0,0,0)
 NR=np.random.default_rng(7)
 def hmat(n,c,r=.55,ta=None):
     x=mat(n,c,r,sheen=.0);p=next(q for q in x.node_tree.nodes if q.type=='BSDF_PRINCIPLED');p.inputs['Specular IOR Level'].default_value=.25;return x
-HW=hmat('hw',(.985,.975,.99),.45);next(q for q in HW.node_tree.nodes if q.type=='BSDF_PRINCIPLED').inputs['Emission Color'].default_value=(.95,.92,1,1);em(HW,.10);HR=hmat('hr',(.66,.02,.02),.8);HP=hmat('hp',(.20,.08,.60),.8);HPD=hmat('hpd',(.10,.03,.34),.8);HG=hmat('hg',(.035,.24,.08),.8)
+HW=hmat('hw',(.985,.975,.99),.45);next(q for q in HW.node_tree.nodes if q.type=='BSDF_PRINCIPLED').inputs['Emission Color'].default_value=(.95,.92,1,1);em(HW,.10);HR=hmat('hr',(.66,.02,.02),.8);HP=hmat('hp',(.20,.08,.60),.8);HPD=hmat('hpd',(.10,.03,.34),.8);HPB=hmat('hpb',(.20,.16,.60),.8);HG=hmat('hg',(.035,.24,.08),.8)
 def tris(o):
     me=o.data;me.calc_loop_triangles();n=len(me.loop_triangles);T_=np.empty(n*3,int);me.loop_triangles.foreach_get('vertices',T_);v=np.empty(len(me.vertices)*3);me.vertices.foreach_get('co',v);vn=np.empty(len(me.vertices)*3);me.vertices.foreach_get('normal',vn)
     return v.reshape(-1,3),vn.reshape(-1,3),T_.reshape(-1,3)
@@ -307,6 +319,13 @@ def furall():
         if m==FUR:
             tr_h=o.parent==H and ar<1.6
             hair(o,int(min(26000,max(5000,ar*42000))),.036 if tr_h else .045,.0011,HW,wild=1.1,curl=.30,clump=700)
+        elif m==PINE:
+            zz=np.array([v_.co.z for v_ in o.data.vertices]);z0=zz.min();dz=zz.max()-z0;L_=dz*.105;near=o.matrix_world.translation.y<12
+            k_=int(min(14000,ar*(5200 if near else 1500)));w_=.0026 if near else .0045
+            hair(o,k_,L_,w_,HPB,comb=(0,0,-.35),wild=.6,k=3)
+            # snow lies on the outer rim of every tier
+            hair(o,int(k_*1.3),L_*.75,w_*1.3,HW,comb=(0,0,-.15),wild=.55,k=3,keep=lambda P_,z0=z0,dz=dz:((P_[:,2]-z0)/dz>.03)&((P_[:,2]-z0)/dz<.20+.07*np.sin(np.arctan2(P_[:,1],P_[:,0])*7+z0*9)+.05*np.sin(np.arctan2(P_[:,1],P_[:,0])*13)))
+        elif m==SNOW and o.parent and ar<2.2 and o.parent.location.y>5 and abs(o.parent.location.x-3.5)>.01 and o.parent!=cb: hair(o,int(min(4000,ar*4000)),.07,.0030,HW,comb=(0,0,-.3),wild=.8,k=3)
         elif m==GRN: hair(o,int(ar*6500),.075,.0024,HG,comb=(0,0,-.35),wild=.8,k=3)
         elif o==TF: hair(o,12000,.095,.0012,HW,comb=(0,-.42,-.95),wild=.35,curl=.10,k=6,clump=330)
         elif m==BEARD:
@@ -325,7 +344,7 @@ tc=nt.nodes.new('ShaderNodeTexCoord');sx=nt.nodes.new('ShaderNodeSeparateXYZ');r
 el[0].position=.0;el[0].color=(.80,.30,.62,1);el[1].position=.62;el[1].color=(.045,.018,.20,1);e=el.new(.14);e.color=(.30,.12,.58,1);e=el.new(.33);e.color=(.075,.028,.32,1)
 nt.links.new(rp.outputs[0],b2.inputs[0]);nt.links.new(lp.outputs['Is Camera Ray'],ms.inputs[0]);nt.links.new(b1.outputs[0],ms.inputs[1]);nt.links.new(b2.outputs[0],ms.inputs[2]);nt.links.new(ms.outputs[0],o.inputs[0])
 cd=bpy.data.cameras.new('c');cam=link(bpy.data.objects.new('c',cd));sc.camera=cam;cd.sensor_width=36
-sc.render.engine='CYCLES';cy=sc.cycles;cy.use_denoising=True;cy.denoiser='OPENIMAGEDENOISE';cy.use_adaptive_sampling=True;cy.adaptive_threshold=.05;sc.render.use_persistent_data=True;cy.max_bounces=4;cy.diffuse_bounces=2;cy.glossy_bounces=2;cy.transparent_max_bounces=8;cy.caustics_reflective=cy.caustics_refractive=False;cy.sample_clamp_indirect=3
+sc.render.engine='CYCLES';cy=sc.cycles;cy.use_denoising=True;cy.denoiser='OPENIMAGEDENOISE';cy.use_adaptive_sampling=False;cy.adaptive_threshold=.05;sc.render.use_persistent_data=True;cy.max_bounces=4;cy.diffuse_bounces=2;cy.glossy_bounces=2;cy.transparent_max_bounces=8;cy.caustics_reflective=cy.caustics_refractive=False;cy.sample_clamp_indirect=3
 sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - High Contrast';sc.view_settings.exposure=0.0
 sc.render.image_settings.file_format='PNG';sc.render.threads_mode='AUTO'
 def body_ok():

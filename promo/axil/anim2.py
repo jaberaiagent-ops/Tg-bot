@@ -5,6 +5,7 @@ def lvl(a,t,g):
 def beat(t): return (t-S0)/Q
 def show(o,v):
     s=1. if v is True else float(v);o.scale=(max(s,1e-4),)*3
+FLS=[(o[0],o[0].scale.copy()) for o in flk];STARS=[o for o in bpy.data.objects if o.type=='MESH' and o.data.materials and o.data.materials[0]==STAR]
 CUTS=[0,2.3,4.9,7.6,9.65,11.2,14.5,17.4,S0,S0+8*Q,S0+16*Q,S0+24*Q,FN,99]
 SONG=[(a-OFF,b-OFF,w,j) for a,b,w,j in C['song']]
 WN=[b for _,b in C['warp']];WOL=[a for a,_ in C['warp']]
@@ -191,6 +192,13 @@ def pose(T):
     elif shot==11: k=ss(u,0,2.4);c,a,L=z((.3,-5.6,1.0),(-.1,-8.4,2.3),k),z((.38,0,1.12),(.45,1,1.75),k),[32,8]
     else: k=ss(u,0,5);c,a,L=z((-.45,-7.75,1.55),(-.45,-7.35,1.6),k),V((-.45,0,1.72)),[36,11];sh=.02*cl(1-u/.35)
     if song: c=c+V((0,.05*exp(-(b%1)*5),0))
+    if fin:   # nothing may sit next to the partner logos: snow shrinks away around that row, stars are hidden there
+        q_=(a-c).to_track_quat('-Z','Y').inverted();f_=L[0]/36
+        for o in STARS: v_=q_@(o.location-c);x_=.5-f_*v_.x/v_.z;y_=.5-f_*v_.y/v_.z*16/9;o.hide_render=bool(.13<x_<.69 and .70<y_<.87)
+    for o,k0 in FLS:
+        g_=1.
+        if fin: v_=q_@(o.location-c);x_=.5-f_*v_.x/v_.z;y_=.5-f_*v_.y/v_.z*16/9;g_=cl(max(.145-x_,x_-.665,(.735-y_)*.6,(y_-.84)*.6)/.015)
+        o.scale=k0*max(g_,1e-4)
     for o,*_ in flk: o.hide_render=(o.location-c).length<2.7 or bool(fin and o.location.y<.4)
     if sh: c=c+V((sh*sin(t*71),0,sh*sin(t*93+1)))
     PT.rotation_euler=(0,0,float(np.arctan2(c.x-PT.location.x,PT.location.y-c.y)) if song else 0);[setattr(o,'hide_render',shot!=10) for o in NAPE];cam.location=c;cam.rotation_euler=(a-c).to_track_quat('-Z','Y').to_euler();cd.lens=L[0];cd.dof.use_dof=True;cd.dof.aperture_fstop=L[1]*.55
