@@ -64,4 +64,6 @@ W = {"id": next(iter(up.WANTED)), "name": "\u72d7", "status": "live"}
 ok("one the owner wants shown: in the app, never open, whatever its settings say", up.classify(W, X) == ("soon", None) and up.classify(dict(W, desc_en="X Layer"), {}) == ("soon", None) and up.classify(dict(W, status="ended"), X)[0] == "skip")
 ok("... it is not built", up.hold(w, W, X) != "" and "\u26A0" in up.hold(w, W, X))
 ok("... only the user's reward, no cost in BNB", up.first_sale(X) == {"reward": 0.15} and up._name(W) == "QUANTUMDOG", up.first_sale(X))
+up.SOON.clear(); up._tell(w, [W], {W["id"]: ("soon", None)}, {W["id"]: X}, [{"id": W["id"], "name": "QUANTUMDOG", "at": None}])
+ok("... it is in the app, so the channel hears of it", up.SOON == {W["id"]: ("QUANTUMDOG", None)}, up.SOON)
 print("RESULT", "FAIL" if bad else "PASS"); sys.exit(bad > 0)

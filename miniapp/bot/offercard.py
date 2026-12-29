@@ -70,14 +70,18 @@ def text(kind, name, c, entry=None, shut=False, at=None, warn=""):
         L.append("ইউজার পাবে: $%.2f" % rw)
     elif unit is not None:
         L.append("ইউজার পাবে: প্রায় $%.2f" % max(0, unit - CUT))
+    net = c.get("ui_caps") if isinstance(c.get("ui_caps"), dict) else {}
+    far = str(net.get("chain_id") or 56) != "56"          # not BNB Chain: its coin is another one
+    if far:
+        L.insert(2, "নেটওয়ার্ক: %s (BNB নয়)" % clean(net.get("chain_name") or net.get("chain_id")))
     bnb, usd = _f(c.get("mint_cost10_bnb")), _f(c.get("mint_cost10_usdt"))
     if bnb:
-        L.append("এক কাজে লাগে: %.4f BNB%s" % (bnb, " ($%.2f)" % usd if usd else ""))
+        L.append("এক কাজে লাগে: %.4f %s%s" % (bnb, clean(net.get("native_symbol") or "?") if far else "BNB", " ($%.2f)" % usd if usd else ""))
     elif usd:
         L.append("এক কাজে লাগে: $%.2f" % usd)
     if left_of(c) is not None:
         L.append("শেয়ার বাকি: %d%%" % left_of(c))
-    L.append("মিনি অ্যাপে: " + ("✅ যোগ হয়েছে" if not warn else "যোগ হয়নি"))
+    L.append("মিনি অ্যাপে: " + ("✅ যোগ হয়েছে" if not warn or warn.startswith("মিনি অ্যাপে দেখাচ্ছে") else "যোগ হয়নি"))
     L += ["", warn] if warn else ["", "বট নিজেই সব করবে, আপনার কিছু করতে হবে না।"] if kind == "came" else []
     return "\n".join(L)
 
@@ -102,6 +106,14 @@ def told(oid, kind, txt, answer):
         else:
             d[oid] = {"mid": mid, "kind": kind, "txt": txt}
         _save(d)
+
+
+def forget(oid):
+    """It is told anew: the next message is a fresh one, not a change of the old."""
+    with _L:
+        d = _load()
+        if d.pop(oid, None):
+            _save(d)
 
 
 def cards():

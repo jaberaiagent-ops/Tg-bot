@@ -121,4 +121,4 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
 31. **What is not added to the mini app is never told to the users** (owner 2026-12-29). The channel hears of a coming offer
     (`bot/offerpost.py`, "COMING SOON", with its opening time) only when the bot can surely mint its contract (`upcoming._fits`).
     An offer of another network or another kind of contract goes to the owner's chat alone.
-    One the owner orders to be shown (`upcoming.WANTED`) stands in the app with minting off; the channel is not told.
+    One the owner orders to be shown (`upcoming.WANTED`) stands in the app with minting off, and the channel hears of it like of any other.

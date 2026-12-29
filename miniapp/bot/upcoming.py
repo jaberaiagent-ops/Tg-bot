@@ -456,7 +456,7 @@ def _tell(w, ps, kinds, sets, rows):
     for p in ps:
         pid = str(p["id"])
         r, c = shown.get(_slug(pid)), sets.get(pid)
-        if r and c and (kinds.get(pid) or ("",))[0] == "soon" and _fits(w, c):
+        if r and (kinds.get(pid) or ("",))[0] == "soon" and (pid in WANTED or c and _fits(w, c)):
             out[r["id"]] = (r["name"], r["at"])
     for k in set(SOON) - set(out):
         SOON.pop(k, None)

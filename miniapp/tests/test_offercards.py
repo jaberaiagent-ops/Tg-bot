@@ -89,7 +89,7 @@ P = lambda st="live", i="xx": {"id": i, "name": "Foo", "status": st, "stats": {"
 os.environ.pop("AGENTBOT_TEST", None)
 import io, contextlib
 WANT = iter([(401.5, 3), (400.0, 3), (581.5, 3), (580.0, 3), (70.0, 1), (80.5, 1), (91.0, 1), (973.0, 2), (76.0, 1), (100.0, 1), (972.0, 2), (90.0, 1), (100.0, 1), (1272.0, 2),
-  (392.5, 2), (1274.5, 3), (401.5, 2), (1273.5, 2), (None, 1), (None, 2), (270.0, 2), (None, 0), (70.0, 1), (None, 2), (None, 1), (None, 1)])      # live at (as before the cards), messages
+  (392.5, 2), (1274.5, 3), (401.5, 2), (1273.5, 2), (None, 1), (None, 2), (270.0, 2), (None, 0), (70.0, 1), (None, 2), (None, 1), (None, 1), (None, 2), (None, 1), (None, 2)])      # live at (as before the cards), messages
 def scen(name, f):
     global bad
     w = World(name); b = io.StringIO()
@@ -149,4 +149,14 @@ scen("announced, unreadable 15 min, readable again, still waiting", stale)
 def flip(w):
     w.run(70); w.cfgok=False; w.ps=[P("upcoming")]; w.cfg["xx"]=dict(SOON); w.run(20); w.cfgok=True; w.run(1200); w.cfgok=False; w.ps=[P("live")]; w.run(20); w.cfgok=True; w.run(200)
 scen("two single misses 20 min apart, status word changed at the second", flip)
+def back(w, away, rb=False):
+    w.run(70); w.same = False; w.ps = [P()]; w.cfg["xx"] = dict(SOON); w.run(200); w.ps = []; w.run(away)
+    if rb: w.boot()
+    w.ps = [P()]; w.run(400)
+scen("left the list, back after 2 h: told again", lambda w: back(w, 7200)); scen("away for 2 min: not told again", lambda w: back(w, 120))
+scen("back after 2 h, restart in between: told again", lambda w: back(w, 7200, True))
+sys.path.insert(0, SRC); sys.modules.pop("offercard", None); import offercard
+t = offercard.text("came", "Q", {"mint_cost10_bnb": 0.11, "mint_cost10_usdt": 9.52, "ui_caps": {"chain_id": 196, "chain_name": "X Layer", "native_symbol": "OKB"}}, warn="w")
+g = "X Layer" in t and "0.1100 OKB ($9.52)" in t and "0.1100 BNB" not in t and "0.0050 BNB" in offercard.text("came", "Q", {"mint_cost10_bnb": 0.005, "ui_caps": {"chain_id": 56}})
+bad += not g; print("OK  " if g else "BAD ", "another network: its name and its own coin", "" if g else t)
 print("FAILED" if bad else "ALL GOOD"); sys.exit(bool(bad))
