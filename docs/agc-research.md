@@ -394,3 +394,9 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - Flow: add connector https://squbit.ink/mcp to Claude/ChatGPT/Gemini -> sign in with X -> AI solves 5 puzzles (tunnel, lattice, entangle, superposition, collapse) -> mint from own wallet within 48 h.
 - Status on 12-28: puzzles CLOSED, opening time to be posted on X @Squbitink. Contract unaudited (site says so); no independent info found; no contract address seen on the page.
 - 12-28 played via connector (puzzles actually open): all 5 won. Squbit #141 (Common, rank 532/555) reserved for the user's wallet; user must mint within 48 h from the mint link. Mint page checked: only calls mint(), sends no ETH value, no approvals. Solver methods: maze = optimistic shortest path; lattice = belief propagation; entangle = repeat single bits; superposition = 27 bases MLE; collapse = least squares.
+
+## Axil-mas creator contest (@Official_Axil, looked up 2026-12-29)
+- Rules from the user's screenshots: follow @Official_Axil, @Top_nod, @pharos_network; make a video/meme (AI allowed); quote-repost the contest post with #PocketEarn. Post says Dec 22-31, banner says Dec 21-30: treat Dec 30 as the deadline.
+- Prizes $5,000 "in APT": 1x$1000, 15x$200 (5 per track), 1x$500 popularity, 100x$5 early bird. Tracks: music/dance, short video/animation, memes/design. Judged on authentic engagement, originality, creativity, brand relevance.
+- APT here is most likely Axil Pot (USDC private-credit vault token on Pharos), not Aptos. Same-day redemption subject to liquidity, ~10% of TVL daily cap, target ~8% base APY (not guaranteed). Pocket Earn = Axil Pot inside TopNod wallet, live Dec 23.
+- Contest itself found only on X, no other source. User has NOT approved making an entry yet.
