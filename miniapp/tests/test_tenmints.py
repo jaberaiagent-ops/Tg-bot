@@ -50,7 +50,7 @@ G = dict(time=time, threading=threading, wallet=wallet, MINT=MINT, SHARES=10, NO
 last = {}
 for n in tree.body:
     if isinstance(n, ast.FunctionDef) and n.name in ("_send", "_yb_arm", "_yb_nonce", "_yb_fire", "_yb_arm_off", "_yb_more", "_yb_mint", "_set_part", "part"): last[n.name] = n
-    if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") in ("YB_GAS_MINT", "_YB_ARM", "YB_HELD", "YB_TRIES", "YB_FINAL", "_PART", "_PART_N", "MANY"): last[n.targets[0].id] = n
+    if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") in ("YB_GAS_MINT", "_YB_ARM", "YB_REST", "YB_HELD", "YB_TRIES", "YB_FINAL", "_PART", "_PART_N", "MANY"): last[n.targets[0].id] = n
 exec(compile(ast.Module(list(last.values()), []), "aoyibin", "exec"), G)
 stop = [False]
 def loop():

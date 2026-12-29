@@ -100,6 +100,16 @@ def _order(c, g):
     return dict(r) if r else None
 
 
+def _paid(c, o):
+    """Did this order get its reward already, under any of its mints? One YIBIN order is ten mints and one reward: with
+    the reward written and "done" not (database busy), another of its mints would have paid it a second time."""
+    if not c.execute("SELECT 1 FROM sqlite_master WHERE name='ledger'").fetchone():
+        return False
+    return bool(c.execute("SELECT 1 FROM ledger WHERE tg_id=? AND delta>0 AND status='done' AND ref IN"
+                          " (SELECT hash FROM mint_guard WHERE ord=? UNION SELECT lower(?))",
+                          (o["tg_id"], o["id"], o["mint_hash"] or "-")).fetchone())
+
+
 _LEFT = set()       # orders whose unsold rest the owner was told about
 
 
@@ -160,11 +170,12 @@ def _one(g, now):
     with db.conn() as c:     # only if nobody touched the order meanwhile
         if c.execute("SELECT 1 FROM orders WHERE lower(mint_hash)=? AND id!=?", (g["hash"], o["id"])).fetchone():
             return _close(g["hash"], "other order")
+        paid = _paid(c, o)
         n = c.execute("UPDATE orders SET %s, updated=? WHERE id=? AND status='failed'"
                       % ", ".join(k + "=?" for k in kw), (*kw.values(), int(now), o["id"])).rowcount
     if not n:
         return None
-    if rw > 0:
+    if rw > 0 and not paid:
         db.credit_once(int(o["tg_id"]), rw, kind="mint", ref=g["hash"])
     try:
         import partner

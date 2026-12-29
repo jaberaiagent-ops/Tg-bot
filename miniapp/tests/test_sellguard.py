@@ -114,4 +114,11 @@ order(101,"failed",H(101),err="sell: timeout",up=0);G.note("x",A(101),H(101),ord
 t=G.TIDY;G.TIDY=-1;G.tick();G.TIDY=t
 ok("no time left for tidying: the rescue is done all the same, the rest waits for the next round",S(101)["status"]=="holding" and GS(H(100100))=="open")
 G.tick();ok("next round: tidied",GS(H(100100))=="second")
+D.execute("CREATE TABLE ledger(tg_id INTEGER,delta REAL,ref TEXT,status TEXT)")
+for i in (102,103):
+    order(i,"failed",err="interrupted by a restart",up=900);G.note("x",A(i),H(i*1000),order=i);G.note("x",A(i),H(i*1000+1),order=i);RC[H(i*1000)]=L();RC[H(i*1000+1)]=L()
+D.execute("INSERT INTO ledger VALUES(102,1.9,?,'done')",(H(102001),));old(H(102000),100);old(H(102001),50);old(H(103000),100);old(H(103001),50)
+n=len(cred);G.tick();G.tick()
+ok("ten mints, reward written but not the end of the order: rescued, not paid again",S(102)["status"]=="done" and not [c for c in cred[n:] if c[0]==102],cred[n:])
+ok("the same without a reward yet: paid once",S(103)["status"]=="done" and len([c for c in cred[n:] if c[0]==103])==1,cred[n:])
 print("RESULT","FAIL" if bad else "PASS")

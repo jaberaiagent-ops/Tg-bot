@@ -10,7 +10,7 @@ H = lambda i: "0x%064x" % i
 def w(n, s): open(T + "/" + n, "w").write(s)
 c = sqlite3.connect(T + "/bot.db", isolation_level=None)
 c.executescript("""create table orders(id integer primary key,tg_id,address,status,step,mint_hash,sell_hash,usdt_out,err,created,updated,offer);
-create table wallets(tg_id,slot,address,active);create table ledger(id integer primary key,tg_id,delta,kind,ref);""")
+create table wallets(tg_id,slot,address,active);create table ledger(id integer primary key,tg_id,delta,kind,ref,status default 'done');""")
 w("tune.json", "{}"); w("start.sh", "")
 sys.modules["offerreg"] = types.SimpleNamespace(get=lambda o: {"id": o, "name": "X", "stats": "eng", "reward_usdt": 1.0} if o == "x" else None, all=lambda: [])
 # ---- the wallet tool and the chain

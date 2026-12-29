@@ -37,6 +37,29 @@ ok("its board", isinstance(rows, list) and len(rows) == 1 and rows[0]["earned"] 
 q, err = db.queue_withdrawal(1, A, 1.5)
 ok("withdrawal reserved, a second one over the balance refused", q and db.balance(1) == 0.5 and db.queue_withdrawal(1, A, 1.0)[0] is None, (q, err))
 
+wid = lambda r: r["id"] if isinstance(r, dict) else r
+q = wid(q)
+# a withdrawal that ends unpaid: "failed" and the money back are one write, whatever stops the bot
+db.release_withdrawal = db.mark_withdrawal = None       # the two old writes are not used for it
+st = lambda w: db.conn().execute("SELECT status FROM withdrawals WHERE id=?", (w,)).fetchone()[0]
+real = db._give_back
+def cut(c, w): raise OSError("stopped here")
+db._give_back = cut
+try: db.fail_withdrawal(q, "x")
+except OSError: pass
+db._give_back = real
+ok("stopped in the middle: neither half is written", st(q) != "failed" and db.balance(1) == 0.5, (st(q), db.balance(1)))
+ok("closed: failed and the money is back", db.fail_withdrawal(q, "x") and st(q) == "failed" and db.balance(1) == 2.0, (st(q), db.balance(1)))
+ok("a second time changes nothing", db.fail_withdrawal(q, "x") is False and db.reject_queued(q, "x") is False and db.balance(1) == 2.0)
+q2 = wid(db.queue_withdrawal(1, A, 1.5)[0])
+for i in range(db.MAX_WD_ATTEMPTS): again = db.retry_withdrawal(q2, "e")
+ok("tries left: the money stays reserved", again is True and db.balance(1) == 0.5, db.balance(1))
+ok("no tries left: failed with the money back", db.retry_withdrawal(q2, "e") is False and st(q2) == "failed" and db.balance(1) == 2.0, (st(q2), db.balance(1)))
+q3 = wid(db.queue_withdrawal(1, A, 1.5)[0])
+ok("the owner says no: the money is back", db.reject_queued(q3, "no") and db.balance(1) == 2.0, db.balance(1))
+q4 = wid(db.queue_withdrawal(1, A, 1.5)[0]); db.conn().execute("UPDATE withdrawals SET status='sending' WHERE id=?", (q4,)).connection.commit()
+ok("one being paid can not be rejected; paid is never given back", db.reject_queued(q4, "no") is False and db.finish_withdrawal(q4, "0x" + "%064x" % 9) and db.fail_withdrawal(q4, "x") is False and db.balance(1) == 0.5, db.balance(1))
+
 v = lambda: db.conn().execute("PRAGMA schema_version").fetchone()[0]
 s = v()
 for i in range(20):
