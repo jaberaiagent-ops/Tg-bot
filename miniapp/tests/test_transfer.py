@@ -6,10 +6,11 @@ sys.modules["db"] = types.ModuleType("db")
 import appbridge as b, sesswatch
 A, B = "0x" + "a" * 40, "0x" + "b" * 40; sent, soon, warm = [], [], []; bad = 0
 wallet = types.ModuleType("wallet"); wallet.warm = lambda s, n: warm.append(s); R = {"r": {"hash": "0x" + "1" * 64}, "nap": 0}
-def ut(slot, to, amount, token="", frm=None): time.sleep(R["nap"]); sent.append((slot, to, amount, frm)); return R["r"]
-wallet.usdt_transfer = ut; W = types.ModuleType("wallets"); W.all_for = lambda t: [{"address": A, "slot": "s1", "handle": "x"}, {"address": B, "slot": "s2", "handle": "y"}] if t == 1 else []
+NET = []
+def ut(slot, to, amount, token="", frm=None, chain=56, decimals=18): NET.append((token, chain, decimals)); time.sleep(R["nap"]); sent.append((slot, to, amount, frm)); return R["r"]
+wallet.usdt_transfer = ut; wallet.USDT = "0x55"; W = types.ModuleType("wallets"); W.all_for = lambda t: [{"address": A, "slot": "s1", "handle": "x"}, {"address": B, "slot": "s2", "handle": "y"}] if t == 1 else []
 sys.modules.update(wallet=wallet, wallets=W); bot = types.SimpleNamespace(db=types.SimpleNamespace(get_user=lambda t: {}), send=lambda *a: None)
-sesswatch.soon = lambda *a: soon.append(a[1:]); O = [0]; sesswatch.orders_open = lambda d: O[0]; b._mined = lambda h, wait=45: 1
+sesswatch.soon = lambda *a: soon.append(a[1:]); O = [0]; sesswatch.orders_open = lambda d: O[0]; b._mined = lambda h, wait=45, chain=56: 1
 def ok(n, c, x=""):
     global bad; bad += not c; print("OK " if c else "BAD", n, "" if c else x)
 b.TX_HOLD = .4; c = sqlite3.connect(":memory:", check_same_thread=False); c.execute("create table orders(tg_id,address,status)"); bot.db.conn = lambda: c
@@ -25,6 +26,13 @@ R["r"] = {"__error": "insufficient funds"}; ok("too little: says so", go("7" * 1
 soon.clear(); wallet.USDT = "0x55"; bal = {"eth_getBalance": 57835111719591326, "eth_gasPrice": 50000000, "eth_call": 7123456789012345678}; b._rpc = lambda m, p: bal[m]
 W.ERR = "Transaction simulation failed: Insufficient native token balance, please increase balance"; keepb = b._bnb_send; b._bnb_send = lambda *a: dict(R["r"])
 R["r"] = {"__error": W.ERR}; r = go("8" * 16, coin="BNB", amount="0.05783"); ok("BNB without room for the gas: says how much can go", r["err"] == "lowbal" and r["amount"] == "0.057814", r)
+import xlayer as X
+r = go("c" * 16, coin="USDT0"); ok("USDT0: without OKB for the gas it says so", r["err"] == "nogaso" and NET[-1] == (X.USDT0, 196, 6), (r, NET[-1]))
+nat = []; b._bnb_send = lambda w, slot, frm, to, amount, chain=56: nat.append((amount, chain)) or {"hash": "0x" + "2" * 64}
+X.rpc = lambda m, p, timeout=5: hex(120000000000000000 + X.SPARE); r = go("d" * 16, coin="OKB", all=1, amount="9"); ok("all the OKB: goes out on X Layer, the gas stays", r["ok"] and nat == [("0.120000000000000000", 196)], (r, nat))
+go("e" * 16, coin="BNB", amount="0.01"); ok("BNB still goes out on BNB Chain", nat[-1] == ("0.01", 56), nat)
+ok("an unknown coin: refused", go("f" * 16, coin="ETH")["err"] == "bad" and len(nat) == 2)
+R["r"] = {"hash": "0x" + "1" * 64}; go("0" * 16); ok("USDT as before: BNB Chain, 18 decimals", NET[-1] == ("0x55", 56, 18), NET[-1]); R["r"] = {"__error": W.ERR}; b._bnb_send = lambda *a: dict(R["r"])
 r = go("9" * 16); ok("USDT, but no BNB for the gas: says that", r["err"] == "nogas", r)
 R["r"] = {"__error": "BEP20: transfer amount exceeds balance (Insufficient)"}; r = go("a" * 16); ok("USDT: too much: says how much there is", r["err"] == "lowbal" and r["amount"] == "7.12", r)
 bal["eth_getBalance"] = 9; R["r"] = {"__error": W.ERR}; r = go("b" * 16, coin="BNB", amount="0.05"); ok("the wallet was emptied elsewhere: says 0", r["amount"] in ("0", "0.000000"), r)

@@ -6,6 +6,8 @@ asks for, a connected wallet can only
   - send BNB or tokens to another connected wallet of the SAME user,
   - swap with the result going back to the same wallet,
   - pay or approve a contract this bot itself works with (written in its own files).
+On another network (X Layer) the last kind is narrower still: only the contracts named in xlayer.WORKS, not every address
+that stands in the bot's files. While that list is empty nothing can be minted, bought or sold there, only sent to an own wallet.
 Everything else is refused before it is signed, and noted in the log. The mint and the sell use
 only the allowed kinds, so for them nothing changes; the check costs less than a millisecond.
 """
@@ -99,15 +101,22 @@ def why_not(slot, args):
         return None                       # not a connected wallet (the bot's own)
     if not data:
         return None if to in own else "BNB to a stranger"
+    net = _opt(args, "--binanceChainId") or "56"
+    if net != "56":
+        import xlayer
+        pays = {x.lower() for x in xlayer.WORKS} if net == str(xlayer.CHAIN) else ()
+        if to not in pays and not (sel in GIVE and to == xlayer.USDT0 and net == str(xlayer.CHAIN)) and not (
+                sel in APPROVE and _arg(data, 0) in pays and val == 0):
+            return "a contract of another network"
     if sel in NEVER:
         return "gives rights away"
     if sel in GIVE:
         return None if _arg(data, GIVE[sel]) in own else "token to a stranger"
     if sel in APPROVE:
-        return None if works_with(_arg(data, 0)) else "approval for an unknown contract"
+        return None if net != "56" or works_with(_arg(data, 0)) else "approval for an unknown contract"
     if sel in SWAP and _arg(data, SWAP[sel]) not in own:
         return "swap result to a stranger"
-    if val > 0 and not works_with(to):
+    if val > 0 and net == "56" and not works_with(to):
         return "BNB to an unknown contract"
     return None
 

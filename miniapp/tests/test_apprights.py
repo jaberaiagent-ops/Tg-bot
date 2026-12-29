@@ -3,7 +3,7 @@ REPO=<repo> python3 test_apprights.py   (no network, a made-up database)"""
 import hashlib, hmac, json, os, shutil, sqlite3, sys, tempfile, threading, time, types, urllib.parse
 R = os.path.abspath(os.environ.get("REPO") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")); D = tempfile.mkdtemp(); bad = 0
 for x in ("app", "bot", "spool"): os.makedirs(os.path.join(D, x))
-for f in ("server/server.py", "server/door.py", "server/admview.py", "server/ipbook.py", "server/lineview.py", "server/quick.py", "server/multiview.py", "bot/taskbook.py", "bot/walorder.py"): shutil.copy(os.path.join(R, "miniapp", f), D + "/app")
+for f in ("server/server.py", "server/door.py", "server/admview.py", "server/ipbook.py", "server/lineview.py", "server/quick.py", "server/multiview.py", "bot/taskbook.py", "bot/walorder.py", "bot/xlayer.py"): shutil.copy(os.path.join(R, "miniapp", f), D + "/app")
 os.environ.update(BOT_DIR=D + "/bot", SPOOL=D + "/spool", OPEN_ALL="1", OWNER_ID="1"); open(D + "/app/wa_secret", "w").write("11" * 32)
 sys.path.insert(0, D + "/app")
 A = lambda n: "0x" + ("%02x" % n) * 20

@@ -35,6 +35,7 @@ import lineview
 import quick
 import taskbook
 import walorder   # bot/walorder.py, installed next to this file
+import xlayer
 
 PREFIX = "/vondopay"
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -1293,7 +1294,7 @@ def act(user, body):
             amt = float(body.get("amount"))
         except Exception:  # noqa: BLE001
             amt = 0
-        if not re.match(r"^0x[0-9a-f]{40}$", to) or to == addr or coin not in ("BNB", "USDT"):
+        if not re.match(r"^0x[0-9a-f]{40}$", to) or to == addr or coin not in ("BNB", "USDT", "OKB", "USDT0"):
             return {"ok": False, "err": "bad"}
         with db() as c:      # only between the user's own connected wallets (owner 2026-12-27)
             if not c.execute("SELECT 1 FROM wallets WHERE tg_id=? AND lower(address)=? AND active=1", (tid, to)).fetchone():
@@ -1304,7 +1305,7 @@ def act(user, body):
         if not re.fullmatch(r"[0-9a-f]{16}", rid) or os.path.exists(os.path.join(SPOOL, "res_%s.json" % rid)):
             rid = os.urandom(8).hex()
         payload.update(to=to, coin=coin, amount=("%.6f" % amt).rstrip("0").rstrip("."), rid=rid)
-        if coin == "BNB" and body.get("all"):
+        if coin in ("BNB", "OKB") and body.get("all"):
             payload["all"] = 1
         same = (addr, to, coin, payload["amount"])
         if _TXS.get(tid, (0, 0))[0] == same and now - _TXS[tid][1] < 15:
@@ -1515,15 +1516,20 @@ def _me(user):
         own = {(r[0], r[1]) for r in c.execute("SELECT DISTINCT lower(address), offer FROM orders WHERE tg_id=? AND status='done' AND NOT " + PRE_SQL, (tid,))}
     for a in seen:
         used[a] = sorted({o for x, o in own if x == a} | {o for o, t in sh["used"].get(a, ()) if t != tid}, key=str)
+    okf = _POOL.submit(xlayer.balances, [w["address"] for w in uniq], 1.8)       # the other network, read beside this one
     bals = _ME_ROOM.away(balances, [w["address"] for w in uniq])
+    try:
+        okb = okf.result(timeout=2)
+    except Exception:  # noqa: BLE001
+        okb = [(None, None)] * len(uniq)
     devs = dev_state(tid)
     own_nm = walorder.names(SPOOL, tid)
     wallets = [{"addr": short(w["address"]), "full": w["address"],
                 "dev": devs.get((w["address"] or "").lower(), [None])[0],
                 "name": w["handle"] or w["label"] or short(w["address"]),
                 "nm": own_nm.get((w["address"] or "").lower(), ""),
-                "active": devs.get((w["address"] or "").lower(), [None])[0] != -2, "bnb": b, "usdt": us,
-                "used": used.get((w["address"] or "").lower(), [])} for w, (b, us) in zip(uniq, bals)]
+                "active": devs.get((w["address"] or "").lower(), [None])[0] != -2, "bnb": b, "usdt": us, "okb": ob, "usdt0": o0,
+                "used": used.get((w["address"] or "").lower(), [])} for w, (b, us), (ob, o0) in zip(uniq, bals, okb)]
     # their connection ended: still on the list, no balance, until the user connects or deletes them
     wallets += [{"addr": short(w["address"]), "full": w["address"], "dev": None, "name": w["handle"] or w["label"] or short(w["address"]),
                  "nm": own_nm.get((w["address"] or "").lower(), ""), "active": False, "end": 1, "bnb": None, "usdt": None, "used": []}
@@ -1560,7 +1566,7 @@ def _me(user):
         "ledger": ledger + [{"kind": "reward", "delta": v, "status": "done", "created": paid_at.get(k, 0)}
                             for k, v in paid.items() if k not in done_hashes],
         "wallets": wallets,
-        "bnbusd": bnb_usd(),
+        "bnbusd": bnb_usd(), "okbusd": xlayer.price(),
         **lists,
         "board": {"a": lb_a, "d": lb_d, "w": lb_w,
                   "me": {k: sh["me"][k].get(str(tid)) for k in "dwa"}},
@@ -1751,7 +1757,7 @@ class H(BaseHTTPRequestHandler):
             b, z = of_bytes()
             return self._send(200, b, packed=z)
         if p == PREFIX + "/api/px":     # the price of BNB, for an open wallet page
-            return self._send(200, json.dumps({"p": bnb_live()}))
+            return self._send(200, json.dumps({"p": bnb_live(), "o": xlayer.price(live=True)}))
         if p == PREFIX + "/health":
             return self._send(200, '{"ok":true}')
         return self._send(404, '{"ok":false}')
