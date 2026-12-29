@@ -13,7 +13,7 @@ def wp(o,e):
     except Exception: return {'success':False,'error':{'message':(o or e)[:200]}}
 W.__dict__.update(CHAIN=56,WARM_JS=P+'_warm.mjs',_wsh=sh,_wenv=lambda s:dict(os.environ,HOME=s),_wparse=wp,_run_cold=cold,ok=lambda d:bool(isinstance(d,dict) and d.get('success')),data=lambda d:(d or {}).get('data') or {},err_msg=lambda d:((d or {}).get('error') or {}).get('message') or str(d),run=None,execute=None,warm=None,warm_exec=None); sys.modules['wallet']=W
 sys.modules['db']=types.ModuleType('db'); import bawfast; bawfast.g=W.__dict__
-import pairfast,devmode,appbridge as A
+import pairfast,devmode,appbridge as A, quota; quota.has_agent=lambda a:True   # the chain: tests/test_noagent.py
 rows=[]; ws=types.ModuleType('wallets'); ws.count=lambda t:sum(r['tg']==t for r in rows); ws.init=lambda:None; ws.add=lambda t,s,a:rows.append({'tg':t,'slot':s,'address':a}); ws.all_for=lambda t:[r for r in rows if r['tg']==t]; sys.modules['wallets']=ws
 A._fill_names=A._warm=lambda *a:None
 db=types.SimpleNamespace(bot_paused=lambda:False,claim_qr_slot=lambda t,c=60:(True,0,''),meta_get=lambda k:None,meta_del=lambda k:None,clear_qr=lambda t:None,upsert_user=lambda t,**k:None)
