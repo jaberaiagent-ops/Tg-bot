@@ -60,7 +60,7 @@ wallet.usdt_transfer = lambda *a, **k: {"__error": "Confirmation required on App
 def boom(*a, **k): raise AttributeError("'str' object has no attribute 'get'")
 wallet.usdt_transfer = boom; ok("broke down on the answer: unknown", go("af" * 8)["err"] == "timeout"); time.sleep(.5)
 # BNB, the real way: preview and execute
-b._bnb_send = keepb; wallet.CHAIN = 56; wallet.units = lambda a: 10 ** 15; wallet.ok = lambda d: d.get("success"); wallet.data = lambda d: d.get("data"); wallet.err_msg = lambda d: d["error"]["message"]; X = {}
+b._bnb_send = keepb; wallet.CHAIN = 56; wallet.units = lambda a, d=18: 10 ** 15; wallet.ok = lambda d: d.get("success"); wallet.data = lambda d: d.get("data"); wallet.err_msg = lambda d: d["error"]["message"]; X = {}
 wallet.run = lambda s, *a, timeout=0: X["pv"] if a[1] == "preview" else X["ex"]
 good = {"success": True, "data": {"requestId": "1", "parsedTx": {"amount": 10 ** 15, "recipient": B}}}; no = lambda m: {"success": False, "error": {"message": m}}
 for n, pv, ex, w in (("cut off at the preview: not sent", no("Network connection failed"), None, "fail"), ("cut off at the sending: unknown", good, no("Network connection failed"), "timeout"), ("sent, but no hash in the answer: unknown", good, {"success": True, "data": {"status": "PENDING"}}, "timeout"), ("refused at the sending: not sent", good, no("Insufficient gas (BNB)"), "lowbal")):
