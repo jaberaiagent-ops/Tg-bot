@@ -5,11 +5,12 @@ One place for everything that is different there: nodes, explorer, wrapped coin,
   Net.rpc         answers like jager.rpc: the result, or {"__error": text}
   Net.strict      the same, but a missing answer is raised (for code that must not take silence for "no")
   Net.door()      the wallet module with this network in every question
-  allowed(offer)  has the owner said yes to minting this offer? Without it an offer of these networks is only shown
+  allowed(offer)  has the owner said yes to minting this offer (mintsw.py)? Without it an offer is only shown
 All addresses below were asked on their chains on that day (WETH, factory, decimals). Users hold BNB only. relay.py brings the coin there and back.
 """
 import json
 import os
+import re
 import threading
 import time
 import urllib.request
@@ -250,7 +251,8 @@ def _ok():
 
 
 def allowed(pid):
-    return str(pid) in _ok()
+    s = _ok()
+    return str(pid) in s or re.sub(r"[^a-z0-9_]", "", str(pid).lower())[:40] in s      # the app knows it by its short name
 
 
 def allow(pid, on=True):
@@ -259,24 +261,6 @@ def allow(pid, on=True):
     with open(OK + ".tmp", "w", encoding="utf-8") as f:
         json.dump(sorted(s), f)
     os.replace(OK + ".tmp", OK)
-
-
-def ask(pid, name, net):
-    """One message to the owner, once per offer, with the button that says yes. bot.py answers it (yes())."""
-    try:
-        import db
-        k = "netask:" + pid
-        if db.meta_get(k):
-            return
-        import bot
-        r = bot.api("sendMessage", chat_id=bot.OWNER, text="\U0001F310 %s: এটা %s নেটওয়ার্কের অফার। মিনি অ্যাপে দেখাচ্ছে, মিন্ট বন্ধ আছে।\n\n"
-                    "হ্যাঁ চাপলে খোলার সময় বট নিজে মিন্ট+সেল চালু করবে: ইউজারের BNB বদলে %s হবে, মিন্ট, সেল, আবার BNB।\n"
-                    "এই নেটওয়ার্কে প্রথমবার হলে আগে ছোট একটা আসল পরীক্ষা করা ভালো।" % (name, net, COIN),
-                    reply_markup={"inline_keyboard": [[{"text": "\u2705 হ্যাঁ, মিন্ট চালু করো", "callback_data": "onet:" + pid[:50]}]]})
-        if r and r.get("ok"):
-            db.meta_set(k, str(int(time.time())))
-    except Exception as e:  # noqa: BLE001
-        print("nets: owner not asked", str(e)[:100], flush=True)
 
 
 # ---- prices ---------------------------------------------------------------------------------------

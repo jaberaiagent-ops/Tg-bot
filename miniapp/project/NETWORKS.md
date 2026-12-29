@@ -22,7 +22,7 @@ move it. `wallet settings` says `abnormalTxnHandling: AutoReject`; it was not tr
 - Our own fee: `appFees` [{recipient, fee in basis points}]; it is paid by the user and collected as USDC. Not set: the owner decides.
 
 ## How it is built (2026-12-29)
-- `bot/nets.py` the four networks: nodes, explorer, exchanges, dollars, gas, prices; `nets_ok.json` = the offers the owner said yes to.
+- `bot/nets.py` the four networks: nodes, explorer, exchanges, dollars, gas, prices; `nets_ok.json` = the offers the owner has put on (admin panel, Offers: `bot/mintsw.py`).
 - `bot/relay.py` the change there and back. Table `relay_moves`, states out, there, back, done, void. A loop in the bot brings home whatever is left
   over after a stop, a failed mint or a refund; it waits while the order works or its tokens are unsold. The API key goes to `/opt/data/relay.key` on the server.
 - `bot/foreign.py` an offer has two files: the usual engine counting in ETH, and its face counting in BNB, which is what everything else asks.

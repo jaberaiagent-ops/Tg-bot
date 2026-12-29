@@ -52,7 +52,13 @@ ok("it opens: the open card comes, the coming card goes", [x[0] for x in r] == [
 upcoming.SOON["dd"] = ("Dd", AT); go(60); upcoming.SOON.clear(); ok("off the list for a moment: the card stays", go(300) == [])
 r = go(900); ok("off the list for good: the card goes, no new post", [x[0] for x in r] == ["deleteMessage"], r)
 P0 = {"id": "x", "name": "X", "status": "live"}; BSC = {"ui_caps": {"chain_id": 56}, "sale_opened": False}
-ok("another network is never shown or built", upcoming.classify(dict(P0, desc_en="X Layer post-open mint"), {})[0] == "skip" and upcoming.classify(P0, {"ui_caps": {"chain_id": 196}, "sale_opened": False})[0] == "skip")
+ok("any other network is shown as coming, never as open (owner 2026-12-29)", upcoming.classify(dict(P0, desc_en="X Layer post-open mint"), {})[0] == "soon" and upcoming.classify(P0, {"ui_caps": {"chain_id": 196}, "sale_opened": True, "orders_closed": False})[0] == "soon")
+# ---- the owner's Mint + Sell switch (mintsw.py)
+OFF.append({"id": "ee", "name": "Ee", "live": True, "ended": False, "reward_usdt": 0.5, "mint_off": True}); CFG["ee"] = OPEN; upcoming.SOON.clear()
+ok("in the app with minting off: closed for orders", op.state(OFF[-1]) == "off"); r = go(60)
+ok("... the channel hears that it is coming, not that it is open", [x[0] for x in r] == ["sendMessage"] and "EE is COMING SOON" in r[0][1]["text"], r); ok("... once", go(600) == [])
+OFF[-1]["mint_off"] = False; r = go(60); ok("the owner puts it on: the open card comes, the coming card goes", [x[0] for x in r] == ["sendMessage", "deleteMessage"] and "EE is OPEN" in r[0][1]["text"], r)
+OFF[-1]["mint_off"] = True; r = go(60); ok("... and off again: closed", op.state(OFF[-1]) == "off" and r and "EE is CLOSED" in r[0][1]["text"], r)
 ok("BNB Chain is", upcoming.classify(P0, BSC)[0] == "soon" and upcoming.classify(dict(P0, desc="better than Solana"), BSC)[0] == "soon")
 w = types.SimpleNamespace(_same_engine=lambda a: a == "0xgood"); up = upcoming; real = up._other_kind; up._other_kind = lambda w, c: c.get("sale_contract") == "0xbad"
 jg = types.ModuleType("jager"); jg.rpc = None; sm = types.ModuleType("simplemint"); sm.matches = lambda r, a: None; sys.modules.update(jager=jg, simplemint=sm)

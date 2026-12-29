@@ -89,7 +89,7 @@ P = lambda st="live", i="xx": {"id": i, "name": "Foo", "status": st, "stats": {"
 os.environ.pop("AGENTBOT_TEST", None)
 import io, contextlib
 WANT = iter([(401.5, 3), (400.0, 3), (581.5, 3), (580.0, 3), (70.0, 1), (80.5, 1), (91.0, 1), (973.0, 2), (76.0, 1), (100.0, 1), (972.0, 2), (90.0, 1), (100.0, 1), (1272.0, 2),
-  (392.5, 2), (1274.5, 3), (401.5, 2), (1273.5, 2), (None, 1), (None, 2), (270.0, 2), (None, 0), (70.0, 1), (None, 2), (None, 1), (None, 1), (None, 2), (None, 1), (None, 2)])      # live at (as before the cards), messages
+  (392.5, 2), (1274.5, 3), (401.5, 2), (1273.5, 2), (None, 1), (None, 2), (270.0, 2), (None, 0), (70.0, 1), (None, 2), (None, 1), (None, 1), (None, 2), (None, 1), (None, 2), (300.0, 1), (None, 1)])      # live at (as before the cards), messages
 def scen(name, f):
     global bad
     w = World(name); b = io.StringIO()
@@ -155,6 +155,14 @@ def back(w, away, rb=False):
     w.ps = [P()]; w.run(400)
 scen("left the list, back after 2 h: told again", lambda w: back(w, 7200)); scen("away for 2 min: not told again", lambda w: back(w, 120))
 scen("back after 2 h, restart in between: told again", lambda w: back(w, 7200, True))
+def woken(w):   # 29 Dec 2026: over when the bot first saw the list, sold again later, its word on the list "live" all the time
+    json.dump({"_fin":[], "xx":"live"}, open(w.d+"/lumwatch.json","w")); json.dump({"_base":["xx"]}, open(w.d+"/offeralert.json","w")); w.ps=[P()]; w.ps[0]["stats"]["payouts"]=9
+    w.cfg["xx"]=dict(OPEN,orders_closed=True); w.boot(); w.run(300); w.note="closed: %s."%len(w.log); w.cfg["xx"]=dict(OPEN,sale_paused=True,pool_stopped=True,pool_bnb=31.9); w.note+=" stands still from %s"%w.now(); w.run(200)
+    for i in range(6): w.cfg["xx"]=dict(OPEN,pool_bnb=31.9,sale_paused=bool(i%2),pool_stopped=bool(i%2)); w.run(90)
+scen("an old project sells again: told and added once", woken)
+def woken2(w):
+    w.same=False; woken(w)
+scen("the same with a contract the bot does not know: told once", woken2)
 sys.path.insert(0, SRC); sys.modules.pop("offercard", None); import offercard
 t = offercard.text("came", "Q", {"mint_cost10_bnb": 0.11, "mint_cost10_usdt": 9.52, "ui_caps": {"chain_id": 196, "chain_name": "X Layer", "native_symbol": "OKB"}}, warn="w")
 g = "X Layer" in t and "0.1100 OKB ($9.52)" in t and "0.1100 BNB" not in t and "0.0050 BNB" in offercard.text("came", "Q", {"mint_cost10_bnb": 0.005, "ui_caps": {"chain_id": 56}})

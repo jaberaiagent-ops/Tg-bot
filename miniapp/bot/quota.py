@@ -54,10 +54,10 @@ def kind(mint):
             (("addr", m, q) for m, q in BY_ADDR if has(m) and has(q)), ("none",))
         if k[0] == "none":                      # behind a proxy the code says nothing: ask it
             import simplemint
-            yes = simplemint.matches(_rpc_raw, mint)
+            yes = simplemint.kind_of(_rpc_raw, mint)
             if yes is None:
                 raise RuntimeError("no answer")
-            k = ("left", simplemint.QUOTA) if yes else k
+            k = ("addr", simplemint.B_USED, simplemint.B_LIMIT) if yes == "bnb" else ("left", simplemint.QUOTA) if yes else k
         _KIND[mint] = k
     return k
 

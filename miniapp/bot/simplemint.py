@@ -8,6 +8,13 @@ comes straight back from the contract. The pool is token/USDT, so the sale goes 
 BNB in one swap and the wallet gets BNB back, as with every other offer.
 
 install(globals(), offer) turns an engine made from the usual template into one for this contract.
+
+A second kind (2026-12-29) works the same way with other names and a token/BNB pool:
+
+    mintWithBNB(units, (maxCost, minTokens, 0, 0, 0, deadline), referrer) payable
+    quoteMintWithBNB(units) -> cost (USDT), tokens, BNB
+
+kind_of() tells which one a contract is; the engine file carries the answer as SIMPLE_KIND.
 """
 import re
 import threading
@@ -24,10 +31,16 @@ SLIP, MIN_OUT = 102, 90         # BNB sent: 2 % above the quote (the rest return
 GAS_KEEP = 0.00018              # BNB kept back for gas when the balance is tight
 GAS = 1_400_000                 # measured 640,000
 TAX = 2.0
+# ---- the second kind: "bnb"
+B_MINT, B_QUOTE = "452d200e", "9d702472"
+B_MINTED, B_OPEN, B_PAUSED, B_DONE, B_CAP = "a2309ff8", "6c1fc9c5", "5c975abb", "bef4876b", "32cb6b0c"
+B_USED, B_LIMIT = "d3738fc8", "351ed951"           # walletMinted(address), the most one wallet may have
+B_DAPP, B_REF = "b6de460a", "d21cacdf"             # who invited a wallet stands in another contract
 ERRORS = {"41aaf0fd": "mint refused: this wallet has no Binance .ai Agent ID",
           "4f8fd3a5": "mint refused: this wallet already used its mint quota",
           "093898ab": "event closed (SoldOut)", "93898ab": "event closed (SoldOut)",
-          "61104228": "mint refused: the referrer is not accepted"}
+          "61104228": "mint refused: the referrer is not accepted",
+          "78b89716": "mint refused: this wallet has no Binance .ai Agent ID"}
 AGAIN = ("risk", "preview again", "simulation", "abnormal", "slippage")      # refused: nothing was sent
 SELL_SLIPS = (5, 8, 11, 15)     # % a sale may bring less than its price right now, one step per refusal
 WAIT = 600                      # a turn waits this long for a sale that takes mints at a fair price
@@ -46,7 +59,34 @@ def _word(r, i=0):
 
 
 def matches(rpc, sale):
-    """Is this sale contract of this kind? None when the chain does not answer."""
+    """Is this sale contract one of the two kinds? None when the chain does not answer."""
+    k = kind_of(rpc, sale)
+    return None if k is None else bool(k)
+
+
+def kind_of(rpc, sale):
+    """"ai", "bnb", or False for any other contract; None when the chain does not answer."""
+    k = _first_kind(rpc, sale)
+    if k is not False:
+        return k and "ai"
+    a = str(sale).lower() + ":bnb"
+    if a not in _KIND:
+        r = []
+        for d in (B_QUOTE + "%064x" % 10, B_USED + "%064x" % 1, B_LIMIT):
+            try:
+                x = rpc("eth_call", [{"to": sale, "data": "0x" + d}, "latest"])
+            except Exception:  # noqa: BLE001
+                return None
+            if not isinstance(x, str):
+                if "revert" not in str(x).lower():
+                    return None
+                x = ""
+            r.append(x)
+        _KIND[a] = "bnb" if [len(x) for x in r] == [2 + 64 * 3, 66, 66] and _word(r[0]) > 0 and _word(r[0], 2) > 0 else False
+    return _KIND[a]
+
+
+def _first_kind(rpc, sale):
     k = str(sale).lower()
     if k in _KIND:
         return _KIND[k]
@@ -110,7 +150,9 @@ def install(g, offer):
     g["SELL_TAX_PCT"], g["GAS_MINT"], g["GAS_TOTAL_BNB"] = TAX, GAS, 0.00012
     word, log = g["_w"], g["log"]
     TOKEN, SALE, USDT, WBNB = g["TOKEN"], g["MINT"], g["USDT"], g["WBNB"]
-    path = [TOKEN, USDT, WBNB]
+    bnb = g.get("SIMPLE_KIND") == "bnb"
+    path = [TOKEN, WBNB] if bnb else [TOKEN, USDT, WBNB]
+    s_minted, s_open, s_paused, s_done, s_cap = (B_MINTED, B_OPEN, B_PAUSED, B_DONE, B_CAP) if bnb else (MINTED, OPEN, PAUSED, DONE, CAP)
     quotes, L = {}, threading.Lock()
     gate, turn, wide, soon, deep = Gate(), {}, [1, 0.0], [None, 0.0], [0, 0.0]      # turn: wallet -> the loss it may take, while its order runs
 
@@ -124,6 +166,13 @@ def install(g, offer):
             v = quotes.get(units)
             if v and not fresh and time.time() - v[0] < 1.5:
                 return v[1]
+            if bnb:
+                r = call(SALE, B_QUOTE, int(units))
+                if not r or len(r) < 194 or not _word(r, 2):
+                    return None
+                out = (_word(r, 2), _word(r, 1), 0, 0, _word(r))
+                quotes[units] = (time.time(), out)
+                return out
             r = call(SALE, QUOTE, int(units))
             b = call(SALE, QUOTE_BNB, _word(r)) if r and len(r) >= 258 else None
             if not b or not _word(b):
@@ -141,7 +190,7 @@ def install(g, offer):
         return q[1] / 1e18 if q else None
 
     def total_minted():
-        r = call(SALE, MINTED)
+        r = call(SALE, s_minted)
         return None if r is None else _word(r)
 
     def agent_id(address):
@@ -149,6 +198,10 @@ def install(g, offer):
         return _word(r, 1) if r and len(r) >= 130 else 0
 
     def referrer_of(address):
+        if bnb:
+            d = call(SALE, B_DAPP) if address else None
+            r = call("0x" + d[-40:], B_REF, address) if d else None
+            return "0x" + r[-40:] if r and _word(r) else ""
         r = call(SALE, AGENTS, address) if address else None
         a = r[2 + 64:2 + 128][-40:] if r and len(r) >= 130 else ""
         return "0x" + a if a.strip("0") else ""
@@ -158,7 +211,11 @@ def install(g, offer):
         if not r or not t or len(r) < 130:
             return None
         a, b = _word(r) / 1e18, _word(r, 1) / 1e18
-        return (a, b) if t[-40:].lower() == TOKEN[2:].lower() else (b, a)
+        a, b = (a, b) if t[-40:].lower() == TOKEN[2:].lower() else (b, a)
+        if bnb:                         # everything below counts this side in USDT
+            px = g["bnb_usdt"]()
+            return (a, b * px) if px else None
+        return a, b
 
     quote_raw = g["quote_out_raw"]
 
@@ -180,23 +237,24 @@ def install(g, offer):
     # ---- open or not ----
     ST = {"at": 0.0, "v": None, "busy": False}
 
-    def sold_out():
-        """The contract's own word about one more mint; None when the chain does not answer."""
-        r = g["jager"].rpc("eth_call", [{"to": SALE, "data": "0x" + QUOTE + word(int(g["SHARES"]))}, "latest"])
-        return False if isinstance(r, str) else True if SOLD in str(r).lower() else False if "revert" in str(r).lower() else None
+    def sold_out(little):
+        """The contract's own word about one more mint; None when the chain does not answer. The second kind has no word
+        of its own for it that we know: a refusal counts when hardly anything is left (little)."""
+        r = g["jager"].rpc("eth_call", [{"to": SALE, "data": "0x" + (B_QUOTE if bnb else QUOTE) + word(int(g["SHARES"]))}, "latest"])
+        return False if isinstance(r, str) else True if SOLD in str(r).lower() or bnb and little and "revert" in str(r).lower() else False if "revert" in str(r).lower() else None
 
     def status_now():
         st = {"open": True, "why": "", "pct_left": None, "shares_left": None}
-        cap, sup = call(TOKEN, CAP), call(TOKEN, SUPPLY)
+        cap, sup = call(TOKEN, s_cap), call(TOKEN, SUPPLY)
         if cap and sup and _word(cap):
             st["pct_left"] = round(100.0 * max(0, _word(cap) - _word(sup)) / _word(cap), 3)
-        out = sold_out()
+        out = sold_out(st["pct_left"] is not None and st["pct_left"] < 0.5)
         if out and st["pct_left"] is not None and st["pct_left"] < 0.5:
             st.update(pct_left=0.0, shares_left=0)       # what is left is less than one mint: over for good
         yes = lambda sel: (lambda r: None if r is None else bool(_word(r)))(call(SALE, sel))  # noqa: E731
-        if out or yes(DONE) or (out is None and time.time() - g["_MS"].get("closed_at", 0) < 600):
+        if out or yes(s_done) or (out is None and time.time() - g["_MS"].get("closed_at", 0) < 600):
             st.update(open=False, why="supply")
-        elif yes(PAUSED) or yes(OPEN) is False:
+        elif yes(s_paused) or yes(s_open) is False:
             st.update(open=False, why="paused")
         try:
             import offerreg
@@ -320,6 +378,10 @@ def install(g, offer):
 
     def data(address, units, q):
         import partner
+        if bnb:
+            d = "0x" + B_MINT + word(int(units)) + word(q[4] * 102 // 100) + word(q[1] * MIN_OUT // 100) + word(0) * 3 + word(
+                int(time.time()) + 600) + word(g["_ref"]())
+            return d + (partner.suffix(offer, address) if partner.enabled(offer) else "")
         d = "0x" + MINT + word(int(units)) + word(g["_ref"]()) + word(q[4] * 102 // 100) + "".join(
             word(x * MIN_OUT // 100) for x in q[1:4]) + word(int(time.time()) + 600)
         return d + (partner.suffix(offer, address) if partner.enabled(offer) else "")

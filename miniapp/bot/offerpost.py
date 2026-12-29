@@ -26,7 +26,7 @@ def state(o):
     import upcoming
     if o.get("ended") or o["id"] in (upcoming.finished() or ()):     # over for good: it never opens again
         return "end"
-    if not o.get("live"):
+    if not o.get("live") or o.get("mint_off"):      # mint_off: the owner's switch, see mintsw.py
         return "off"
     if not partner.enabled(o["id"]):
         return None
@@ -100,7 +100,10 @@ class Poster:
     def soon(self):
         """One card for each coming offer, a new one when its time is announced or moved. It goes when the offer opens."""
         import upcoming
-        now, rows = self.clock(), dict(upcoming.SOON)
+        now, rows, over = self.clock(), dict(upcoming.SOON), upcoming.finished() or set()
+        mine = [o for o in self.bot.offerreg.all() if not o.get("ended") and o["id"] not in over]
+        rows.update({str(o["id"]): (o.get("name") or o["id"], None) for o in mine       # in the app, its minting never on yet
+                     if o.get("live") and not o.get("hidden") and o.get("mint_off") and not self.saved(str(o["id"]))})
         try:
             told = json.loads(self.bot.db.meta_get(SOON) or "{}")
         except ValueError:
@@ -128,7 +131,7 @@ class Poster:
                 self.bot.api("deleteMessage", chat_id=self.chat(), message_id=t["mid"])
         for oid in [k for k in self.new if k.startswith("soon:") and k[5:] not in rows]:
             self.new.pop(oid)
-        have = {str(o["id"]) for o in self.bot.offerreg.all()}
+        have = {str(o["id"]) for o in mine}
         for oid, t in list(told.items()):
             up = (self.saved(oid) or {}).get("mid")
             if oid in rows and not up or oid in have and not up:

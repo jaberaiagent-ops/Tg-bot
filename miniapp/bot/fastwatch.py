@@ -104,7 +104,7 @@ class Watch:
     def _soon(self, pid, p, c):
         if c.get("sale_opened") is False:
             self.first.add(pid)
-        if upcoming.classify(p, c)[0] == "open" and not upcoming.shut(c):
+        if upcoming.classify(p, c)[0] == "open":
             # The pool has just opened and the rate falls with it: the same rate twice, then live.
             r = str(c.get("unit_usdt"))
             if pid in self.first and self.rate.get(pid) != r:

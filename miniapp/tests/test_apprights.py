@@ -48,7 +48,7 @@ for v in ("nan", "inf", "-5", 0, None, [], "1e400", 5.01, 0.19):
     fresh(); r = s.withdraw({"id": 10}, v); ok("withdraw %r: refused" % (v,), not r["ok"] and not spool(), r)
 fresh(); r = s.withdraw({"id": 10}, 5); p = spool(); ok("withdraw all: goes on for himself only", r["ok"] and p[0]["tg_id"] == 10 and p[0]["amount"] == 5 and "addr" not in p[0], p)
 ok("at once again: refused", s.withdraw({"id": 10}, 5)["err"] == "busy" and not spool())
-for k, b in (("awd", {"id": 1, "do": "ok"}), ("aof", {"offer": "good", "on": 1}), ("apause", {"on": 1}), ("awdsw", {"on": 0}), ("alook", {}), ("ausers", {"q": ""})):
+for k, b in (("awd", {"id": 1, "do": "ok"}), ("aof", {"offer": "good", "on": 1}), ("apause", {"on": 1}), ("awdsw", {"on": 0}), ("amint", {"offer": "good", "on": 1}), ("alook", {}), ("ausers", {"q": ""})):
     r = act(10, kind=k, **b); ok("owner's button %s by a user: refused" % k, not r["ok"] and not spool(), r)
 for t, o in ((10, 20), (20, 10)):
     with sqlite3.connect(D + "/bot/bot.db") as w: w.execute("INSERT INTO orders(id,tg_id,address,offer,status,created,updated) VALUES(?,?,?,'good','running',?,?)", (900 + t, t, A(t), int(time.time()), int(time.time())))

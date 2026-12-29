@@ -108,22 +108,21 @@ mintbook.NEXT["execute"] = exe
 C = dict(sale_contract=SALE, token_contract=TOKEN, token_max_supply=10 ** 15, required_ref_addr=REF, unit_usdt=6.0, orders_closed=False, sale_opened=True, ui_caps={"chain_id": 8453, "native_symbol": "ETH", "chain_name": "Base"}, mint_cost10_usdt=32.0, total_minted=20000)
 P = {"id": "foxbase", "name": "Fox", "status": "live", "site": "", "desc_en": "3% sell tax", "stats": {"payouts": 5}}
 partner.site_config = lambda oid, *a, **k: dict(C); partner.prepare = lambda oid, a: (True, ""); partner.unit = lambda oid: 6.0; partner._ensure_thread = lambda: None
-ASK = []; nets.ask = lambda *a: ASK.append(a)
 import autooffer as ao, lumwatch
 ao.start_threads = lambda e: None
 
 # ---- the list
 ok("seen on the list: shown as coming, not open", upcoming.classify(P, C)[0] == "soon", upcoming.classify(P, C))
 ok("... what it takes is shown in BNB", abs(upcoming.first_sale(C)["cost"] - .065) < .002 and upcoming.first_sale(C)["reward"] == 5.8, upcoming.first_sale(C))
-line = upcoming.hold(lumwatch, P, C); ok("... the owner is asked", ASK == [("foxbase", "FOX", "Base")] and "হ্যাঁ" in line, (ASK, line))
+line = upcoming.hold(lumwatch, P, C); ok("... the owner hears where to put it on", "অ্যাডমিন প্যানেল" in line, line)
 ok("... the channel may announce it (we can do it)", upcoming._fits(lumwatch, C) is True)
 ent, why = ao.create(P, C, PAY); ok("without the owner's yes it is not opened", ent is None and "yes" in why and not offerreg.get("foxbase"), why)
-X = dict(C, ui_caps={"chain_id": 196}); ok("a network the wallets cannot use: not shown, not built", upcoming.classify(P, X)[0] == "skip" and ao.create(P, X, PAY)[0] is None and "বটে যোগ হবে না" in upcoming.hold(lumwatch, P, X))
+X = dict(C, ui_caps={"chain_id": 196}); ok("a network the wallets cannot use: shown, not built", upcoming.classify(P, X)[0] == "soon" and ao.create(P, X, PAY)[0] is None and "মিন্ট করতে পারে না" in upcoming.hold(lumwatch, P, X))
 ent, why = ao.create(P, C, PAY, commit=False); ok("it can be built beforehand", bool(ent) and why == "ready", why)
 eng = __import__(ent["stats"]) if ent else None
 ok("... and does not mint before the yes", not eng.mint_then_sell("s1", W)["ok"] and not Z["sent"] and eng.mint_status(True)["open"] is False)
 nets.allow("foxbase"); ok("the owner says yes: open", upcoming.classify(P, C)[0] == "open")
-ent, why = ao.create(P, C, PAY); ok("... and it is in the bot", why == "ok" and offerreg.get("foxbase")["live"] and offerreg.get("foxbase")["chain"] == 8453, why)
+ent, why = ao.create(P, C, PAY); ok("... and it is in the bot", why == "ok" and offerreg.get("foxbase")["live"] and offerreg.get("foxbase")["chain"] == 8453 and not offerreg.get("foxbase")["mint_off"], why)
 ok("the exchange is the one the sale contract names", eng.CORE.ROUTER.lower() == ROUTER and eng.CORE.PAIR == PAIR)
 ui = open(D + ent["ui"] + ".py").read(); ok("links go to that network's explorer", "https://basescan.org/tx/" in ui and "bscscan.com/tx" not in ui)
 

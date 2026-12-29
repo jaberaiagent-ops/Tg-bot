@@ -188,7 +188,7 @@ def _put(bot, j):
     try:
         ui = _ui(oid)
         row = next((r for r in wallets.all_for(tid) if str(r.get("address") or "").lower() == a), None)
-        if (not ui or not row or not bot.offerreg.is_live(oid) or bot.db.bot_paused() or bot.db.is_banned(tid)[0] or _open(tid, a)
+        if (not ui or not row or not bot.offerreg.is_live(oid) or __import__("mintsw").off(oid) or bot.db.bot_paused() or bot.db.is_banned(tid)[0] or _open(tid, a)
                 or devmode.known(tid, a) == 0):     # Developer Mode off: no order. Not known: the wallet is asked before the turn
             return None
         why = refuse(bot, ui, tid, oid, a, row)

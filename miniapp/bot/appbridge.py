@@ -390,7 +390,7 @@ def _mint(bot, tid, oid, addr, tz=None, lang=None, own=False):
     import importlib
     import wallets as _w
     import wpick
-    if not bot.offerreg.is_live(oid) or bot.db.bot_paused():
+    if not bot.offerreg.is_live(oid) or __import__("mintsw").off(oid) or bot.db.bot_paused():
         return
     ao = _auto_of(oid) or {}
     cbp = ao.get("cbp")
@@ -1031,6 +1031,11 @@ def _handle(bot, j):
         if int(j["tg_id"]) == int(bot.OWNER):
             import vaultguard
             vaultguard.switch(bool(j.get("on")))
+        return
+    if kind == "mintsw":        # the owner's Mint + Sell switch of one offer
+        if int(j["tg_id"]) == int(bot.OWNER) and re.fullmatch(r"[a-z0-9_]{1,40}", str(j.get("offer") or "")):
+            import mintsw
+            mintsw.switch(j["offer"], bool(j.get("on")))
         return
     if kind == "elig":
         return threading.Thread(target=_elig, args=(bot, j), daemon=True).start()

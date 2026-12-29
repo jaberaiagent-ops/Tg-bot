@@ -94,6 +94,28 @@ def wd_switch(on):
     return False
 
 
+def mint_yes():
+    """Offers whose minting the owner has allowed; for those that are not open yet it says what happens at the opening."""
+    try:
+        with open(os.path.join(BOT_DIR, "nets_ok.json"), encoding="utf-8") as f:
+            return {str(x) for x in json.load(f)}
+    except (OSError, ValueError, TypeError):
+        return set()
+
+
+def mint_switch(oid, on):
+    """The owner's Mint + Sell switch of one offer: the bot writes it down, here it is only asked for and looked at."""
+    is_on = lambda: (oid in mint_yes()) if oid not in offers_meta() else not offers_meta()[oid].get("moff")  # noqa: E731
+    with _WDSW:
+        _spool(OWNER_ID, {"kind": "mintsw", "offer": oid, "on": bool(on)})
+        end = time.time() + 5
+        while time.time() < end:
+            if is_on() == bool(on):
+                return True
+            time.sleep(0.1)
+    return False
+
+
 MAX_OPEN_WD = 3                                    # same as the bot's db.MAX_OPEN_WD
 _LAST_REQ = {}
 USDT = "0x55d398326f99059fF775485246999027B3197955"  # BSC USDT (BEP-20)
@@ -268,6 +290,8 @@ def offers_meta():
         if out[o["id"]]["_on"] and not out[o["id"]]["_ended"] and str(o["id"]) in paused \
                 and isinstance(x, dict) and float(x.get("left") or 0) > 0:
             out[o["id"]]["paused"] = True
+        if o.get("mint_off") and out[o["id"]]["_on"] and not out[o["id"]]["_ended"]:    # the owner's switch (bot/mintsw.py)
+            out[o["id"]].update(live=False, paused=True, moff=1)
     return out
 
 
@@ -327,7 +351,7 @@ def offers_version():
     filled the memory every time the reward moved (2026-12-27)."""
     if time.time() - _UPV["at"] > 1:
         om = offers_meta()
-        rows = sorted((k, o["live"], bool(o.get("paused"))) for k, o in om.items() if o["_on"] or o["_soon"])
+        rows = sorted((k, o["live"], bool(o.get("paused")), bool(o.get("moff"))) for k, o in om.items() if o["_on"] or o["_soon"])
         up = upcoming(om)
         soon = [(r["id"], r["at"]) for r in up]
         _UPV.update(at=time.time(), w={r["id"]: r["w"] for r in up if r["w"]}, v=hashlib.sha256(repr((rows, soon)).encode()).hexdigest()[:12])
@@ -415,8 +439,11 @@ def admin_data():
                            " GROUP BY l.tg_id HAVING b>0.0049 ORDER BY b DESC LIMIT 300"):
             ub.append({"tg": r[0], "bal": round(float(r[1]), 4), "user": r[2] or str(r[0]), "un": r[3] or ""})
         utot = float(c.execute("SELECT COALESCE(SUM(delta),0) FROM ledger WHERE status!='void'").fetchone()[0] or 0)
-    offers = [{"id": k, "name": o["name"], "reward": o["reward"], "on": o["_on"], "logo": logo_url(k)}
-              for k, o in om.items() if not o["_ended"]]
+    offers = [{"id": k, "name": o["name"], "reward": o["reward"], "on": o["_on"], "logo": logo_url(k), "mint": not o.get("moff"), "can": True}
+              for k, o in om.items() if not o["_ended"] and not o["_soon"]]
+    can, yes = {str(r.get("id")) for r in _feed().get("rows") or [] if isinstance(r, dict) and r.get("can")}, mint_yes()
+    offers += [{"id": r["id"], "name": r["name"], "reward": (r["w"] or {}).get("reward") or 0, "on": True, "logo": r["logo"],
+                "mint": r["id"] in yes, "can": r["id"] in can, "wait": 1} for r in upcoming(om)]
     return {"open": openw, "recent": recent, "users": users, "tasks_today": dt[0], "workers_today": dt[1],
             "offers": offers, "paused": bool(paused and paused[0] == "1"),
             "wdoff": wd_off(),
@@ -1076,7 +1103,7 @@ def act(user, body):
             except Exception:  # noqa: BLE001
                 pass
         return out
-    if kind in ("awd", "aof", "apause", "awdsw", "alook", "ausers", "aown"):
+    if kind in ("awd", "aof", "apause", "awdsw", "amint", "alook", "ausers", "aown"):
         if tid != OWNER_ID:
             return {"ok": False, "err": "bad"}
         if kind == "aown":          # the safety page: the bot does it (bot/ownerdesk.py) and answers under this rid
@@ -1100,6 +1127,15 @@ def act(user, body):
                 return {"ok": wd_switch(bool(body.get("on"))), "off": wd_off()}
             except Exception as e:  # noqa: BLE001
                 print("wd switch", type(e).__name__, flush=True)
+                return {"ok": False, "err": "x"}
+        if kind == "amint":
+            oid = str(body.get("offer") or "")
+            if not any(o["id"] == oid and o["can"] for o in admin_data()["offers"]):
+                return {"ok": False, "err": "bad"}
+            try:
+                return {"ok": mint_switch(oid, bool(body.get("on")))}
+            except Exception as e:  # noqa: BLE001
+                print("mint switch", type(e).__name__, flush=True)
                 return {"ok": False, "err": "x"}
         if kind == "awd":
             try:

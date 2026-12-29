@@ -59,11 +59,12 @@ def when(t):
 
 def text(kind, name, c, entry=None, shut=False, at=None, warn=""):
     """c: the offer's settings on its site. entry: the offer in the bot, once it is there."""
-    L = [HEAD[kind] % clean(name), ""]
+    far_off = bool(entry and entry.get("mint_off"))
+    L = [(HEAD["came"] if far_off else HEAD[kind]) % clean(name), ""]
     rw = _f((entry or {}).get("reward_usdt"))
     unit = _f(c.get("unit_usdt"))
     if entry and entry.get("live"):
-        L.append("মিন্ট: " + ("⏸ সাময়িক বন্ধ" if shut else "✅ চালু"))
+        L.append("মিন্ট: " + ("🔒 বন্ধ, চালু করবেন আপনি" if entry.get("mint_off") else "⏸ সাময়িক বন্ধ" if shut else "✅ চালু"))
     else:
         L.append("মিন্ট: ⏳ এখনো খোলেনি" + (" (খুলবে %s)" % when(at) if at else ""))
     if rw is not None:
@@ -82,7 +83,7 @@ def text(kind, name, c, entry=None, shut=False, at=None, warn=""):
     if left_of(c) is not None:
         L.append("শেয়ার বাকি: %d%%" % left_of(c))
     L.append("মিনি অ্যাপে: " + ("✅ যোগ হয়েছে" if not warn or warn.startswith("মিনি অ্যাপে দেখাচ্ছে") else "যোগ হয়নি"))
-    L += ["", warn] if warn else ["", "বট নিজেই সব করবে, আপনার কিছু করতে হবে না।"] if kind == "came" else []
+    L += ["", warn] if warn else ["", "মিন্ট+সেল চালু করবেন মিনি অ্যাপের অ্যাডমিন প্যানেল থেকে (Offers)।"] if kind == "came" or far_off else []
     return "\n".join(L)
 
 

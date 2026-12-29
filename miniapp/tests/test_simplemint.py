@@ -26,15 +26,21 @@ LAND, SOLD, KINDS = {}, {}, {}
 BNB, XT, QUOTA, ALLOW, NON, RCPT, MINTS, SELLS = {}, {}, {}, {}, {}, {}, [], []
 POOL = {}    # wallet -> what its sale pays now, as a part of the price at the mint
 S = dict(drop=1.0, total=5, paused=0, done=0, price=21_460_000_000_000_000, down=False, kind=True, unsafe=False, mkt=1.0)
+K2 = os.environ.get("KIND") == "bnb"      # the second kind of contract (test_bnbkind.py): other names, a token/BNB pool
+DAPP, PX = "0x" + "6" * 40, 466
 ISS, BUY, LIQ, COST = 2_829_727_895 * 10**18, 1_142_779_171 * 10**18, 108_914 * 10**18, 10 * 10**18
 rev = lambda x: {"__error": "{'code': 3, 'message': 'execution reverted: 0x%s', 'data': '0x%s'}" % (x, x)}
 def do_mint(frm, d, val, dry):
+    if K2:      # mintWithBNB(units, (maxCost, minTokens, 0, 0, 0, deadline), referrer) -> the order the checks below know
+        b = [d[10 + 64 * i:74 + 64 * i] for i in range(8)]
+        if d[2:10] != "452d200e" or int(b[6], 16) < tm.time(): return rev("bad0bad0")
+        d = "0xa9d665aa" + b[0] + b[7] + b[1] + b[2] + "0" * 128 + b[6] + d[10 + 64 * 8:]
     a = [int(d[10 + 64 * i:74 + 64 * i], 16) for i in range(7)]
-    if frm not in QUOTA: return rev("41aaf0fd")
+    if frm not in QUOTA: return rev("78b89716" if K2 else "41aaf0fd")
     if QUOTA[frm] < a[0]: return rev("4f8fd3a5")
     if S["paused"]: return rev("93898ab0")
     if S["unsafe"]: return rev("e4e1fcb9")
-    if val < S["price"] or a[2] < COST or a[3] > ISS or a[4] > BUY or a[5] > LIQ: return rev("7dd37f70")
+    if val < S["price"] or a[2] < COST or a[3] > ISS or a[4] > BUY or a[5] > LIQ or K2 and a[4:6] != [0, 0]: return rev("7dd37f70")
     if val > BNB[frm]: return {"__error": "insufficient funds"}
     if not dry:
         QUOTA[frm] -= 10; S["total"] += 10; BNB[frm] -= S["price"] + 10**13; XT[frm] = XT.get(frm, 0) + ISS; POOL[frm] = S["drop"]; LAND[frm] = tm.time(); S["price"] += 2 * 10**12
@@ -43,6 +49,7 @@ def do_mint(frm, d, val, dry):
 def now_(frm): return S["mkt"] * POOL.get(frm, 1.0) * (1 - S.get("fall", 0) * max(0, tm.time() - LAND.get(frm, tm.time())))
 def do_sell(frm, d, dry):
     amt, mino = int(d[10:74], 16), int(d[74:138], 16); path = [d[-64:][24:], d[-128:-64][24:], d[-192:-128][24:]]
+    if K2: path[2] = TOK[2:] if path[1].lower() == TOK[2:] else ""; path[1] = "55d398326f99059ff775485246999027b3197955"
     if amt > XT.get(frm, 0) or ALLOW.get(frm, 0) < amt: return rev("08c379a0")
     out = int(amt * 98 // 100 * S["price"] * 0.985 * now_(frm) / ISS)
     if out < mino or [p.lower() for p in path] != ["bb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c", "55d398326f99059ff775485246999027b3197955", TOK[2:]]: return rev("08c379a0")
@@ -67,6 +74,12 @@ def rpc(m, p, timeout=20):
         to, d = p[0]["to"].lower(), p[0].get("data", ""); s, a = d[2:10], d[10:74]; who = "0x" + a[-40:]
         if to == SALE:
             if not S["kind"]: return rev("")
+            if K2:
+                if s in ("717fe139", "cc1f7ca3", "a9d665aa"): return rev("")
+                if s == "9d702472": return rev("e4e1fcb9") if S["unsafe"] else rev("52df9fe5") if S.get("out") else W64(COST, ISS, S["price"])
+                if s in ("d3738fc8", "351ed951"): return W64(10 if s == "351ed951" else 10 - QUOTA.get(who, 0))
+                if s == "b6de460a": return W64(DAPP)
+                s = {"a2309ff8": "db13f9cf", "6c1fc9c5": "1c005348", "5c975abb": "e1a283d6", "bef4876b": "e84f6371", "452d200e": "a9d665aa"}.get(s, s)
             if s == "717fe139" and S["unsafe"]: return rev("e4e1fcb9")
             if s == "717fe139" and S.get("out"): return rev("93898ab0")
             if s == "717fe139": return W64(COST, ISS, BUY, LIQ)
@@ -82,15 +95,17 @@ def rpc(m, p, timeout=20):
             return rev("")
         if to == TOK:
             if s == "a8aa1b31": return W64(PAIR)
-            if s == "ec81b483": return W64(4444 * 10**12 * 10**18)
+            if s == ("32cb6b0c" if K2 else "ec81b483"): return W64(4444 * 10**12 * 10**18)
             if s == "18160ddd": return W64(S.get("sup", 1111 * 10**12) * 10**18)
             if s == "70a08231": return W64(XT.get(who, 0))
             if s == "dd62ed3e": return W64(ALLOW.get(who, 0))
             if s == "95d89b41": return "0x" + "%064x%064x" % (32, 3) + "XMF".encode().hex().ljust(64, "0")
+        if to == DAPP: return W64(REF if who in QUOTA else 0)
+        if to == PAIR and K2 and s == "0902f1ac": return W64(18 * 10**29, int(S.get("pool", 6292) / PX * 10**18), 0)
         if to == PAIR: return W64(18 * 10**29, S.get("pool", 6292) * 10**18, 0) if s == "0902f1ac" else W64(TOK)
         if s == "d06ca61f":
             n = int(d[138:202], 16); amt = int(a, 16)
-            return W64(32, n, *([amt] * (n - 1)), int(amt * S["price"] * 0.985 * (now_(S["who"]) if S.get("who") else S["mkt"]) / ISS) if n == 3 else amt * 466)
+            return W64(32, n, *([amt] * (n - 1)), int(amt * S["price"] * 0.985 * (now_(S["who"]) if S.get("who") else S["mkt"]) / ISS) if n == 3 or K2 and int(d[-64:], 16) == int("bb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c", 16) and int(d[-128:-64], 16) == int(TOK, 16) else amt * 466)
     return rev("")
 j = types.ModuleType("jager"); j.rpc = rpc; sys.modules["jager"] = j
 REQ, LOG, CPU, FAIL = {}, [], threading.Semaphore(2), {}
@@ -145,6 +160,7 @@ S["down"] = True; e, why = ao.create(P, SITE, REC); S["down"] = False
 ok("chain does not answer: tries again later, not 'different'", e is None and not OFF and "যোগ করা যায়নি" in why, why)
 simplemint._KIND.clear(); e, why = ao.create(P, SITE, REC)
 ok("built and live by itself", e and e["live"] and e["reward_usdt"] == 1.3 and e["name"] == "XIMFLOW", (why, e))
+ok("a new offer comes with minting off", e["mint_off"] is True and __import__("offerpost").state(OFF["ximflow"]) == "off"); OFF["ximflow"]["mint_off"] = False
 E = importlib.import_module("aoximflow")
 ok("right contracts, pool and tax", (E.MINT, E.TOKEN, E.PAIR.lower(), E.SELL_TAX_PCT) == (SALE, TOK, PAIR, 2.0) and "import racefast" not in open(D + "aoximflow.py").read())
 SITE.update(real); ok("closed on the site: no mint", not E.mint_status(True)["open"]); SITE.update(orders_closed=False, sale_paused=False, pool_stopped=False)
@@ -153,7 +169,7 @@ st = E.mint_status(True); ok("open, % left is the token's own supply, no holding
 S.update(out=1, sup=4443_900_000_000_000); st = E.mint_status(True)
 ok("not one more mint fits: closed, 0 % left, over", not st["open"] and st["why"] == "supply" and st["pct_left"] == 0.0 and up.dry("ximflow"), st)
 import offerpost; ok("the channel and the waiting orders see it as ended", offerpost.state(OFF["ximflow"]) == "end" and offerpost.state(dict(OFF["ximflow"], id="other")) == "on")
-S.update(sup=2000 * 10**12); st = E.mint_status(True); ok("refused although much is left: closed for now, not over", not st["open"] and st["pct_left"] > 50 and not up.dry("ximflow"), st)
+S.update(sup=2000 * 10**12); st = E.mint_status(True); ok("refused although much is left: closed for now, not over", (K2 or not st["open"]) and st["pct_left"] > 50 and not up.dry("ximflow"), st)
 S.update(out=0, sup=1111 * 10**12); ok("open again at once, no ten minutes of waiting", E.mint_status(True)["open"] and not up.dry("ximflow"))
 wd = dict(zip(E.mint.__code__.co_freevars, (x.cell_contents for x in E.mint.__closure__)))["width"]; W_ = []
 for p_ in (300, 1800, 9000): S["pool"] = p_; tm.sleep(4); W_.append(wd())
@@ -162,6 +178,7 @@ A = lambda i: "0x%040x" % (0xabc0000 + i)
 def user(i, bnb=3 * 10**16, q=10): BNB[A(i)] = bnb; QUOTA[A(i)] = q; return A(i)
 a = user(1); sn = E.snapshot(a)
 ok("card: ready, loss about 3.5 %", sn["eligible"] and sn["safe"] and -4.2 < sn["loss_pct"] < -2.5 and not sn["no_bnb"], sn)
+if K2: ok("the second kind: who invited this wallet", E.referrer_of(a) == REF and simplemint.kind_of(rpc, SALE) == "bnb" and 10 < E.pool_bnb() < 20)
 ok("quota asked from the contract", quota.used(E, a) is False and quota.used(E, user(2, q=0)) is True)
 r = E.mint_then_sell("s", a); m = MINTS[-1]
 ok("mint and sale", r["ok"] and r["sell_hash"] and XT[a] == 0 and len(MINTS) == 1 and len(SELLS) == 1, r)

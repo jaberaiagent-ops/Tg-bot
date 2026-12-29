@@ -107,6 +107,13 @@ def shut(c):
     return c.get("sale_paused") is True or c.get("pool_stopped") is True
 
 
+def asleep(c):
+    """It sells and only stands still for a while: the site stops an offer when a mint does not pay, and starts it again
+    by itself. It comes into the app all the same (29 Dec 2026: such a one was never added); minting is off anyway."""
+    return shut(c) and not any(c.get(k) is True for k in DEAD_FLAGS) and c.get("orders_closed") is False \
+        and c.get("sale_opened") is not False and not pre_open(c) and _f(c.get("pool_bnb")) > 0
+
+
 def _never_started(p, c):
     """Nobody was paid yet. Shares minted on the project's own site do not count: that
     sale can run for a while before orders are taken here."""
@@ -138,7 +145,7 @@ def classify(p, c, now=None):
     if any(c.get(k) is True for k in DEAD_FLAGS):
         return "skip", None
     if foreign(p, c) and (str(p.get("id")) in WANTED or not _net(p, c)):
-        return ("soon", None) if str(p.get("id")) in WANTED else ("skip", None)
+        return "soon", open_time(p, c, now)     # shown too, though the bot cannot mint there (owner 2026-12-29: any network)
     k = _classify(p, c, s, now)
     if k[0] == "open" and foreign(p, c) and not nets.allowed(p.get("id")):
         return "soon", None         # of another network: shown, and minted only when the owner has said yes
@@ -156,7 +163,7 @@ def _classify(p, c, s, now):
         return "soon", t
     if not c:
         return "soon", None
-    if shut(c):
+    if shut(c) and not asleep(c):
         return ("soon", None) if c.get("sale_opened") is False or _never_started(p, c) else ("skip", None)
     if c.get("sale_opened") is False:
         return "soon", None
@@ -278,9 +285,27 @@ def _old():
     """Projects that were already listed (and over) before the bot followed the list."""
     try:
         with open(os.path.join(HERE, "offeralert.json"), encoding="utf-8") as h:
-            return {str(x) for x in (json.load(h).get("_base") or [])}
+            d = json.load(h)
+        return {str(x) for x in d.get("_base") or []} - {str(x) for x in d.get("_woke") or []}
     except Exception:  # noqa: BLE001
         return set()
+
+
+def wake(pid):
+    """An old one of _old() sells (again): from now on it counts like any new offer. False: that was done before."""
+    f = os.path.join(HERE, "offeralert.json")
+    try:
+        with open(f, encoding="utf-8") as h:
+            d = json.load(h)
+    except Exception:  # noqa: BLE001
+        d = {}
+    if str(pid) in (d.get("_woke") or []):
+        return False
+    d["_woke"] = sorted(set(d.get("_woke") or []) | {str(pid)})
+    with open(f + ".tmp", "w", encoding="utf-8") as h:
+        json.dump(d, h)
+    os.replace(f + ".tmp", f)
+    return True
 
 
 GONE_SECS = 1800     # off the list for this long = over
@@ -371,9 +396,10 @@ def _rows():
         return {}
 
 
-def publish(base, projects, kinds, closed=(), hide=(), info=None):
+def publish(base, projects, kinds, closed=(), hide=(), info=None, can=()):
     """kinds: {project id: (kind, time)} from classify(). closed: live offers whose sale is
-    over. hide: words that must never reach the app. Returns the list written."""
+    over. hide: words that must never reach the app. can: those the bot has code for (the owner's switch in the
+    admin panel works for them). Returns the list written."""
     skip = _known() | _old()
     was, out = _rows(), []
     for p in projects:
@@ -384,7 +410,7 @@ def publish(base, projects, kinds, closed=(), hide=(), info=None):
             continue
         _logo(base, p, oid)
         w = (info or {}).get(pid) or (was.get(oid) or {}).get("w")     # one missed read changes nothing
-        out.append(dict({"id": oid, "name": name, "at": t}, **({"w": w} if w else {})))
+        out.append(dict({"id": oid, "name": name, "at": t}, **({"w": w} if w else {}), **({"can": 1} if pid in can else {})))
     with _LOCK:
         _write({"at": int(time.time()), "rows": out[:12], "closed": list(closed)})
     return out
@@ -424,17 +450,15 @@ def touch(pid, c):
 def hold(w, p, c):
     """Why this project must not be built yet, as a line for the owner; "" = build it."""
     if foreign(p, c) and not _net(p, c):
-        return "\u23F3 \u26A0\uFE0F অন্য নেটওয়ার্কের অফার (BNB Chain নয়): বটে যোগ হবে না"
+        return "\u23F3 \u26A0\uFE0F অন্য নেটওয়ার্কের অফার (BNB Chain নয়): মিনি অ্যাপে দেখাচ্ছে, কিন্তু এখানে বট মিন্ট করতে পারে না"
     kind, t = classify(p, c)
     if kind == "soon" and _other_kind(w, c):
         return "\u23F3 এখনো খোলেনি। \u26A0\uFE0F কন্ট্রাক্ট আলাদা: খুললেও নিজে থেকে মিন্ট চালু হবে না, Claude-কে এখনই বলুন"
     if kind == "soon" and foreign(p, c) and not nets.allowed(p.get("id")):
-        if _fits(w, c):
-            nets.ask(str(p["id"]), _name(p) or str(p["id"]), _net(p, c).name)
-        return "\u23F3 %s নেটওয়ার্কের অফার - মিনি অ্যাপে দেখাচ্ছে, মিন্ট বন্ধ। আপনি হ্যাঁ বললে চালু হবে" % _net(p, c).name
+        return "\u23F3 %s নেটওয়ার্কের অফার - মিনি অ্যাপে দেখাচ্ছে, মিন্ট বন্ধ। অ্যাডমিন প্যানেল থেকে চালু করতে পারবেন" % _net(p, c).name
     if kind == "soon":
         when = " (%s)" % time.strftime("%d %b, %I:%M %p", time.gmtime(t + 6 * 3600)) if t else ""
-        return "\u23F3 এখনো খোলেনি%s - মিনি অ্যাপে দেখাচ্ছে, মিন্ট বন্ধ আছে। প্রথম শেয়ারগুলো শেষ হয়ে পুল খুললে নিজে থেকে মিন্ট চালু হবে" % when
+        return "\u23F3 এখনো খোলেনি%s - মিনি অ্যাপে দেখাচ্ছে, মিন্ট বন্ধ আছে। প্রথম শেয়ারগুলো শেষ হয়ে পুল খুললে অফার খুলবে, মিন্ট চালু করবেন আপনি" % when
     if kind != "open":
         return "\U0001F512 অফারটা এখন বন্ধ/সোল্ড আউট - বটে যোগ করা হয়নি"
     if _same(w, c) is None:  # the chain not answering is not "different"
@@ -479,6 +503,13 @@ def _fits(w, c):
             r = True
         _FITS[a] = r
     return _FITS[a]
+
+
+def _can(w, pid, c):
+    try:
+        return bool(c) and pid not in WANTED and bool(_fits(w, c))
+    except Exception:  # noqa: BLE001
+        return False
 
 
 def _tell(w, ps, kinds, sets, rows):
@@ -526,7 +557,7 @@ def feed(w, hide=()):
             if shut(c):
                 closed.append(str(o["id"]))
     closed += [x for x in over(sites, {str(p["id"]) for p in ps}) if x not in closed]
-    rows = publish(w.BASE, ps, kinds, closed, hide, info)
+    rows = publish(w.BASE, ps, kinds, closed, hide, info, {k for k, v in kinds.items() if v[0] != "skip" and _can(w, k, sets.get(k))})
     try:
         _tell(w, ps, kinds, sets, rows)
     except Exception as e:  # noqa: BLE001

@@ -43,7 +43,7 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
 11. **Nobody mints before the pool opens** (`bot/upcoming.py`, 27 Dec 2026). A new offer is listed with the others at once:
     Mint + Sell visible but off, a warning about the first 10,000 shares, how many are gone, what is in the pool, the
     site's reward and the likely loss. When the first sale is over and the pool is open, the reward is read again (the same
-    twice) and Mint + Sell goes on by itself. All numbers come from the offer's site and follow it within seconds.
+    twice) and the offer opens, but only with the owner's switch on (no. 33). All numbers come from the offer's site and follow it within seconds.
     "Coming soon" is shown only for a project that has no details yet.
 12. **The reward is what arrives on the chain, less 20 cents** (`bot/payrate.py`, 27 Dec 2026). It goes up and down with the
     site within seconds, but the chain has the last word. The first users of the 27 Dec offer were counted 10 cents too
@@ -120,12 +120,18 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
     connected wallet for it (no. 1); the only one there was went by the owner's own order the same day.
 31. **What is not added to the mini app is never told to the users** (owner 2026-12-29). The channel hears of a coming offer
     (`bot/offerpost.py`, "COMING SOON", with its opening time) only when the bot can surely mint its contract (`upcoming._fits`).
-    An offer of a network that is not in `bot/nets.py`, or another kind of contract, goes to the owner's chat alone.
+    An offer of a network that is not in `bot/nets.py`, or another kind of contract, stands in the app without minting (no. 33),
+    and the channel is not told of it.
     One the owner orders to be shown (`upcoming.WANTED`) stands in the app with minting off, and the channel hears of it like of any other.
 32. **Users hold only BNB, whatever network an offer is on** (owner 2026-12-29, `bot/nets.py`, `bot/relay.py`, `bot/foreign.py`).
     For Ethereum, Base, Arbitrum and Optimism the bot changes the BNB of one task into that network's coin through relay.link, mints, sells
     and changes it back, all in the user's own wallet. Such an offer shows in the app by itself with minting off, and **opens only when
-    the owner has said yes** (a button in his chat). BNB leaves only after the wallet has accepted a harmless question on that network, the
+    the owner has put it on** (no. 33). BNB leaves only after the wallet has accepted a harmless question on that network, the
     market is good and the reward covers the change both ways. Relay's answer is checked field by field and `fundlock.py` lets only that one
     deposit pass. Coin the user already had there is never touched. Withdrawals and rewards stay on BNB Chain as they are. Our own
     fee on the change is 0 until the owner names a number.
+33. **Every new offer comes with Mint + Sell off** (owner 2026-12-29, `bot/mintsw.py`). Whatever network or contract it is of, what the
+    site lists is shown in the app by itself. Minting starts only when the owner puts it on: mini app, admin panel, Offers, "Mint + Sell".
+    Put on before the opening, it starts by itself when the pool opens. Nobody else puts it on, not the bot and not whoever works on it.
+    Nothing of this is in the bot chat. An offer the bot has no code for stands in the panel with its switch locked. Switched off later:
+    no new orders, the waiting ones end, what is minted is sold at once. Offers from before this rule stay as they are.
