@@ -11,19 +11,24 @@ BY_ADDR = [("1e85e27d", "2fe67ac8")] + [              # phase2MintedBy, phase2Qu
     (m, "ef23b3a3") for m in ("3cef28d2", "617692dd", "fddcb5ea", "1e7269c5", "1aa5e872", "7b622c72")]
 REGISTRAR, HANDLE_OF = "2b20e397", "c50a1514"
 _KIND, _REG, _ID = {}, {}, {}
+_NET = {}                       # contract of another network -> its reader (nets.py)
+
+
+def _on(params):
+    import jager
+    to = params[0].get("to") if params and isinstance(params[0], dict) else params[0] if params else ""
+    return _NET.get(str(to).lower()) or jager
 
 
 def _rpc(method, params):
-    import jager
-    r = jager.rpc(method, params)
+    r = _on(params).rpc(method, params)
     if not isinstance(r, str):
         raise RuntimeError(str(r)[:120])
     return r
 
 
 def _rpc_raw(method, params):
-    import jager
-    return jager.rpc(method, params)
+    return _on(params).rpc(method, params)
 
 
 def _call(to, sel, word=""):
@@ -62,6 +67,8 @@ def _agent(mint, a):
     if a not in _ID:
         if mint not in _REG:
             _REG[mint] = "0x" + _call(mint, REGISTRAR)[24:64]
+            if mint.lower() in _NET:
+                _NET[_REG[mint].lower()] = _NET[mint.lower()]
         r = bytes.fromhex(_call(_REG[mint], HANDLE_OF, _w(a)))
         n = int.from_bytes(r[32:64], "big")
         name = r[64:64 + n]
@@ -116,6 +123,8 @@ def has_agent(address):
 def used(eng, address):
     """True: the contract would refuse this wallet's next mint."""
     mint = str(getattr(eng, "MINT", ""))
+    if getattr(eng, "NET", None):
+        _NET[mint.lower()] = eng.NET
     n = left(mint, address)
     if n and resumed(mint, address):
         return False

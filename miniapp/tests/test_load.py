@@ -3,7 +3,7 @@ REPO=<repo> python3 test_load.py   (no network, a made-up database)"""
 import gzip, hashlib, hmac, http.client, json, os, shutil, sqlite3, sys, tempfile, threading, time, urllib.parse
 R = os.path.abspath(os.environ.get("REPO") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")); D = tempfile.mkdtemp(); bad = 0
 for x in ("app", "bot", "spool"): os.makedirs(os.path.join(D, x))
-for f in ["bot/taskbook.py", "bot/walorder.py", "bot/xlayer.py", "app/index.html"] + ["server/" + x for x in os.listdir(os.path.join(R, "miniapp/server")) if x.endswith(".py")]: shutil.copy(os.path.join(R, "miniapp", f), D + "/app")
+for f in ["bot/taskbook.py", "bot/walorder.py", "app/index.html"] + ["server/" + x for x in os.listdir(os.path.join(R, "miniapp/server")) if x.endswith(".py")]: shutil.copy(os.path.join(R, "miniapp", f), D + "/app")
 os.environ.update(BOT_DIR=D + "/bot", SPOOL=D + "/spool", OPEN_ALL="1", OWNER_ID="1"); open(D + "/app/wa_secret", "w").write("11" * 32)
 sys.path.insert(0, D + "/app"); A = lambda n: "0x" + ("%04x" % n) * 10; now = int(time.time()); B = D + "/bot/bot.db"
 def ok(n, v, x=""):

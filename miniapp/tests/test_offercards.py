@@ -4,7 +4,7 @@ import ast, json, os, shutil, sys, tempfile, time as RT, types, urllib.error, re
 sys.dont_write_bytecode = True
 SRC = os.environ["BOTDIR"]; bad = 0
 NEW = os.path.exists(SRC + "/offercard.py")
-MODS = ["lumwatch", "upcoming", "fastwatch", "offeralert", "offerreg", "offercard", "ownerchat"]
+MODS = ["lumwatch", "upcoming", "fastwatch", "offeralert", "offerreg", "offercard", "ownerchat", "nets"]
 class Clk:
     t = 1.9e9
 FT = types.ModuleType("time")

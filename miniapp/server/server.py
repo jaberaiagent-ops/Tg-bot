@@ -35,7 +35,6 @@ import lineview
 import quick
 import taskbook
 import walorder   # bot/walorder.py, installed next to this file
-import xlayer
 
 PREFIX = "/vondopay"
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -254,7 +253,7 @@ def offers_meta():
         out[o["id"]] = {
             "id": o["id"], "name": o.get("name") or o["id"].upper(),
             "reward": float(o.get("reward_usdt") or 0),
-            "cost_bnb": o.get("cost_bnb"),
+            "cost_bnb": o.get("cost_bnb"), "chain": o.get("chain"),
             "live": bool(o.get("live")) and not o.get("hidden") and not o.get("ended")
                     and str(o["id"]) not in over,
             "slots_total": o.get("slots_total"),
@@ -1294,7 +1293,7 @@ def act(user, body):
             amt = float(body.get("amount"))
         except Exception:  # noqa: BLE001
             amt = 0
-        if not re.match(r"^0x[0-9a-f]{40}$", to) or to == addr or coin not in ("BNB", "USDT", "OKB", "USDT0"):
+        if not re.match(r"^0x[0-9a-f]{40}$", to) or to == addr or coin not in ("BNB", "USDT"):
             return {"ok": False, "err": "bad"}
         with db() as c:      # only between the user's own connected wallets (owner 2026-12-27)
             if not c.execute("SELECT 1 FROM wallets WHERE tg_id=? AND lower(address)=? AND active=1", (tid, to)).fetchone():
@@ -1305,7 +1304,7 @@ def act(user, body):
         if not re.fullmatch(r"[0-9a-f]{16}", rid) or os.path.exists(os.path.join(SPOOL, "res_%s.json" % rid)):
             rid = os.urandom(8).hex()
         payload.update(to=to, coin=coin, amount=("%.6f" % amt).rstrip("0").rstrip("."), rid=rid)
-        if coin in ("BNB", "OKB") and body.get("all"):
+        if coin == "BNB" and body.get("all"):
             payload["all"] = 1
         same = (addr, to, coin, payload["amount"])
         if _TXS.get(tid, (0, 0))[0] == same and now - _TXS[tid][1] < 15:
@@ -1414,6 +1413,11 @@ def _oname(om, oid):
     return (om.get(oid) or {}).get("name") or taskbook.NAMES.get(oid) or str(oid or "").upper()
 
 
+# Where a transaction of another network is shown; the same addresses stand in bot/nets.py.
+TX_PAGES = {"1": "https://etherscan.io/tx/", "10": "https://optimistic.etherscan.io/tx/", "8453": "https://basescan.org/tx/",
+            "42161": "https://arbiscan.io/tx/"}
+
+
 def _lists(om, stats):
     """The offers as everybody sees them: open, over, coming, and the live figures."""
     show = lambda k: (om.get(k) or {}).get("live") or (om.get(k) or {}).get("paused")  # noqa: E731
@@ -1516,20 +1520,15 @@ def _me(user):
         own = {(r[0], r[1]) for r in c.execute("SELECT DISTINCT lower(address), offer FROM orders WHERE tg_id=? AND status='done' AND NOT " + PRE_SQL, (tid,))}
     for a in seen:
         used[a] = sorted({o for x, o in own if x == a} | {o for o, t in sh["used"].get(a, ()) if t != tid}, key=str)
-    okf = _POOL.submit(xlayer.balances, [w["address"] for w in uniq], 1.8)       # the other network, read beside this one
     bals = _ME_ROOM.away(balances, [w["address"] for w in uniq])
-    try:
-        okb = okf.result(timeout=2)
-    except Exception:  # noqa: BLE001
-        okb = [(None, None)] * len(uniq)
     devs = dev_state(tid)
     own_nm = walorder.names(SPOOL, tid)
     wallets = [{"addr": short(w["address"]), "full": w["address"],
                 "dev": devs.get((w["address"] or "").lower(), [None])[0],
                 "name": w["handle"] or w["label"] or short(w["address"]),
                 "nm": own_nm.get((w["address"] or "").lower(), ""),
-                "active": devs.get((w["address"] or "").lower(), [None])[0] != -2, "bnb": b, "usdt": us, "okb": ob, "usdt0": o0,
-                "used": used.get((w["address"] or "").lower(), [])} for w, (b, us), (ob, o0) in zip(uniq, bals, okb)]
+                "active": devs.get((w["address"] or "").lower(), [None])[0] != -2, "bnb": b, "usdt": us,
+                "used": used.get((w["address"] or "").lower(), [])} for w, (b, us) in zip(uniq, bals)]
     # their connection ended: still on the list, no balance, until the user connects or deletes them
     wallets += [{"addr": short(w["address"]), "full": w["address"], "dev": None, "name": w["handle"] or w["label"] or short(w["address"]),
                  "nm": own_nm.get((w["address"] or "").lower(), ""), "active": False, "end": 1, "bnb": None, "usdt": None, "used": []}
@@ -1558,7 +1557,7 @@ def _me(user):
                    "reward": round(paid.get(str(t["mint_hash"] or "").lower(), 0.0), 4), "at": t["created"],
                    "wallet": t["handle"] or hmap.get((t["address"] or "").lower()) or short(t["address"]),
                    "mint": t["mint_hash"] if str(t["mint_hash"] or "").startswith("0x") else None,
-                   "sell": t["sell_hash"]} for t in tasks],
+                   "sell": t["sell_hash"], **({"x": TX_PAGES[c]} if (c := str((om.get(t["offer"]) or {}).get("chain"))) in TX_PAGES else {})} for t in tasks],
         "withdrawals": [{"id": w["id"], "amount": float(w["amount"] or 0), "status": w["status"],
                          "at": w["created"], "tx": w["tx_hash"], "to": short(w["address"]),
                          "full": w["address"] or "", "fee": wd_fee(w, vsince)} for w in wds],
@@ -1566,7 +1565,7 @@ def _me(user):
         "ledger": ledger + [{"kind": "reward", "delta": v, "status": "done", "created": paid_at.get(k, 0)}
                             for k, v in paid.items() if k not in done_hashes],
         "wallets": wallets,
-        "bnbusd": bnb_usd(), "okbusd": xlayer.price(),
+        "bnbusd": bnb_usd(),
         **lists,
         "board": {"a": lb_a, "d": lb_d, "w": lb_w,
                   "me": {k: sh["me"][k].get(str(tid)) for k in "dwa"}},
@@ -1757,7 +1756,7 @@ class H(BaseHTTPRequestHandler):
             b, z = of_bytes()
             return self._send(200, b, packed=z)
         if p == PREFIX + "/api/px":     # the price of BNB, for an open wallet page
-            return self._send(200, json.dumps({"p": bnb_live(), "o": xlayer.price(live=True)}))
+            return self._send(200, json.dumps({"p": bnb_live()}))
         if p == PREFIX + "/health":
             return self._send(200, '{"ok":true}')
         return self._send(404, '{"ok":false}')

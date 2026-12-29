@@ -248,18 +248,23 @@ def _task(k):
     if not f and old < FIGS or o["reward"] is None and old < 600:
         return False               # on its way
     cost, px = f.get("cost"), f.get("px")
+    net = None
+    with contextlib.suppress(Exception):
+        import nets
+        net = nets.of(o["offer"])
+    see = net.tx if net else "https://bscscan.com/tx/"
     if cost is not None and not px:    # the receipt had no BNB price at that moment
         with contextlib.suppress(Exception):
             px = _px()
     if cost is None:
-        v = receipt.verify(o["mint_hash"], o["sell_hash"], o["address"], tries=1)
+        v = receipt.verify(o["mint_hash"], o["sell_hash"], o["address"], tries=1, net=net)
         why = str(v.get("why") or "")
         if why.startswith(("tx failed", "other sender")):
             import db
             import wallet
             return _post(k, "sendMessage", chat=int(wallet.env("BOT_OWNER_ID") or db.OWNER_ID), disable_web_page_preview=True, text=(
-                "\u26a0\ufe0f JOB DONE, but the chain says: %s\n%s \u00b7 %s \u00b7 #%s\n%s\nMint: https://bscscan.com/tx/%s\n"
-                "Sell: https://bscscan.com/tx/%s" % (why[:12], who, o["tg_id"], o["id"], o["address"], o["mint_hash"], o["sell_hash"])))
+                "\u26a0\ufe0f JOB DONE, but the chain says: %s\n%s \u00b7 %s \u00b7 #%s\n%s\nMint: %s%s\nSell: %s%s"
+                % (why[:12], who, o["tg_id"], o["id"], o["address"], see, o["mint_hash"], see, o["sell_hash"])))
         with contextlib.suppress(Exception):
             cost, px = v.get("cost_bnb"), px or _px()
     usd = cost * px if cost is not None and px else None
@@ -275,7 +280,8 @@ def _task(k):
     if usd is not None:
         how, u = receipt.result(usd)
         text += "\n%s: %s" % ("Profit" if how == "gain" else "Cost", "+" + u if how == "gain" else u)
-    return _give(k, fig, cap + "\n" + who, text, "https://bscscan.com/address/" + str(o["address"]), (ai or "Wallet") + " \u00b7 BscScan")
+    return _give(k, fig, cap + "\n" + who, text, (net.page if net else "https://bscscan.com/address/") + str(o["address"]),
+                 (ai or "Wallet") + " \u00b7 " + (net.name if net else "BscScan"))
 
 
 def _paid(k):

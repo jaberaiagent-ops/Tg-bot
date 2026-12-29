@@ -40,7 +40,7 @@ orderflow.SETTLE = .1; sw({"all": 1, "1": 10, "3": 10}); multi.FEED = 5
 if os.path.exists(D + "/mints.jsonl"): W["mints"] = [tuple(x) for x in map(json.loads, open(D + "/mints.jsonl"))]
 for u in Us: u._LINE.qmax = lambda: 2
 W["sec"] = .12; db.init(); multi.init()
-orderflow._lost = lambda h: False
+orderflow._lost = lambda h, offer=None: False
 back = orderflow.boot(lambda o: True)
 orderflow.resume(back, lambda r: ab.again(bot, r), wait=.1, grace=1); multi.start(bot, .3)
 if os.environ["CHILD"] == "1":

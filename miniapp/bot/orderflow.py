@@ -347,8 +347,10 @@ def _cost(offer):
 
 def _bnb(address):
     import jager
+    import relay
+    out = relay.away(address)           # BNB that is on another network for a task is not gone
     v = jager.rpc("eth_getBalance", [address, "latest"])
-    return int(v, 16) / 1e18 if isinstance(v, str) and v.startswith("0x") else None
+    return int(v, 16) / 1e18 + out if isinstance(v, str) and v.startswith("0x") else None
 
 
 def in_line():
@@ -609,14 +611,15 @@ def _sent(c, r):
                                            (r["offer"], str(r["address"]).lower(), r["created"] - 5))]
     except Exception:  # noqa: BLE001
         return False      # the table is made with the first mint
-    return any(x.get("state") != "reverted" and not _lost(x["hash"]) for x in rows)
+    return any(x.get("state") != "reverted" and not _lost(x["hash"], r["offer"]) for x in rows)
 
 
-def _lost(h):
+def _lost(h, offer=None):
     """Does the chain say that this mint failed?"""
     try:
         import jager
-        a = jager.rpc("eth_getTransactionReceipt", [h])
+        import nets
+        a = (offer and nets.of(offer) or jager).rpc("eth_getTransactionReceipt", [h])
         return isinstance(a, dict) and bool(a.get("blockNumber")) and int(str(a.get("status") or "0x1"), 16) == 0
     except Exception:  # noqa: BLE001
         return False

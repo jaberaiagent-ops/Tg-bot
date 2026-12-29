@@ -117,7 +117,7 @@ if GONE:
 # its line taken out of offers.json: then the site's offer is new again and is built from today's pattern
 raw = json.load(open(D + "/offers.json")); raw["offers"] = [o for o in raw["offers"] if o["id"] != "ignisv2"]; json.dump(raw, open(D + "/offers.json", "w")); offerreg._CACHE["mtime"] = None
 if GONE:
-    autooffer.pair_of = lambda t: W(8); autooffer.symbol = lambda t: "IGNIS"
+    autooffer.pair_of = lambda t: W(8); autooffer.symbol = lambda t, net=None: "IGNIS"
     import simplemint; simplemint.matches = lambda r, a: False
     en, why = autooffer.create({"id": "ignisv2", "name": "IGNIS", "site": ""}, CFG, W(6)); ok("line taken out: built anew from the pattern and running", en and why == "ok" and "aoignisv2ui" in autooffer._STARTED and sys.modules["aoignisv2"].MINT == CFG["sale_contract"], (en, why))
 if os.environ.get("DUMP"): json.dump(OUT, open(os.environ.get("DUMP"), "w"), indent=1, ensure_ascii=False)

@@ -469,29 +469,9 @@ def _warm_tx(bot, j):
         wallet.warm(row["slot"], 1)
 
 
-# coin -> its network, its contract there (None = the network's own coin) and decimals
-def _coin(c):
-    import wallet
-    import xlayer
-    return {"BNB": (56, None, 18), "USDT": (56, wallet.USDT, 18),
-            "OKB": (xlayer.CHAIN, None, 18), "USDT0": (xlayer.CHAIN, xlayer.USDT0, 6)}.get(c)
-
-
-def _mined(h, wait=45, chain=56):
-    """1 = the transaction succeeded on its network, -1 = it failed there, 0 = not known yet."""
+def _mined(h, wait=45):
+    """1 = the transaction succeeded on BNB Chain, -1 = it failed there, 0 = not known yet."""
     import urllib.request
-    if chain != 56:
-        import xlayer
-        end = time.time() + wait
-        while time.time() < end:
-            try:
-                r = xlayer.mined(h)
-                if r:
-                    return r
-            except Exception:  # noqa: BLE001
-                pass
-            time.sleep(0.5)
-        return 0
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "eth_getTransactionReceipt", "params": [h]}).encode()
     t0 = time.time()
     end = t0 + wait
@@ -528,14 +508,11 @@ def _most(addr, coin):
     from decimal import ROUND_DOWN, Decimal
     import wallet
     try:
-        if coin in ("OKB", "USDT0"):
-            import xlayer
-            v = Decimal(xlayer.spendable(addr)) / 10 ** 18 if coin == "OKB" else Decimal(xlayer.usdt0(addr)) / 10 ** 6
-        elif coin == "BNB":
+        if coin == "BNB":
             v = Decimal(_bnb_all(addr) or "0")
         else:
             v = Decimal(_rpc("eth_call", [{"to": wallet.USDT, "data": "0x70a08231" + addr[2:].lower().rjust(64, "0")}, "latest"])) / 10 ** 18
-        return format(v.quantize(Decimal("0.000001") if coin in ("BNB", "OKB") else Decimal("0.01"), ROUND_DOWN), "f")
+        return format(v.quantize(Decimal("0.000001") if coin == "BNB" else Decimal("0.01"), ROUND_DOWN), "f")
     except Exception as e:  # noqa: BLE001
         print("appbridge: balance not read", str(e)[:100], flush=True)
         return ""
@@ -587,16 +564,16 @@ def _why_not(err, addr, coin, unclear=False):
     if any(k in low for k in ("log in", "login", "logged in", "session", "unauthorized")):
         return {"err": "session"}
     if "nsufficient" in err or "exceeds balance" in low:
-        if coin in ("USDT", "USDT0") and ("native" in low or "gas" in low):
-            return {"err": "nogas" if coin == "USDT" else "nogaso"}
+        if coin == "USDT" and ("native" in low or "gas" in low):
+            return {"err": "nogas"}
         return {"err": "lowbal", "amount": _most(addr, coin)}
     return {"err": "fail"}
 
 
-def _bnb_send(wallet, slot, frm, to, amount, chain=56):
-    """The network's own coin (BNB, OKB) with contract-call; the preview must match exactly before signing."""
+def _bnb_send(wallet, slot, frm, to, amount):
+    """Native BNB with contract-call; the preview must match exactly before signing."""
     want = wallet.units(amount)
-    pv = wallet.run(slot, "contract-call", "preview", "--binanceChainId", str(chain),
+    pv = wallet.run(slot, "contract-call", "preview", "--binanceChainId", str(wallet.CHAIN),
                     "--from", frm, "--to", to, "--value", str(want), "--inputData", "0x", timeout=120)
     if not wallet.ok(pv):
         return {"__error": wallet.err_msg(pv)}
@@ -644,7 +621,7 @@ def _transfer(bot, j):
         traceback.print_exc()       # nothing was sent: say so, or the app waits for an answer that never comes
         return _result(rid, tid, {"ok": False, "err": "x"})
     row = next((r for r in mine if (r.get("address") or "").lower() == frm), None)
-    if not row or not isinstance(coin, str) or not _coin(coin) or not re.match(r"^0x[0-9a-f]{40}$", to) or to == frm:
+    if not row or coin not in ("BNB", "USDT") or not re.match(r"^0x[0-9a-f]{40}$", to) or to == frm:
         return _result(rid, tid, {"ok": False, "err": "bad"})
     if not any((r.get("address") or "").lower() == to for r in mine):
         # only between the user's own connected wallets (owner 2026-12-27)
@@ -657,18 +634,11 @@ def _transfer(bot, j):
         return _result(rid, tid, {"ok": False, "err": "bad"})
     if _order_on(bot, tid, frm):
         return _result(rid, tid, {"ok": False, "err": "walletbusy"})
-    chain, token, dec = _coin(coin)
-    if not token and j.get("all"):
+    if coin == "BNB" and j.get("all"):
         try:
-            if coin == "BNB":
-                amount = _bnb_all(row["address"])
-            else:
-                import xlayer
-                from decimal import Decimal
-                left = xlayer.spendable(row["address"])
-                amount = format(Decimal(left - left % 10 ** 9) / 10 ** 18, "f") if left >= 10 ** 12 else ""
+            amount = _bnb_all(row["address"])
         except Exception as e:  # noqa: BLE001
-            print("appbridge:", coin, "all failed", e, flush=True)
+            print("appbridge: bnb all failed", e, flush=True)
             return _result(rid, tid, {"ok": False, "err": "fail"})
         if not amount:
             return _result(rid, tid, {"ok": False, "err": "lowbal", "amount": "0"})
@@ -685,10 +655,10 @@ def _transfer(bot, j):
             if shut:
                 r = {"__error": "Developer mode is not enabled"}
                 break
-            if token:
-                r = wallet.usdt_transfer(row["slot"], to, amount, token=token, frm=row["address"], chain=chain, decimals=dec)
+            if coin == "USDT":
+                r = wallet.usdt_transfer(row["slot"], to, amount, frm=row["address"])
             else:
-                r = _bnb_send(wallet, row["slot"], row["address"], to, amount, chain)
+                r = _bnb_send(wallet, row["slot"], row["address"], to, amount)
             # "(waiting)": we did not even ask, because Binance wants a pause. Nothing was sent: try again soon.
             if "(waiting)" not in str(r.get("__error") or "") or time.time() - t0 > 40:
                 break
@@ -706,7 +676,7 @@ def _transfer(bot, j):
     print("appbridge: transfer", tid, coin, amount, frm[:8], "->", to[:8], r.get("hash") or r.get("__error"), "%.1fs" % (time.time() - t0), flush=True)
     if r.get("hash"):
         _result(rid, tid, {"ok": True, "hash": r["hash"], "amount": amount})
-        good = _mined(r["hash"], chain=chain)
+        good = _mined(r["hash"])
         if good:
             _result(rid, tid, {"ok": True, "hash": r["hash"], "amount": amount, "mined": good})
         if good < 0:
@@ -716,9 +686,8 @@ def _transfer(bot, j):
             lang = (bot.db.get_user(tid) or {}).get("lang") or "en"
             bn = lang == "bn"
             bot.send(tid, ("\u2705 %s %s \u09aa\u09be\u09a0\u09be\u09a8\u09cb \u09b9\u09af\u09bc\u09c7\u099b\u09c7" if bn else "\u2705 Sent %s %s")
-                     % (amount, coin) + "\n%s \u2192 %s\n%s%s"
-                     % ((row.get("handle") or frm[:8]), to[:6] + "\u2026" + to[-4:],
-                        "https://bscscan.com/tx/" if chain == 56 else __import__("xlayer").TX, r["hash"]))
+                     % (amount, coin) + "\n%s \u2192 %s\nhttps://bscscan.com/tx/%s"
+                     % ((row.get("handle") or frm[:8]), to[:6] + "\u2026" + to[-4:], r["hash"]))
         except Exception:  # noqa: BLE001
             traceback.print_exc()
     else:

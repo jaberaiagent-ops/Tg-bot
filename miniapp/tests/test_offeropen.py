@@ -21,7 +21,7 @@ FIRST = dict(ok=True, orders_closed=False, sale_paused=False, pool_stopped=False
 def world(pid, slow_site=False, chain=True, stuck=False, busy=False):
     """-> seconds from the opening to live (None: not in 30 s), questions to the site, to the chain"""
     d = tempfile.mkdtemp() + "/"; os.makedirs(d + "spool")
-    for m in ("lumwatch", "upcoming", "fastwatch", "offeralert", "offerreg", "offercard"):
+    for m in ("lumwatch", "upcoming", "fastwatch", "offeralert", "offerreg", "offercard", "nets"):
         shutil.copy(os.path.join(LIVE, m + ".py"), d); sys.modules.pop(m, None)
     os.environ.update(APP_SPOOL=d + "spool", APP_LOGOS=d + "spool", AGENTBOT_OFFERS=d + "offers.json")
     json.dump({"offers": []}, open(d + "offers.json", "w")); json.dump({"_base": []}, open(d + "offeralert.json", "w"))

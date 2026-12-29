@@ -20,3 +20,14 @@ move it. `wallet settings` says `abnormalTxnHandling: AutoReject`; it was not tr
 - Status: GET /intents/status/v3?requestId= ; final are `success` and `refund`. Always send `refundTo` = the user's wallet.
 - `/quote/v3` needs a key (free, 50 quotes a minute); `/quote/v2` works without one until 2027-02-23.
 - Our own fee: `appFees` [{recipient, fee in basis points}]; it is paid by the user and collected as USDC. Not set: the owner decides.
+
+## How it is built (2026-12-29)
+- `bot/nets.py` the four networks: nodes, explorer, exchanges, dollars, gas, prices; `nets_ok.json` = the offers the owner said yes to.
+- `bot/relay.py` the change there and back. Table `relay_moves`, states out, there, back, done, void. A loop in the bot brings home whatever is left
+  over after a stop, a failed mint or a refund; it waits while the order works or its tokens are unsold. The API key goes to `/opt/data/relay.key` on the server.
+- `bot/foreign.py` an offer has two files: the usual engine counting in ETH, and its face counting in BNB, which is what everything else asks.
+- Measured there and back for 0.12 BNB: Ethereum 1.26 %, Optimism 1.16 %, Base 1.16 %, Arbitrum 1.18 %, plus the network's gas.
+- Not proven with real money yet: before the first offer of a network opens, one small real task in a test wallet.
+- X Layer is left out as long as the wallet refuses it. `abnormalTxnHandling` can be set to "Need Confirmation" by the wallet's owner in the Binance app only;
+  whether that opens X Layer is to be tried.
+- Tests: `test_relay.py`, `test_foreign.py`.

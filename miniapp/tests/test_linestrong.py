@@ -38,7 +38,7 @@ ok("... after %d s it is back in the line under its number, and minted" % STRAY,
 clean(); A = person(1, 5); W["hang"] = threading.Event(); ids = [multi.place(1, a, OID, 10, 20) for a in A]
 with db.conn() as c:
     c.execute("UPDATE orders SET step='s_fed'"); c.execute("INSERT INTO mint_guard VALUES('0x1',?,?,2,?,'open',?)", (OID, A[3], int(time.time()), ids[3]))
-orderflow._lost = lambda h: False
+orderflow._lost = lambda h, offer=None: False
 multi._BUSY[ids[0]] = time.time(); orderflow._TAKE[orderflow._key(1, A[1], OID)] = ids[1]; orderflow.Line.TASK[ids[2]] = threading.current_thread(); T = time.time()
 feed0 = multi._feed; multi._feed = lambda bot, r: (multi._claim(r["id"]), multi._BUSY.pop(r["id"], None))    # from here on: a starter that dies every time
 strays(T); back = strays(T + 60); time.sleep(.3)

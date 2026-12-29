@@ -120,5 +120,12 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
     connected wallet for it (no. 1); the only one there was went by the owner's own order the same day.
 31. **What is not added to the mini app is never told to the users** (owner 2026-12-29). The channel hears of a coming offer
     (`bot/offerpost.py`, "COMING SOON", with its opening time) only when the bot can surely mint its contract (`upcoming._fits`).
-    An offer of another network or another kind of contract goes to the owner's chat alone.
+    An offer of a network that is not in `bot/nets.py`, or another kind of contract, goes to the owner's chat alone.
     One the owner orders to be shown (`upcoming.WANTED`) stands in the app with minting off, and the channel hears of it like of any other.
+32. **Users hold only BNB, whatever network an offer is on** (owner 2026-12-29, `bot/nets.py`, `bot/relay.py`, `bot/foreign.py`).
+    For Ethereum, Base, Arbitrum and Optimism the bot changes the BNB of one task into that network's coin through relay.link, mints, sells
+    and changes it back, all in the user's own wallet. Such an offer shows in the app by itself with minting off, and **opens only when
+    the owner has said yes** (a button in his chat). BNB leaves only after the wallet has accepted a harmless question on that network, the
+    market is good and the reward covers the change both ways. Relay's answer is checked field by field and `fundlock.py` lets only that one
+    deposit pass. Coin the user already had there is never touched. Withdrawals and rewards stay on BNB Chain as they are. Our own
+    fee on the change is 0 until the owner names a number.

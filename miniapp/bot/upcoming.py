@@ -18,6 +18,8 @@ import time
 import urllib.parse
 import urllib.request
 
+import nets
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 SPOOL = os.environ.get("APP_SPOOL", "/opt/data/vondoapp/spool")
 LOGOS = os.environ.get("APP_LOGOS", "/opt/data/vondoapp/logos")
@@ -135,8 +137,20 @@ def classify(p, c, now=None):
         return "skip", None
     if any(c.get(k) is True for k in DEAD_FLAGS):
         return "skip", None
-    if foreign(p, c):
+    if foreign(p, c) and (str(p.get("id")) in WANTED or not _net(p, c)):
         return ("soon", None) if str(p.get("id")) in WANTED else ("skip", None)
+    k = _classify(p, c, s, now)
+    if k[0] == "open" and foreign(p, c) and not nets.allowed(p.get("id")):
+        return "soon", None         # of another network: shown, and minted only when the owner has said yes
+    return k
+
+
+def _net(p, c):
+    """The other network this offer is sold on, when the bot can mint there (nets.py)."""
+    return nets.get(nets.chain_of(c, p))
+
+
+def _classify(p, c, s, now):
     t = open_time(p, c, now)
     if s in SOONISH or t or pre_open(c):
         return "soon", t
@@ -189,7 +203,11 @@ def first_sale(c):
         return None
     if foreign({}, c):          # its cost is not in BNB: only what a user gets, by the same rule as everywhere (20 cents less)
         u = _f(c.get("unit_usdt"))
-        return {"reward": round(max(min(0.05, u), u - 0.20), 2)}
+        out = {"reward": round(max(min(0.05, u), u - 0.20), 2)}
+        px = nets.usd(56) if _net({}, c) else None
+        if px and _f(c.get("mint_cost10_usdt")):        # what it takes in BNB, the change there and back included
+            out["cost"] = round(_f(c["mint_cost10_usdt"]) * 1.016 / px, 5)
+        return out
     out = {"reward": round(_f(c.get("unit_usdt")), 2), "cost": round(_f(c.get("mint_cost10_bnb")), 5)}
     if c.get("sale_opened") is not False:
         return out
@@ -405,26 +423,37 @@ def touch(pid, c):
 
 def hold(w, p, c):
     """Why this project must not be built yet, as a line for the owner; "" = build it."""
-    if foreign(p, c):
+    if foreign(p, c) and not _net(p, c):
         return "\u23F3 \u26A0\uFE0F অন্য নেটওয়ার্কের অফার (BNB Chain নয়): বটে যোগ হবে না"
     kind, t = classify(p, c)
     if kind == "soon" and _other_kind(w, c):
         return "\u23F3 এখনো খোলেনি। \u26A0\uFE0F কন্ট্রাক্ট আলাদা: খুললেও নিজে থেকে মিন্ট চালু হবে না, Claude-কে এখনই বলুন"
+    if kind == "soon" and foreign(p, c) and not nets.allowed(p.get("id")):
+        if _fits(w, c):
+            nets.ask(str(p["id"]), _name(p) or str(p["id"]), _net(p, c).name)
+        return "\u23F3 %s নেটওয়ার্কের অফার - মিনি অ্যাপে দেখাচ্ছে, মিন্ট বন্ধ। আপনি হ্যাঁ বললে চালু হবে" % _net(p, c).name
     if kind == "soon":
         when = " (%s)" % time.strftime("%d %b, %I:%M %p", time.gmtime(t + 6 * 3600)) if t else ""
         return "\u23F3 এখনো খোলেনি%s - মিনি অ্যাপে দেখাচ্ছে, মিন্ট বন্ধ আছে। প্রথম শেয়ারগুলো শেষ হয়ে পুল খুললে নিজে থেকে মিন্ট চালু হবে" % when
     if kind != "open":
         return "\U0001F512 অফারটা এখন বন্ধ/সোল্ড আউট - বটে যোগ করা হয়নি"
-    if w._same_engine(c["sale_contract"]) is None:  # the chain not answering is not "different"
+    if _same(w, c) is None:  # the chain not answering is not "different"
         return "\u26A0\uFE0F কনফিগ/চেইন পড়া যায়নি - পরের মিনিটে আবার চেষ্টা হবে"
     return ""
+
+
+def _same(w, c):
+    n = nets.chain_of(c)
+    return w._same_engine(c["sale_contract"], n) if n and n != 56 else w._same_engine(c["sale_contract"])
 
 
 def _other_kind(w, c):
     """Is this surely a contract the bot has no code for? False while the chain does not answer."""
     try:
-        if not c.get("sale_contract") or w._same_engine(c["sale_contract"]) is not False:
+        if not c.get("sale_contract") or _same(w, c) is not False:
             return False
+        if foreign({}, c):
+            return True
         import jager
         import simplemint
         return simplemint.matches(jager.rpc, c["sale_contract"]) is False
@@ -439,7 +468,9 @@ def _fits(w, c):
     if not a:
         return False
     if a not in _FITS:
-        r = w._same_engine(a)
+        r = _same(w, c)
+        if r is None and foreign({}, c):
+            return False
         if r is None or r is False and not _other_kind(w, c):
             import jager
             import simplemint

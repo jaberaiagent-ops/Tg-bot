@@ -227,18 +227,19 @@ def _rpc(method, params):
     raise RuntimeError("rpc %s: %s" % (method, last))
 
 
-def verify(mint, sell, address, tries=12):
-    """Check both transactions on BNB Chain and read the real cost from the chain.
+def verify(mint, sell, address, tries=12, net=None):
+    """Check both transactions on BNB Chain (or on net, see nets.py) and read the real cost from the chain.
     {"ok": True, "cost_bnb": x, "mint_block": a, "sell_block": b} or {"ok": False, "why": ...}."""
     if not (str(mint or "").startswith("0x") and str(sell or "").startswith("0x")):
         return {"ok": False, "why": "missing tx"}
     addr = str(address or "").lower()
     why = "not found on chain"
+    _ask = net.strict if net else _rpc
     for _ in range(tries):
         try:
             rcs = []
             for h in (mint, sell):
-                rc = _rpc("eth_getTransactionReceipt", [h])
+                rc = _ask("eth_getTransactionReceipt", [h])
                 if not rc:
                     break
                 if int(rc.get("status") or "0x0", 16) != 1:
@@ -249,6 +250,9 @@ def verify(mint, sell, address, tries=12):
             if len(rcs) == 2:
                 mb, sb = int(rcs[0]["blockNumber"], 16), int(rcs[1]["blockNumber"], 16)
                 out = {"ok": True, "mint_block": mb, "sell_block": sb}
+                if net:             # paid from BNB that went there and came back
+                    import relay
+                    return dict(out, cost_bnb=relay.cost(mint=mint))
                 try:  # the wallet's own balance just before the mint and right after the sell
                     b0 = int(_rpc("eth_getBalance", [addr, hex(mb - 1)]), 16)
                     b1 = int(_rpc("eth_getBalance", [addr, hex(sb)]), 16)
@@ -271,7 +275,11 @@ def send_user(send_photo, chat_id, lang, order_id, sn, res, reward, bal, offer_n
         send_photo = getattr(sys.modules.get("__main__"), "send_photo", None)
     if not callable(send_photo):
         return False
-    vf = verify(res.get("mint_hash"), res.get("sell_hash"), address)
+    net = None
+    if res.get("net_chain"):
+        import nets
+        net = nets.get(res["net_chain"])
+    vf = verify(res.get("mint_hash"), res.get("sell_hash"), address, net=net)
     if not vf.get("ok"):
         print("receipt: not sent for order %s: %s" % (order_id, vf.get("why")), flush=True)
         return False
@@ -280,7 +288,7 @@ def send_user(send_photo, chat_id, lang, order_id, sn, res, reward, bal, offer_n
         nm += ".ai"
     cost_b = vf.get("cost_bnb")
     try:  # a task can be many mints and mint_hash is the last one: count from the balance before the first
-        if cost_b is not None and res.get("bnb_before") is not None:
+        if cost_b is not None and not net and res.get("bnb_before") is not None:
             cost_b += max(0.0, float(res["bnb_before"]) - vf["bal0"])
     except Exception:  # noqa: BLE001
         pass
@@ -305,8 +313,8 @@ def send_user(send_photo, chat_id, lang, order_id, sn, res, reward, bal, offer_n
         try:  # the app and the channel's card (channelpost.py) show the same checked figures; before the slow drawing
             p = os.path.join(spool, "vf_%d.json" % int(order_id))
             with open(p + ".new", "w") as fh:
-                json.dump({"ok": True, "cost": cost_b, "px": float(px or 0), "secs": res.get("secs"),
-                           "bal": bal, "wallet": nm, "at": at}, fh)
+                json.dump(dict({"ok": True, "cost": cost_b, "px": float(px or 0), "secs": res.get("secs"),
+                                "bal": bal, "wallet": nm, "at": at}, **({"x": net.tx} if net else {})), fh)
             os.replace(p + ".new", p)
         except Exception:  # noqa: BLE001
             pass

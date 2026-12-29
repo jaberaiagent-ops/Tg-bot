@@ -44,19 +44,6 @@ run("s1", "wallet", "status"); run("s1", "contract-call", "execute", "--requestI
 t0 = time.time()
 for _ in range(300): F.why_not("s1", ("contract-call", "preview", "--from", A(0xa1), "--to", SALE, "--value", "5", "--inputData", "0xa9d665aa" + w(1)))
 ms = (time.time() - t0) / 300 * 1000; bad += ms > 3; print("OK " if ms <= 3 else "BAD", "cost %.2f ms" % ms)
-import xlayer as X
-def x(n, want, to, data="0x", value="0", net="196"):
-    global bad
-    n0 = len(sent); r = run("s1", "contract-call", "preview", "--binanceChainId", net, "--from", A(0xa1), "--to", to, "--value", str(value), "--inputData", data)
-    good = (len(sent) > n0) == want and bool(r.get("success")) == want; bad += not good; print("OK " if good else "BAD", "X Layer:", n)
-give = lambda a: "0xa9059cbb" + w(a) + w(5)
-x("OKB to my own wallet", True, A(0xa2), value=E18); x("OKB to a stranger", False, A(0x999), value=E18)
-x("USDT0 to my own wallet", True, X.USDT0, give(A(0xa2))); x("USDT0 to a stranger", False, X.USDT0, give(A(0x999)))
-x("a contract known on BNB Chain gets nothing there", False, SALE, "0xb2aed6f9" + w(1), value=5); x("no approval there", False, TOKEN, "0x095ea7b3" + w(ROUTER) + w(5))
-X.WORKS = frozenset({SALE, ROUTER})
-x("an offer the owner opened: mint", True, SALE, "0xb2aed6f9" + w(1), value=5); x("its approval", True, TOKEN, "0x095ea7b3" + w(ROUTER) + w(5))
-x("its sale", True, ROUTER, sw("791ac947", A(0xa1))); x("its sale to a stranger", False, ROUTER, sw("791ac947", A(0x999)))
-x("a third network stays shut", False, SALE, "0xb2aed6f9" + w(1), value=5, net="1")
 F.DB = T + "/gone/bot.db"
 t("check broken: a transfer waits", False, "s1", A(0xa1), A(0xa2), value=E18); t("check broken: a sale goes on", True, "s1", A(0xa1), ROUTER, sw("791ac947", A(0xa1)))
 print("FAILED" if bad else "ALL GOOD"); sys.exit(bool(bad))

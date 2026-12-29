@@ -12,7 +12,7 @@ V = types.ModuleType("vaultwd"); V.on = lambda: True; V.fee_for = lambda a: .01 
 import channelpost as cp, receipt
 REAL = cp.aside; A, X = "0x" + "c" * 40, "0x" + "b" * 64
 C = {"why": "", "cost": .001, "px": 600.0}
-def chain(m, s, a, tries=0): return {"ok": False, "why": C["why"] or "missing tx"} if C["why"] or not str(s or "").startswith("0x") else {"ok": True, "cost_bnb": C["cost"], "bal0": 1}
+def chain(m, s, a, tries=0, net=None): return {"ok": False, "why": C["why"] or "missing tx"} if C["why"] or not str(s or "").startswith("0x") else {"ok": True, "cost_bnb": C["cost"], "bal0": 1}
 receipt.verify = chain; cp._px = lambda: C["px"]
 cp.http = types.SimpleNamespace(client=types.SimpleNamespace(HTTPSConnection=lambda h, timeout=0: http.client.HTTPConnection("127.0.0.1", int(os.environ.get("PORT", 0)), timeout=timeout)))
 FIGS = []

@@ -5,9 +5,9 @@ before anything can be executed. This file stands at that door. Whatever the res
 asks for, a connected wallet can only
   - send BNB or tokens to another connected wallet of the SAME user,
   - swap with the result going back to the same wallet,
-  - pay or approve a contract this bot itself works with (written in its own files).
-On another network (X Layer) the last kind is narrower still: only the contracts named in xlayer.WORKS, not every address
-that stands in the bot's files. While that list is empty nothing can be minted, bought or sold there, only sent to an own wallet.
+  - pay or approve a contract this bot itself works with (written in its own files),
+  - change its BNB into the coin of another network and back in the same wallet: only the one deposit relay.py has just
+    checked (2026-12-29). On a network that is not in nets.py nothing at all is signed.
 Everything else is refused before it is signed, and noted in the log. The mint and the sell use
 only the allowed kinds, so for them nothing changes; the check costs less than a millisecond.
 """
@@ -28,14 +28,18 @@ _ADDR = re.compile(r"0x[0-9a-fA-F]{40}(?![0-9a-fA-F])")
 # selector -> which argument is the receiver
 GIVE = {"a9059cbb": 0, "23b872dd": 1, "42842e0e": 1, "b88d4fde": 1, "f242432a": 1, "2eb2c2d6": 1, "4000aea0": 0}
 APPROVE = {"095ea7b3", "39509351"}
+DEPOSIT = "49290c1c"                      # money into Relay's contract, see relay.py
 NEVER = {"a22cb465", "d505accf", "8fcbaf0c", "f2fde38b", "13af4035"}   # all NFTs, signed permits, ownership
 SWAP = {"791ac947": 3, "18cbafe5": 3, "5c11d795": 3, "38ed1739": 3, "8803dbee": 3, "4a25d94a": 3,
         "7ff36ab5": 2, "b6f9de95": 2, "fb3bdb41": 2}
+TABLES = {"nets.py", "relay.py"}        # lists of other networks' contracts: not "a contract the bot works with"
 
 
 def _known():
     s = set()
     for p in glob.glob(os.path.join(HERE, "*.py")) + glob.glob(os.path.join(HERE, "*.json")):
+        if os.path.basename(p) in TABLES:
+            continue
         try:
             with open(p, errors="replace") as f:
                 s.update(x.lower() for x in _ADDR.findall(f.read()))
@@ -99,24 +103,25 @@ def why_not(slot, args):
     user, own = _own(slot, frm)
     if not user:
         return None                       # not a connected wallet (the bot's own)
+    chain = _opt(args, "--binanceChainId") or "56"
+    if chain != "56":
+        import nets
+        if not nets.get(chain):
+            return "unknown network"
+    if sel == DEPOSIT:
+        import relay
+        return None if relay.ok(chain, frm, to, data, val) else "a deposit nobody has checked"
     if not data:
         return None if to in own else "BNB to a stranger"
-    net = _opt(args, "--binanceChainId") or "56"
-    if net != "56":
-        import xlayer
-        pays = {x.lower() for x in xlayer.WORKS} if net == str(xlayer.CHAIN) else ()
-        if to not in pays and not (sel in GIVE and to == xlayer.USDT0 and net == str(xlayer.CHAIN)) and not (
-                sel in APPROVE and _arg(data, 0) in pays and val == 0):
-            return "a contract of another network"
     if sel in NEVER:
         return "gives rights away"
     if sel in GIVE:
         return None if _arg(data, GIVE[sel]) in own else "token to a stranger"
     if sel in APPROVE:
-        return None if net != "56" or works_with(_arg(data, 0)) else "approval for an unknown contract"
+        return None if works_with(_arg(data, 0)) else "approval for an unknown contract"
     if sel in SWAP and _arg(data, SWAP[sel]) not in own:
         return "swap result to a stranger"
-    if val > 0 and net == "56" and not works_with(to):
+    if val > 0 and not works_with(to):
         return "BNB to an unknown contract"
     return None
 

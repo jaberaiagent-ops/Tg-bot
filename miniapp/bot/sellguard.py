@@ -18,6 +18,7 @@ import os
 import re
 import threading
 import time
+import types
 
 import db
 
@@ -190,12 +191,21 @@ def _one(g, now):
 _SEEN, _TRY, _HELPED = set(), {}, set()
 
 
+def _logs(eng):
+    """(who serves the logs of this offer's network, seconds per block)"""
+    n = getattr(eng, "NET", None)
+    if n:
+        return types.SimpleNamespace(rpc=n.strict), n.block
+    import vaultpay
+    return vaultpay, 0.44
+
+
 def _find_mint(of, eng, address, since, now):
     """The mint of a wallet whose hash we never got (cut off, or the wallet tool did not answer)."""
-    import vaultpay as v        # its nodes serve logs
+    v, blk_s = _logs(eng)
     a = str(address).lower()
     tip = int(v.rpc("eth_blockNumber", []), 16)
-    lo = tip - min(4500, int((now - since) / 0.44) + 200)
+    lo = tip - min(4500, int((now - since) / blk_s) + 200)
     end = tip
     while end > lo:
         got = v.rpc("eth_getLogs", [{"address": eng.TOKEN, "fromBlock": hex(max(lo, end - 899)), "toBlock": hex(end),
@@ -271,7 +281,7 @@ def _find_sale(eng, address, blk, span=8100):
     """The wallet's own sale of this token at or after block blk (the first one), or None. Raises when the chain
     does not answer. 2026-12-29: the engine's look reaches back 80 blocks (36 s), so an order rescued later than
     that ended without the hash of its sale (#4103), and the channel has no card for such an order."""
-    import vaultpay as v        # its nodes serve logs
+    v, blk_s = _logs(eng)
     a, router = str(address).lower(), str(eng.ROUTER).lower()
     tip, lo = int(v.rpc("eth_blockNumber", []), 16), int(blk)
     end = min(tip, lo + span)

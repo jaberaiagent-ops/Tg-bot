@@ -208,14 +208,14 @@ def _ts(rpc, n):
     return int(b["number"], 16), int(b["timestamp"], 16)
 
 
-def _block(rpc, tip, at, t):
+def _block(rpc, tip, at, t, blk=0.45):
     """A block shortly before the time t."""
-    n = tip - max(0, int((at - t) / 0.45))
+    n = tip - max(0, int((at - t) / blk))
     for _ in range(5):
         n, s = _ts(rpc, max(1, min(tip, n)))
         if t - 60 <= s <= t:
             return n
-        n -= int((s - t) / 0.45) + 40
+        n -= int((s - t) / blk) + (40 if blk < 1 else 8)
     raise RuntimeError("block of that time not found")
 
 
@@ -237,10 +237,12 @@ def find(oid, address, t0, t1, but=()):
     read, as a time). Raises when the chain did not answer: that is not a "no". but: hashes that are not meant; the
     mints of one YIBIN order look all the same and are a second apart (2026-12-29: the 3rd was taken for the lost 5th)."""
     from vaultpay import rpc            # its nodes serve logs
-    eng, a = _engine(oid), str(address).lower()
+    eng, a, blk = _engine(oid), str(address).lower(), 0.45
+    if getattr(eng, "NET", None):
+        rpc, blk = eng.NET.strict, eng.NET.block
     tip, at = _ts(rpc, "latest")
-    lo = _block(rpc, tip, at, t0 - 3)
-    hi = tip if at - t1 < 180 else min(tip, _block(rpc, tip, at, t1 + 60) + 150)
+    lo = _block(rpc, tip, at, t0 - 3, blk)
+    hi = tip if at - t1 < 180 else min(tip, _block(rpc, tip, at, t1 + 60, blk) + 150)
     while lo <= hi:
         got = rpc("eth_getLogs", [{"address": eng.TOKEN, "fromBlock": hex(lo), "toBlock": hex(min(hi, lo + 899)),
                                    "topics": [TRANSFER, None, "0x" + "0" * 24 + a[2:]]}])

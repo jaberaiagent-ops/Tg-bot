@@ -199,7 +199,7 @@ def ok(n, x, e=""):
 class Run:
     def __init__(self, first=None, **env):
         self.d = tempfile.mkdtemp()
-        for f in ("sellguard.py", "orderflow.py", "mintbook.py"):
+        for f in ("sellguard.py", "orderflow.py", "mintbook.py", "multi.py", "nets.py", "relay.py"):
             p = os.path.join(BOT, f)
             shutil.copy(p if os.path.exists(p) else os.path.join(HERE, f), self.d)
         real = os.path.join(os.environ.get("BOTDIR") or "-", "db.py")
