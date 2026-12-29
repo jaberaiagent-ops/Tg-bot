@@ -29,7 +29,7 @@ R["r"] = {"__error": W.ERR}; r = go("8" * 16, coin="BNB", amount="0.05783"); ok(
 import xlayer as X
 r = go("c" * 16, coin="USDT0"); ok("USDT0: without OKB for the gas it says so", r["err"] == "nogaso" and NET[-1] == (X.USDT0, 196, 6), (r, NET[-1]))
 nat = []; b._bnb_send = lambda w, slot, frm, to, amount, chain=56: nat.append((amount, chain)) or {"hash": "0x" + "2" * 64}
-X.rpc = lambda m, p, timeout=5: hex(120000000000000000 + X.SPARE); r = go("d" * 16, coin="OKB", all=1, amount="9"); ok("all the OKB: goes out on X Layer, the gas stays", r["ok"] and nat == [("0.120000000000000000", 196)], (r, nat))
+X.rpc = lambda m, p, timeout=5: hex(120000000000000000 + X.SPARE); r = go("d" * 16, coin="OKB", all=1, amount="9"); ok("all the OKB: goes out on X Layer, the gas stays", r["ok"] and nat == [("0.12", 196)], (r, nat))
 go("e" * 16, coin="BNB", amount="0.01"); ok("BNB still goes out on BNB Chain", nat[-1] == ("0.01", 56), nat)
 ok("an unknown coin: refused", go("f" * 16, coin="ETH")["err"] == "bad" and len(nat) == 2)
 R["r"] = {"hash": "0x" + "1" * 64}; go("0" * 16); ok("USDT as before: BNB Chain, 18 decimals", NET[-1] == ("0x55", 56, 18), NET[-1]); R["r"] = {"__error": W.ERR}; b._bnb_send = lambda *a: dict(R["r"])
@@ -43,7 +43,7 @@ R["r"] = {"__error": "Developer mode is not enabled for this wallet"}; ok("Devel
 b._warm_tx(bot, {"tg_id": 1, "addr": A}); b._warm_tx(bot, {"tg_id": 2, "addr": A}); O[0] = 1; b._warm_tx(bot, {"tg_id": 1, "addr": A}); ok("tool started ahead, not for others, not while orders run", warm == ["s1"], warm)
 # Binance wants a pause: nothing was asked, so it goes on by itself; a real 429 only says "wait"
 q = ["(waiting)", "(waiting)"]
-def ut2(slot, to, amount, token="", frm=None): return {"__error": "HTTP Status Code 429, Too Many Requests " + q.pop()} if q else {"hash": "0x" + "2" * 64}
+def ut2(slot, to, amount, **k): return {"__error": "HTTP Status Code 429, Too Many Requests " + q.pop()} if q else {"hash": "0x" + "2" * 64}
 wallet.usdt_transfer = ut2; r = go("e1" * 8); ok("pause: waits and then sends, once", r["ok"] and not q, r)
 wallet.usdt_transfer = lambda *a, **k: (q.append(1), {"__error": "HTTP Status Code 429, Too Many Requests"})[1]; r = go("e2" * 8); ok("refused by Binance: asked once only, says wait", r["err"] == "busy" and len(q) == 1, (r, q))
 R["r"] = 0; wallet.usdt_transfer = lambda *a, **k: {"__error": "This transaction exceeds the developer mode daily limit (1000 USDT)."}; r = go("e3" * 8); ok("daily limit is not 'Developer Mode is off'", r["err"] != "devoff", r)
