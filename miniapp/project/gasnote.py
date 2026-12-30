@@ -11,6 +11,7 @@ A = "/opt/data/agentbot/"
 SAVED, SENT = "/opt/data/backups/gasnote.json", "/opt/data/backups/gasnote_sent.txt"
 GAME = "0xB031130BC7799CBF17dC4F7e79E3D278e0984105"
 FIGHT, JOIN, OWN = 2.5e13, 5e13, 50000          # wei a wallet must hold: seen 30 Dec, Binance wants up to 0.25 gwei for a fight of 100,000 gas
+EVERYBODY = False       # True = also those whose turn worked today, but who have too little for the next one
 
 
 def text(rows, bn):
@@ -51,7 +52,9 @@ def gather(ro):
         return "no answer", r
     with ThreadPoolExecutor(6) as e:
         R = list(e.map(look, W))
-    L = [(r[0], r[2]) for k, r in R if k[:3] == "low"]
+    who = {r[0] for k, r in R if k == "low, had its turn" or EVERYBODY and k[:3] == "low"}      # one message with all their low wallets
+    L = [(r[0], r[2]) for k, r in R if k[:3] == "low" and r[0] in who]
+    print("GN1 people with any low wallet", len({r[0] for k, r in R if k[:3] == "low"}), "of them a turn that failed", len(who), "wallets", len(L))
     with os.fdopen(os.open(SAVED + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
         json.dump({"at": now, "low": L}, f)
     os.replace(SAVED + ".tmp", SAVED)
