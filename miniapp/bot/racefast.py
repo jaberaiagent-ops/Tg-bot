@@ -148,7 +148,8 @@ class Race:
             return 0
         # A check for the open serial comes back when it is too late for it (2026-12-27: of 34 sends all four
         # winners had asked for the NEXT one before it opened). So only in the first moment the open one.
-        return self.g["SHARES"] if 0.15 < now - self.at < 2.5 * self.typical() else 0
+        young = max(0.15, self.g["_tune"]("race_open", 0) / 1000.0)
+        return self.g["SHARES"] if young < now - self.at < 2.5 * self.typical() else 0
 
     # ---- who gets how much
     def weigh(self, now=None):
@@ -228,7 +229,11 @@ class Race:
         age, t = (now or time.time()) - self.at, self.typical()
         # measured: Binance looks at the chain about 0.25 s after we ask, and that has to be just after the next
         # serial opened. Asking for the one that is open already came too late: 1 of 20 won.
-        return age > 2.5 * t or age >= t - 0.4
+        # 30 Dec 2026, 642 serials of one offer: every one stayed open 3 blocks (1.35 s) or longer, we sent a mint for
+        # 26 % of them and won 77 % of those. Both ends of the window can be moved while the bot runs and measured:
+        # "race_early" ms before the usual opening, "race_open" ms after it (0 = not at all, as before).
+        g = self.g["_tune"]
+        return age > 2.5 * t or age >= t - g("race_early", 400) / 1000.0 or age < g("race_open", 0) / 1000.0
 
     def claim(self, start, address):
         """One of our users for one serial (before: at most SAME, each of them once)."""

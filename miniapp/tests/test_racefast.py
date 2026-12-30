@@ -101,6 +101,17 @@ x = g["mint"]("s", "used"); ok("a wallet that already minted is told at once", "
 seq = [{"e": "0x5fb01790"}, {"e": "0x5fb01790"}, {"e": "0xb7920101"}]; g["jager"].rpc = lambda m, p: seq.pop(0)
 ok("a used wallet is found even when the first answers are late", "quota" in str(g["_race"].check("used", 10)))
 g["jager"].rpc = lambda m, p: "0x"; ok("a fresh wallet goes on", g["mint"]("s", "new")["ok"])
+def window(**tune):
+    """How long after its opening (ms) a serial that stays open 1.35 s is asked about, and for which one."""
+    r = R.Race(dict(SHARES=10, _tune=lambda k, d: tune.get(k, d)), "o")
+    r.tm, r.at, r.seen, r.known, r.rounds = 0, 100.0, 100.0, True, [1.35] * 7
+    return {ms: r.phase(100 + ms / 1000) for ms in range(10, 1350, 20) if r.due(100 + ms / 1000)}
+
+
+w = window(); ok("asked from 400 ms before the opening, never the open one", min(w) == 950 and set(w.values()) == {10})
+w = window(race_early=600); ok("race_early: asked earlier", min(w) in (750, 770) and set(w.values()) == {10})
+w = window(race_open=200); ok("race_open: in the first moment the open one too", {m for m in w if m < 750} == set(range(10, 200, 20))
+                              and all(p == (0 if m < 200 else 10) for m, p in w.items()))
 r = R.Race(dict(SHARES=10, _tune=lambda k, d: 0 if k == "race_turns" else d), "o")     # the way before; the new one: test_lineplace.py
 r.since = {a: [i, 0, 0] for i, a in enumerate("abcdefg")}
 def L(s): r.now_in = list(s); return [r.lanes(a) for a in s]

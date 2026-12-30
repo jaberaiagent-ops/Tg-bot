@@ -49,7 +49,7 @@ LISTEN = [True]
 om = s.offers_meta()
 ok("a new offer with minting off: shown, no mint", om["fresh"]["paused"] and om["fresh"]["moff"] and not om["fresh"]["live"] and "paused" not in om["old"] and om["old"]["live"])
 ok("an ended one stays ended", om["done"]["_ended"] and not om["done"].get("paused"))
-ok("everybody sees it in the list", [o["id"] for o in s._lists(om, {})["offers"]] == ["old", "fresh"])
+ok("everybody sees it in the list", [o["id"] for o in s._lists(om, {})["offers"]] == ["fresh", "old"])
 A = {o["id"]: o for o in s.admin_data()["offers"]}
 ok("the panel: each offer with its switch, coming ones too", {k: (v["mint"], v["can"]) for k, v in A.items()} == {
     "old": (True, True), "fresh": (False, True), "soon1": (False, True), "far": (False, False)}, A)
