@@ -142,4 +142,4 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
 35. **Developer Mode time** (owner 2026-12-30, `bot/devtime.py`): every connected wallet joins the current project (now Agent Clash) without a referrer,
     takes its one card and does one fight, then one fight every three days until the event ends; afterwards another free project
     (a new `job_<name>.py`). `bot/awake.py` carries the wallets over the days between. **Nothing of it is shown in the bot or the app**: users
-    would fight again and again and lose by it ("বাট এটা বটের ভিতরে শো করো না"). Who asks gets an honest answer, who does not want it goes into `job_skip`.
+    would fight again and again and lose by it ("বাট এটা বটের ভিতরে শো করো না"). Who asks gets an honest answer, who does not want it goes into `job_skip`. Only wallets with a login take part; whose wallet has no login gets no message about it (owner 30 Dec).
