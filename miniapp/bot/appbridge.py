@@ -73,7 +73,7 @@ def _fill_names(bot, tid=None, limit=WMAX):
     if tid is None and not _NAMES.acquire(blocking=False):      # the round before is still at it
         return
     try:
-        ainame.fill(bot.db, tid, limit)
+        ainame.fill(bot.db, tid, limit if tid is not None else 1000)
     except Exception:  # noqa: BLE001
         traceback.print_exc()
     finally:

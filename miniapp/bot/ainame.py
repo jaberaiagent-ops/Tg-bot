@@ -5,6 +5,7 @@ for each offer kind, so wallets connected that morning stood in the app without 
 Now: what the bot knows, then Binance, and the outside site only for a wallet that is not connected here; when it does
 not answer it is left alone for ten minutes. Reading only: no wallet is changed, taken off the list or signed out.
 """
+import os
 import re
 import threading
 import time
@@ -14,6 +15,7 @@ REST = 600.0        # the outside site did not answer: so long nobody asks it
 NO = 300.0          # Binance said "no name" or nothing: asked again after this
 _SITE = [0.0]       # not before
 _NO = {}            # address -> when Binance had no name for it
+_NOT = {}           # address -> when the site had no name for it
 _ONE = threading.Lock()
 _ASK = {}           # address -> lock: the same wallet is asked once at a time
 _L = threading.Lock()
@@ -49,12 +51,15 @@ def binance(db, a):
         if n:
             _NO.pop(a, None)
             return n
+        was = sesswatch._copy(r[0])
+        if was and not sesswatch._login(r[0]):          # a "no" makes the tool empty its login file: put back at once,
+            sesswatch._write(os.path.join(r[0], ".baw", "session.json"), was)   # whether it ended is for sesswatch.py to find out
         _NO[a] = time.time()
     return ""
 
 
 def site(a):
-    if time.time() < _SITE[0] or _OLD[0] is None:
+    if time.time() < max(_SITE[0], _NOT.get(a, 0) + REST) or _OLD[0] is None:
         return ""
     if not _ONE.acquire(blocking=False):                # one at a time: the others do not queue up behind a dead site
         return ""
@@ -64,7 +69,10 @@ def site(a):
             _SITE[0] = time.time() + REST
             print("ainame: the outside site does not answer, left alone", flush=True)
             return ""
-        return clean(d.get("agentId"))
+        n = clean(d.get("agentId"))
+        if not n:
+            _NOT[a] = time.time()
+        return n
     except Exception as e:  # noqa: BLE001
         _SITE[0] = time.time() + REST
         print("ainame: site", str(e)[:80], flush=True)
@@ -81,8 +89,9 @@ def of(addr, db=None):
     if n:
         return n
     with _L:
-        if len(_ASK) > 2000:
-            _ASK.clear()
+        for m in (_ASK, _NOT, _NO):
+            if len(m) > 5000:
+                m.clear()
         k = _ASK.setdefault(a, threading.Lock())
     with k:
         n = known(db, a) or binance(db, a) or site(a)

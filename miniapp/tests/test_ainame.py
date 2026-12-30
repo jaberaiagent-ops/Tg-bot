@@ -13,7 +13,9 @@ def add(i, h=None, login=True, act=1, tg=7):
     c.execute("INSERT INTO wallets(tg_id,slot,address,handle,active) VALUES(?,?,?,?,?)", (tg, s, A[i], h, act)); c.commit()
 db = types.SimpleNamespace(conn=conn); ASK, SITE, ANS = [], [], {}
 def run(slot, *a, timeout=0):
-    ASK.append((os.path.basename(slot), a)); time.sleep(.02); return ANS.get(os.path.basename(slot), {"success": True, "data": {"claimed": False}})
+    ASK.append((os.path.basename(slot), a)); time.sleep(.02)
+    if "error" in ANS.get(os.path.basename(slot), {}): open(slot + "/.baw/session.json", "w").write("{}")      # as the real tool does
+    return ANS.get(os.path.basename(slot), {"success": True, "data": {"claimed": False}})
 yes = lambda n: {"success": True, "data": {"claimed": True, "agentId": n}}
 sys.modules["wallet"] = types.SimpleNamespace(run=run, ok=lambda d: bool(d.get("success")), data=lambda d: d.get("data") or {})
 site = {"v": {"__error": "The read operation timed out"}}
@@ -33,11 +35,15 @@ add(4, login=False); n = len(ASK); N.of(A[4]); ok("no login here: the tool is no
 add(5, act=0); N.of(A[5]); ok("a wallet that is off the list is not asked", len(ASK) == n)
 N._SITE[0] = 0; site["v"] = {"agentId": "Else.ai"}; ok("a wallet that is not connected here: the site, when it answers", N.of(A[9]) == "else.ai")
 site["v"] = {"__error": "not found"}; N.of(A[10]); ok("... 'not found' is an answer, not a dead site", N._SITE[0] == 0)
+n = len(SITE); N.of(A[10]); ok("... and is not asked again at once", len(SITE) == n); N._NOT.clear()
 site["v"] = {"agentId": "bad name`*.ai"}; ok("a strange name is not taken", N.of(A[10]) == ""); ok("no address: nothing", N.of("") == "" and N.of("0x12") == "")
 add(6); ANS["u6"] = yes("six.ai"); n = len(ASK); O = []; th = [threading.Thread(target=lambda: O.append(N.of(A[6]))) for _ in range(12)]; [x.start() for x in th]; [x.join() for x in th]
 ok("twelve ask at the same moment: one question", O == ["six.ai"] * 12 and len(ASK) == n + 1, (O, len(ASK) - n))
 N._NO.clear(); site["v"] = {}; add(7, tg=8); add(8, tg=8); ANS["u7"] = yes("seven.ai"); ANS["u8"] = {"success": False, "error": {"name": "NOT_LOGGED_IN"}}
 sys.modules.setdefault("db", types.ModuleType("db")); import appbridge as B; B._fill_names(types.SimpleNamespace(db=db), 8)
 ok("the round through the list: names in, a wallet Binance says no to stays in the list", name(7) == "seven.ai" and name(8) is None and c.execute("SELECT active FROM wallets WHERE address=?", (A[8],)).fetchone()[0] == 1)
+ok("... and its login file is back at once", "sessionId" in open(T + "/u8/.baw/session.json").read())
 ok("the bridge asks the same place", B._agent_name(A[7]) == "seven.ai"); ok("nothing else in the list changed", c.execute("SELECT count(*) FROM wallets WHERE active=1").fetchone()[0] == 7)
+for i in range(20, 120): A.extend(["0x%040x" % (len(A) + 1)]); add(len(A) - 1); ANS["u%d" % (len(A) - 1)] = yes("many%d.ai" % len(A))
+B._fill_names(types.SimpleNamespace(db=db)); ok("a hundred old ones without a name: all found in one round", c.execute("SELECT count(*) FROM wallets WHERE handle LIKE 'many%'").fetchone()[0] == 100)
 print("RESULT", "FAIL" if bad else "PASS"); sys.exit(bad > 0)
