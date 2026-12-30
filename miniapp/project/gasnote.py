@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 A = "/opt/data/agentbot/"
 SAVED, SENT = "/opt/data/backups/gasnote.json", "/opt/data/backups/gasnote_sent.txt"
 GAME = "0xB031130BC7799CBF17dC4F7e79E3D278e0984105"
-FIGHT, JOIN, OWN = 96000, 200000, 50000         # as in job_agentclash.py
+FIGHT, JOIN, OWN = 2.5e13, 5e13, 50000          # wei a wallet must hold: seen 30 Dec, Binance wants up to 0.25 gwei for a fight of 100,000 gas
 
 
 def text(rows, bn):
@@ -19,22 +19,19 @@ def text(rows, bn):
     out += ["• <b>Wallet %d</b> (…%s)" % (no, a[-4:]) for no, a in sorted(rows)[:50]]
     if len(rows) > 50:
         out.append("আরও %sটা" % bn(len(rows) - 50))
-    return "\n".join(out + ["", "ওয়ালেট সচল আর কানেক্টেড রাখতে বট ৩ দিন পর পর প্রতিটা ওয়ালেট থেকে অনচেইনে একটা ছোট কাজ করে। তাতে সামান্য গ্যাস লাগে, এই ওয়ালেটগুলোতে সেটুকু নেই।", "",
+    return "\n".join(out + ["", "ওয়ালেট সচল আর কানেক্টেড রাখতে বট ৩ দিন পর পর প্রতিটা ওয়ালেট থেকে অনচেইনে একটা ছোট কাজ করে। তাতে সামান্য গ্যাস লাগে, এই ওয়ালেটগুলোতে যথেষ্ট BNB নেই।", "",
         "👉 <b>এই প্রতিটা ওয়ালেটে ২ থেকে ৫ সেন্টের BNB</b> রেখে দিন (0.0001 BNB-ই যথেষ্ট)।", "", "এর বেশি রাখার দরকার নেই।"])
 
 
-def low(joined, points, gas, tried):
-    """Can this wallet not pay for its turn? tried = it had its turn and nothing came of it: Binance asks a little more than we reckon."""
-    if joined and points > OWN:
-        return False
-    return gas < (FIGHT * (1.5 if tried else 1) if joined else JOIN + FIGHT)
+def low(joined, points, wei):
+    """Can this wallet not pay for its turn (now, or the next one when it had one)?"""
+    return not (joined and points > OWN) and wei < (FIGHT if joined else JOIN)
 
 
 def gather(ro):
     import jager
     now, w = time.time(), json.load(open(A + "devtime.json"))["w"]
     skip = {str(x) for x in json.load(open(A + "tune.json")).get("job_skip") or []}
-    price = max(5e7, int(jager.rpc("eth_gasPrice", []), 16)) * 1.6
     W = ro().execute("SELECT tg_id,slot,lower(address) FROM wallets WHERE active=1").fetchall()
 
     def look(r):
@@ -47,14 +44,14 @@ def gather(ro):
                 b = int(jager.rpc("eth_getBalance", [a, "latest"]), 16)
                 d = jager.rpc("eth_call", [{"to": GAME, "data": "0xe2eb41ff" + a[2:].rjust(64, "0")}, "latest"])
                 x = [int(d[i:i + 64], 16) for i in range(2, 2 + 64 * 4, 64)]
-                n = low(x[0] == 1, x[3], b / price, bool(v))
-                return ("fought, too little for the next" if n else "fought") if v.get("at") else "low" if n else "enough", r
+                n = low(x[0] == 1, x[3], b)
+                return ("low" if n else "enough") + (", fought" if v.get("at") else ", had its turn" if v else ", waits"), r
             except Exception:       # noqa: BLE001
                 time.sleep(1)
         return "no answer", r
     with ThreadPoolExecutor(6) as e:
         R = list(e.map(look, W))
-    L = [(r[0], r[2]) for k, r in R if k == "low"]
+    L = [(r[0], r[2]) for k, r in R if k[:3] == "low"]
     with os.fdopen(os.open(SAVED + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
         json.dump({"at": now, "low": L}, f)
     os.replace(SAVED + ".tmp", SAVED)
