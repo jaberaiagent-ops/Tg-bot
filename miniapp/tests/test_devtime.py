@@ -102,6 +102,7 @@ clean(); add(2, joined=0, bnb=8e-5); c = go(1); ok("not joined: joins, takes its
 ok("... without a referrer", int(c[0][2]["--inputData"][10:], 16) == 0); ok("... the approval is for 1,000 AGC and the card contract, all of it used", c[1][2]["--to"] == J.AGC and c[1][2]["--inputData"] == J.APPROVE and C[A(2)] == [1, 4000 * 10 ** 18, 0, 0], C[A(2)])
 T[0] += 71 * 3600; ok("... three days later only a fight", sel(go(2)) == [J.ATTACK])
 clean(); add(2, joined=0); c = go(30); ok("little BNB: joins only, no card begun that cannot be finished", sel(c) == [J.JOIN], sel(c)); BNB[A(2)] = 8 * 10 ** 13; ok("... BNB comes later: the rest follows", sel(go(13)) == ["095ea7b3", J.OPEN, J.REVEAL, J.ATTACK])
+clean(); add(2, bnb=4.95e-5); C[A(2)] = [0, 5000 * 10 ** 18, 0, 0]; c = go(1); ok("BNB just enough: the card that was begun is finished", sel(c)[:3] == ["095ea7b3", J.OPEN, J.REVEAL], sel(c))
 clean(); add(2, bnb=8e-5); C[A(2)] = [1, 0, 0, 7]; ok("a pack that was opened and waits is opened to the end first", sel(go(1)) == [J.REVEAL, J.ATTACK])
 clean(); add(2, joined=0, bnb=8e-5); PACKS[0] = 0; ok("no packs left: joins and fights", sel(go(1)) == [J.JOIN, J.ATTACK]); PACKS[0] = 1700
 clean(); add(2, joined=0, bnb=8e-5); MINED[0] = None; c = go(.9); MINED[0] = "0x1"; ok("not known whether it is in a block: waits, then goes on, joins once", sel(c) == [J.JOIN] and sel(go(1)) == ["095ea7b3", J.OPEN, J.REVEAL, J.ATTACK], sel(SENT))

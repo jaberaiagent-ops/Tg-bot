@@ -14,7 +14,8 @@ PRICE = 1000 * 10 ** 18
 APPROVE = "0x095ea7b3" + CARDS[2:].lower().rjust(64, "0") + "%064x" % PRICE
 EXACT = {(AGC, APPROVE)}                    # 1,000 AGC for the card contract, which open() takes at once
 START, END = 1796180400, 1799722800         # read from the contract: until 12 Jan 2027 03:00 UTC
-G_FIGHT, G_JOIN, G_CARD = 96000, 200000, 520000 + 96000     # gas; a card (approve, open, reveal) only if a fight is left too
+G_FIGHT, G_JOIN, G_CARD = 96000, 200000, 520000 + 96000
+G_APPROVE = 60000   # gas; a card (approve, open, reveal) only if a fight is left too
 OWN = 50000         # who has more points plays for the prize himself: a lost fight costs 10 %, so no fight for him
 FRESH, AGAIN = 600, 2400
 _P = {"at": 0.0, "l": []}
@@ -65,11 +66,13 @@ def act(addr, ours, gas):
         return ("join", GAME, "0x" + JOIN + _pad("0x0")) if gas > G_JOIN else no
     if _words("0xd3073534" + me, CARDS)[0]:                 # an opened pack waits
         return "card", CARDS, "0x" + REVEAL + me
-    if (gas > G_CARD and not _words("0x5ecc1bac" + me, CARDS)[0] and _words("0x70a08231" + me, AGC)[0] >= PRICE
+    if (not _words("0x5ecc1bac" + me, CARDS)[0] and _words("0x70a08231" + me, AGC)[0] >= PRICE
             and _words("0x14ecae16", CARDS)[0]):
-        if _words("0xdd62ed3e" + me + _pad(CARDS), AGC)[0] < PRICE:
+        may = _words("0xdd62ed3e" + me + _pad(CARDS), AGC)[0] >= PRICE
+        if may and gas > G_CARD - G_APPROVE:                # the approval is paid already: what is begun is finished
+            return "open", CARDS, "0x" + OPEN
+        if not may and gas > G_CARD:
             return "approve", AGC, APPROVE
-        return "open", CARDS, "0x" + OPEN
     if w[3] > OWN:
         return None
     if gas < G_FIGHT:
