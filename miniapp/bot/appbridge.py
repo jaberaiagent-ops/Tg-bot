@@ -1128,6 +1128,11 @@ def _loop(bot):
     sesswatch.BOT = bot
     threading.Thread(target=sesswatch.scan, args=(bot.db,), daemon=True).start()
     threading.Thread(target=devmode.scan, args=(bot,), daemon=True).start()
+    try:
+        import awake
+        awake.start(bot)            # keeps logins and Developer Mode from ending; off until "awake" in tune.json
+    except Exception:  # noqa: BLE001
+        traceback.print_exc()
     import pulse
     while True:
         pulse.mark("app")       # the guard outside starts the bot again when this loop stands still
