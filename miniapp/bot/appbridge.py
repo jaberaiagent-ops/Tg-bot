@@ -55,39 +55,30 @@ def _auto_of(oid):
 
 
 def _agent_name(addr):
-    """The wallet's .ai name, looked up the same way the bot's wallet list does."""
-    import importlib
-    import autooffer
-    mods = [o.get("ui") for o in autooffer.autos() if o.get("ui")] + ["aoyibinui"]
-    for m in dict.fromkeys(mods):
-        try:
-            f = getattr(importlib.import_module(m), "_agent_of", None)
-            if f:
-                h = f(addr) or ""
-                if h:
-                    return h
-        except Exception:  # noqa: BLE001
-            continue
-    return ""
+    """The wallet's .ai name: the bot's list, Binance, the outside site (ainame.py)."""
+    import ainame
+    try:
+        return ainame.of(addr)
+    except Exception:  # noqa: BLE001
+        traceback.print_exc()
+        return ""
+
+
+_NAMES = threading.Lock()
 
 
 def _fill_names(bot, tid=None, limit=WMAX):
     """Save the .ai name of wallets that have none yet (new connects, older rows)."""
+    import ainame
+    if tid is None and not _NAMES.acquire(blocking=False):      # the round before is still at it
+        return
     try:
-        with bot.db.conn() as c:
-            q = "SELECT tg_id, address FROM wallets WHERE active=1 AND (handle IS NULL OR handle='')"
-            args = ()
-            if tid is not None:
-                q += " AND tg_id=?"
-                args = (tid,)
-            rows = [tuple(r) for r in c.execute(q + " ORDER BY id DESC LIMIT %d" % int(limit), args)]
-        for t, a in rows:
-            h = _agent_name(a)
-            if h:
-                with bot.db.conn() as c:
-                    c.execute("UPDATE wallets SET handle=? WHERE tg_id=? AND address=?", (h, t, a))
+        ainame.fill(bot.db, tid, limit)
     except Exception:  # noqa: BLE001
         traceback.print_exc()
+    finally:
+        if tid is None:
+            _NAMES.release()
 
 
 def _say_connected(bot, tid, addr):
@@ -1123,6 +1114,11 @@ def _loop(bot):
     import pairfast
     import sesswatch
     pairfast.start()
+    try:
+        import ainame
+        ainame.install(bot.db)
+    except Exception:  # noqa: BLE001
+        traceback.print_exc()
     import vaultguard
     import moneylock
     moneylock.start(bot)
@@ -1150,9 +1146,9 @@ def _loop(bot):
         if time.time() - _OFFX[0] > 60:
             _OFFX[0] = time.time()
             threading.Thread(target=_watch, args=(bot,), daemon=True).start()
+            threading.Thread(target=_fill_names, args=(bot,), daemon=True).start()
         if time.time() - _CLEAN[0] > 600:
             _CLEAN[0] = time.time()
-            threading.Thread(target=_fill_names, args=(bot,), daemon=True).start()
             for f in allf:  # old results, QR images, codes and cancels
                 if f.startswith(("res_", "qr_", "code_", "cancel_")):
                     try:
