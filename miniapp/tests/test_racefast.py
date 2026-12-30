@@ -112,6 +112,21 @@ w = window(); ok("asked from 400 ms before the opening, never the open one", min
 w = window(race_early=600); ok("race_early: asked earlier", min(w) in (750, 770) and set(w.values()) == {10})
 w = window(race_open=200); ok("race_open: in the first moment the open one too", {m for m in w if m < 750} == set(range(10, 200, 20))
                               and all(p == (0 if m < 200 else 10) for m, p in w.items()))
+def aimed(**tune):
+    r = R.Race(dict(SHARES=10, _tune=lambda k, d: tune.get(k, d)), "o")
+    r.tm, r.at, r.seen, r.known, r.rounds = 0, 100.0, 100.0, True, [1.35] * 7
+    return r
+r = aimed(); r.asks = [100.5] * 50; r.claims = {11: {"a": 100.0}}; ok("without race_aim nothing is held back", r.aim(100.6))
+r = aimed(race_aim=12, race_open=300); r.asks = [100.0 + i / 100 for i in range(12)]
+ok("race_aim: so many checks in any one second, then a pause", [r.aim(100.2), r.aim(100.99), r.aim(101.02)] == [False, False, True])
+r.asks = []; r.claims = {11: {"a": 100.0}}; ok("race_aim: a serial one of ours is minting is not asked any more", (r.aim(101.1), r.aim(100.1)) == (False, True))
+r.claims = {1: {"a": 100.0}}; ok("... neither the open one, and the next one is", (r.aim(100.1), r.aim(101.1)) == (False, True))
+r.release(1, "a"); ok("... asked again when that mint was not sent", r.aim(100.1))
+ch = Chain(round_=(1.3, 1.4)); T0 = []; pv0 = ch.preview; ch.preview = lambda *a: (T0.append(time.time()), pv0(*a))[1]
+g = engine(ch, {"race_aim": 6, "race_open": 300, "race_late": 750}); o = {}; T = [threading.Thread(target=user, args=(g, ch, "x%d" % i, o)) for i in range(4)]
+[t.start() for t in T]; [t.join(50) for t in T]; ch.stop = True; s = [x[1] for x in ch.sent]
+ok("race_aim in a whole race: all minted, one of ours for each serial, never more checks in a second", len(o) == 4 and all(v[0] for v in o.values()) and len(set(s)) == len(s)
+   and max(sum(1 for y in T0 if x <= y < x + 0.95) for x in T0) <= 6, (len(T0), len(s), {a: v[:2] for a, v in o.items()}))
 r = R.Race(dict(SHARES=10, _tune=lambda k, d: 0 if k == "race_turns" else d), "o")     # the way before; the new one: test_lineplace.py
 r.since = {a: [i, 0, 0] for i, a in enumerate("abcdefg")}
 def L(s): r.now_in = list(s); return [r.lanes(a) for a in s]

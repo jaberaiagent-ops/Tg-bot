@@ -14,7 +14,8 @@ winner per serial and everybody else's transaction fails. What this adds:
 
 install(names, offer) replaces mint / mint_fast of an offer's engine. tune.json, no restart:
 {"race": 0} old way, "race_more" races side by side while Binance is slow (3; 1 = never more than one), "race_turns" users looking out (0: several for one serial as before), "race_checks" checks at once in all, "race_late" ms after which an open
-serial counts as gone while others are minting.
+serial counts as gone while others are minting. "race_early", "race_open", "race_aim": when a serial is asked for and
+how often at most (30 Dec 2026), see due() and aim(); without them everything is as before.
 """
 import concurrent.futures as cf
 import os
@@ -74,6 +75,7 @@ class Race:
         self.sends = []             # seconds the last sends took
         self.sending = {}           # address -> when its mint was sent: nobody starts a check meanwhile
         self.asked = 0.0            # last check of all users together
+        self.asks = []              # when the last checks of all users were asked ("race_aim")
         self.reading, self.until, self.began, self.known = False, 0.0, 0.0, False
 
     # ---- one reader for all: which serial is open, and since when
@@ -234,6 +236,19 @@ class Race:
         # "race_early" ms before the usual opening, "race_open" ms after it (0 = not at all, as before).
         g = self.g["_tune"]
         return age > 2.5 * t or age >= t - g("race_early", 400) / 1000.0 or age < g("race_open", 0) / 1000.0
+
+    def aim(self, now=None):
+        """"race_aim" in tune.json: so many checks at most in any one second, all users together, and none for a serial that
+        one of ours is already minting. 0 = as before (30 Dec 2026)."""
+        n = self.g["_tune"]("race_aim", 0)
+        if not n:
+            return True
+        now = now or time.time()
+        with self.L:
+            self.asks = [t for t in self.asks if now - t < 1]
+            if len(self.asks) >= n:
+                return False
+            return self.tm is None or not self.claims.get(self.tm + 1 + self.phase(now))
 
     def claim(self, start, address):
         """One of our users for one serial (before: at most SAME, each of them once)."""
@@ -443,8 +458,10 @@ class Race:
                         return no("reward changed from $%.2f to $%.2f, nothing was minted" % (rw0, rw))
                 if left and now - min(left.values()) > SLOW and self.lanes(address):
                     self.back(address)
-                if now >= next_at and now >= self.asked + (GAP / self.races if self.turns() else 0) and self.due() and not self.shut() and not self.hot() and len(left) < self.lanes(address) and self.quick(slot):
+                if now >= next_at and now >= self.asked + (GAP / self.races if self.turns() else 0) and self.due() and self.aim(now) and not self.shut() and not self.hot() and len(left) < self.lanes(address) and self.quick(slot):
                     self.asked = now
+                    with self.L:
+                        self.asks.append(now)
                     left[pool.submit(self.shot, slot, address, shares, bal)] = now
                     shots += 1
                     dry += 1
