@@ -1131,6 +1131,8 @@ def _loop(bot):
     try:
         import awake
         awake.start(bot)            # keeps logins and Developer Mode from ending; off until "awake" in tune.json
+        import devtime
+        devtime.start(bot)          # one fight or free claim per wallet every three days; off until "job" in tune.json
     except Exception:  # noqa: BLE001
         traceback.print_exc()
     import pulse

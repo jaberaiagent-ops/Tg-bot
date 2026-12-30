@@ -24,7 +24,7 @@ OWN = [     # first match wins; names without folder
     ("mint", "ao*.py racefast.py simplemint.py bawfast.py rpcpool.py mintbook.py quota.py wallet.py jager.py clash_fast.py _bawd.mjs"),
     ("sell", "sellguard.py sellhelp.py saleturn.py"),
     ("money", "db.py payrate.py taskbook.py moneylock.py pay.py leaderboard.py limits.py"),
-    ("wallets", "sesswatch.py awake.py ainame.py devmode.py pairfast.py fundlock.py vaultguard.py vaultpay.py vaultwd.py wallets.py qrpic.py"),
+    ("wallets", "sesswatch.py awake.py devtime.py job_agentclash.py ainame.py devmode.py pairfast.py fundlock.py vaultguard.py vaultpay.py vaultwd.py wallets.py qrpic.py"),
     ("security", "banwall.py ipwatch.py ownerdesk.py guard.py door.py ipbook.py wall.json doorwatch.py doorwatch.compose.json"),
     ("app", "index.html server.py appbridge.py admview.py lineview.py multiview.py quick.py avatars.py"),
     ("channel", "channelpost.py receipt.py chatview.py ownerchat.py taskwatch.py strings.py cards.compose.json"),
