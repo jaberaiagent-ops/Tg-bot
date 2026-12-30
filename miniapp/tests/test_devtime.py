@@ -106,6 +106,11 @@ clean(); add(2, bnb=8e-5); C[A(2)] = [1, 0, 0, 7]; ok("a pack that was opened an
 clean(); add(2, joined=0, bnb=8e-5); PACKS[0] = 0; ok("no packs left: joins and fights", sel(go(1)) == [J.JOIN, J.ATTACK]); PACKS[0] = 1700
 clean(); add(2, joined=0, bnb=8e-5); MINED[0] = None; c = go(.9); MINED[0] = "0x1"; ok("not known whether it is in a block: waits, then goes on, joins once", sel(c) == [J.JOIN] and sel(go(1)) == ["095ea7b3", J.OPEN, J.REVEAL, J.ATTACK], sel(SENT))
 clean(); add(2, joined=0, bnb=8e-5); MINED[0] = "0x0"; ok("it failed in the block: this turn is over", sel(go(1)) == [J.JOIN]); MINED[0] = "0x1"
+clean(); add(2, joined=0, bnb=8e-5); r0 = J._words
+def lag(data, to=J.GAME):       # a node that hears of a join four seconds later
+    return [0] if data[2:10] == "70a08231" and T[0] - SENT[-1][0] < 4 and SENT[-1][2]["--inputData"][2:10] == J.JOIN else r0(data, to)
+J._words = lag; c = go(1); J._words = r0; ok("a node that is behind: the card is not missed", sel(c)[:4] == [J.JOIN, "095ea7b3", J.OPEN, J.REVEAL], sel(c))
+clean(); [add(i) for i in range(20, 60)]; WHY.update({"u%d" % i: "insufficient funds for gas * price + value" for i in range(20, 60)}); go(1); ok("too little for the gas is no failure: the others go on", len(CALLS) == 40 and K.S["stat"] == {"no_bnb": 40}, K.S["stat"])
 clean(); add(3, points=90000); ok("who plays for the prize himself is not made to fight", go(30) == [])
 clean(); add(4); add(5); TUNE["job_skip"] = [4]; ok("a user who does not want it", {n for _, n, _ in go(1)} == {"u5"}); TUNE.pop("job_skip")
 clean(); add(6, login=False); add(7); M.put(7, A(7), 0); ok("no login, or Developer Mode off: the tool is never started", go(5) == [] and CALLS == [])

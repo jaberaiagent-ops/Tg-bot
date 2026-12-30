@@ -197,6 +197,9 @@ def do(db, j, tid, slot, addr, now):
         if "developer mode is not enabled" in why.lower():      # only its user can switch it on
             v["next"] = now + DAY / 2
             return count("dev_off")
+        if "insufficient funds" in why.lower():                 # Binance pays more for gas at times than price() thinks
+            v["next"] = now + DAY / 2
+            return count("no_bnb")
         if why:
             break
         count(what)
@@ -218,6 +221,7 @@ def do(db, j, tid, slot, addr, now):
         if not ok:
             why = what + ": failed in the block"
             break
+        time.sleep(5)                           # every node must know it: the first wallet that joined missed its card
     print("devtime: not done", awake.name(slot), why[:120], flush=True)
     v["next"], S["bad"] = now + LATER, S["bad"] + 1
     if S["bad"] >= FAILS:
