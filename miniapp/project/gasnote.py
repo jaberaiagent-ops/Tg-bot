@@ -11,7 +11,7 @@ A = "/opt/data/agentbot/"
 SAVED, SENT = "/opt/data/backups/gasnote.json", "/opt/data/backups/gasnote_sent.txt"
 GAME = "0xB031130BC7799CBF17dC4F7e79E3D278e0984105"
 FIGHT, JOIN, OWN = 2.5e13, 5e13, 50000          # wei a wallet must hold: seen 30 Dec, Binance wants up to 0.25 gwei for a fight of 100,000 gas
-EVERYBODY = False       # True = also those whose turn worked today, but who have too little for the next one
+EVERYBODY = True        # True = also those whose turn worked today, but who have too little for the next one
 
 
 def text(rows, bn):
