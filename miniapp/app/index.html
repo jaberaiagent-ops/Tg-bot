@@ -1002,7 +1002,7 @@ function runSync(){if(!(S.om>1))return;const k=l=>l.map(r=>r.id).sort().join(),n
  if($("sheet").hidden&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||""))render();else if(cur&&pick==="ask"&&!$("sheet").hidden)drawSheet()}
 function runTxt(){runSync();document.querySelectorAll("[data-ex]").forEach(e=>{const x=REC.find(q=>q.id==e.dataset.ex);if(x&&x.exp)e.textContent=exT(x.exp)});document.querySelectorAll("[data-run]").forEach(e=>{const x=REC.find(q=>q.id==e.dataset.run),L=RNT[S.lang]||RNT.en;if(!x)return;if(L[x.status])e.textContent=waits(x)?ocTxt(x)||L.wait:L[x.status];const b=e.closest(".item").querySelector(".ocb");if(b&&!ocCan(x))b.remove();else if(!b&&ocCan(x))e.closest(".item").insertAdjacentHTML("beforeend",ocBtn(x))});}
 const isAct=r=>RUNS.includes(r.status)||r.status==="holding",actKey=l=>l.filter(isAct).map(r=>r.id+":"+r.status).sort().join();
-let runAt=0,runLd=0,runWas=null;function runPoll(){if(!LIVE||document.hidden||TRK&&!["-1","4"].includes(""+trkPh(trkOrder()))||!(RUN.length||REC.some(isAct))||Date.now()-runAt<6000)return;runAt=Date.now();
+let runAt=0,runLd=0,runWas=null;function runPoll(){if(!LIVE||document.hidden||TRK&&!["-1","4"].includes(""+trkPh(trkOrder()))||!(RUN.length||REC.some(isAct))||Date.now()-runAt<3900*SLW)return;runAt=Date.now();
  actPost({kind:"track"}).then(d=>{if(!okTrk(d))return;const k=actKey(d.recent),ch=runWas!==null&&k!==runWas||RUN.length!==d.recent.filter(isAct).length||actKey(REC)!==k;runWas=k;REC=d.recent;S.bal=d.balance;
   runTxt();
   if(!ch||Date.now()-runLd<12000)return;runLd=Date.now();const typing=/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"");
@@ -1020,7 +1020,9 @@ const leftCls=p=>"lft"+(p<10?" lf3":p<30?" lf2":"");
 function leftBox(o){const p=LIVE&&o.st==="live"&&(OFX[o.id]||{}).left;return typeof p==="number"?`<div id="lft" class="${leftCls(p)}">${leftIn(p)}</div>`:""}
 const dn4=v=>(Math.floor(v*1e4+1e-6)/1e4).toFixed(4);
 const up4=v=>(Math.ceil(v*1e4-1e-6)/1e4).toFixed(4);   // shown up, never down: that much must be enough
-function offNow(x){if(!x)return;for(const id in x){const n=x[id];if(!n)continue;const o=OFFERS.find(q=>q.id===id);if(!o)continue;const first=!OFX[id],w=OFX[id]||(OFX[id]={});Object.assign(w,n);if(n.cost>0)o.bnb=n.cost.toFixed(4);if(n.rw>0&&n.rw!==o.earn){o.earn=o.prate=n.rw;if(cur&&cur.id===id)cur.earn=cur.prate=n.rw;if(!first){if($("sheet").hidden){if(["home","offers"].includes(S.tab)&&!(S.owner&&S.mode==="admin"))render()}else if(o===cur&&seg==="task"&&(pick==null||pick==="ask")&&!run)drawSheet()}}
+/* the user has orders running here: never show more than they bring (owner 30 Dec 2026) */
+const rwOwn=(id,rw)=>Math.min(rw,...REC.filter(r=>r.offer===id&&r.exp>0&&isAct(r)).map(r=>r.exp));
+function offNow(x){if(!x)return;for(const id in x){const n=x[id];if(!n)continue;const o=OFFERS.find(q=>q.id===id);if(!o)continue;const first=!OFX[id],w=OFX[id]||(OFX[id]={});Object.assign(w,n);if(n.cost>0)o.bnb=n.cost.toFixed(4);const e=n.rw>0?rwOwn(id,n.rw):0;if(e&&e!==o.earn){o.earn=o.prate=e;if(cur&&cur.id===id)cur.earn=cur.prate=e;if(!first){if($("sheet").hidden){if(["home","offers"].includes(S.tab)&&!(S.owner&&S.mode==="admin"))render()}else if(o===cur&&seg==="task"&&(pick==null||pick==="ask")&&!run)drawSheet()}}
   if(first){if(S.tab==="home"&&$("sheet").hidden)render();else if(o===cur&&!$("sheet").hidden&&seg==="task"&&pick==null&&!run)drawSheet();continue}   // it has just opened
   if(typeof n.left==="number")document.querySelectorAll(".hlv").forEach(e=>{if(e.dataset.open!==id)return;e.className=hlCls(n.left)+(e.classList.contains("pz")?" pz":"");e.style.setProperty("--p",n.left+"%");e.querySelector(".hn small").textContent=pctTxt(n.left)+" "+(HMT[S.lang]||HMT.en).left});
   if(!o||o!==cur||$("sheet").hidden||seg!=="task")continue;const b=$("lft");if(b&&typeof n.left==="number"){b.className=leftCls(n.left);const i=b.querySelector(".lfb i"),was=i&&i.style.width;b.innerHTML=leftIn(n.left);const j=b.querySelector(".lfb i");if(was&&was!==j.style.width){const to=j.style.width;j.style.width=was;j.offsetWidth;j.style.width=to}}
@@ -1380,7 +1382,7 @@ function applyLive(d,keep){LIVE=true;D0=d;RUN=d.running||[];S.om=d.omax||1;aiAdd
  
  OFFERS.splice(0,OFFERS.length);
  d.offers.forEach((o,i)=>OFFERS.push({id:o.id,name:esc(o.name),logo:o.logo||"",c:COLS[i%COLS.length],st:"live",pz:o.paused?1:0,mo:o.moff?1:0,prate:o.reward,earn:o.reward,bnb:String(o.cost_bnb==null?"—":o.cost_bnb),done:o.minted||0,cap:o.slots_total||1,noSupply:!o.slots_total}));
- ELC=d.elig||{};OFX=d.offx||{};REC=d.recent||[];OFFERS.forEach(o=>{const x=OFX[o.id];if(x&&x.cost>0)o.bnb=x.cost.toFixed(4);else if(!x&&o.noSupply)o.bnb="…"});
+ ELC=d.elig||{};OFX=d.offx||{};REC=d.recent||[];OFFERS.forEach(o=>{if(o.earn>0)o.earn=rwOwn(o.id,o.earn);const x=OFX[o.id];if(x&&x.cost>0)o.bnb=x.cost.toFixed(4);else if(!x&&o.noSupply)o.bnb="…"});
  (d.upcoming||[]).forEach((o,i)=>OFFERS.push({id:o.id,name:esc(o.name),logo:o.logo||"",c:COLS[(i+1)%COLS.length],st:"soon",at:o.at?o.at*1000:0,w:o.w||null}));
  d.ended.forEach((o,i)=>{const mine=d.tasks.filter(x=>x.offer===o.id);OFFERS.push({id:o.id,name:esc(o.name),logo:o.logo||"",c:COLS[(i+3)%COLS.length],st:"end",earn:mine.length?mine.reduce((a,x)=>a+x.reward,0)/mine.length:0,date:o.last?dstr(o.last):"",mine:mine.length,tasks:o.done_all,workers:o.workers})});
  RECS.splice(0,RECS.length,...d.tasks.map(x=>({o:esc(x.name),id:x.offer,wn:esc(x.wallet||""),wc:"#111110",wi:esc((x.wallet||"W").charAt(0).toUpperCase()),pay:"BNB",mint:0,sell:0,gas:0,rw:x.reward,when:minAgo(x.at)<60?minAgo(x.at)+" min":dstr(x.at),bb:0,ba:0,live:1,mh:x.mint,sh:x.sell,x:x.x,at:x.at})));
