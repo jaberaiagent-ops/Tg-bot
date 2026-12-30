@@ -13,3 +13,5 @@ Telegram bot @vondopaybot and its mini app. Talk to the owner in simple Bengali,
   `vondopay-book` (`project/livebook.py`): a fresh summary every 20 s, one look, no probe. Only what is not in it is asked from the server.
 - **Ideas are welcome** (owner 2026-12-28): propose what could bring more users to mint or make the bot better, a few words each;
   build them only after the owner says yes.
+- **No scheduled looks at offers** (owner 2026-12-30, saves the limit): the owner says when an offer has come or has started.
+  Only then look at it from the start: speed, orders, sales, whether the shown rate is what gets paid; tell the owner all of it.
