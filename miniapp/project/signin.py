@@ -106,7 +106,7 @@ def messages():
     bad = {r[0] for r in c.execute("SELECT tg_id FROM users WHERE COALESCE(banned,0)=1")}
     for t in sorted({o[0] for o in d["low"]} - bad):
         no = {str(r.get("address") or "").lower(): i + 1 for i, r in enumerate(chatview._wallets(t))}
-        rows = [(no[a], a, k, end) for x, a, k, end, _c in d["low"] if x == t and a in no and end > now]
+        rows = [(no[a], a, k, end) for x, a, k, end, _c in d["low"] if x == t and a in no and now < end < now + 100 * 86400]    # a login that still lasts a year needs no message
         if rows:
             out[t] = text(rows, now)
     return out
