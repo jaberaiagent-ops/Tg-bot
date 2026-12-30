@@ -72,7 +72,7 @@ def login(t):
 a, h, b = get("/"); a2, h2, b2 = get("/", **{"If-None-Match": h["ETag"]}); ok("page: kept by the phone, asked about every time, not sent twice", a == 200 and len(b) > 100000 and b == open(D + "/app/index.html", "rb").read() and "no-cache" in h["Cache-Control"] and a2 == 304 and not b2, (a, a2, h))
 f = D + "/app/index.html"; open(f, "a").write("<!-- new -->"); a2, _h, b2 = get("/", **{"If-None-Match": h["ETag"]}); ok("a new page is sent at once", a2 == 200 and b2.endswith(b"<!-- new -->"))
 u = json.loads(get("/api/up")[2]); l = json.loads(get("/api/of")[2]); full = json.loads(get("/api/me", login(100))[2])
-ok("offer lists alone are the same as in the full page", l["ok"] and l["v"] == u["v"] and all(l[k] == full[k] for k in ("offers", "ended", "upcoming", "offx")) and [o["id"] for o in l["offers"]] == ["good", "two"], l)
+ok("offer lists alone are the same as in the full page", l["ok"] and l["v"] == u["v"] and all(l[k] == full[k] for k in ("offers", "ended", "upcoming", "offx")) and [o["id"] for o in l["offers"]] == ["two", "good"], l)      # newest on top
 ok("nothing of anybody in the shared answers", not any(x in json.dumps([u, l]) for x in ("0x", "N100", "balance", "admin", "tg_id"))); ok("how busy", u["s"] in (1, 2, 3))
 offers(good=True, two=False); time.sleep(2.2); u2 = json.loads(get("/api/up")[2]); l2 = json.loads(get("/api/of")[2]); ok("an offer that closed: new mark, new lists", u2["v"] != u["v"] and l2["v"] == u2["v"] and [o["id"] for o in l2["offers"]] == ["good"], (u, u2, l2["offers"]))
 ok("page data is never kept", get("/api/me", login(100))[1]["Cache-Control"] == "no-store" and "ETag" not in get("/api/me", login(100))[1])

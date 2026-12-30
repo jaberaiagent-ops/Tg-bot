@@ -143,3 +143,5 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
     takes its one card and does ONE fight in ONE transaction, then no more; the program stays in the bot for the next free project
     (a new `job_<name>.py`, tune.json `job`): one action there again. No points are collected. `bot/awake.py` keeps the logins and Developer Mode alive, without a fee. **Nothing of it is shown in the bot or the app**: users
     would fight again and again and lose by it ("বাট এটা বটের ভিতরে শো করো না"). Who asks gets an honest answer, who does not want it goes into `job_skip`. Only wallets with a login take part; whose wallet has no login gets no message about it (owner 30 Dec).
+36. **The newest offer stands on top** (owner 2026-12-30), on the home page and in the offers list, above the older ones; one that is
+    about to open (its first sale runs, or it has a time) stands above the live ones, those the site has closed for now come last.

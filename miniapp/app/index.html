@@ -525,7 +525,9 @@ let soR=0;setInterval(()=>{let hit=false;document.querySelectorAll("[data-so]").
 let SLW=1;let upV=null,upN=0;setInterval(()=>{if(!LIVE||document.hidden)return;const soon=OFFERS.some(o=>o.st==="soon"||o.pz)||cur&&cur.st==="live"&&!$("sheet").hidden;if(++upN%((soon?1:4)*SLW))return;
  fetch(API.replace(/me$/,"up")).then(r=>r.json()).then(async d=>{if(!d||!d.v)throw 0;netOk();SLW=Math.min(3,Math.max(1,d.s|0));offNow(d.x);waitNow(d.w);const was=upV;upV=d.v;if(was===null||was===d.v)return;await new Promise(z=>setTimeout(z,Math.random()*4000*SLW));/* not every phone in the same second */const typing=/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"");
   newList(typing).then(()=>{if(cur&&cur.st==="live"&&!$("sheet").hidden){const n=OFFERS.find(x=>x.id===cur.id);if(n&&(!!n.pz!==!!cur.pz||!!n.mo!==!!cur.mo)){cur.pz=n.pz;cur.mo=n.mo;drawSheet()}}if(cur&&cur.st==="soon"&&!$("sheet").hidden){const n=OFFERS.find(x=>x.id===cur.id);if(n)openOffer(n.id,n.st==="soon")}}).catch(()=>{})}).catch(()=>netBad())},3000);
-function soonHome(){const L=VIS().filter(o=>o.st==="soon");return L.length?`<h2>${t("soup")}</h2>${L.slice(0,3).map(o=>offerCard(o)).join("")}`:""}
+/* near(o): about to open (its first sale runs, or it has a time): such a one stands above the live offers */
+const near=o=>o.st==="soon"&&!!(o.at||o.w&&o.w.need);
+function soonHome(top){const L=VIS().filter(o=>o.st==="soon"&&near(o)===!!top);return L.length?`<h2>${t("soup")}</h2>${L.slice(0,3).map(o=>offerCard(o)).join("")}`:""}
 // An offer that was open and is closed for a while: it stays with the live ones, only the start is off.
 const PZT={en:{pz:"Paused",pzn:"Paused for a short while. It opens again by itself."},bn:{pz:"সাময়িক বন্ধ",pzn:"অল্প সময়ের জন্য বন্ধ আছে। খুললে নিজে থেকেই চালু হবে।"},zh:{pz:"暂停中",pzn:"暂时关闭，恢复后会自动开放。"}};for(const l in PZT)Object.assign(T[l],PZT[l]);
 // The owner has not put Mint + Sell on for this offer (yet).
@@ -602,15 +604,16 @@ for(const l in CRN){T[l].wdfl2=CRN[l].wdfl2;T[l].wdpd2=CRN[l].wdpd2}
 function crName(k){const m=CRN[S.lang]||CRN.en;return m[k]||m._}
 
 const V={
-home:()=>{const h=HMT[S.lang]||HMT.en,L=VIS().filter(o=>o.st==="live").sort((a,b)=>!!a.pz-!!b.pz),R=RECS.slice(0,8),b=usd(S.bal);
+home:()=>{const h=HMT[S.lang]||HMT.en,L=VIS().filter(o=>o.st==="live"),R=RECS.slice(0,8),b=usd(S.bal);
  return `<div class="hbal"><small>${t("botbal")}</small><div class="hb${b.length>8?" lg":""}">${b}</div><span class="hp">↑ ${usd(S.total)} ${h.tot}</span></div>
  ${homeQuick()}
+ ${soonHome(1)}
  ${L.map(homeLive).join("")||(VIS().some(o=>o.st==="soon")?"":`<div class="hno">${h.none}</div>`)}
- ${soonHome()}
+ ${soonHome(0)}
  ${runCard()}<h2 class="hh">${h.act}${R.length?`<button type="button" data-qt="wallet" data-qs="hist">${t("seeall")} ›</button>`:""}</h2>
  ${R.length?`<div class="hrl">${R.map((_,i)=>homeRec(i)).join("")}</div>`:`<div class="hno">${h.no}</div>`}`},
 agent:()=>agentPage(),
-offers:()=>`<h1>${t("all")}</h1>${[["live","grpl"],["soon","grps"],["end","grpe"]].map(([st,k])=>{const L=VIS().filter(o=>(o.st==="soon"&&known(o)?"live":o.st)===st);return L.length?`<div class="grp">${t(k)} · ${L.length}</div>${L.map(o=>offerCard(o)).join("")}`:""}).join("")}<p class="note">${t("disc")}</p>`,
+offers:()=>`<h1>${t("all")}</h1>${[["live","grpl"],["soon","grps"],["end","grpe"]].map(([st,k])=>{const L=VIS().filter(o=>(o.st==="soon"&&known(o)?"live":o.st)===st).sort((a,b)=>near(b)-near(a));return L.length?`<div class="grp">${t(k)} · ${L.length}</div>${L.map(o=>offerCard(o)).join("")}`:""}).join("")}<p class="note">${t("disc")}</p>`,
 wallet:()=>{const b=usd(S.bal);if(S.bsub==="wd")return `<div class="wdh"><button type="button" data-act="wdback" aria-label="${bx("back")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1>${t("wd")}</h1></div>
  ${LIVE?wdLive():`<form id="wdf" novalidate><label for="addr">${t("to")}</label><input id="addr" placeholder="${t("aiph")}" autocomplete="off" autocapitalize="off"><p class="note" id="ares" style="text-align:left;margin:6px 0 0"></p>
  <label for="amt">${t("amount")}</label><input id="amt" inputmode="decimal" placeholder="0.00">

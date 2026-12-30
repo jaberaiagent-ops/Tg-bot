@@ -286,6 +286,7 @@ def offers_meta():
         # staged by hand and not switched off: "coming soon" (opens_at = unix time, optional)
         out[o["id"]]["_soon"] = not (o.get("live") or o.get("hidden") or o.get("ended") or o.get("removed"))
         out[o["id"]]["_at"] = o.get("opens_at")
+        out[o["id"]]["_shut"] = str(o["id"]) in over
         x = left.get(str(o["id"])) if isinstance(left, dict) else None
         if out[o["id"]]["_on"] and not out[o["id"]]["_ended"] and str(o["id"]) in paused \
                 and isinstance(x, dict) and float(x.get("left") or 0) > 0:
@@ -1454,6 +1455,12 @@ TX_PAGES = {"1": "https://etherscan.io/tx/", "10": "https://optimistic.etherscan
             "42161": "https://arbiscan.io/tx/"}
 
 
+def newest_first(om):
+    """The offer that came last stands on top, those the site has closed for now at the end (owner 2026-12-30)."""
+    ids = list(om)
+    return sorted(ids, key=lambda k: (bool(om[k].get("_shut")), -ids.index(k)))
+
+
 def _lists(om, stats):
     """The offers as everybody sees them: open, over, coming, and the live figures."""
     show = lambda k: (om.get(k) or {}).get("live") or (om.get(k) or {}).get("paused")  # noqa: E731
@@ -1461,7 +1468,7 @@ def _lists(om, stats):
         "offers": [dict(o, **{"logo": logo_url(k), "done_all": (stats.get(k) or {}).get("n", 0),
                               "workers": (stats.get(k) or {}).get("w", 0),
                               "last": (stats.get(k) or {}).get("last")})
-                   for k, o in om.items() if show(k)],
+                   for k, o in ((k, om[k]) for k in newest_first(om)) if show(k)],
         # the offer that ended last comes first (its last finished task is the newest)
         "ended": [{"id": k, "name": _oname(om, k), "logo": logo_url(k), "done_all": s["n"], "workers": s["w"], "last": s["last"]}
                   for k, s in sorted(stats.items(), key=lambda x: -(x[1]["last"] or 0)) if not show(k)],

@@ -17,4 +17,10 @@ live = lambda: [k for k, o in g["offers_meta"]().items() if o["live"]]
 ok("closed for a while, shares left: paused, never coming soon", soon() == ["wait"] and none_soon(), soon()); ok("only the open one is live", live() == ["open"], live())
 F["upcoming.json"]["closed"].remove("wait"); ok("opens again: live, no longer paused", soon() == [] and sorted(live()) == ["open", "wait"], (soon(), live()))
 F["offerx.json"] = {}; F["upcoming.json"]["closed"].append("wait"); ok("no numbers: nothing breaks", soon() == [])
+# The newest offer stands on top, with minting off by the owner's switch too; those the site closed for now come last (owner 2026-12-30).
+i = s.index("def newest_first"); exec(s[i:s.index("def _lists", i)], g)
+N = [dict(id=k, name=k, live=True, reward_usdt=1, **e) for k, e in dict(old={}, shut1={}, shut2={"mint_off": True}, new={"mint_off": True}).items()]
+json.dump({"offers": N}, open(T + "/offers.json", "w"))
+F["upcoming.json"]["closed"] = ["shut1", "shut2"]; F["offerx.json"] = {k: {"left": 50} for k in ("shut1", "shut2")}
+r = g["newest_first"](g["offers_meta"]()); ok("newest on top, closed ones last", r == ["new", "old", "shut2", "shut1"], r)
 print("FAILED" if bad else "ALL GOOD"); sys.exit(bool(bad))
