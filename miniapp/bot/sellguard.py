@@ -20,6 +20,7 @@ import threading
 import time
 import types
 
+import arrive
 import db
 
 EVERY = 4
@@ -67,6 +68,7 @@ def note(oid, address, h, part=1.0, order=None):
                 order = r[0] if r else None
             c.execute("INSERT OR IGNORE INTO mint_guard(hash,offer,address,reward,at,state,ord)"
                       " VALUES(?,?,?,?,?,'open',?)", (h, oid, str(address).lower(), rw, int(time.time()), order))
+        arrive.mint(oid, address, h)
     except Exception as e:  # noqa: BLE001
         print("sellguard note error", e, flush=True)
 

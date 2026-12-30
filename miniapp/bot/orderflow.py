@@ -471,8 +471,9 @@ class Line:
                     and (v[3] is None or v[3].is_alive()) for o, v in list(Line.COMING.items()))
                 or fed and any(w[0] < oid and now - w[2] < self.HEAD and not w[1]() for w in self.wait))
 
-    def enter(self, oid, ready=None, stop=None, on_pos=None):
-        """True: it is your turn. False: the order was stopped or cancelled, nothing was done."""
+    def enter(self, oid, ready=None, stop=None, on_pos=None, near=None):
+        """True: it is your turn. False: the order was stopped or cancelled, nothing was done.
+        near(places): how many places are before this order's turn, asked at every look (ownorder.Late)."""
         me = [oid, ready or (lambda: True), time.time()]
         Line.TASK[oid] = threading.current_thread()
         with self.L:
@@ -512,6 +513,9 @@ class Line:
                         self.active[oid] = self.last = now
                         return True
                     pos = self.wait.index(me) + 1
+                    free = self.qmax() - len(self.active)
+                if near:
+                    near(pos - max(0, free))
                 if on_pos and pos != shown:
                     shown = pos
                     try:

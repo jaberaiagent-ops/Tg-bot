@@ -116,6 +116,67 @@ def register(pt, offer, address, oid, secs=60):
     return ok, err
 
 
+class Late:
+    """The payer fixes a wallet's rate when it is registered. Registered at the tap, somebody who stood in line for ten
+    minutes while the reward rose got the old one (owner 2026-12-31). So the registration waits until the turn is near:
+    tune.json "late" = so many places before it, -1 = at the tap as before."""
+    NEAR = 4
+    LAST = 240
+
+    def __init__(self, pt, offer, address, oid):
+        import arrive
+        self.a, self.n = (pt, offer, address, oid), arrive.tune("late", self.NEAR)
+        self.L, self.th, self.res = threading.Lock(), None, None
+
+    def _run(self):
+        try:
+            end = time.time() + self.LAST
+            res = register(*self.a)
+            # the site does not answer: people who stood in line for long do not lose their place for that
+            while not res[0] and "unreachable" in str(res[1]) and time.time() < end and orderflow.alive_order(self.a[3]):
+                time.sleep(3)
+                res = register(*self.a)
+            self.res = res
+        except Exception as e:  # noqa: BLE001
+            self.res = (False, "register: %s" % str(e)[:80])
+
+    def first(self):
+        """At the tap: a wallet that belongs to somebody else is told at once, nothing else is asked. (ok, why)"""
+        if self.n < 0:
+            self._run()
+            return self.res
+        try:
+            if self.a[0].others(self.a[1], [self.a[2]]).get(str(self.a[2]).lower()):
+                return False, "partner: locked_other"
+        except Exception as e:  # noqa: BLE001     the registration itself says it later
+            print("ownorder late", str(e)[:100], flush=True)
+        return True, ""
+
+    def near(self, places):
+        """Called by the line. Starts the registration once, never waits for it."""
+        if self.th is None and self.res is None and places <= self.n:
+            self._go()
+
+    def _go(self):
+        with self.L:
+            if self.th is None and self.res is None:
+                self.th = threading.Thread(target=self._run, daemon=True)
+                self.th.start()
+
+    def ready(self):
+        return self.res is not None
+
+    def bad(self):
+        return self.res is not None and not self.res[0]
+
+    def end(self):
+        """The turn has come: (ok, why). Waits only when the registration is still on its way."""
+        if self.res is None:
+            self._go()
+            self.th.join(self.LAST + 75)
+        return self.res or (False, "partner unreachable")
+
+
 # ---- the place in the line, for the app -------------------------------------------------------
 def pace(now):
     """offer -> seconds one place took lately: everybody who left the line counts, minted or not. An order that was
