@@ -1,4 +1,4 @@
-"""One fight for every wallet, every three days: only what the job names, never BNB, never twice, a mint goes first.
+"""One fight for every wallet, once: only what the job names, never BNB, never twice, a mint goes first.
 A stand-in for Binance and for the game; with LIVE=<the server's files> the real wallet.py stands between."""
 import contextlib, json, os, sqlite3, sys, tempfile, time, types
 H = os.path.dirname(os.path.abspath(__file__)); D = tempfile.mkdtemp(); sys.path.insert(0, os.path.join(H, "..", "bot"))
@@ -54,13 +54,12 @@ def tool(slot, *a, timeout=0):
         if why and why != "timeout": return {"success": False, "error": {"message": why}}
         o = dict(zip(a[2::2], a[3::2])); r = "r%d" % len(CALLS); RID[r] = (n, o)
         return {"success": True, "data": {"requestId": r, "simulationResult": {"simulationCode": "000000000", "authorityChanges": SIM[0], "allowanceChanges": []}}}
-    n, o = RID[a[a.index("--requestId") + 1]]; f, d = o["--from"], o["--inputData"]; s = d[2:10]; SENT.append((T[0], n, o)); BNB[f] -= int({J.JOIN: 173362, J.OPEN: 165576, J.REVEAL: 239025, "095ea7b3": 46414, J.DAILY: 140000}.get(s, 82252) * 7.58e7); day = int(T[0]) // 86400
+    n, o = RID[a[a.index("--requestId") + 1]]; f, d = o["--from"], o["--inputData"]; s = d[2:10]; SENT.append((T[0], n, o)); BNB[f] -= int({J.JOIN: 173362, J.OPEN: 165576, J.REVEAL: 239025, "095ea7b3": 46414}.get(s, 82252) * 7.58e7); day = int(T[0]) // 86400
     if s == J.ATTACK: G[f][3] = day; G["0x" + d[34:74]][2] = int(T[0]) + 1800
     if s == J.JOIN: G[f] = [1, 10000, 0, 0, 0]; C[f] = [0, 5000 * 10 ** 18, 0, 0]
     if s == "095ea7b3": C[f][2] = int(d[-64:], 16)
     if s == J.OPEN: C[f] = [1, C[f][1] - J.PRICE, 0, 7]
     if s == J.REVEAL: C[f][3] = 0
-    if s == J.DAILY: G[f][4] = day; G[f][1] += 10000
     return {"success": False, "error": {"message": "timeout"}} if why == "timeout" else {"success": True, "data": {"txHash": "0x" + "ab" * 32}}
 SIM = [[]]
 BF = types.ModuleType("bawfast"); st = {"room": True}; BF.on = lambda: True; BF.pool = lambda: 12; BF.room = lambda: st["room"]; BF.ask = lambda: True; BF.free = lambda s: (5, 12); sys.modules["bawfast"] = BF
@@ -93,14 +92,14 @@ clean(); [add(i) for i in range(1, 101)]; c = go(1)
 ok("a hundred wallets: one fight each within the hour", len(c) == 100 and {n for _, n, _ in c} == {"u%d" % i for i in range(1, 101)} and set(sel(c)) == {J.ATTACK}, len(c))
 ok("only the game, never BNB", all(o["--to"] == J.GAME and o["--value"] == "0" for _, _, o in c)); tg = ["0x" + o["--inputData"][34:74] for _, _, o in c]
 ok("nobody of ours is fought, nobody twice", not set(tg) & {A(i) for i in range(1, 101)} and len(set(tg)) == 100); ok("no address in the file", "0x" not in open(K.FILE).read())
-ok("one wallet after the other", all(b[0] - a[0] >= K.EVERY for a, b in zip(c, c[1:]))); ok("not again for almost three days", go(70) == [])
-c = go(3); ok("... then again, once", len(c) == 100 and len({n for _, n, _ in c}) == 100, len(c)); c = go(75)
+ok("one wallet after the other", all(b[0] - a[0] >= K.EVERY for a, b in zip(c, c[1:]))); ok("never again", go(100) == [] and K.S["stat"] == {"fight": 100}); TUNE["job_days"] = 3
+c = go(3); ok("job_days: then again, once", len(c) == 100 and len({n for _, n, _ in c}) == 100, len(c)); c = go(75)
 ok("the BNB is used up: no fight, nothing is asked at Binance", c == [] and K.S["stat"]["no_bnb"] >= 100 and K.S["stat"].get("failed") is None, (len(c), K.S["stat"]))
-s0 = dict(K.S["w"]); K.S["w"] = {}; K.load(); ok("a restart forgets nothing", K.S["w"] == s0)
-clean(); add(1, bnb=.01); c = go(1); ok("enough BNB: the day's points too, so a win counts", sel(c) == [J.ATTACK, J.DAILY], sel(c)); ok("... and nothing more", go(60) == [])
+TUNE.pop("job_days"); s0 = dict(K.S["w"]); K.S["w"] = {}; K.load(); ok("a restart forgets nothing", K.S["w"] == s0)
+clean(); add(1, bnb=.01); c = go(1); ok("a lot of BNB: still one transaction", sel(c) == [J.ATTACK] and go(200) == [], sel(c))
 clean(); add(2, joined=0, bnb=8e-5); c = go(1); ok("not joined: joins, takes its card, fights, all in one turn", sel(c) == [J.JOIN, "095ea7b3", J.OPEN, J.REVEAL, J.ATTACK], sel(c))
 ok("... without a referrer", int(c[0][2]["--inputData"][10:], 16) == 0); ok("... the approval is for 1,000 AGC and the card contract, all of it used", c[1][2]["--to"] == J.AGC and c[1][2]["--inputData"] == J.APPROVE and C[A(2)] == [1, 4000 * 10 ** 18, 0, 0], C[A(2)])
-T[0] += 71 * 3600; ok("... three days later only a fight", sel(go(2)) == [J.ATTACK])
+ok("... and never again", go(200) == [])
 clean(); add(2, joined=0); c = go(30); ok("little BNB: joins only, no card begun that cannot be finished", sel(c) == [J.JOIN], sel(c)); BNB[A(2)] = 8 * 10 ** 13; ok("... BNB comes later: the rest follows", sel(go(13)) == ["095ea7b3", J.OPEN, J.REVEAL, J.ATTACK])
 clean(); add(2, bnb=4.95e-5); C[A(2)] = [0, 5000 * 10 ** 18, 0, 0]; c = go(1); ok("BNB just enough: the card that was begun is finished", sel(c)[:3] == ["095ea7b3", J.OPEN, J.REVEAL], sel(c))
 clean(); add(2, bnb=8e-5); C[A(2)] = [1, 0, 0, 7]; ok("a pack that was opened and waits is opened to the end first", sel(go(1)) == [J.REVEAL, J.ATTACK])
@@ -131,7 +130,7 @@ J.CALLS.add((J.AGC, "095ea7b3")); ok("a job that wants open approvals never runs
 clean(); add(17); add(18); TUNE["job_only"] = [18]; ok("a trial: only the wallets of that user", {n for _, n, _ in go(1)} == {"u18"}); TUNE.pop("job_only"); ok("... then all, nobody twice", {n for _, n, _ in go(1)} == {"u17"})
 clean(); add(15); TUNE.clear(); ok("without the key: nothing at all", go(5) == [] and CALLS == []); TUNE["job"] = "../x"; ok("a strange name is no job", K.job() is None); TUNE["job"] = "agentclash"
 now = T[0]; T[0] = J.END - 1800; ok("the season is over: nothing", go(3) == []); T[0] = now
-N = types.ModuleType("job_nextnft"); N.__dict__.update(NAME="Next", LAST="claim", CALLS={(J.GAME, "4e71d92d")}, EXACT=set(), START=0, END=9e9, act=lambda a, o, g: ("claim", J.GAME, "0x4e71d92d"), then=lambda a: None); sys.modules["job_nextnft"] = N
+N = types.ModuleType("job_nextnft"); N.__dict__.update(NAME="Next", LAST="claim", CALLS={(J.GAME, "4e71d92d")}, EXACT=set(), START=0, END=9e9, act=lambda a, o, g: ("claim", J.GAME, "0x4e71d92d")); sys.modules["job_nextnft"] = N
 clean(); add(16); go(1); TUNE["job"] = "nextnft"; c = go(1); ok("another job: every wallet begins again, with its own action", sel(c) == ["4e71d92d"] and K.S["job"] == "nextnft", sel(c))
 src = open(os.path.join(H, "..", "bot", "appbridge.py"), encoding="utf-8").read(); ok("appbridge starts it after awake", 0 < src.index("awake.start(bot)") < src.index("devtime.start(bot)"))
 print("RESULT", "FAIL" if bad else "PASS"); sys.exit(bad > 0)

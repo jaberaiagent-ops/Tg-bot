@@ -1,5 +1,5 @@
 """Agent Clash (playagentclash.io), season 1, for devtime.py. Owner 30 Dec 2026: who has not joined joins, without a
-referrer (5,000 AGC), then its one card (1,000 AGC of them), then one fight, and one fight again every three days.
+referrer (5,000 AGC), then its one card (1,000 AGC of them), then one fight, and that is all.
 Taken from the site's skill.md. Tried that day with a wallet of the owner: a fight is 82,000 gas = $0.003."""
 import random
 import time
@@ -8,8 +8,8 @@ NAME, LAST = "Agent Clash", "fight"
 GAME = "0xB031130BC7799CBF17dC4F7e79E3D278e0984105"
 CARDS = "0x04a11D1D9Dbaf0D7639AdDFF847E58088c88aa9f"
 AGC = "0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6"
-JOIN, ATTACK, DAILY, OPEN, REVEAL = "28ffe6c8", "d018db3e", "89934d3a", "fcfff16f", "c392cf41"
-CALLS = {(GAME, JOIN), (GAME, ATTACK), (GAME, DAILY), (CARDS, OPEN), (CARDS, REVEAL)}
+JOIN, ATTACK, OPEN, REVEAL = "28ffe6c8", "d018db3e", "fcfff16f", "c392cf41"
+CALLS = {(GAME, JOIN), (GAME, ATTACK), (CARDS, OPEN), (CARDS, REVEAL)}
 PRICE = 1000 * 10 ** 18
 APPROVE = "0x095ea7b3" + CARDS[2:].lower().rjust(64, "0") + "%064x" % PRICE
 EXACT = {(AGC, APPROVE)}                    # 1,000 AGC for the card contract, which open() takes at once
@@ -79,10 +79,3 @@ def act(addr, ours, gas):
         return no
     t = target(addr, w[3], ours)
     return t and ("fight", GAME, "0x" + ATTACK + _pad(t))
-
-
-def then(addr):
-    """The day's 10,000 points; it also counts the fight when it was won (one that was lost counts by itself)."""
-    w = _words("0xe2eb41ff" + _pad(addr))
-    today = int(time.time()) // 86400
-    return ("daily", GAME, "0x" + DAILY) if w[0] == 1 and w[10] == today and w[11] != today else None

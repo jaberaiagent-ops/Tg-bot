@@ -1,14 +1,14 @@
-"""ডেভেলপার মোড টাইম বাড়ানো (Developer Mode time). One free action on the chain with every connected wallet, every three days (owner 30 Dec 2026): a wallet that works
-keeps its Developer Mode (7 days) and its login. WHAT is done says a small file, job_<name>.py: now the fights of
+"""ডেভেলপার মোড টাইম বাড়ানো (Developer Mode time). ONE action on the chain with every connected wallet, once per project (owner 30 Dec 2026: one fight, one transaction, then no more until
+the next project): a wallet that works keeps its Developer Mode (7 days) and its login. WHAT is done says a small file, job_<name>.py: now the fights of
 Agent Clash, after it another project, e.g. a free NFT claim. tune.json {"job": "agentclash"} switches it on, without
-the key nothing happens. {"job_days": 3} = how often, {"job_skip": [user id]} = this user does not want it,
+the key nothing happens. {"job_days": 3} = again every three days (without it: never again), {"job_skip": [user id]} = this user does not want it,
 {"job_only": [user id]} = for a trial nobody but these.
 awake.py stays on beside it: it carries a wallet over the 48 hours between two actions, and one without BNB for gas.
 
 A job file has: NAME, START, END, LAST (the step that is done once per round), CALLS = {(contract, selector)} that may be
   sent, EXACT = {(contract, whole calldata)}: the only approvals it may give, letter by letter,
   act(addr, ours, gas) -> (step, contract, calldata) that comes next for this wallet, looked up on the chain, None = nothing;
-  gas = how much gas its BNB buys. then(addr) -> the same for a second step after LAST, or None.
+  gas = how much gas its BNB buys.
 
 It shows nothing in the bot or the app (owner 30 Dec: users would fight again and again and lose by it).
 Never: BNB with a call, anything the job does not name, a transfer, an open approval, a wallet with an order, during an offer. What was sent is not sent again, also when no answer came.
@@ -28,7 +28,6 @@ EVERY = 8           # seconds from one wallet to the next: 650 wallets in two to
 STEPS = 8           # so many steps in one turn at most
 LATER = 6 * H       # it did not work: this wallet again after that time
 FAILS, PAUSE = 5, H     # so many wallets in a row that did not work: nobody for an hour
-RICH = 10           # the second step only for a wallet that has ten times its gas
 MONEY = {"095ea7b3", "39509351", "a22cb465", "d505accf", "8fcbaf0c", "a9059cbb", "23b872dd", "42842e0e", "b88d4fde", "f242432a", "2eb2c2d6"}
 S = {"job": "", "w": {}, "stat": {}, "bad": 0, "rest": 0}
 
@@ -78,7 +77,7 @@ def pick(db, now):
     import devmode
     import sesswatch
     t = tune()
-    days, skip = max(1, float(t.get("job_days") or 3)), {str(x) for x in t.get("job_skip") or []}
+    days, skip = float(t.get("job_days") or 0), {str(x) for x in t.get("job_skip") or []}
     only = {str(x) for x in t.get("job_only") or []}
     with db.conn() as c:
         busy = {r[0] for r in c.execute("SELECT DISTINCT lower(address) FROM orders WHERE status IN " + sesswatch.OPEN)}
@@ -88,7 +87,7 @@ def pick(db, now):
         k = (v.get("next", 0), zlib.crc32(addr.encode()))
         if k[0] > now or addr in busy or str(tid) in skip or only and str(tid) not in only or best and best[0] <= k:
             continue
-        if v.get("at", 0) > now - days * DAY or devmode.known(tid, addr) == 0 or not sesswatch._login(slot):
+        if v.get("at") and (not days or v["at"] > now - days * DAY) or devmode.known(tid, addr) == 0 or not sesswatch._login(slot):
             continue
         best = (k, (tid, slot, addr))
     return best and best[1]
@@ -206,13 +205,7 @@ def do(db, j, tid, slot, addr, now):
         S["bad"] = 0
         if what == j.LAST:
             v.update(at=now, next=0, n=v.get("n", 0) + 1)
-            save()                              # before the second step: a restart does not do the first one again
-            if has > RICH * need:
-                time.sleep(4)                   # at least one block later
-                x = j.then(addr)
-                gas = cost(x[1], addr, x[2])[0] if x else 0
-                if gas and not send(db, j, tid, slot, addr, x[1], x[2], gas)[0]:
-                    count(x[0])
+            save()
             return None
         ok = landed(h)
         if ok is None:                          # nobody knows yet: look again later, the chain will say
