@@ -374,6 +374,7 @@ def offers_now():
     """What moves all the time on an open offer page: % left, mint price, BNB extra."""
     if time.time() - _NOW["at"] > 1:
         om = offers_meta()
+        rate_seen(om)
         _NOW.update(at=time.time(), d={
             k: {"left": v.get("left"), "cost": v.get("cost"), "extra": _less(k, v.get("extra"), v.get("xv")),
                 "liq": v.get("liq"), "loss": v.get("loss"), "rw": om[k]["reward"]}
@@ -974,6 +975,64 @@ SENT_SQL = ("CASE WHEN status IN ('running','queued') THEN EXISTS (SELECT 1 FROM
             " AND g.address=lower(orders.address) AND g.at>=orders.created-5) END")
 
 
+HOLD = 1040          # payrate.HOLD: so many seconds the payer keeps the rate it told a wallet, then the public one counts
+_RWH = {"d": None}   # offer -> [[since when, reward shown]], kept over a restart
+
+
+def rate_seen(om, now=None):
+    """Writes down every change of an offer's reward (1 day), so an order's own rate can be told, see own_rate()."""
+    now, d = now or time.time(), _RWH["d"]
+    if d is None:
+        d = _RWH["d"] = {k: v for k, v in _jread("rwhist.json").items() if isinstance(v, list)}
+    new = False
+    for k, o in om.items():
+        if o.get("live") and o.get("reward"):
+            h = d.setdefault(k, [])
+            if not h or h[-1][1] != o["reward"]:
+                h.append([round(now, 1), o["reward"]])
+                d[k], new = [x for i, x in enumerate(h) if i + 1 == len(h) or h[i + 1][0] > now - 86400], True
+    if new:
+        p = os.path.join(SPOOL, "rwhist.json")
+        try:
+            with open(p + ".tmp", "w") as f:
+                json.dump(d, f)
+            os.replace(p + ".tmp", p)
+        except OSError as e:
+            print("rwhist", str(e)[:120], flush=True)
+
+
+def own_rate(offer, since, now=None):
+    """What a waiting order really brings (owner 2026-12-30: the app showed the offer's rate of the moment and paid up to
+    30 cents less). The payer fixes the rate per wallet when its turn comes and never pays more than that; once it is older
+    than HOLD, or not fixed yet, the present one counts. Checked on 458 mints of that day: 451 to the cent."""
+    h = (_RWH["d"] or {}).get(offer) or []
+    if not h:
+        return 0
+    cur = h[-1][1]
+    if not since or (now or time.time()) - since > HOLD:
+        return cur
+    then = [r for t, r in h if t <= since]
+    return min(cur, then[-1]) if then else cur
+
+
+def _own_rates(rows):
+    """order id -> own rate, for orders not minted yet"""
+    open_ = [r for r in rows if r["status"] in ("queued", "pending", "running", "minting") and not r["sell_hash"]]
+    if not open_:
+        return {}
+    rate_seen(offers_meta())
+    since = {}
+    try:
+        with db() as c:
+            for r in open_:
+                x = c.execute("SELECT since FROM mint_rate WHERE offer=? AND address=?",
+                              (r["offer"], str(r["address"] or "").lower())).fetchone()
+                since[r["id"]] = x[0] if x else 0
+    except sqlite3.Error:       # table not there: the present rate for all
+        pass
+    return {r["id"]: own_rate(r["offer"], since.get(r["id"])) for r in open_}
+
+
 def _recent_rows(c, tid, n=20):
     """This user's orders of the last 30 minutes, so the app can follow a mint it started. By the last change: one that
     ended after a longer wait vanished from here, and its user never learned why (28 Dec 2026)."""
@@ -985,10 +1044,12 @@ def _recent_rows(c, tid, n=20):
 
 
 def _recent_out(rows, paid):
+    own = _own_rates(rows)
     return [{"id": r["id"], "offer": r["offer"], "status": r["status"], "step": r["step"] or "",
              "addr": (r["address"] or "").lower(), "at": r["created"], "pre": bool(r["pre"]), "sent": r["sent"],
              "err": _uerr(r["err"]) if r["status"] == "failed" else "",
              "reward": round(paid.get(str(r["mint_hash"] or "").lower(), 0.0), 4),
+             **({"exp": own[r["id"]]} if own.get(r["id"]) else {}),
              "mint": r["mint_hash"] if r["status"] in PAID else None,
              "sell": r["sell_hash"] if r["status"] == "done" else None,
              # set by the bot once both transactions were checked on BNB Chain

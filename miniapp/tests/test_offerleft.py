@@ -41,6 +41,7 @@ MK.update(px=400.0, out=.005); A._offx(bot); ok("in the file the app reads", (rd
 # server
 s = open(os.path.join(H, "..", "server", "server.py"), encoding="utf-8").read()
 g = {"time": time, "offers_meta": lambda: {"a": {"live": True, "reward": 3.0}, "b": {"live": False, "reward": 1.0}}, "_jread": lambda n: {"a": {"left": 50, "cost": .005, "extra": .0004, "xv": 2, "at": 1, "liq": 4000, "loss": .61}, "b": {"left": 1}, "c": 5}, "GAS_KEEP": .00025, "_NOW": {"at": 0, "d": {}}}
+g["rate_seen"] = lambda om: None
 i = s.index("def offers_now"); exec(s[i:s.index("_VAULT =", i)], g); i = s.index("def _less"); exec(s[i:s.index("\n\n\n", i)], g)
 ok("server gives live offers only", g["offers_now"]() == {"a": {"left": 50, "cost": .005, "extra": .0004, "liq": 4000, "loss": .61, "rw": 3.0}}, g["offers_now"]())
 print("FAILED" if bad else "ALL GOOD"); sys.exit(bool(bad))
