@@ -9,8 +9,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 A = "/opt/data/agentbot/"
 KEEP = "/opt/data/backups/"
-SAVED, SENT = KEEP + "signin.json", KEEP + "signin_sent.txt"
-DAYS = {"48h": "২", "7d": "৭", "30d": "৩০", "90d": "৯০"}
+SAVED, SENT = KEEP + "signin.json", KEEP + "signin_sent_%s.txt" % time.strftime("%Y%m%d")    # once a day at most
+DAYS = {"12h": "১২ ঘণ্টা", "24h": "১ দিন", "48h": "২ দিন", "7d": "৭ দিন", "30d": "৩০ দিন", "90d": "৯০ দিন"}
 MONTH = "জানুয়ারি ফেব্রুয়ারি মার্চ এপ্রিল মে জুন জুলাই আগস্ট সেপ্টেম্বর অক্টোবর নভেম্বর ডিসেম্বর".split()
 bn = lambda s: str(s).translate(str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯"))
 
@@ -31,14 +31,18 @@ def when(ts, now):
 def text(rows, now):
     """rows: [(number, address, setting, end)]"""
     rows = sorted(rows, key=lambda r: (r[3], r[0]))
-    out = ["⏰ <b>আপনার ওয়ালেট কতদিন কানেক্ট থাকবে</b>", ""]
+    out = ["⏰ <b>আপনার %sটা ওয়ালেট ডিসকানেক্ট হয়ে যাবে</b>" % bn(len(rows)), "", "কোনটা কখন (বাংলাদেশ সময়):"]
     for no, a, d, end in rows[:50]:
-        out.append("%s <b>Wallet %d</b> (…%s): %s পর্যন্ত · এখন %s দিন দেওয়া" % ("🔴" if end - now < 172800 else "🟡", no, a[-4:], when(end, now), DAYS[d]))
+        out.append("%s <b>Wallet %d</b> (…%s): <b>%s</b> · দেওয়া আছে %s" % ("🔴" if end - now < 604800 else "🟡", no, a[-4:], when(end, now), DAYS[d]))
     if len(rows) > 50:
         out.append("আরও %sটা" % bn(len(rows) - 50))
-    return "\n".join(out + ["", "এই সময়ের পর Binance নিজেই ওয়ালেট ডিসকানেক্ট করে দেবে। বট করে না।", "",
-        "<b>এখনই এটা করুন:</b>", "Binance → Wallet → Agentic Wallet → উপরে ডান কোণার ⚙️ → Max Sign-In Duration → <b>365 days</b>", "",
-        "এরপরও কেটে গেলে অ্যাপে এসে আবার একবার কানেক্ট করে নিন।"])
+    return "\n".join(out + ["", "এই সময়ে Binance নিজেই ডিসকানেক্ট করে দেয়, বট করে না।", "",
+        "<b>তাই এখনই ৩৬৫ দিন করে নিন:</b>",
+        "১. Binance অ্যাপে <b>Wallet → Agentic Wallet</b> খুলুন",
+        "২. উপরে ডান কোণার ⚙️ <b>সেটিংসে</b> চাপুন",
+        "৩. <b>Max Sign-In Duration</b>-এ গিয়ে <b>365 days</b> দিন",
+        "৪. উপরের প্রতিটা ওয়ালেটে আলাদা করে এটা করুন", "",
+        "আবার কানেক্ট করতে হবে না। তবে আগেই কেটে গেলে অ্যাপে এসে একবার কানেক্ট করে নিন।"])
 
 
 def ro():
@@ -80,7 +84,7 @@ def gather():
     ok = [(w[0], w[2], d["maxSigninDuration"], ts(d["signInMaxTime"]), w[3] or 0) for w, d in R if isinstance(d, dict) and d.get("signInMaxTime")]
     C = collections.Counter
     print("SG1 wallets", len(W), "answers", len(ok), "other", C(d for w, d in R if not isinstance(d, dict)), "settings", C(o[2] for o in ok))
-    for k in ("48h", "7d", "30d", "90d", "365d"):
+    for k in ("12h", "48h", "7d", "30d", "90d", "365d"):
         L = sorted((o[3] - o[4]) / 86400 for o in ok if o[2] == k)
         if L:
             print("SG1", k, "end minus connected, days", [round(L[int((len(L) - 1) * p)], 2) for p in (0, .1, .5, .9, 1)],
