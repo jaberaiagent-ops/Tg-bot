@@ -374,53 +374,60 @@ def _with_name(c, q, key):
 GREEN, INK, MUTE, LINE = (38, 208, 112), (245, 247, 246), (140, 152, 147), (44, 56, 51)
 RED = (255, 92, 92)
 S, W, H = 2, 1080, 480           # low and wide: a small card in the chat
+# A withdrawal is sky blue, a finished task green: seen at a glance which is which (owner 2026-12-30)
+SKY = {"from": (0, 104, 196), "to": (20, 176, 240), "tag": (255, 255, 255), "on": (0, 84, 164), "soft": (222, 242, 255),
+       "net": (255, 240, 150), "line": (110, 200, 245)}
 
 
-def _sheet(tag):
-    """The dark card with the name and the green tag: (picture, pen, font(), text())."""
+def _sheet(tag, sky=None):
+    """The dark card with the name and the green tag, or the sky blue one: (picture, pen, font(), text())."""
     from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
     def F(n, s):
         return ImageFont.truetype(os.path.join(HERE, "fonts", n + ".otf"), s)
-    im = Image.new("RGB", (W * S, H * S), (8, 13, 11))
-    gl = Image.new("L", (W // 4, H // 4), 0)      # one soft green light behind the amount
-    ImageDraw.Draw(gl).ellipse((-40, -20, 190, 95), fill=120)
-    gl = gl.filter(ImageFilter.GaussianBlur(34)).resize(im.size, Image.BICUBIC)
-    im.paste(Image.new("RGB", im.size, (16, 122, 66)), (0, 0), gl)
+    im = Image.new("RGB", (W * S, H * S), sky["from"] if sky else (8, 13, 11))
+    if sky:                                       # from left to right a little lighter
+        gl = Image.linear_gradient("L").rotate(90, expand=True).resize(im.size, Image.BICUBIC)
+    else:
+        gl = Image.new("L", (W // 4, H // 4), 0)  # one soft green light behind the amount
+        ImageDraw.Draw(gl).ellipse((-40, -20, 190, 95), fill=120)
+        gl = gl.filter(ImageFilter.GaussianBlur(34)).resize(im.size, Image.BICUBIC)
+    im.paste(Image.new("RGB", im.size, sky["to"] if sky else (16, 122, 66)), (0, 0), gl)
     g = ImageDraw.Draw(im)
 
     def T(x, y, t, f, c, a="lm"):
         g.text((x * S, y * S), t, font=f, fill=c, anchor=a)
     L, R = 60, W - 60
     T(L, 74, "Vondo Pay", F("InterDisplay-Bold", 42 * S), INK)
+    on = sky["on"] if sky else (4, 28, 14)
     f = F("Inter-SemiBold", 28 * S)
     w = g.textlength(tag, font=f) / S
-    g.rounded_rectangle(((R - w - 84) * S, 44 * S, R * S, 104 * S), 30 * S, fill=GREEN)
+    g.rounded_rectangle(((R - w - 84) * S, 44 * S, R * S, 104 * S), 30 * S, fill=sky["tag"] if sky else GREEN)
     cx = R - w - 54
-    g.line([(p * S, q * S) for p, q in ((cx, 75), (cx + 8, 83), (cx + 23, 66))], fill=(4, 28, 14), width=5 * S, joint="curve")
-    T(R - 24, 74, tag, f, (4, 28, 14), "rm")
+    g.line([(p * S, q * S) for p, q in ((cx, 75), (cx + 8, 83), (cx + 23, 66))], fill=on, width=5 * S, joint="curve")
+    T(R - 24, 74, tag, f, on, "rm")
     return im, g, F, T
 
 
 def render(path, d):
     """d: amount, name, wallet, time."""
-    im, g, F, T = _sheet("Paid")
+    im, g, F, T = _sheet("Paid", SKY)
     L, R = 60, W - 60
     amt, size = "$%.2f" % float(d["amount"]), 168
     while size > 60 and g.textlength(amt, font=F("InterDisplay-ExtraBold", size * S)) > 640 * S:
         size -= 6
     T(L - 6, 292, amt, F("InterDisplay-ExtraBold", size * S), INK, "ls")
-    T(R, 222, "Withdrawal sent", F("Inter-Medium", 32 * S), MUTE, "rm")
-    T(R, 270, "USDT \u00b7 BNB Chain", F("Inter-SemiBold", 32 * S), GREEN, "rm")
-    g.line((L * S, 352 * S, R * S, 352 * S), fill=LINE, width=2 * S)
+    T(R, 222, "Withdrawal sent", F("Inter-SemiBold", 32 * S), INK, "rm")
+    T(R, 270, "USDT \u00b7 BNB Chain", F("Inter-SemiBold", 32 * S), SKY["net"], "rm")
+    g.line((L * S, 352 * S, R * S, 352 * S), fill=SKY["line"], width=2 * S)
     f, z = F("Inter-Medium", 30 * S), 36
     room = (R - L) * S - g.textlength(d["wallet"], font=f) - g.textlength(d["time"], font=f) - 100 * S
     while z > 16 and g.textlength(d["name"], font=F("InterDisplay-Bold", z * S)) > room:
         z -= 1
     T(L, 414, d["name"], F("InterDisplay-Bold", z * S), INK)
-    T(R, 414, d["time"], f, MUTE, "rm")
+    T(R, 414, d["time"], f, SKY["soft"], "rm")
     x = R - g.textlength(d["time"], font=f) / S - 40
-    T(x, 414, d["wallet"], f, MUTE, "rm")
+    T(x, 414, d["wallet"], f, SKY["soft"], "rm")
     return _save(im, path)
 
 
