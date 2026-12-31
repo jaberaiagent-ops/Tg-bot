@@ -17,6 +17,8 @@ const txt=p=>p.evaluate(()=>document.body.innerText);
  ok('no signs an iPhone before iOS 13.4 cannot read',!/[\w)\]]\?\?[^?]|[\w)\]]\?\.[a-zA-Z_[(]|\?\?=|\|\|=|&&=|\.replaceAll\(|\.at\(|\(\?<[=!]/.test(js),js.match(/.{30}([\w)\]]\?\?[^?]|[\w)\]]\?\.[a-zA-Z_[(]|\.replaceAll\(|\.at\().{20}/));
  ok('no short form "inset" (iOS before 14.5: a sheet without size)',!/inset:/.test(HTML));
  let p=await open(b,HTML),t=await txt(p);ok('a normal phone: the app, nothing said, nothing told',/4\.10/.test(t)&&!p.told.length&&!await p.$('#vpold'),[t.slice(0,200),p.told]);
+ ok('the opening goes as soon as the data is there',!await p.$('#vld'));
+ {const q=await open(b,HTML.replace('function bootGo(){','function bootGo(){return;'),'en');ok('the opening: logo and name, small, over the whole page',await q.evaluate(()=>{const v=document.getElementById('vld').getBoundingClientRect(),l=document.querySelector('.vll').getBoundingClientRect();return v.top===0&&l.width<=100&&l.width>60&&document.querySelectorAll('.vlt').length===8}));await q.close()}
  p.code=401;p.me={ok:false,err:'auth'};await p.evaluate(()=>reload().catch(()=>{}));await p.waitForTimeout(200);t=await txt(p);
  ok('open for more than a day: told to open it again, not "slow" for ever',/আবার খুলুন/.test(t)&&!/ধীর/.test(t),t);if(DIR)await p.screenshot({path:DIR+'/relog_bn.png'});
  await p.click('#main .btn');ok('... the button closes the app',await p.evaluate(()=>window.CLOSED)===1);
