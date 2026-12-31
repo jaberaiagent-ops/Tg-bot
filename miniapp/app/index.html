@@ -524,14 +524,14 @@ let soR=0;setInterval(()=>{let hit=false;document.querySelectorAll("[data-so]").
 /* 1 as usual, 2 half as often, 3 a third: the server says so while the mints need the machine. The progress of a running task does not follow it. */
 let SLW=1;let upV=null,upN=0;setInterval(()=>{if(!LIVE||document.hidden)return;const soon=OFFERS.some(o=>o.st==="soon"||o.pz)||cur&&cur.st==="live"&&!$("sheet").hidden;if(++upN%((soon?1:4)*SLW))return;
  fetch(API.replace(/me$/,"up")).then(r=>r.json()).then(async d=>{if(!d||!d.v)throw 0;netOk();SLW=Math.min(3,Math.max(1,d.s|0));offNow(d.x);waitNow(d.w);const was=upV;upV=d.v;if(was===null||was===d.v)return;await new Promise(z=>setTimeout(z,Math.random()*4000*SLW));/* not every phone in the same second */const typing=/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"");
-  newList(typing).then(()=>{if(cur&&cur.st==="live"&&!$("sheet").hidden){const n=OFFERS.find(x=>x.id===cur.id);if(n&&(!!n.pz!==!!cur.pz||!!n.mo!==!!cur.mo)){cur.pz=n.pz;cur.mo=n.mo;drawSheet()}}if(cur&&cur.st==="soon"&&!$("sheet").hidden){const n=OFFERS.find(x=>x.id===cur.id);if(n)openOffer(n.id,n.st==="soon")}}).catch(()=>{})}).catch(()=>netBad())},3000);
+  newList(typing).then(()=>{if(cur&&cur.st==="live"&&!$("sheet").hidden){const n=OFFERS.find(x=>x.id===cur.id);if(n&&(!!n.pz!==!!cur.pz||!!n.mo!==!!cur.mo||!!n.er!==!!cur.er)){cur.pz=n.pz;cur.mo=n.mo;cur.er=n.er;drawSheet()}}if(cur&&cur.st==="soon"&&!$("sheet").hidden){const n=OFFERS.find(x=>x.id===cur.id);if(n)openOffer(n.id,n.st==="soon")}}).catch(()=>{})}).catch(()=>netBad())},3000);
 /* near(o): about to open (its first sale runs, or it has a time): such a one stands above the live offers */
 const near=o=>o.st==="soon"&&!!(o.at||o.w&&o.w.need);
 function soonHome(top){const L=VIS().filter(o=>o.st==="soon"&&near(o)===!!top);return L.length?`<h2>${t("soup")}</h2>${L.slice(0,3).map(o=>offerCard(o)).join("")}`:""}
 // An offer that was open and is closed for a while: it stays with the live ones, only the start is off.
 const PZT={en:{pz:"Paused",pzn:"Paused for a short while. It opens again by itself."},bn:{pz:"সাময়িক বন্ধ",pzn:"অল্প সময়ের জন্য বন্ধ আছে। খুললে নিজে থেকেই চালু হবে।"},zh:{pz:"暂停中",pzn:"暂时关闭，恢复后会自动开放。"}};for(const l in PZT)Object.assign(T[l],PZT[l]);
 // The owner has not put Mint + Sell on for this offer (yet).
-const MOT={en:"Minting is not open yet. It will be opened here.",bn:"মিন্ট এখনো চালু হয়নি। চালু হলে এখানেই করতে পারবেন।",zh:"铸造尚未开放，开放后即可在此进行。"},pzT=o=>o.mo?"⏸ "+t("mof"):t("pz"),pzN=o=>o.mo?MOT[S.lang]||MOT.en:t("pzn");
+const ERT={en:"The pool is not open yet. You mint now and get the reward; your shares are sold by themselves when the pool opens. The price at that moment is not known, the sale can bring less than the mint cost.",bn:"পুল এখনো খোলেনি। এখন মিন্ট করলে রিওয়ার্ড পাবেন, আর শেয়ার পুল খোলার সাথে সাথে নিজে সেল হবে। তখনকার দাম আগে জানা যায় না, মিন্টের খরচের চেয়ে কম আসতে পারে।",zh:"资金池尚未开放。现在铸造可获得奖励，开池后份额自动卖出。届时价格未知，卖出所得可能低于铸造成本。"};const MOT={en:"Minting is not open yet. It will be opened here.",bn:"মিন্ট এখনো চালু হয়নি। চালু হলে এখানেই করতে পারবেন।",zh:"铸造尚未开放，开放后即可在此进行。"},pzT=o=>o.mo?"⏸ "+t("mof"):t("pz"),pzN=o=>o.mo?MOT[S.lang]||MOT.en:t("pzn");
 function pill(o){return o.pz?`<span class="pill soon">${pzT(o)}</span>`:`<span class="pill ${o.st}">${o.st==="live"?t("live"):o.st==="soon"?t("soon"):t("ended")}</span>`}
 const nTasks=n=>(n||0).toLocaleString()+" "+(S.lang==="en"&&n===1?"task":t("tasks"));
 function offerCard(o,full){
@@ -663,7 +663,7 @@ function drawSheet(){
   (o.mine?`<div class="list">${RECS.map((r,i)=>r.id===o.id?recRow(i):"").join("")}</div>`:`<p class="note">${t("none")}</p>`);
  }else if(seg==="board"){h+=obBoard(o,E);
  }else{
-  if(LIVE&&pick==="ask")dvNeed();h+=pick==="trk"?trkView():pick==="dev"&&WAL[dvI]?dvView(WAL[dvI]):offerInfo(o)+(o.pz?`<button class="btn y sm" disabled><i class="pz"></i>${o.mo?t("mof"):t("pz")}</button><p class="note" style="color:#d97706">${pzN(o)}</p>`:dvAll()?`<button class="btn sm" style="background:var(--card);border:1px solid #d97706;color:#d97706" data-dev="${WAL.indexOf(dvOff()[0])}">⚠ ${t("devt")}</button><p class="note" style="color:#d97706">${t("dev1")}</p>`:`<button class="btn y sm" data-act="ask">${t("start")}</button>`)+`<div id="ofr">${ofRun(o)}</div>`+`<p class="note">${t("disc")}</p>`;
+  if(LIVE&&pick==="ask")dvNeed();h+=pick==="trk"?trkView():pick==="dev"&&WAL[dvI]?dvView(WAL[dvI]):offerInfo(o)+(o.er&&!o.pz?`<p class="note" style="color:#d97706">${ERT[S.lang]||ERT.en}</p>`:"")+(o.pz?`<button class="btn y sm" disabled><i class="pz"></i>${o.mo?t("mof"):t("pz")}</button><p class="note" style="color:#d97706">${pzN(o)}</p>`:dvAll()?`<button class="btn sm" style="background:var(--card);border:1px solid #d97706;color:#d97706" data-dev="${WAL.indexOf(dvOff()[0])}">⚠ ${t("devt")}</button><p class="note" style="color:#d97706">${t("dev1")}</p>`:`<button class="btn y sm" data-act="ask">${t("start")}</button>`)+`<div id="ofr">${ofRun(o)}</div>`+`<p class="note">${t("disc")}</p>`;
  }
  $("sbody").innerHTML=h;mwDraw()}
 /* Mint + Sell: the wallets come up from below, like at a transfer; each one says whether it can do this offer. */
@@ -1292,15 +1292,15 @@ function admWd(id,pay){const w=(ADM.open||[]).find(x=>String(x.id)===String(id))
  admAsk(at(pay?"cfp":"cfc").replace("{id}",w.id).replace("{a}",usd(w.amt)),()=>admSend({kind:"awd",id:w.id,do:pay?"ok":"no"}))}
 function admOf(id){const o=(ADM.offers||[]).find(x=>x.id===id);if(!o)return;
  admAsk(at("cfo").replace("{o}",o.name).replace("{s}",at(o.on?"off":"on")),()=>admSend({kind:"aof",offer:o.id,on:!o.on}))}
-const MSW={en:{m:"Mint + Sell",s:"Show",q:"{o}: turn Mint + Sell {s}?",w:"Not open yet. Turned on now, minting starts by itself when it opens.",n:"Shown to users. New code is needed before it can be minted: tell Claude.",a:"New offer, Mint + Sell is off",p:"Profit after mint + sell now ≈ "},
-bn:{m:"মিন্ট+সেল",s:"দেখানো",q:"{o}: মিন্ট+সেল {s} করবেন?",w:"এখনো খোলেনি। এখন চালু করলে খোলার সাথে সাথে মিন্ট শুরু হবে।",n:"ইউজাররা দেখছে। মিন্ট করাতে নতুন কোড লাগবে: Claude-কে বলুন।",a:"নতুন অফার, মিন্ট+সেল বন্ধ আছে",p:"মিন্ট+সেলের পর এখন থাকে ≈ "},
-zh:{m:"铸造+卖出",s:"显示",q:"{o}：{s}铸造+卖出？",w:"尚未开放。现在开启，开放后自动开始铸造。",n:"用户可见。需要新代码才能铸造：请告诉 Claude。",a:"新任务，铸造+卖出已关闭",p:"铸造+卖出后目前约剩 "}},ms=k=>(MSW[S.lang]||MSW.en)[k];
+const MSW={en:{m:"Mint + Sell",s:"Show",q:"{o}: turn Mint + Sell {s}?",w:"The bot turns it on by itself when the pool opens. Turned on now, minting starts before the pool and the shares are sold when it opens.",e:"The pool is not open yet. Shares minted now are sold when it opens.",n:"Shown to users. New code is needed before it can be minted: tell Claude.",v:"Coming: the bot opens it with the pool",a:"New offer, Mint + Sell is off",p:"Profit after mint + sell now ≈ "},
+bn:{m:"মিন্ট+সেল",s:"দেখানো",q:"{o}: মিন্ট+সেল {s} করবেন?",w:"পুল খুললে বট নিজেই চালু করবে। এখন চালু করলে পুলের আগেই মিন্ট শুরু হবে, শেয়ার সেল হবে পুল খুললে।",e:"পুল এখনো খোলেনি। এখনকার মিন্টের শেয়ার পুল খুললে সেল হবে।",n:"ইউজাররা দেখছে। মিন্ট করাতে নতুন কোড লাগবে: Claude-কে বলুন।",v:"আসছে: পুল খুললে বট নিজেই চালু করবে",a:"নতুন অফার, মিন্ট+সেল বন্ধ আছে",p:"মিন্ট+সেলের পর এখন থাকে ≈ "},
+zh:{m:"铸造+卖出",s:"显示",q:"{o}：{s}铸造+卖出？",w:"资金池开放时机器人会自动开启。现在开启则在开池前铸造，开池后自动卖出。",e:"资金池尚未开放。现在铸造的份额将在开池后卖出。",n:"用户可见。需要新代码才能铸造：请告诉 Claude。",v:"即将开放：开池时机器人自动开启",a:"新任务，铸造+卖出已关闭",p:"铸造+卖出后目前约剩 "}},ms=k=>(MSW[S.lang]||MSW.en)[k];
 function admMint(id){const o=(ADM.offers||[]).find(x=>x.id===id);if(!o||!o.can)return;const on=!o.mint;
  admAsk(ms("q").replace("{o}",o.name).replace("{s}",at(on?"on":"off")),()=>actPost({kind:"amint",offer:o.id,on}).then(d=>{if(d&&d.ok){toast(ms("m")+": "+at(on?"on":"off"));reload()}else toast(aErr("x"))}).catch(()=>toast(aErr("x"))))}
 function admOffer(o,i){const x=OFX[o.id],p=x&&typeof x.loss==="number"?o.reward-x.loss:null;
  return `<div class="aor ao2"><div class="top"><div class="tok" style="background:${COLS[i%COLS.length]}">${lgo({name:esc(o.name),logo:o.logo||""})}</div><div class="mid"><b>${esc(o.name)}</b><small>${o.reward?`<em>${usd(o.reward)}</em>`:""}${o.wait?" · "+t("soont"):o.on?"":" · "+t("offof")}</small></div></div>
  ${p==null?"":`<p>${ms("p")}<b class="${p<0?"neg2":"pos"}">${sgn(Math.round(p*100)/100)}</b></p>`}<div class="sw"><span>${ms("m")}</span><button class="tg" data-mint="${esc(o.id)}" aria-pressed="${o.mint&&o.can}" ${o.can?"":"disabled"} aria-label="${ms("m")}"></button></div>
- ${o.can?o.wait?`<p>${ms("w")}</p>`:"":`<p>${ms("n")}</p>`}${o.wait?"":`<div class="sw"><span>${ms("s")}</span><button class="tg" data-tog="${esc(o.id)}" aria-pressed="${o.on}" aria-label="${ms("s")}"></button></div>`}</div>`}
+ ${o.can?o.wait?`<p>${ms("w")}</p>`:o.early?`<p>${ms("e")}</p>`:"":`<p>${ms("n")}</p>`}${o.wait?"":`<div class="sw"><span>${ms("s")}</span><button class="tg" data-tog="${esc(o.id)}" aria-pressed="${o.on}" aria-label="${ms("s")}"></button></div>`}</div>`}
 function admWs(){const on=!!ADM.wdoff;admAsk(at("wsq").replace("{s}",at(on?"on":"off")),()=>actPost({kind:"awdsw",on}).then(d=>{if(d&&d.ok){toast(at(d.off?"wsof":"wson"));reload()}else toast(aErr("x"))}).catch(()=>toast(aErr("x"))))}
 function admPause(){admAsk(at(ADM.paused?"resb":"pausb")+"?",()=>admSend({kind:"apause",on:!ADM.paused}))}
 function payAdmin(A,V,P,ps){const sh=a=>a?esc(a.slice(0,6)+"…"+a.slice(-4)):"—";let h="";
@@ -1331,7 +1331,7 @@ function liveAdmin(){const A=ADM||{},sg=S.aseg||"ov",P=A.open||[],D=A.recent||[]
   h+=`${A.paused?`<p class="note" style="color:var(--warn);text-align:left">⏸ ${at("paused")}</p>`:""}<div id="arun">${admRun((A.live||{}).run)}</div><div id="alife">${admLife((A.live||{}).life)}</div><div class="tiles"><button data-aseg="wd"><b style="color:#f59e0b">${P.length} · ${usd(P.reduce((a,w)=>a+w.amt,0))}</b><span>${t("pendsum")} ›</span></button><button data-aseg="us"><b>${(A.users||0).toLocaleString()}</b><span>${t("users")} ›</span></button>
   <div><b>${A.tasks_today||0}</b><span>${at("tdy")}</span></div><div><b>${A.workers_today||0}</b><span>${at("wkr")}</span></div>
   <button data-aseg="of"><b style="color:#16c060">${on}</b><span>${t("liveof")} ›</span></button><button data-aseg="of"><b>${(A.offers||[]).length-on}</b><span>${t("offof")} ›</span></button></div>
-  ${(A.offers||[]).filter(o=>o.on&&!o.mint).slice(0,5).map(o=>`<button class="lvc secb" data-aseg="of">${ico("offers")}<span><b>${esc(o.name)}</b><small>${ms(o.can?"a":"n")}</small></span><i>›</i></button>`).join("")}
+  ${(A.offers||[]).filter(o=>o.on&&!o.mint).slice(0,5).map(o=>`<button class="lvc secb" data-aseg="of">${ico("offers")}<span><b>${esc(o.name)}</b><small>${ms(o.can?o.wait?"v":"a":"n")}</small></span><i>›</i></button>`).join("")}
   <button class="lvc secb" data-aseg="sec">${ico("shield")}<span><b>${at("sec")}</b><small>${at("secn")}</small></span><i>›</i></button>
   <button class="btn ${A.paused?"y":""} sm" data-act="apause" style="margin:6px 0 14px">${at(A.paused?"resb":"pausb")}</button>
   <div class="aor"><div class="mid"><b>${at("wsw")}</b><small>${at("wsn")}</small></div><button class="tg" data-act="awdsw" aria-pressed="${!A.wdoff}" aria-label="on/off"></button></div>
@@ -1381,7 +1381,7 @@ function applyLive(d,keep){LIVE=true;D0=d;RUN=d.running||[];S.om=d.omax||1;aiAdd
  d.wallets.forEach(w=>{if(w.dev!=null)delete DEV[(w.full||"").toLowerCase()]});
  
  OFFERS.splice(0,OFFERS.length);
- d.offers.forEach((o,i)=>OFFERS.push({id:o.id,name:esc(o.name),logo:o.logo||"",c:COLS[i%COLS.length],st:"live",pz:o.paused?1:0,mo:o.moff?1:0,prate:o.reward,earn:o.reward,bnb:String(o.cost_bnb==null?"—":o.cost_bnb),done:o.minted||0,cap:o.slots_total||1,noSupply:!o.slots_total}));
+ d.offers.forEach((o,i)=>OFFERS.push({id:o.id,name:esc(o.name),logo:o.logo||"",c:COLS[i%COLS.length],st:"live",pz:o.paused?1:0,mo:o.moff?1:0,er:o.early?1:0,prate:o.reward,earn:o.reward,bnb:String(o.cost_bnb==null?"—":o.cost_bnb),done:o.minted||0,cap:o.slots_total||1,noSupply:!o.slots_total}));
  ELC=d.elig||{};OFX=d.offx||{};REC=d.recent||[];OFFERS.forEach(o=>{if(o.earn>0)o.earn=rwOwn(o.id,o.earn);const x=OFX[o.id];if(x&&x.cost>0)o.bnb=x.cost.toFixed(4);else if(!x&&o.noSupply)o.bnb="…"});
  (d.upcoming||[]).forEach((o,i)=>OFFERS.push({id:o.id,name:esc(o.name),logo:o.logo||"",c:COLS[(i+1)%COLS.length],st:"soon",at:o.at?o.at*1000:0,w:o.w||null}));
  d.ended.forEach((o,i)=>{const mine=d.tasks.filter(x=>x.offer===o.id);OFFERS.push({id:o.id,name:esc(o.name),logo:o.logo||"",c:COLS[(i+3)%COLS.length],st:"end",earn:mine.length?mine.reduce((a,x)=>a+x.reward,0)/mine.length:0,date:o.last?dstr(o.last):"",mine:mine.length,tasks:o.done_all,workers:o.workers})});

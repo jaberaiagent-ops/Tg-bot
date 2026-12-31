@@ -38,7 +38,7 @@ tc=[];W.upcoming.touch=lambda i,c:tc.append((now[0],c["total_minted"]));t=now[0]
 C.update(orders_closed=True,total_minted=10000);go(6);ok("stop between first sale and pool: not live","new" not in OFF)
 C.update(orders_closed=False,sale_opened=True);t=now[0]
 while "new" not in OFF and now[0]-t<30: now[0]+=.4;w.step()
-ok("pool open: live within 4 s, the rate read twice",1.4<=now[0]-t<=4,now[0]-t);print("  took %.1fs"%(now[0]-t))
+ok("pool open: live within 4 s, the rate read twice",.7<=now[0]-t<=4,now[0]-t);print("  took %.1fs"%(now[0]-t))
 go(10);f=len(feeds);C["unit_usdt"]=0.1;t=now[0]
 while not syncs and now[0]-t<30: now[0]+=.4;w.step()
 ok("rate drops: followed within 4 s",now[0]-t<=3.7 and put[-1][1]==0.1,now[0]-t)

@@ -293,6 +293,8 @@ def offers_meta():
             out[o["id"]]["paused"] = True
         if o.get("mint_off") and out[o["id"]]["_on"] and not out[o["id"]]["_ended"]:    # the owner's switch (bot/mintsw.py)
             out[o["id"]].update(live=False, paused=True, moff=1)
+        if o.get("early"):          # opened by the owner before its pool: sold when the pool opens
+            out[o["id"]]["early"] = 1
     return out
 
 
@@ -352,7 +354,7 @@ def offers_version():
     filled the memory every time the reward moved (2026-12-27)."""
     if time.time() - _UPV["at"] > 1:
         om = offers_meta()
-        rows = sorted((k, o["live"], bool(o.get("paused")), bool(o.get("moff"))) for k, o in om.items() if o["_on"] or o["_soon"])
+        rows = sorted((k, o["live"], bool(o.get("paused")), bool(o.get("moff")), bool(o.get("early"))) for k, o in om.items() if o["_on"] or o["_soon"])
         up = upcoming(om)
         soon = [(r["id"], r["at"]) for r in up]
         _UPV.update(at=time.time(), w={r["id"]: r["w"] for r in up if r["w"]}, v=hashlib.sha256(repr((rows, soon)).encode()).hexdigest()[:12])
@@ -441,7 +443,7 @@ def admin_data():
                            " GROUP BY l.tg_id HAVING b>0.0049 ORDER BY b DESC LIMIT 300"):
             ub.append({"tg": r[0], "bal": round(float(r[1]), 4), "user": r[2] or str(r[0]), "un": r[3] or ""})
         utot = float(c.execute("SELECT COALESCE(SUM(delta),0) FROM ledger WHERE status!='void'").fetchone()[0] or 0)
-    offers = [{"id": k, "name": o["name"], "reward": o["reward"], "on": o["_on"], "logo": logo_url(k), "mint": not o.get("moff"), "can": True}
+    offers = [{"id": k, "name": o["name"], "reward": o["reward"], "on": o["_on"], "logo": logo_url(k), "mint": not o.get("moff"), "can": True, "early": o.get("early")}
               for k, o in om.items() if not o["_ended"] and not o["_soon"]]
     can, yes = {str(r.get("id")) for r in _feed().get("rows") or [] if isinstance(r, dict) and r.get("can")}, mint_yes()
     offers += [{"id": r["id"], "name": r["name"], "reward": (r["w"] or {}).get("reward") or 0, "on": True, "logo": r["logo"],

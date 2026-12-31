@@ -13,7 +13,7 @@ says what to look through. In both you work in the room the lead names (your own
 
 **What must always be true in your area.** A fix that breaks one of these is no fix, and one you find broken is your
 first finding:
-- Only the bot adds offers. A new one shows at once with Mint + Sell off until the first 10,000 shares are done and the pool is open; then the reward is read twice and it goes on by itself (rule 11).
+- Only the bot adds offers. A new one shows at once with Mint + Sell off until the first 10,000 shares are done; with the pool the bot puts it on by itself (RULES 33); then the reward is read twice and it goes on by itself (rule 11).
 - An ended or unapproved offer never shows as live and is never switched on again; its history and board stay.
 - The reward follows the site within seconds and the chain has the last word (rule 12). You never set a reward by hand.
 - A contract of a kind we do not know waits for its engine, and the owner hears of it once.

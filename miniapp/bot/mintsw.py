@@ -1,12 +1,28 @@
 """The owner's switch for Mint + Sell, one for each offer (owner 2026-12-29).
 
-"যে কোনো অফার আসুক মিন্ট সেল অফ রাখবা": every new offer comes into the mini app with minting off, and only the owner
-puts it on, in the admin panel of the mini app. While it is off the offer counts as closed everywhere (offerpost.state,
-partner.gate): no new order, the waiting ones end, what is minted already is sold as usual.
+While it is off the offer counts as closed everywhere (offerpost.state, partner.gate): no new order, the waiting ones
+end, what is minted already is sold as usual.
 
-The yes is kept in nets_ok.json (nets.allowed), so it can be given before an offer opens; an offer that is in the bot
-carries "mint_off" in offers.json. An offer from before this rule has no such field: it stays on.
+Since 2026-12-31 ("পুল ওপেন হবে সাথে সাথে মিন্ট সেল ওপেন হবে, এটা আমার করতে হবে না") the bot puts it on by itself, once: when the
+pool of a new offer opens, or at once for an offer that has its pool already. After that only the owner's button counts.
+Before the pool the button opens the first sale: "early" in offers.json, see upcoming.early. Switched off again before
+the pool, the offer still opens with it.
+An offer of another network, or of a contract that sells without share numbers, waits for the owner's yes as before
+(nets_ok.json, nets.allowed): its mint has not been tried with a real one yet.
 """
+
+
+def waits(pid, entry):
+    """Does this new offer come into the bot with Mint + Sell off?"""
+    import nets
+    return bool(entry.get("chain") or entry.get("simple")) and not nets.allowed(pid)
+
+
+def opened(oid):
+    """The pool of an offer that the owner had opened early is there now: on, whatever he did with the button before."""
+    import offerreg
+    offerreg.set_field(str(oid), early=False, mint_off=False)
+    print("mintsw:", oid, "pool open, on", flush=True)
 
 
 def off(oid):

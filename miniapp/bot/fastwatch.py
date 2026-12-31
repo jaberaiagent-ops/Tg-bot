@@ -2,7 +2,7 @@
 
 The project LIST is a cached copy (10 to 40 s old), good for noticing something new. Each
 project's own CONFIG is fresh, so that is what is read here:
-  waiting offers  every 1.5 s; built completely beforehand, so opening is one file write
+  waiting offers  every 1.5 s, every 0.8 s from share 9,980 on; built completely beforehand, so opening is one file write
   live offers     every 3 s; a new rate or a closed sale counts at once
 When the site is in trouble or says "too many", it is asked less and less often.
 """
@@ -14,6 +14,7 @@ import urllib.error
 import upcoming
 
 LIST_S, SOON_S, LIVE_S = 5.0, 1.5, 3.0
+NEAR_S = 0.8        # the first sale is all but over (owner 2026-12-31): the pool opens any second
 GONE_S = 30.0       # a project whose settings page answers 404
 SIG = ("orders_closed", "sale_opened", "sale_paused", "pool_stopped", "archived", "supply_sold_out", "unit_usdt")
 DEAD = ("ended", "archived", "closed")
@@ -22,7 +23,7 @@ DEAD = ("ended", "archived", "closed")
 class Watch:
     def __init__(self, src, notify, btn=None, clock=time.time):
         self.S, self.notify, self.btn, self.clock = src, notify, btn, clock
-        self.first, self.rate, self.done, self.gone = set(), {}, {}, set()
+        self.first, self.rate, self.done, self.gone, self.near = set(), {}, {}, set(), set()
         self.ps, self.at, self.sig, self.ready, self.wait, self.slow = [], {}, {}, {}, 0.0, 0.0
 
     def due(self, k, every):
@@ -64,7 +65,9 @@ class Watch:
                 continue
             if not o and pid not in pend:
                 continue
-            if not self.due(pid, LIVE_S if o else SOON_S):
+            wait = not o or bool(o.get("early"))        # its pool is still to come
+            every = LIVE_S if not wait else NEAR_S if pid in self.near else SOON_S
+            if not self.due(pid, every):
                 continue
             try:
                 c = self.S.fresh(pid)
@@ -73,7 +76,7 @@ class Watch:
                     raise
                 # No such page (a project without details yet, or one that is over while the list still names it): only
                 # this one is asked less often. It used to stop the whole watch, again and again, for every offer.
-                self.at[pid] = self.clock() + GONE_S - (LIVE_S if o else SOON_S)
+                self.at[pid] = self.clock() + GONE_S - every
                 if pid not in self.gone:
                     self.gone.add(pid)
                     print("fastwatch", pid, "has no settings page (404): asked every %d s" % GONE_S, flush=True)
@@ -81,6 +84,10 @@ class Watch:
             self.gone.discard(pid)
             if not c:
                 continue
+            if not wait:
+                self.near.discard(pid)
+            elif upcoming.near(c):
+                self.near.add(pid)
             if o:
                 self._live(pid, o, c)
             else:
@@ -89,6 +96,8 @@ class Watch:
     def _live(self, pid, o, c):
         import partner
         partner.put(pid, c)
+        if o.get("early") and c.get("sale_opened") is True and not upcoming.shut(c):
+            self._pool(pid, o, c)
         sig = tuple(c.get(k) for k in SIG)
         was, self.sig[pid] = self.sig.get(pid), sig
         if was is None or was == sig:
@@ -100,6 +109,19 @@ class Watch:
         finally:
             if was[:-1] != sig[:-1]:
                 self._feed()
+
+    def _pool(self, pid, o, c):
+        """The pool of an offer that was minted before it: the same rate twice, its address into the engine, then Mint + Sell on."""
+        r = str(c.get("unit_usdt"))
+        if self.rate.get(pid) != r:
+            self.rate[pid] = r
+            return
+        import autooffer
+        import mintsw
+        autooffer.refresh()
+        if int(importlib.import_module(o["stats"]).PAIR, 16):       # not there yet: again at the next look
+            mintsw.opened(pid)
+            self._feed()
 
     def _soon(self, pid, p, c):
         if c.get("sale_opened") is False:

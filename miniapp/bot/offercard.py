@@ -83,7 +83,14 @@ def text(kind, name, c, entry=None, shut=False, at=None, warn=""):
     if left_of(c) is not None:
         L.append("শেয়ার বাকি: %d%%" % left_of(c))
     L.append("মিনি অ্যাপে: " + ("✅ যোগ হয়েছে" if not warn or warn.startswith("মিনি অ্যাপে দেখাচ্ছে") else "যোগ হয়নি"))
-    L += ["", warn] if warn else ["", "মিন্ট+সেল চালু করবেন মিনি অ্যাপের অ্যাডমিন প্যানেল থেকে (Offers)।"] if kind == "came" or far_off else []
+    if warn:
+        L += ["", warn]
+    elif far_off:
+        L += ["", "মিন্ট+সেল চালু করবেন মিনি অ্যাপের অ্যাডমিন প্যানেল থেকে (Offers)।"]
+    elif kind == "came":
+        L += ["", "পুল খুললে বট নিজেই মিন্ট+সেল চালু করবে। আগে খুলতে চাইলে মিনি অ্যাপের অ্যাডমিন প্যানেল থেকে (Offers)।"]
+    elif entry and entry.get("early"):
+        L += ["", "পুল এখনো খোলেনি। এখন যারা মিন্ট করবে, তাদের শেয়ার পুল খোলার সাথে সাথে নিজে সেল হবে।"]
     return "\n".join(L)
 
 

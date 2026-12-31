@@ -258,6 +258,8 @@ def allowed(pid):
 def allow(pid, on=True):
     s = _ok()
     (s.add if on else s.discard)(str(pid))
+    if not on:
+        s.discard(re.sub(r"[^a-z0-9_]", "", str(pid).lower())[:40])     # the app's short name for it
     with open(OK + ".tmp", "w", encoding="utf-8") as f:
         json.dump(sorted(s), f)
     os.replace(OK + ".tmp", OK)

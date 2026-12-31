@@ -98,12 +98,31 @@ def pre_open(c):
                 or (caps.get("pre_open_check") and caps.get("family") == "standard"))
 
 
+_PID = {}                    # sale contract -> project, for settings that do not name their project
+
+
+def early(c):
+    """The first sale runs and the owner has put Mint + Sell on for it (2026-12-31: "আমি চাইলে 10,000-এর পুলের আগে খুলতে পারি"):
+    it is minted now, the tokens wait in the user's wallet and are sold by themselves the moment the pool opens (hold_loop).
+    Only on BNB Chain and only for the contracts that number their shares: the others were never minted that way."""
+    if not pre_open(c) or foreign({}, c) or (c.get("ui_caps") or {}).get("family") in SIMPLE:
+        return False
+    pid = c.get("project") or _PID.get(str(c.get("sale_contract")).lower())
+    return bool(pid) and nets.allowed(pid)
+
+
+def near(c):
+    """The last 20 or so shares of the first sale: the pool can open any second."""
+    w = first_sale(c) if c.get("sale_opened") is False else None
+    return bool(w and w.get("need") and w.get("done", 0) >= w["need"] * 0.998)
+
+
 def shut(c):
     """No new task may start on this offer now."""
     if any(c.get(k) is True for k in DEAD_FLAGS + ("orders_closed",)):
         return True
-    if pre_open(c):                 # owner 2026-12-27: nobody mints before the pool is open
-        return True
+    if pre_open(c):                 # owner 2026-12-27: nobody mints before the pool is open, unless he opens it himself
+        return not early(c)
     return c.get("sale_paused") is True or c.get("pool_stopped") is True
 
 
@@ -140,6 +159,8 @@ def classify(p, c, now=None):
     now = now or time.time()
     c = c if isinstance(c, dict) else {}
     s = str(p.get("status") or "").strip().lower()
+    if p.get("id") and c.get("sale_contract"):
+        _PID[str(c["sale_contract"]).lower()] = str(p["id"])
     if s not in OPENISH and s not in SOONISH:
         return "skip", None
     if any(c.get(k) is True for k in DEAD_FLAGS):
@@ -159,6 +180,8 @@ def _net(p, c):
 
 def _classify(p, c, s, now):
     t = open_time(p, c, now)
+    if not t and early(c) and c.get("token_contract") and c.get("token_max_supply"):
+        return "open", None         # opened by the owner before its pool
     if s in SOONISH or t or pre_open(c):
         return "soon", t
     if not c:
@@ -462,7 +485,7 @@ def hold(w, p, c):
         return "\u23F3 %s নেটওয়ার্কের অফার - মিনি অ্যাপে দেখাচ্ছে, মিন্ট বন্ধ। অ্যাডমিন প্যানেল থেকে চালু করতে পারবেন" % _net(p, c).name
     if kind == "soon":
         when = " (%s)" % time.strftime("%d %b, %I:%M %p", time.gmtime(t + 6 * 3600)) if t else ""
-        return "\u23F3 এখনো খোলেনি%s - মিনি অ্যাপে দেখাচ্ছে, মিন্ট বন্ধ আছে। প্রথম শেয়ারগুলো শেষ হয়ে পুল খুললে অফার খুলবে, মিন্ট চালু করবেন আপনি" % when
+        return "\u23F3 এখনো খোলেনি%s - মিনি অ্যাপে দেখাচ্ছে, মিন্ট বন্ধ আছে। প্রথম শেয়ারগুলো শেষ হয়ে পুল খুললে বট নিজেই মিন্ট+সেল চালু করবে" % when
     if kind != "open":
         return "\U0001F512 অফারটা এখন বন্ধ/সোল্ড আউট - বটে যোগ করা হয়নি"
     if _same(w, c) is None:  # the chain not answering is not "different"
