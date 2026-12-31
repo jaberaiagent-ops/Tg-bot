@@ -134,7 +134,7 @@ def _secret():
         return bytes.fromhex(f.read().strip())
 
 
-def verify(init_data):
+def verify(init_data, most=0):
     """Return the Telegram user dict if initData is genuine and fresh, else None."""
     try:
         pairs = urllib.parse.parse_qsl(init_data, keep_blank_values=True)
@@ -144,7 +144,7 @@ def verify(init_data):
         want = hmac.new(_secret(), dcs.encode(), hashlib.sha256).hexdigest()
         if not got or not hmac.compare_digest(got, want):
             return None
-        if time.time() - int(d.get("auth_date", "0")) > MAX_AGE:
+        if time.time() - int(d.get("auth_date", "0")) > (most or MAX_AGE):
             return None
         return json.loads(d.get("user", "{}"))
     except Exception:  # noqa: BLE001
@@ -177,6 +177,35 @@ def shut_out(user):
     except Exception as e:  # noqa: BLE001 - a fault here must not lock everybody out; every action checks again
         print("shut_out:", type(e).__name__, str(e)[:80], flush=True)
         return False
+
+
+_OOPS = threading.Lock()
+
+
+def oops(init_data, agent, what):
+    """Who does not get into the app, and why (owner 2026-12-31: "কোথায় কে কে আটকে যায়"): one line in /spool/oops.log.
+    Only for a login Telegram has signed, at most one line a minute for each user, and the file stays small."""
+    u = verify(init_data, 30 * 86400)
+    if not u or not u.get("id"):
+        return
+    now, p = time.time(), os.path.join(SPOOL, "oops.log")
+    clean = lambda s, n: re.sub(r"[^\x20-\x7e]", "?", str(s or ""))[:n]     # noqa: E731
+    with _OOPS:
+        if now - oops.last.get(u["id"], 0) < 60:
+            return
+        if len(oops.last) > 2000:
+            oops.last.clear()
+        oops.last[u["id"]] = now
+        try:
+            if os.path.exists(p) and os.path.getsize(p) > 300000:
+                os.replace(p, p + ".1")
+            with open(p, "a") as f:
+                f.write("%s\t%d\t%s\t%s\n" % (time.strftime("%F %T", time.gmtime(now)), int(u["id"]), clean(what, 180), clean(agent, 200)))
+        except (OSError, ValueError) as e:
+            print("oops:", str(e)[:80], flush=True)
+
+
+oops.last = {}
 
 
 def av_key(tid):
@@ -1884,7 +1913,7 @@ class H(BaseHTTPRequestHandler):
 
     def _post(self):
         p = urllib.parse.urlparse(self.path).path
-        if p not in (PREFIX + "/api/me", PREFIX + "/api/withdraw", PREFIX + "/api/act"):
+        if p not in (PREFIX + "/api/me", PREFIX + "/api/withdraw", PREFIX + "/api/act", PREFIX + "/api/oops"):
             return self._send(404, '{"ok":false}')
         try:
             body = json.loads(self._body(door.size(self)) or b"{}")
@@ -1892,8 +1921,12 @@ class H(BaseHTTPRequestHandler):
                 raise ValueError
         except Exception:  # noqa: BLE001
             return self._send(400, '{"ok":false,"err":"bad"}')
+        if p == PREFIX + "/api/oops":
+            oops(str(body.get("initData") or ""), self.headers.get("User-Agent"), body.get("m"))
+            return self._send(200, '{"ok":true}')
         user = verify(str(body.get("initData") or ""))
         if not user or not user.get("id"):
+            oops(str(body.get("initData") or ""), self.headers.get("User-Agent"), "login older than a day")
             if forged(str(body.get("initData") or "")):
                 ipbook.bad(door.address(self), "fake")
             return self._send(401, '{"ok":false,"err":"auth"}')
