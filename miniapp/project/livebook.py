@@ -169,6 +169,11 @@ def text(s, now):
             L.append("  mints sent today %d, lost to others %d | last minute: held %d lost %d | best minute %d%s" % (
                 m["sent"], m["lost"], m["min"][0], m["min"][1], m["best"][0],
                 time.strftime(" at %H:%M", time.gmtime(m["best"][1] + BD)) if m["best"][0] else ""))
+    c = s.get("race") or {}
+    if c.get("crews") and now - c.get("at", 0) < 90:        # the heads of the mint crews (racefast.py)
+        L.append("race %s, last minute: %d serials opened, we went for %d, orders in the race %d, moved between crews %d" % (
+            c["offer"], c["serials"], c["went"], c["line"], c["moved"]))
+        L += ["  crew %d: sent %d, lost %d so far" % (i + 1, a, b) for i, (a, b) in enumerate(c["crews"])]
     return "\n".join(L)
 
 
@@ -197,7 +202,7 @@ def turn(b, s, at, now, ask=chain, say=print):
     if due("chain", 30):
         s.update(ask())
     if due("small", 5):
-        s.update(machine(now), offers=offers(now))
+        s.update(machine(now), offers=offers(now), race=js(A + "race.json", {}))
         s["on5"], s["on24"] = online(now)
         with open(O + "/now.json.new", "w", encoding="utf-8") as f:
             json.dump(dict(s, at=int(now)), f, ensure_ascii=False)

@@ -20,6 +20,7 @@ how often at most (30 Dec 2026), see due() and aim(); without them everything is
 lose more than "race_crowd" per cent of our mints (60; 0 = always), see crowded().
 """
 import concurrent.futures as cf
+import json
 import os
 import sys
 import threading
@@ -60,6 +61,7 @@ UNSURE = "mint not answered yet"    # mintbook: an earlier mint of this wallet i
 SLOW = 6        # seconds without an answer to a check: the tool hangs, the next one gets the place meanwhile
 
 CREWS = 3
+SILENT = 4.0    # seconds without one question while the other crews ask: its front orders hang
 NONE = {}       # wallet folder -> since when it has no worker
 
 
@@ -82,6 +84,9 @@ class Race:
         self.askd = {}              # crew -> when it asked last
         self.many = 1               # crews at the moment
         self.sent, self.mine = [], {}       # our last mints as [when, lost], and wallet -> its last one
+        self.looked, self.told = 0.0, 0.0
+        self.woke = {}              # crew -> when its head last sent its front orders to the back
+        self.seen_n, self.went, self.moved = [], [], []     # times: serials opened, serials we sent a mint for, orders moved
         self.full = False           # so many others that the extra crews are worth it
         self.reading, self.until, self.began, self.known = False, 0.0, 0.0, False
 
@@ -96,6 +101,10 @@ class Race:
                 self.feed(self.g["total_minted"]())
             except Exception:  # noqa: BLE001
                 pass
+            try:
+                self.heads()
+            except Exception as e:  # noqa: BLE001
+                print("race heads", str(e)[:100], flush=True)
             time.sleep(0.05 if self.now_in else 0.25)
 
     def feed(self, tm, now=None):
@@ -113,6 +122,8 @@ class Race:
                 else:
                     self.at, self.known = now - 9, False    # we do not know since when it is open
                     self.rounds = []
+                if self.tm is not None and len(self.seen_n) < 999:
+                    self.seen_n.append(now)
                 self.tm = tm
                 for s in [s for s in self.claims if s <= tm]:
                     del self.claims[s]
@@ -204,7 +215,7 @@ class Race:
         """Do we lose most of our mints? Measured on Neiro (30 Dec 2026): with few others 80 of 100 are won and more crews
         bring nothing, in the crowd at the end 28 of 100 and they do. With crews more is lost anyway, so the way back is later."""
         most = self.g["_tune"]("race_crowd", 60) / 100.0
-        v = [lost for at, lost in self.sent[-24:] if 5 < now - at < 300]
+        v = [e[1] for e in self.sent[-24:] if 5 < now - e[0] < 300]
         if len(v) >= 10:
             self.full = sum(v) / len(v) > (most + 0.1 if self.full else most)
         elif not self.sent or now - self.sent[-1][0] > 300:
@@ -219,6 +230,53 @@ class Race:
                 n[self.crew.get(a, 0) % CREWS] += 1
         k = max(1, min(CREWS, self.g["_tune"]("race_crews", 1)))
         self.crew[address] = n.index(min(n[:k]))
+
+    def heads(self, now=None):
+        """One head per crew (owner 31 Dec 2026), looks twice a second. A crew without enough orders that can go at once gets
+        the next waiting one of the fullest crew; a crew that has gone silent while the others ask sends its front orders to
+        the back, the next ones take over. The numbers for the live book go into race.json."""
+        now = now or time.time()
+        if now - self.looked < 0.5:
+            return
+        self.looked = now
+        if self.many > 1:
+            f = self.turns() or self.front()
+            with self.L:
+                ready = [[a for a in self._line(c) if a not in self.sending and self.rest.get(a, 0) <= now] for c in range(self.many)]
+                for c in range(self.many):
+                    if ready[c] and now - max(self.askd.get(c, 0), self.woke.get(c, 0), self.began) > SILENT \
+                            and any(now - self.askd.get(d, 0) < 1.5 for d in range(self.many) if d != c):
+                        self.woke[c] = now
+                        print("race %s: crew %d was silent, its next orders take over" % (self.offer, c + 1), flush=True)
+                        for a in ready[c][:f]:
+                            self.rest[a] = now + REST
+                        ready[c] = ready[c][f:]
+                for _ in range(CREWS * 4):
+                    big, small = max(ready, key=len), min(ready, key=len)
+                    if len(big) - len(small) < 2:
+                        break
+                    a = big.pop(f if len(big) > f else -1)      # who waits right behind the front gets to a front now
+                    small.append(a)
+                    self.crew[a] = next(i for i, x in enumerate(ready) if x is small)
+                    self.moved.append(now)
+        if now - self.told >= 10 and (self.now_in or self.sent):
+            self.told = now
+            self.tell(now)
+
+    def tell(self, now):
+        with self.L:
+            self.seen_n, self.went, self.moved = ([t for t in v if now - t < 60] for v in (self.seen_n, self.went, self.moved))
+            v = [e for e in self.sent if now - e[0] < 60]
+            crews = [[sum(e[2] == c for e in v), sum(e[2] == c and e[1] for e in v)] for c in range(self.many)]
+            d = {"at": int(now), "offer": self.offer, "crews": crews, "serials": len(self.seen_n), "went": len(self.went),
+                 "moved": len(self.moved), "line": len(set(self.now_in))}
+        here = os.path.dirname(os.path.abspath(__file__))
+        if not os.path.exists(os.path.join(here, "bot.db")):
+            return              # a copy, not the bot
+        p = os.path.join(here, "race.json")
+        with open(p + ".new", "w") as f:
+            json.dump(d, f)
+        os.replace(p + ".new", p)
 
     def turns(self):
         n = max(0, self.g["_tune"]("race_turns", TURNS))
@@ -305,6 +363,8 @@ class Race:
                 del c[a]
             if address in c or sum(self.of(a) == self.of(address) for a in c) >= (1 if self.turns() else max(1, self.g["_tune"]("race_same", SAME))):
                 return False
+            if not c:
+                self.went.append(now)
             c[address] = now
             return True
 
@@ -594,8 +654,8 @@ class Race:
                         log("fast mint sent after %d shots: %s start=%d ph=%s age=%.2f usual=%.2f pv=%.2f ex=%.2fs racing=%d not sent=%d"
                             % (shots, h, start, pv["_ph"], min(age, 9), self.typical(), pv.get("_dt", 0), took, len(self.now_in), skipped))
                         with self.L:
-                            self.mine[address] = [time.time(), False]
-                            self.sent = (self.sent + [self.mine[address]])[-40:]
+                            e = self.mine[address] = [time.time(), False, self.of(address)]
+                            self.sent = (self.sent + [e])[-200:]
                         self.place(address, True)
                         return {"ok": True, "hash": h, "err": None}
                     last = "no hash: %s" % str(ex)[:120]
