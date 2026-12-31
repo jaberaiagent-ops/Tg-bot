@@ -16,6 +16,7 @@ install(names, offer) replaces mint / mint_fast of an offer's engine. tune.json,
 {"race": 0} old way, "race_more" races side by side while Binance is slow (3; 1 = never more than one), "race_turns" users looking out (0: several for one serial as before), "race_checks" checks at once in all, "race_late" ms after which an open
 serial counts as gone while others are minting. "race_early", "race_open", "race_aim": when a serial is asked for and
 how often at most (30 Dec 2026), see due() and aim(); without them everything is as before.
+"race_crews": crews side by side (31 Dec 2026), 1 = as before, see crews().
 """
 import concurrent.futures as cf
 import os
@@ -57,6 +58,7 @@ LOAD = 3.0      # ... but not when it is our own server that is slow: more work 
 UNSURE = "mint not answered yet"    # mintbook: an earlier mint of this wallet is still looked up on the chain
 SLOW = 6        # seconds without an answer to a check: the tool hangs, the next one gets the place meanwhile
 
+CREWS = 3
 NONE = {}       # wallet folder -> since when it has no worker
 
 
@@ -74,8 +76,10 @@ class Race:
         self.rounds = []            # seconds each serial stayed open
         self.sends = []             # seconds the last sends took
         self.sending = {}           # address -> when its mint was sent: nobody starts a check meanwhile
-        self.asked = 0.0            # last check of all users together
-        self.asks = []              # when the last checks of all users were asked ("race_aim")
+        self.asks = {}              # crew -> when its last checks were asked ("race_aim")
+        self.crew = {}              # wallet -> its crew
+        self.askd = {}              # crew -> when it asked last
+        self.many = 1               # crews at the moment
         self.reading, self.until, self.began, self.known = False, 0.0, 0.0, False
 
     # ---- one reader for all: which serial is open, and since when
@@ -111,10 +115,10 @@ class Race:
                     del self.claims[s]
             self.seen = now
 
-    def hot(self):
-        """A mint is being sent this moment. One that hangs (the tool may take minutes) stops nobody."""
+    def hot(self, crew=0):
+        """A mint of this crew is being sent this moment. One that hangs (the tool may take minutes) stops nobody."""
         now = time.time()
-        return any(now - t < self.g["_tune"]("race_hot", int(HOT * 1000)) / 1000.0 for t in list(self.sending.values()))
+        return any(now - t < self.g["_tune"]("race_hot", int(HOT * 1000)) / 1000.0 and self.of(a) == crew for a, t in list(self.sending.items()))
 
     def busy(self):
         """Others are minting right now: a serial stays open for about two seconds."""
@@ -171,33 +175,59 @@ class Race:
         if free and t >= CALM:
             n = max(n, self.races)          # not back and forth at every answer
         n = min(n, most)
+        c = max(1, min(CREWS, self.g["_tune"]("race_crews", 1))) if free else 1
+        if c != self.many:
+            print("race %s: %d crews" % (self.offer, c), flush=True)
+            for i, a in enumerate(sorted(set(self.now_in), key=lambda a: self.num.get(a) or 9e18)):
+                self.crew[a] = i % c        # shared out anew by order number
+            self.many = c
+        if c > 1:
+            n = 1
         if n != self.races:
             print("race %s: %d side by side (a check takes %.2f s)" % (self.offer, n, t), flush=True)
             self.races = n
         return n
 
+    # Crews (owner 31 Dec 2026): one line, one number for everybody, but the orders at its front are shared out to two or three
+    # crews in turn. Each crew goes for every serial by itself; a crew never sends two mints for one serial, two crews may.
+    # They share the count of questions to Binance ("race_aim" is for all together). When Binance or our own server is
+    # slow there is one crew again.
+    def of(self, address):
+        return self.crew.get(address, 0) % self.many
+
+    def join(self, address):
+        """Under L: a new order goes to the crew that has the fewest."""
+        n = [0] * CREWS
+        for a in set(self.now_in):
+            if a != address:
+                n[self.crew.get(a, 0) % CREWS] += 1
+        k = max(1, min(CREWS, self.g["_tune"]("race_crews", 1)))
+        self.crew[address] = n.index(min(n[:k]))
+
     def turns(self):
         n = max(0, self.g["_tune"]("race_turns", TURNS))
-        return n * self.weigh() if n else 0
+        w = self.weigh()
+        return n * w if n else 0
 
     def front(self):
         return self.turns() or max(1, self.g["_tune"]("race_front", FRONT))
 
-    def _line(self):
-        """A user whose mint is being sent needs no place in front: the next one is already looking (owner 2026-12-28)."""
+    def _line(self, crew=None):
+        """A user whose mint is being sent needs no place in front: the next one is already looking (owner 2026-12-28).
+        Of one crew only when it is named."""
         now = time.time()
-        return sorted(set(self.now_in), key=lambda a: (a in self.sending, self.rest.get(a, 0) > now, self.num.get(a) or 9e18,
+        return sorted({a for a in self.now_in if crew is None or self.of(a) == crew}, key=lambda a: (a in self.sending, self.rest.get(a, 0) > now, self.num.get(a) or 9e18,
                                                        self.since.get(a, [9e18])[0]))
 
     def lanes(self, address):
         with self.L:
-            l = self._line()
+            l = self._line(self.of(address))
         if address not in l:
             return 1
         l = l[:self.front()]
         if address not in l:
             return 0
-        total = max(1, self.g["_tune"]("race_checks", CHECKS)) * (self.races if self.turns() else 1)
+        total = max(1, self.g["_tune"]("race_checks", CHECKS)) * (self.races if self.turns() else 1) // self.many
         n = [1] * len(l)
         left = total - len(l)
         while left > 0:
@@ -212,7 +242,7 @@ class Race:
     def near(self, address):
         """In front, or next in line: the wallet has to be ready by then."""
         with self.L:
-            l = self._line()
+            l = self._line(self.of(address))
         return address in l[:self.front() + (2 if self.turns() else 1)]
 
     def tools(self, address):
@@ -237,18 +267,18 @@ class Race:
         g = self.g["_tune"]
         return age > 2.5 * t or age >= t - g("race_early", 400) / 1000.0 or age < g("race_open", 0) / 1000.0
 
-    def aim(self, now=None):
+    def aim(self, now=None, crew=0):
         """"race_aim" in tune.json: so many checks at most in any one second, all users together, and none for a serial that
-        one of ours is already minting. 0 = as before (30 Dec 2026)."""
+        one of the crew is already minting. 0 = as before (30 Dec 2026)."""
         n = self.g["_tune"]("race_aim", 0)
         if not n:
             return True
         now = now or time.time()
         with self.L:
-            self.asks = [t for t in self.asks if now - t < 1]
-            if len(self.asks) >= n:
+            self.asks[crew] = [t for t in self.asks.get(crew, ()) if now - t < 1]
+            if len(self.asks[crew]) >= max(3, n // self.many):
                 return False
-            return self.tm is None or not self.claims.get(self.tm + 1 + self.phase(now))
+            return self.tm is None or not any(self.of(a) == crew for a in self.claims.get(self.tm + 1 + self.phase(now)) or ())
 
     def claim(self, start, address):
         """One of our users for one serial (before: at most SAME, each of them once)."""
@@ -257,7 +287,7 @@ class Race:
             c = self.claims.setdefault(start, {})
             for a in [a for a, t in c.items() if now - t >= 5]:
                 del c[a]
-            if address in c or len(c) >= (1 if self.turns() else max(1, self.g["_tune"]("race_same", SAME))):
+            if address in c or sum(self.of(a) == self.of(address) for a in c) >= (1 if self.turns() else max(1, self.g["_tune"]("race_same", SAME))):
                 return False
             c[address] = now
             return True
@@ -322,7 +352,9 @@ class Race:
                 del self.since[a]
                 self.num.pop(a, None)
                 self.rest.pop(a, None)
+                self.crew.pop(a, None)
             self.now_in.append(address)
+            self.join(address)
             go = not self.reading
             self.reading = True
         if go:
@@ -458,10 +490,10 @@ class Race:
                         return no("reward changed from $%.2f to $%.2f, nothing was minted" % (rw0, rw))
                 if left and now - min(left.values()) > SLOW and self.lanes(address):
                     self.back(address)
-                if now >= next_at and now >= self.asked + (GAP / self.races if self.turns() else 0) and self.due() and self.aim(now) and not self.shut() and not self.hot() and len(left) < self.lanes(address) and self.quick(slot):
-                    self.asked = now
+                if now >= next_at and now >= self.askd.get(self.of(address), 0) + (GAP / self.races if self.turns() else 0) and self.due() and self.aim(now, self.of(address)) and not self.shut() and not self.hot(self.of(address)) and len(left) < self.lanes(address) and self.quick(slot):
                     with self.L:
-                        self.asks.append(now)
+                        self.askd[self.of(address)] = now
+                        self.asks.setdefault(self.of(address), []).append(now)
                     left[pool.submit(self.shot, slot, address, shares, bal)] = now
                     shots += 1
                     dry += 1

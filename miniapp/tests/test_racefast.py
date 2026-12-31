@@ -116,10 +116,10 @@ def aimed(**tune):
     r = R.Race(dict(SHARES=10, _tune=lambda k, d: tune.get(k, d)), "o")
     r.tm, r.at, r.seen, r.known, r.rounds = 0, 100.0, 100.0, True, [1.35] * 7
     return r
-r = aimed(); r.asks = [100.5] * 50; r.claims = {11: {"a": 100.0}}; ok("without race_aim nothing is held back", r.aim(100.6))
-r = aimed(race_aim=12, race_open=300); r.asks = [100.0 + i / 100 for i in range(12)]
+r = aimed(); r.asks = {0: [100.5] * 50}; r.claims = {11: {"a": 100.0}}; ok("without race_aim nothing is held back", r.aim(100.6))
+r = aimed(race_aim=12, race_open=300); r.asks = {0: [100.0 + i / 100 for i in range(12)]}
 ok("race_aim: so many checks in any one second, then a pause", [r.aim(100.2), r.aim(100.99), r.aim(101.02)] == [False, False, True])
-r.asks = []; r.claims = {11: {"a": 100.0}}; ok("race_aim: a serial one of ours is minting is not asked any more", (r.aim(101.1), r.aim(100.1)) == (False, True))
+r.asks = {0: []}; r.claims = {11: {"a": 100.0}}; ok("race_aim: a serial one of ours is minting is not asked any more", (r.aim(101.1), r.aim(100.1)) == (False, True))
 r.claims = {1: {"a": 100.0}}; ok("... neither the open one, and the next one is", (r.aim(100.1), r.aim(101.1)) == (False, True))
 r.release(1, "a"); ok("... asked again when that mint was not sent", r.aim(100.1))
 ch = Chain(round_=(1.3, 1.4)); T0 = []; pv0 = ch.preview; ch.preview = lambda *a: (T0.append(time.time()), pv0(*a))[1]
