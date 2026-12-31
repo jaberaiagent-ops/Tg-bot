@@ -4,12 +4,12 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path');con
 const HTML=fs.readFileSync(process.env.F||path.join(__dirname,'../../app/index.html'),'utf8');
 const ok=(n,c,x)=>{if(!c)bad++;console.log(c?'OK ':'BAD',n,c?'':JSON.stringify(x||'').slice(0,300))};
 const D={ok:true,user:{id:7,name:'Tester',username:'t',joined:1,av:''},balance:4.1,earned:9,withdrawn:2,tasks:[],withdrawals:[],wd:{full:'',min:.2,auto:1,cap:20},ledger:[],wallets:[],bnbusd:400,offers:[],ended:[],upcoming:[],board:{a:[],d:[],w:[],me:{}},oboards:{},running:[],recent:[],elig:{}};
-async function open(b,html,lang='bn'){const p=await b.newPage({viewport:{width:390,height:800},deviceScaleFactor:DIR?2:1});p.me=D;p.told=[];p.code=200;
+async function open(b,html,lang='bn'){const p=await b.newPage({viewport:{width:390,height:800},deviceScaleFactor:DIR?2:1});p.me=D;p.asked=0;p.told=[];p.code=200;
  await p.route('https://**',r=>r.abort());
  await p.route('http://app.test/vondopay/**',r=>{const u=new URL(r.request().url()).pathname;if(u==='/vondopay/')return r.fulfill({body:html,contentType:'text/html; charset=utf-8'});
   if(/tg\.js/.test(u))return r.fulfill({body:'window.Telegram={WebApp:{initData:"x=1&hash=y",initDataUnsafe:{user:{id:7}},colorScheme:"light",ready(){},expand(){},close(){window.CLOSED=1},setHeaderColor(){},setBackgroundColor(){},onEvent(){},isVersionAtLeast(){return false}}}',contentType:'text/javascript'});
   if(/oops/.test(u)){p.told.push(JSON.parse(r.request().postData()).m);return r.fulfill({body:'{"ok":true}'})}
-  if(/api\/me/.test(u))return r.fulfill({status:p.code,body:JSON.stringify(p.me),contentType:'application/json'});return r.fulfill({body:'{"ok":true,"w":[]}',contentType:'application/json'})});
+  if(/api\/me/.test(u)&&++p.asked)return r.fulfill({status:p.code,body:JSON.stringify(p.me),contentType:'application/json'});return r.fulfill({body:'{"ok":true,"w":[]}',contentType:'application/json'})});
  await p.addInitScript(l=>{try{localStorage.setItem('vp_lang',l)}catch(e){}},lang);await p.goto('http://app.test/vondopay/');await p.waitForTimeout(500);return p}
 const txt=p=>p.evaluate(()=>document.body.innerText);
 (async()=>{const b=await chromium.launch();
@@ -17,8 +17,8 @@ const txt=p=>p.evaluate(()=>document.body.innerText);
  ok('no signs an iPhone before iOS 13.4 cannot read',!/[\w)\]]\?\?[^?]|[\w)\]]\?\.[a-zA-Z_[(]|\?\?=|\|\|=|&&=|\.replaceAll\(|\.at\(|\(\?<[=!]/.test(js),js.match(/.{30}([\w)\]]\?\?[^?]|[\w)\]]\?\.[a-zA-Z_[(]|\.replaceAll\(|\.at\().{20}/));
  ok('no short form "inset" (iOS before 14.5: a sheet without size)',!/inset:/.test(HTML));
  let p=await open(b,HTML),t=await txt(p);ok('a normal phone: the app, nothing said, nothing told',/4\.10/.test(t)&&!p.told.length&&!await p.$('#vpold'),[t.slice(0,200),p.told]);
- ok('the opening goes as soon as the data is there',!await p.$('#vld'));
- {const q=await open(b,HTML.replace('function bootGo(){','function bootGo(){return;'),'en');ok('the opening: logo and name, small, over the whole page',await q.evaluate(()=>{const v=document.getElementById('vld').getBoundingClientRect(),l=document.querySelector('.vll').getBoundingClientRect();return v.top===0&&l.width<=100&&l.width>60&&document.querySelectorAll('.vlt').length===8}));await q.close()}
+ await p.waitForTimeout(900);ok('the opening goes when the data is there and it was seen',await p.evaluate(()=>document.getElementById('vld').hidden));ok('... data asked for once, at the top of the page',p.asked===1,p.asked);
+ {const q=await open(b,HTML.replace('function bootGo(){','function bootGo(){return;'),'en');ok('the opening: logo and name, small, over the whole page',await q.evaluate(()=>{const v=document.getElementById('vld').getBoundingClientRect(),l=document.querySelector('.vll').getBoundingClientRect();return v.top===0&&l.width<=100&&l.width>60&&document.querySelectorAll('.vlt').length===8}));ok('... it stands before the big rest of the page (Telegram covers it until then)',HTML.indexOf('id="vld"')<20000&&HTML.indexOf('w.ready()')<20000);await q.close()}
  p.code=401;p.me={ok:false,err:'auth'};await p.evaluate(()=>reload().catch(()=>{}));await p.waitForTimeout(200);t=await txt(p);
  ok('open for more than a day: told to open it again, not "slow" for ever',/আবার খুলুন/.test(t)&&!/ধীর/.test(t),t);if(DIR)await p.screenshot({path:DIR+'/relog_bn.png'});
  await p.click('#main .btn');ok('... the button closes the app',await p.evaluate(()=>window.CLOSED)===1);
