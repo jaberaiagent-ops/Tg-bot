@@ -16,8 +16,8 @@ install(names, offer) replaces mint / mint_fast of an offer's engine. tune.json,
 {"race": 0} old way, "race_more" races side by side while Binance is slow (3; 1 = never more than one), "race_turns" users looking out (0: several for one serial as before), "race_checks" checks at once in all, "race_late" ms after which an open
 serial counts as gone while others are minting. "race_early", "race_open", "race_aim": when a serial is asked for and
 how often at most (30 Dec 2026), see due() and aim(); without them everything is as before.
-"race_crews": crews side by side (31 Dec 2026), 1 = as before, see of(). The extra ones open by themselves when
-"race_line" orders wait for a mint (10; 0 = always), see crowded().
+"race_crews": crews side by side (31 Dec 2026), 1 = as before, see of(). The second opens by itself when
+"race_line" orders wait for a mint (10; 0 = all at once), the third at twice as many, see wanted().
 """
 import concurrent.futures as cf
 import json
@@ -87,7 +87,6 @@ class Race:
         self.looked, self.told = 0.0, 0.0
         self.woke = {}              # crew -> when its head last sent its front orders to the back
         self.seen_n, self.went, self.moved = [], [], []     # times: serials opened, serials we sent a mint for, orders moved
-        self.full = False           # enough orders for the extra crews
         self.reading, self.until, self.began, self.known = False, 0.0, 0.0, False
 
     # ---- one reader for all: which serial is open, and since when
@@ -190,8 +189,7 @@ class Race:
             n = max(n, self.races)          # not back and forth at every answer
         n = min(n, most)
         c = max(1, min(CREWS, self.g["_tune"]("race_crews", 1))) if free else 1
-        if c > 1 and not self.crowded():
-            c = 1
+        c = min(c, self.wanted()) if c > 1 else 1
         if c != self.many:
             print("race %s: %d crews" % (self.offer, c), flush=True)
             for i, a in enumerate(sorted(set(self.now_in), key=lambda a: self.num.get(a) or 9e18)):
@@ -211,12 +209,13 @@ class Race:
     def of(self, address):
         return self.crew.get(address, 0) % self.many
 
-    def crowded(self):
-        """Enough orders for more than one crew? The owner's rule (31 Dec 2026): one crew works alone, and when ten orders
-        wait for a mint the others open. Back to one when fewer than half of that are left, not at every order that ends."""
-        most = self.g["_tune"]("race_line", 10)
-        self.full = self.orders() >= (most // 2 if self.full else most)
-        return self.full
+    def wanted(self):
+        """How many crews for so many orders. The owner's rule (31 Dec 2026): one works alone, ten orders open the second,
+        twenty the third. Closed again only when five fewer are left, so not at every order that ends."""
+        step, n = self.g["_tune"]("race_line", 10), self.orders()
+        if step <= 0:
+            return CREWS
+        return max(1 + n // step, min(self.many, 1 + (n + step // 2) // step))
 
     def orders(self):
         """All orders of this offer that still need a mint: those in the race and those that wait in the line for a place."""
