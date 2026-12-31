@@ -19,7 +19,8 @@ import threading
 import time
 from itertools import combinations
 
-WAIT = 15           # seconds after the sale
+WAIT = 60           # seconds after the sale (owner 2026-12-31: nobody sits there and waits, so rather later and to the cent)
+BLIND = 15          # no node has answered for so long: nothing can be seen, the reckoned rate counts now
 OPEN = 900          # so long a mint without a payment is still looked for
 BACK = 40           # blocks read again every time: a node may be a little behind the one that told the height
 UNSENT = 120        # a mint the chain does not know after this is dropped
@@ -31,6 +32,7 @@ _M = {}             # mint hash -> {offer, a, u: what should arrive, top: the mo
 _SEEN = {}          # (network, address) -> {"next": block, "done": {payment: seen at}, "who": senders that fitted, "left": payments not placed}
 _T = [None]
 _WAKE = threading.Event()
+_OKAT = [0.0]       # the last look that worked
 _TUNE = {"m": None, "d": {}}
 
 
@@ -183,6 +185,7 @@ def _loop():
     while True:
         try:
             _round()
+            _OKAT[0] = time.time()
         except Exception as e:  # noqa: BLE001
             print("arrive", type(e).__name__, str(e)[:120], flush=True)
         with _L:
@@ -211,19 +214,47 @@ def _follows(oid):
             and not upcoming.pre_open(partner.site_config(oid) or {}))
 
 
-def settle(oid, address, h, tg=None):
-    """What this user is paid for this finished mint. Any trouble: the reckoned rate, as before."""
+def first(oid, h, rw):
+    """A mint was sent before its offer's pool: what the app showed then is what its user gets, whatever the rate is when it
+    is booked (owner 2026-12-31: "পুল খোলার আগে যে রিওয়ার্ড দেখাবে ওইটাই ইউজাররা পাবে"). Never disturbs the caller."""
+    try:
+        import db
+        import partner
+        import upcoming
+        if rw > 0 and upcoming.pre_open(partner.site_config(oid) or {}):
+            db.meta_set("prepool:" + str(h).lower(), "%.2f" % rw)
+    except Exception as e:  # noqa: BLE001
+        print("arrive first", str(e)[:120], flush=True)
+
+
+def before(h):
+    """The reward of a mint that was sent before the pool, None for all others."""
+    try:
+        import db
+        v = float(db.meta_get("prepool:" + str(h or "").lower()) or 0)
+        return v if v > 0 else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def settle(oid, address, h, tg=None, wait=None):
+    """What this user is paid for this finished mint. Any trouble: the reckoned rate, as before.
+    wait=0: do not wait for the payment, the shares are still to be sold."""
     import payrate
+    v = before(h)
+    if v is not None:
+        return v
     rw = payrate.reward(oid, address)
     try:
         h = str(h or "").lower()
         if WAIT_S() <= 0 or rw <= 0 or not _follows(oid):
             return rw
         mint(oid, address, h)
-        end = time.time() + min(30.0, WAIT_S())
+        t0 = time.time()
+        end = t0 + min(120.0, WAIT_S() if wait is None else wait)
         with _L:
             m = _M.get(h)
-            while m and m["paid"] is None and time.time() < end:
+            while m and m["paid"] is None and time.time() < end and time.time() - max(t0, _OKAT[0]) < BLIND:
                 _L.wait(min(1.0, max(0.01, end - time.time())))
             if not m:
                 return rw

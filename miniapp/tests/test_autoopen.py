@@ -12,7 +12,8 @@ REAL = offerreg.get, offerreg.is_live, autooffer.autos                          
 from multiworld import *
 import autooffer as A, fastwatch, jager, lumwatch, mintsw, nets, offerpost, simplemint, upcoming
 offerreg.get, offerreg.is_live, autooffer.autos = REAL
-ab._auto_of = offerreg.get
+ab._auto_of = offerreg.get; sys.modules.pop('payrate'); import payrate       # the real reckoning of the reward
+import arrive, sellguard
 upcoming.SPOOL = upcoming.LOGOS = D; upcoming._logo = lambda *a: None; upcoming._known = lambda: set(); upcoming._old = lambda: set()
 nets.OK = D + "/nets_ok.json"
 ad = lambda n: "0x%040x" % n
@@ -43,6 +44,14 @@ def import_module(n, *a):
 A.importlib = types.SimpleNamespace(import_module=import_module, invalidate_caches=A.importlib.invalidate_caches, reload=A.importlib.reload)
 threads = []; A.start_threads = lambda e: threads.append(e["id"])
 TOLD = []; tell = lambda t, *a, **k: (TOLD.append(t), {"ok": True, "result": {"message_id": 1}})[1]
+LOGS = []; HEAD = [1000]; MINED = {}
+class Chain:
+    def rpc(self, m, p, timeout=0):
+        if m == "eth_blockNumber": return hex(HEAD[0])
+        if m == "eth_getTransactionReceipt": return MINED.get(p[0]) and {"blockNumber": hex(MINED[p[0]]), "status": "0x1"}
+        return [g for g in LOGS if int(p[0]["fromBlock"], 16) <= int(g["blockNumber"], 16) <= int(p[0]["toBlock"], 16)]
+CH = Chain(); partner._on = lambda o: (CH, ["usd"], 18); partner.conf = lambda o: {"recipient": "0x" + "ab" * 20}
+def pays(blk, v): LOGS.append(dict(blockNumber=hex(blk), logIndex="0x%x" % len(LOGS), transactionHash="0x%064x" % (9 ** 9 + len(LOGS)), data=hex(round(v * 100) * 10 ** 16), topics=["t", "0x" + "c" * 64, "r"])); HEAD[0] = max(HEAD[0], blk)
 partner.put = lambda pid, c: SEEN.__setitem__(pid, c); SEEN = {}; partner.site_config = lambda pid, force=False: SEEN.get(pid) or SITE.get(pid)
 partner.enabled = lambda o: True; partner.unit = lambda o: SITE[o]["unit_usdt"]
 w = fastwatch.Watch(lumwatch, tell, tell, clock=lambda: CL[0])
@@ -97,9 +106,9 @@ en.supply_state = lambda: None
 import partner as P
 ms = en.mint_status(force=True); ok("... and says: mint now, sell later", ms["open"] and ms.get("hold"), ms)
 engine(ui, "early"); en.mint_status = lambda force=False: {"open": True, "hold": True} if int(en.PAIR, 16) == 0 else {"open": True}
-hold = []; TOK = {}
+hold = []; TOK = {}; OPENS = []
 def mint_hold(slot, a, shares=10):
-    h = "0x%064x" % (0xabc000 + len(hold)); hold.append((slot, a.lower())); TOK[a.lower()] = 10 ** 19; return {"ok": True, "mint_hash": h, "mint_ok": True, "cost_bnb": .005, "bnb_before": 1.0, "err": None, "step": "s_hold"}
+    h = "0x%064x" % (0xabc000 + len(hold)); hold.append((slot, a.lower())); MINED[h] = HEAD[0]; pays(HEAD[0] + 5, 2.0); sellguard.note("early", a, h); OPENS and OPENS.pop()(); TOK[a.lower()] = 10 ** 19; return {"ok": True, "mint_hash": h, "mint_ok": True, "cost_bnb": .005, "bnb_before": 1.0, "err": None, "step": "s_hold"}
 en.mint_hold = mint_hold
 sold = []; BNB = [0.0]; en.pool_bnb = lambda: BNB[0]
 def sell_held(slot, a, deadline_s=240.0): sold.append((slot, a.lower(), int(en.PAIR, 16))); TOK[a.lower()] = 0; return {"ok": True, "hash": "0x%064x" % (0xdef000 + len(sold)), "tries": 1, "left": 0, "err": None, "got_bnb": .99}
@@ -121,6 +130,26 @@ end = time.time() + 15
 while time.time() < end and len(sold) < 4: time.sleep(.05)
 time.sleep(.3); R = rows(); ok("... every waiting share is sold by itself, once, from its own wallet, and its order is done", sorted(a for _, a, _ in sold) == sorted(X + Y) and all(SLOT[a] == s for s, a, _ in sold) and [x["status"] for x in R if x["mint_hash"]] == ["done"] * 4, ([x["status"] for x in R], sold))
 with db.conn() as c: ok("... and paid no second time", c.execute("SELECT count(*) FROM ledger WHERE kind='mint'").fetchone()[0] == 4)
+
+# ---- 5. the money: before the pool what was shown, after it what arrived minus 20 cents, whether the user is there or not
+led = lambda t: [round(x[0], 2) for x in db.conn().execute("SELECT delta FROM ledger WHERE kind='mint' AND tg_id=? ORDER BY id", (t,))]
+arrive._BORN -= 999; fx = lambda u: SITE["early"].update(unit_usdt=u)
+site_pre = dict(SITE["early"], sale_opened=False, total_minted=9999, unit_usdt=2.0); post = dict(SITE["early"])
+SITE["early"].update(site_pre); SEEN["early"] = dict(SITE["early"]); offerreg.set_field("early", reward_usdt=2.0); db.meta_set("autorw:early", "2.0"); pair = en.PAIR; en.PAIR = "0x" + "0" * 40; BNB[0] = 0.0
+def opening(): SITE["early"].update(post); SEEN["early"] = dict(post); offerreg.set_field("early", reward_usdt=1.3); db.meta_set("autorw:early", "1.3")
+OPENS.append(opening); Z = person(81, 1); tap(81, Z, "early"); rest(20)
+ok("minted in the last second before the pool, booked after it: the rate that was shown", led(81) == [2.0], led(81))
+en.PAIR = pair; BNB[0] = 14.0; time.sleep(1)
+def after(tid, came, late=0.0):
+    a = person(tid, 1)
+    def sell(slot, ad_, shares=10, on_step=None, on_wait=None, **k):
+        h = "0x%064x" % (0x777000 + tid); MINED[h] = HEAD[0]; b = HEAD[0]; sellguard.note("early", ad_, h)
+        if came: threading.Timer(late, pays, (b + 9, came)).start()
+        return {"ok": True, "mint_hash": h, "sell_hash": h, "cost_bnb": .02, "got_bnb": .02}
+    en.mint_then_sell = sell; t = time.time(); tap(tid, a, "early"); rest(30); HEAD[0] += 50; return led(tid), round(time.time() - t, 1)
+r1 = after(82, 1.5); ok("after the pool: 1.50 arrived, 1.30 to the user", r1[0] == [1.3], r1)
+r1 = after(83, 1.35, 3.0); ok("... less arrived than the site says: that minus 20 cents", r1[0] == [1.15], r1)
+r1 = after(84, 1.5, 18.0); ok("... the payment comes 18 s later: waited for, then booked by itself", r1[0] == [1.3] and r1[1] > 17, r1)
 mintsw.switch("early", False); go(30); ok("switched off after the opening: it stays off", state("early") == "off")
 ok("nothing was written into the folder that was given", not os.path.exists(SRC + "/" + of("early")["stats"] + ".py"))
 print("RESULT", "FAIL %s" % bad if bad else "PASS", flush=True); shutil.rmtree(os.path.dirname(L), ignore_errors=True); os._exit(bool(bad))

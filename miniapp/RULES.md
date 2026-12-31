@@ -135,6 +135,9 @@ There is no payout wallet to connect. A pending withdrawal is sent by itself whe
     is on from the start. After that the owner's button (mini app, admin panel, Offers) has the last word: what he switches off stays off.
     **He may open an offer before its pool** with the same button. Then users mint at once, get the reward, are told that the later price is
     not known, and their shares are sold by themselves the moment the pool opens.
+    **What they are paid** (owner 2026-12-31, `bot/arrive.py`): minted before the pool, the full rate that was shown then, also when it is
+    booked after the opening. Minted after it, what really arrived for that mint less 20 cents; the bot waits up to a minute for the payment
+    and books by itself, whether the user is in the app or not.
     Two kinds still wait for his yes, because their mint has never been tried with a real one: another network (no. 32) and a contract without
     share numbers (`simplemint.py`). An offer the bot has no code for stands in the panel with its switch locked. Switched off: no new orders,
     the waiting ones end, what is minted is sold at once. When an offer that is off begins to pay (cost of mint + sale at most 85 % of the

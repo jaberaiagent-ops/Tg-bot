@@ -60,6 +60,7 @@ def note(oid, address, h, part=1.0, order=None):
             return
         import payrate
         rw = round(float(payrate.reward(oid, address) or 0) * part, 2)
+        arrive.first(oid, h, rw)
         with db.conn() as c:
             _init(c)
             if order is None:
