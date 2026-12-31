@@ -21,13 +21,15 @@ A = lambda *n: ["a%d" % i for i in n]      # noqa: E731
 r = race(range(1, 13)); r.tm = 100; r.at = time.time()      # noqa: E702
 ok("off by default: one crew", (r.many, {r.of(a) for a in r.now_in}), (1, {0}))
 ok("... three in front, the lowest numbers", [a for a in A(*range(1, 13)) if r.lanes(a)], A(1, 2, 3)); ok("... one mint per serial", [r.claim(101, "a1"), r.claim(101, "a2")], [True, False])
-T["race_crews"] = 3; r = race([1, 2, 3]); ok("no mints yet: one crew although three are allowed", r.many, 1)      # noqa: E702
-def lost(k, n=24):
-    r.sent = [[time.time() - 30, i < k, 0] for i in range(n)]; r.weighed = 0; r.weigh(); return r.many      # noqa: E702
-ok("few others, 5 of 24 lost: one crew", lost(5), 1); ok("a crowd, 16 of 24 lost: three", lost(16), 3); ok("... not back at 18 of 24, that is usual with crews", lost(18), 3); ok("... back at 14 of 24", lost(14), 1)      # noqa: E702
-ok("too few mints to know: as it was", (lost(20), lost(0, 5)), (3, 3)); ok("nothing sent for five minutes: one crew", (r.sent.clear(), setattr(r, "weighed", 0), r.weigh(), r.many)[3], 1)      # noqa: E702
+T["race_crews"] = 3; r = race(range(1, 10)); ok("nine orders: one crew although three are allowed", r.many, 1)      # noqa: E702
+def look(): r.weighed = 0; r.weigh(); return r.many      # noqa: E702
+NUM["a10"] = 10; r.enter("a10"); ok("the tenth order opens the others", look(), 3)      # noqa: E702
+for i in range(1, 6): r.leave("a%d" % i)      # noqa: E701
+ok("... they stay with five", look(), 3); r.leave("a6"); ok("... with four one crew again", look(), 1); r.enter("a6"); r.enter("a5"); ok("... and not before ten once more", look(), 1); r = race([1, 2, 3])      # noqa: E702
+L = types.SimpleNamespace(active={1: 0, 2: 0, 3: 0, 90: 0}, sold={90}, wait=[[i, None, 0] for i in range(4, 10)]); sys.modules["orderflow"].Line = types.SimpleNamespace(ALL=[types.SimpleNamespace(active={77: 0}, sold=set(), wait=[0] * 50), L])      # noqa: E702
+ok("three racing, six waiting, one being sold, fifty of another offer: nine, one crew", (r.orders(), look()), (9, 1)); L.wait.append([10, None, 0]); ok("... one more waiting: three crews", look(), 3); del sys.modules["orderflow"].Line      # noqa: E702
 r.mine["a1"] = e = [time.time() - 3, False, 0]; r.leave("a1"); r.enter("a1"); ok("back in line right after its mint: counted as lost", e[1]); r.mine["a2"] = e = [time.time() - 60, False, 0]; r.leave("a2"); r.enter("a2"); ok("a new order a minute later: not", e[1], False)      # noqa: E702
-T["race_crowd"] = 0; r = race([7, 3, 12, 1, 5, 9, 2, 8, 4, 11, 6, 10]); r.tm = 100; r.at = time.time()      # noqa: E702
+T["race_line"] = 0; r = race([7, 3, 12, 1, 5, 9, 2, 8, 4, 11, 6, 10]); r.tm = 100; r.at = time.time()      # noqa: E702
 ok("three crews: four orders each", [sum(r.of(a) == c for a in r.now_in) for c in range(3)], [4, 4, 4])
 ok("the front is the lowest numbers of each crew", all(r._line(c) == sorted(r._line(c), key=NUM.get) for c in range(3)))
 ok("checks at once stay twelve in all", sum(r.lanes(a) for a in r.now_in), 12)

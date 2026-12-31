@@ -16,8 +16,8 @@ install(names, offer) replaces mint / mint_fast of an offer's engine. tune.json,
 {"race": 0} old way, "race_more" races side by side while Binance is slow (3; 1 = never more than one), "race_turns" users looking out (0: several for one serial as before), "race_checks" checks at once in all, "race_late" ms after which an open
 serial counts as gone while others are minting. "race_early", "race_open", "race_aim": when a serial is asked for and
 how often at most (30 Dec 2026), see due() and aim(); without them everything is as before.
-"race_crews": crews side by side (31 Dec 2026), 1 = as before, see of(). They start by themselves when we
-lose more than "race_crowd" per cent of our mints (60; 0 = always), see crowded().
+"race_crews": crews side by side (31 Dec 2026), 1 = as before, see of(). The extra ones open by themselves when
+"race_line" orders wait for a mint (10; 0 = always), see crowded().
 """
 import concurrent.futures as cf
 import json
@@ -87,7 +87,7 @@ class Race:
         self.looked, self.told = 0.0, 0.0
         self.woke = {}              # crew -> when its head last sent its front orders to the back
         self.seen_n, self.went, self.moved = [], [], []     # times: serials opened, serials we sent a mint for, orders moved
-        self.full = False           # so many others that the extra crews are worth it
+        self.full = False           # enough orders for the extra crews
         self.reading, self.until, self.began, self.known = False, 0.0, 0.0, False
 
     # ---- one reader for all: which serial is open, and since when
@@ -190,7 +190,7 @@ class Race:
             n = max(n, self.races)          # not back and forth at every answer
         n = min(n, most)
         c = max(1, min(CREWS, self.g["_tune"]("race_crews", 1))) if free else 1
-        if c > 1 and not self.crowded(now):
+        if c > 1 and not self.crowded():
             c = 1
         if c != self.many:
             print("race %s: %d crews" % (self.offer, c), flush=True)
@@ -211,16 +211,23 @@ class Race:
     def of(self, address):
         return self.crew.get(address, 0) % self.many
 
-    def crowded(self, now):
-        """Do we lose most of our mints? Measured on Neiro (30 Dec 2026): with few others 80 of 100 are won and more crews
-        bring nothing, in the crowd at the end 28 of 100 and they do. With crews more is lost anyway, so the way back is later."""
-        most = self.g["_tune"]("race_crowd", 60) / 100.0
-        v = [e[1] for e in self.sent[-24:] if 5 < now - e[0] < 300]
-        if len(v) >= 10:
-            self.full = sum(v) / len(v) > (most + 0.1 if self.full else most)
-        elif not self.sent or now - self.sent[-1][0] > 300:
-            self.full = False
-        return self.full or most <= 0
+    def crowded(self):
+        """Enough orders for more than one crew? The owner's rule (31 Dec 2026): one crew works alone, and when ten orders
+        wait for a mint the others open. Back to one when fewer than half of that are left, not at every order that ends."""
+        most = self.g["_tune"]("race_line", 10)
+        self.full = self.orders() >= (most // 2 if self.full else most)
+        return self.full
+
+    def orders(self):
+        """All orders of this offer that still need a mint: those in the race and those that wait in the line for a place."""
+        n, mine = len(set(self.now_in)), {self.num.get(a) for a in list(self.now_in)}
+        try:
+            for l in sys.modules["orderflow"].Line.ALL:
+                if mine & set(l.active):
+                    n = max(n, len(l.wait) + sum(o not in l.sold for o in list(l.active)))
+        except Exception:  # noqa: BLE001
+            pass
+        return n
 
     def join(self, address):
         """Under L: a new order goes to the crew that has the fewest."""
