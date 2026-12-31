@@ -16,7 +16,8 @@ install(names, offer) replaces mint / mint_fast of an offer's engine. tune.json,
 {"race": 0} old way, "race_more" races side by side while Binance is slow (3; 1 = never more than one), "race_turns" users looking out (0: several for one serial as before), "race_checks" checks at once in all, "race_late" ms after which an open
 serial counts as gone while others are minting. "race_early", "race_open", "race_aim": when a serial is asked for and
 how often at most (30 Dec 2026), see due() and aim(); without them everything is as before.
-"race_crews": crews side by side (31 Dec 2026), 1 = as before, see crews().
+"race_crews": crews side by side (31 Dec 2026), 1 = as before, see of(). They start by themselves when we
+lose more than "race_crowd" per cent of our mints (60; 0 = always), see crowded().
 """
 import concurrent.futures as cf
 import os
@@ -80,6 +81,8 @@ class Race:
         self.crew = {}              # wallet -> its crew
         self.askd = {}              # crew -> when it asked last
         self.many = 1               # crews at the moment
+        self.sent, self.mine = [], {}       # our last mints as [when, lost], and wallet -> its last one
+        self.full = False           # so many others that the extra crews are worth it
         self.reading, self.until, self.began, self.known = False, 0.0, 0.0, False
 
     # ---- one reader for all: which serial is open, and since when
@@ -176,6 +179,8 @@ class Race:
             n = max(n, self.races)          # not back and forth at every answer
         n = min(n, most)
         c = max(1, min(CREWS, self.g["_tune"]("race_crews", 1))) if free else 1
+        if c > 1 and not self.crowded(now):
+            c = 1
         if c != self.many:
             print("race %s: %d crews" % (self.offer, c), flush=True)
             for i, a in enumerate(sorted(set(self.now_in), key=lambda a: self.num.get(a) or 9e18)):
@@ -194,6 +199,17 @@ class Race:
     # slow there is one crew again.
     def of(self, address):
         return self.crew.get(address, 0) % self.many
+
+    def crowded(self, now):
+        """Do we lose most of our mints? Measured on Neiro (30 Dec 2026): with few others 80 of 100 are won and more crews
+        bring nothing, in the crowd at the end 28 of 100 and they do. With crews more is lost anyway, so the way back is later."""
+        most = self.g["_tune"]("race_crowd", 60) / 100.0
+        v = [lost for at, lost in self.sent[-24:] if 5 < now - at < 300]
+        if len(v) >= 10:
+            self.full = sum(v) / len(v) > (most + 0.1 if self.full else most)
+        elif not self.sent or now - self.sent[-1][0] > 300:
+            self.full = False
+        return self.full or most <= 0
 
     def join(self, address):
         """Under L: a new order goes to the crew that has the fewest."""
@@ -353,6 +369,10 @@ class Race:
                 self.num.pop(a, None)
                 self.rest.pop(a, None)
                 self.crew.pop(a, None)
+                self.mine.pop(a, None)
+            e = self.mine.pop(address, None)
+            if e and now - e[0] < 20:
+                e[1] = True         # back so soon: its mint has lost
             self.now_in.append(address)
             self.join(address)
             go = not self.reading
@@ -573,6 +593,9 @@ class Race:
                     if h:
                         log("fast mint sent after %d shots: %s start=%d ph=%s age=%.2f usual=%.2f pv=%.2f ex=%.2fs racing=%d not sent=%d"
                             % (shots, h, start, pv["_ph"], min(age, 9), self.typical(), pv.get("_dt", 0), took, len(self.now_in), skipped))
+                        with self.L:
+                            self.mine[address] = [time.time(), False]
+                            self.sent = (self.sent + [self.mine[address]])[-40:]
                         self.place(address, True)
                         return {"ok": True, "hash": h, "err": None}
                     last = "no hash: %s" % str(ex)[:120]
