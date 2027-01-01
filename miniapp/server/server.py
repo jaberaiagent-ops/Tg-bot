@@ -491,7 +491,12 @@ def admin_live():
     om = offers_meta()
     with db() as c:
         run = admview.running(c, lambda o: (om.get(o) or {}).get("name") or taskbook.NAMES.get(o) or str(o or "").upper())
-    return {"run": run, "life": _LIFE.show()}
+        try:
+            wal = admview.wallets(c, SPOOL, BOT_DIR)
+        except Exception as e:  # noqa: BLE001  the rest of the panel does not wait for it
+            print("admin wallets", type(e).__name__, flush=True)
+            wal = None
+    return {"run": run, "life": _LIFE.show(), "wal": wal}
 
 
 def _rpc(method, params):

@@ -41,4 +41,16 @@ u = V.users(c, now=N); a = u["rows"][0]
 ok("numbers of a user: earned = balance + withdrawn", (a["tg"], a["wal"], a["done"], a["earned"], a["bal"], a["wd"]) == (6, 1, 1, 1.5, 0.5, 1.0) and u["all"] == 3 and u["con"] == 1, a)
 ok("search: name, @username, number", [V.users(c, q, now=N)["n"] for q in ("anna", "@demo_a", "9", "nobody")] == [1, 1, 1, 0]); ok("no name: the number", any(x["user"] == "9" for x in u["rows"]))
 ok("order", V.users(c, sort="new", now=N)["rows"][0]["tg"] == 5 and V.users(c, sort="x'; drop", now=N)["rows"][0]["tg"] == 6)
+# ---- wallets (owner 2027-01-01)
+import json
+w = sqlite3.connect(":memory:"); w.execute("create table wallets(id integer primary key,tg_id,slot,address,created,active)"); S2, B2 = tempfile.mkdtemp(), tempfile.mkdtemp()
+ok("no wallets, no files", V.wallets(w, S2, B2, now=N) == {"on": 0, "people": 0, "lost": 0, "devoff": 0, "new": 0, "end": 0})
+for t, s, a, cr, on in ((6, "x/u6", "0xAA", N - 9e5, 1), (6, "x/u6_2", "0xBB", N - 60, 1), (5, "x/u5", "0xCC", N - 9e5, 1), (7, "x/u7", "0xDD", None, 1), (8, "x/u8", "0xEE", N, 0)):
+    w.execute("insert into wallets(tg_id,slot,address,created,active) values(?,?,?,?,?)", (t, s, a, cr, on))
+json.dump({"0xaa": [1, N + 9, N], "0xbb": [0, 0, N]}, open(os.path.join(S2, "dev_6.json"), "w")); json.dump({"0xcc": [-2, 0, N]}, open(os.path.join(S2, "dev_5.json"), "w"))
+json.dump({"w": {"u6": {"max": N + 3600}, "u6_2": {"max": N + 9e6}, "u7": {"max": N - 5}, "u5": {"max": N + 60}}}, open(os.path.join(B2, "awake.json"), "w"))
+x = V.wallets(w, S2, B2, now=N + 1); ok("asked again within four seconds: the same answer", x["on"] == 0, x)
+x = V.wallets(w, S2, B2, now=N + 5); ok("connected, ended login, Developer Mode, new, ending", x == {"on": 3, "people": 2, "lost": 1, "devoff": 1, "new": 1, "end": 1}, x)
+open(os.path.join(B2, "awake.json"), "w").write("{"); open(os.path.join(S2, "dev_6.json"), "w").write("[]"); x = V.wallets(w, S2, B2, now=N + 10)
+ok("a broken file breaks nothing", (x["on"], x["end"], x["devoff"]) == (3, 0, 0), x)
 print("RESULT", "FAIL" if bad else "PASS"); sys.exit(bool(bad))

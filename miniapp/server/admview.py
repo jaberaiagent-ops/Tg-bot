@@ -92,6 +92,46 @@ class Life:
         return {"up": up, "start": s["start"], "seen": s["seen"], "list": s["list"][:20], "now": now}
 
 
+# ---- wallets ---------------------------------------------------------------------------------
+_W = {"at": 0.0, "d": None}
+
+
+def _read(path):
+    try:
+        with open(path) as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def wallets(c, spool, bot_dir, now=None):
+    """How many wallets are connected (owner 2027-01-01): {on, people, lost, devoff, new, end}. Connected = on the list and
+    its login works. What the bot knows of a login stands in dev_<user>.json (bot/devmode.py): -2 = Binance ended it, its
+    user has to connect it again; 0 = Developer Mode is off. new = connected in the last 24 hours; end = Max Sign-In
+    Duration is over within 24 hours, as bot/awake.py last read it. Looked up at most every four seconds."""
+    now = now or time.time()
+    if _W["d"] and 0 <= now - _W["at"] < 4:
+        return _W["d"]
+    d = {"on": 0, "people": 0, "lost": 0, "devoff": 0, "new": 0, "end": 0}
+    ends, dev, who = _read(os.path.join(bot_dir, "awake.json")).get("w") or {}, {}, set()
+    for t, slot, a, at in c.execute("SELECT tg_id, slot, lower(address), created FROM wallets WHERE active=1").fetchall():
+        if t not in dev:
+            dev[t] = _read(os.path.join(spool, "dev_%d.json" % int(t)))
+        st = (dev[t].get(a) or [None])[0]
+        if st == -2:
+            d["lost"] += 1
+            continue
+        d["on"] += 1
+        who.add(t)
+        d["devoff"] += st == 0
+        d["new"] += (at or 0) > now - 86400
+        d["end"] += now < ((ends.get(os.path.basename(str(slot or ""))) or {}).get("max") or 0) <= now + 86400
+    d["people"] = len(who)
+    _W.update(at=now, d=d)
+    return d
+
+
 # ---- users -----------------------------------------------------------------------------------
 _U = {"at": 0.0, "d": []}
 
