@@ -503,3 +503,11 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - শুধু দুইজন ব্যবহার করবেন। আসল app-এর প্রস্তাব: Google login (শুধু ২টা Gmail), ডাটা Cloudflare D1-এ, নেট না থাকলে ফোনে জমে পরে পাঠানো, রোজ ব্যাকআপ। ব্যবহারকারীর "ঠিক আছে" বাকি।
 - আসল app বানানো ও স্থানীয়ভাবে পরীক্ষিত (2027-01-01), deploy হয়নি: একটা Cloudflare Worker + SQLite Durable Object (D1 লাগেনি, token-এ D1 অনুমতি নেই), Google id_token login (form_post, client secret লাগে না), offline queue (IndexedDB), সব বদলের history। Worker নাম: dokan-khata।
 - Deploy-এর আগে লাগবে: ব্যবহারকারীর অনুমতি, Google OAuth Client ID (redirect: workers.dev ঠিকানা + /auth), দুজনের Gmail। Gmail বা নাম repo-তে লেখা যাবে না।
+
+### দোকান-app ডেমো ৪ (2027-01-01)
+- সহজ করা হয়েছে: হোমে ৩টা বোতাম (বিক্রি, মাল কিনলাম, খরচ), নিচে ৩টা পাতা (হোম, মাল, ইনভেস্ট)। লাভ ও ইনভেস্ট শুধু "ইনভেস্ট" পাতায়।
+- বিক্রি: খুঁজে মাল আনা (বানানের সাধারণ ভিন্নতা মেনে), সাথে কেনার তথ্য। ৫০০ মাল ও ৬,০০০ লেখা দিয়ে পরীক্ষিত।
+- বাকিতে কেনা: এক কেনা = এক document; `owe` = বাকি, `pay` (bill) = পরে শোধ। লাভে প্রভাব নেই।
+- সেভ: খোলার পর অন্য ফোনে বদলালে সেভ আটকায়; এক sheet = এক id, তাই ধীর নেটেও দুইবার সেভ হয় না।
+- ফন্ট Noto Sans Bengali; লাল রং নেই।
+- বাকি কাজ: আসল app (Worker) এখনো ডেমো ৩-এর কোডে; চালুর আগে ডেমো ৪ থেকে নতুন করে বানিয়ে আবার পরীক্ষা করতে হবে।
