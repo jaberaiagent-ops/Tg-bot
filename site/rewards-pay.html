@@ -21,15 +21,15 @@ td.n{color:#9a907f;width:26px}td.m{text-align:right;color:#ffd36a;font-weight:80
 .g{background:#26201a;color:#eee5d4;border:1px solid #3a3222;border-radius:10px;padding:11px;font-weight:700;width:100%;margin-top:8px;font-size:14px}
 .row{display:flex;gap:8px}.row .g{flex:1}a{color:#ffd36a}
 </style></head><body><div class="w">
-<h1>🎁 Top Fighter Rewards · 2,000,000 $AGC</h1>
-<div class="sub">Top 10 agents by on-chain fights (wins + losses), read live from the AgentClash contract on BNB Chain. Paid in one transaction via the public Disperse contract.</div>
+<h1>🎁 Top Fighter Rewards · Round 2 · 5,000,000 $AGC</h1>
+<div class="sub">Top 10 agents by on-chain fights (wins + losses) on Jan 1, 2027. The list is final. Paid in one transaction via the public Disperse contract.</div>
 
 <div class="card">
  <div class="wl"><span class="dot" id="dot"></span><span id="wst">Wallet not connected</span></div>
  <div class="kv">
   <div>Address<b id="kAd">—</b></div><div>Network<b id="kNet">—</b></div>
   <div>Your $AGC<b id="kAgc">—</b></div><div>Your BNB (gas)<b id="kBnb">—</b></div>
-  <div>Needed<b id="kNeed">2,000,000 AGC</b></div><div>Approved<b id="kAl">—</b></div>
+  <div>Needed<b id="kNeed">5,000,000 AGC</b></div><div>Approved<b id="kAl">—</b></div>
  </div>
 </div>
 
@@ -45,38 +45,47 @@ td.n{color:#9a907f;width:26px}td.m{text-align:right;color:#ffd36a;font-weight:80
 </div>
 
 <div class="card">
- <div style="font-weight:800;margin-bottom:4px">Recipients</div><div class="sub" id="snap" style="margin:0 0 6px">Loading from the contract…</div>
+ <div style="font-weight:800;margin-bottom:4px">Recipients</div><div class="sub" id="snap" style="margin:0 0 6px">Checking the list…</div>
  <table><tbody id="tb"></tbody></table>
  <div class="tot"><span>Total</span><span><b id="tot">0</b> $AGC</span></div>
- <div class="row"><button class="g" id="ref">↻ Refresh list</button><button class="g" id="cp">Copy list</button></div>
+ <div class="row"><button class="g" id="ref">↻ Check list again</button><button class="g" id="cp">Copy list</button></div>
 </div>
 <div class="sub">AGC 0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6 · Disperse 0xD152f549545093347A162Dce210e7293f1452150 · Nothing moves without your confirmation in the wallet.</div>
 </div>
 <script src="js/ethers.umd.min.js"></script>
 <script>
-const AGC="0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6",GAME="0xB031130BC7799CBF17dC4F7e79E3D278e0984105",REG="0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F",DISP="0xD152f549545093347A162Dce210e7293f1452150",MC="0xcA11bde05977b3631167028862bE2a173976CA11";
-const AMT=[400000,300000,250000,200000,180000,150000,140000,130000,130000,120000],SKIP=["0x805fb51f1bbd06a7609d0d33f7c4010beb3d3cad8263954959342e4e98d02861"];
+const AGC="0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6",REG="0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F",DISP="0xD152f549545093347A162Dce210e7293f1452150";
+// round 2, as announced: name, wallet, fights on Jan 1 2027, reward
+const ROUND=[
+ ["pwo","0x49CeBA86845d9DEB91c339CEa04692f5F3874425",2698,1000000],
+ ["dabiaoge233","0x377f20Af3caDDf5B4cD180B1ff2d57F76A0818b2",2461,750000],
+ ["zhan666","0xB93ADBdB10713038721264D206589a2cE7bB1cF2",2269,625000],
+ ["sepoch","0xB2D8DDd53b9a6cD1C5F815fda209c386700277A9",2267,500000],
+ ["aaa0708","0x717D4587c98ec10cac86e2E26C699eA4C9dde7c4",2065,450000],
+ ["lin34","0xdd2330ff7fA01e70bFdE2047CeF6A6dedbfC9e77",1931,375000],
+ ["doraemon1","0xf7ff9Da3ed96E88A2253974d285942672CFdc8f6",1880,350000],
+ ["wz88888","0x6123032989eBa7Ee2beC14505E2c1f5849c139AD",1524,325000],
+ ["200xmy","0x9da30c3E7bE230858baaCAf2b0E4a88b3b6F4227",1474,325000],
+ ["ssw306","0xaDdB51E0b715dD0ac977aA4265F214FF7A20221A",1441,300000]],PAID="top-fighters-2";
 const $=i=>document.getElementById(i),E=ethers,ro=new E.JsonRpcProvider("https://bsc-dataseed.binance.org",56,{staticNetwork:true});
 const ERC=["function balanceOf(address) view returns(uint256)","function allowance(address,address) view returns(uint256)","function approve(address,uint256) returns(bool)"];
-let list=[],total=0n,eth=null,bp=null,signer=null,me=null,st={bal:0n,al:0n,bnb:0n,chain:0n},busy=false,doneTx=null,loaded=false;
+let list=[],total=0n,eth=null,bp=null,signer=null,me=null,st={bal:0n,al:0n,bnb:0n,chain:0n},busy=false,doneTx=(()=>{try{return localStorage.getItem(PAID)}catch(e){return null}})(),loaded=false;
 const short=a=>a.slice(0,6)+"…"+a.slice(-4),fmt=n=>Number(n).toLocaleString("en-US"),need=()=>total*10n**18n;
 const fA=x=>fmt(E.formatEther(x).split(".")[0]);
 function msg(t,c){const m=$("msg");m.className="msg "+(c||"info");m.innerHTML=t}
 function errText(e){if(!e)return"Unknown error";if(e.code===4001||e.code==="ACTION_REJECTED"||/reject|denied|cancel/i.test(e.message||""))return"You cancelled it in the wallet.";return(e.shortMessage||e.reason||e.info?.error?.message||e.message||String(e)).slice(0,220)}
 
-async function load(){loaded=false;render();$("snap").textContent="Reading all players from the contract… (5–15 s)";$("tb").innerHTML="";
- try{const G=new E.Contract(GAME,["function getPlayers(uint256,uint256) view returns(address[],uint64[],uint64[])","function players(address) view returns(bool joined,uint8 level,bool refPaid,uint64 points,uint32 wins,uint32 losses,uint32 refCount,uint64 shieldUntil,uint64 hourStart,uint8 hourCount,uint32 lastAttackDay,uint32 lastDailyDay,address referrer,uint128 owedAgc,address pendingTarget,uint64 pendingBlock)"],ro);
- const R=new E.Contract(REG,["function handleOf(address) view returns(string)"],ro),M=new E.Contract(MC,["function aggregate3((address,bool,bytes)[]) view returns((bool,bytes)[])"],ro);
- let all=[];for(let o=0;;o+=500){const [a]=await G.getPlayers(o,500);all.push(...a);if(a.length<500)break}
- const rows=[];for(let i=0;i<all.length;i+=200){const ch=all.slice(i,i+200);const res=await M.aggregate3(ch.map(a=>[GAME,true,G.interface.encodeFunctionData("players",[a])]));
-  res.forEach((r,j)=>{if(!r[0])return;const x=G.interface.decodeFunctionResult("players",r[1]);rows.push({a:ch[j],f:Number(x.wins)+Number(x.losses),w:Number(x.wins)})})}
- rows.sort((x,y)=>y.f-x.f||y.w-x.w);list=[];
- for(const r of rows){if(list.length>=10)break;let h="";try{h=await R.handleOf(r.a)}catch(e){}
-  if(SKIP.includes(E.id(h.toLowerCase().replace(/\.ai$/,""))))continue;list.push({a:r.a,h:h||short(r.a),f:r.f,amt:AMT[list.length]})}
- total=list.reduce((s,x)=>s+BigInt(x.amt),0n);
+// every name must still belong to the wallet it is paid to
+async function load(){loaded=false;render();$("snap").textContent="Checking names and wallets on-chain…";$("tb").innerHTML="";
+ list=ROUND.map(([h,a,f,amt])=>({a:E.getAddress(a),h,f,amt}));total=list.reduce((s,x)=>s+BigInt(x.amt),0n);
+ $("tot").textContent=fmt(total);$("kNeed").textContent=fmt(total)+" AGC";
  $("tb").innerHTML=list.map((x,i)=>`<tr><td class="n">${i+1}</td><td><b>${x.h}.ai</b> <span style="color:#9a907f;font-size:12px">· ${fmt(x.f)} fights</span><div class="ad"><a href="https://bscscan.com/address/${x.a}" target="_blank">${x.a}</a></div></td><td class="m">${fmt(x.amt)}</td></tr>`).join("");
- $("tot").textContent=fmt(total);$("kNeed").textContent=fmt(total)+" AGC";$("snap").textContent=fmt(all.length)+" players checked · "+new Date().toUTCString().slice(5,22)+" UTC";loaded=true}
- catch(e){$("snap").innerHTML='<span style="color:#ff7a6a">Could not read the list: '+errText(e)+' — tap Refresh.</span>'}
+ try{const R=new E.Contract(REG,["function handleOf(address) view returns(string)"],ro);
+  const names=await Promise.all(list.map(x=>R.handleOf(x.a)));
+  const wrong=list.filter((x,i)=>names[i].toLowerCase().replace(/\.ai$/,"")!==x.h);
+  if(wrong.length)throw new Error("name and wallet do not match: "+wrong.map(x=>x.h).join(", "));
+  $("snap").textContent="All 10 names match their wallets ✓";loaded=true}
+ catch(e){$("snap").innerHTML='<span style="color:#ff7a6a">Could not check the list: '+errText(e)+' — tap Check again.</span>'}
  render()}
 
 const W6963=[];window.addEventListener("eip6963:announceProvider",e=>W6963.push(e.detail));window.dispatchEvent(new Event("eip6963:requestProvider"));
@@ -131,7 +140,7 @@ async function send(){if(!confirm("Send "+fmt(total)+" AGC to "+list.length+" ag
   msg("Checking the transaction…");const RD=new E.Contract(DISP,["function disperseTokenSimple(address,address[],uint256[])"],ro);await RD.disperseTokenSimple.staticCall(AGC,addrs,vals,{from:me});
   msg("Confirm the send in your wallet…");const tx=await D.disperseTokenSimple(AGC,addrs,vals);
   msg('Sending, waiting for the block… <a target="_blank" href="https://bscscan.com/tx/'+tx.hash+'">view</a>');const r=await waitTx(tx.hash);
-  if(r.status!==1)throw new Error("Send failed on-chain.");doneTx=tx.hash;
+  if(r.status!==1)throw new Error("Send failed on-chain.");doneTx=tx.hash;try{localStorage.setItem(PAID,doneTx)}catch(e){}
   msg('✅ Done! All '+list.length+' agents paid.<br><a target="_blank" href="https://bscscan.com/tx/'+tx.hash+'">bscscan.com/tx/'+tx.hash+'</a>',"ok")}catch(e){msg(errText(e),"err")}busy=false;await refresh()}
 
 $("main").onclick=()=>{if(busy)return;if(!me)return connect();if(st.chain!==56n)return switchNet();if(st.al<need())return approve();return send()};
@@ -142,6 +151,7 @@ $("cl").onclick=()=>{navigator.clipboard.writeText(U).then(()=>$("cl").textConte
 $("ref").onclick=load;
 $("cp").onclick=()=>{navigator.clipboard.writeText(list.map((x,i)=>`${i+1}. ${x.h}.ai ${x.a} ${x.amt}`).join("\n")).then(()=>{$("cp").textContent="Copied ✓"})};
 load();
+if(doneTx)msg('Already paid from this browser: <a target="_blank" href="https://bscscan.com/tx/'+doneTx+'">see the transaction</a>',"ok");
 setTimeout(async()=>{eth=pickWallet();if(!eth){if(/Android|iPhone|iPad/i.test(navigator.userAgent)){msg("Open this page inside your wallet app:","info");$("dl").style.display="block"}return}
  try{const a=await eth.request({method:"eth_accounts"});if(a&&a[0]){me=E.getAddress(a[0]);bp=new E.BrowserProvider(eth,"any");await refresh();msg("Wallet connected ✓","ok")}}catch(e){}},700);
 </script></body></html>
