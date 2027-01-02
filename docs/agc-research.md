@@ -479,3 +479,4 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - ব্যবহারকারীর চাওয়া: রঙিন, 16:9 (1920x1080), বিষয় আলাদা, বিষয় আমাকে খুঁজে দিতে হবে।
 - ডেমো ১: "ALONE, IT'S A PLANK. TOGETHER, IT'S A BRIDGE." (42.5s, 1080p60)। three.js + Playwright + ffmpeg, শব্দ numpy দিয়ে বানানো (কপিরাইট নেই)। অনুমোদন বাকি।
 - টুইট/ভিডিওর তথ্য: api.fxtwitter.com/status/<id> কাজ করে; cdn.syndication.twimg.com ব্লক।
+- ব্যবহারকারীর মত: সাদা পুতুল নয়, প্রতিটা চরিত্রের আলাদা অ্যানিমে ধাঁচের সুন্দর চেহারা চাই। ডেমো: A রঙিন পুতুল, B অ্যানিমে মানুষ (চুল/চোখ/জামা আলাদা, ভিড়েরও), C পশু। বাছাই বাকি; আমার পরামর্শ B। বাছাইয়ের আগে পুরো ভিডিও রেন্ডার নয়।
