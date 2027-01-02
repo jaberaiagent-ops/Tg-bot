@@ -472,3 +472,10 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - Dec 25 09:53 UTC: resolver bot update (RPC fallback) deployed after the owner approved it; cron unchanged (every minute), first 2 runs after the update succeeded with 0 errors. User reminder: keep the project exactly as it is under the ecosystem rules; no game/site/contract changes without OK.
 - Dec 25 site cleanup (owner asked to delete unused code): removed js/pxcard.js (old card renderer, fully overridden by bcard.js; pages identical with/without it) + its 3 script tags, the unused copy site/functions/ (live function is root functions/api/rpc.js), and the two finished one-time payout tools owner/payout.html + owner/bonus.html. Kept: rewards.html (proof page), rewards-pay.html (next round Dec 30), owner/index.html + owner/cards.html (withdraw / add packs), cards/*.png (NFT images), skill.md, llms.txt. Tested locally on 7 pages before push.
 - Dec 25: owner asked to make the old repo private. NOT done yet on purpose: this repo was given as the public repo in the Binance Agent ID Hackathon submission and the Pioneer award (#5) payout window is still open; closing the repo before the reward arrives could cause a problem. Do it after the reward is received (admin access confirmed).
+
+## 2027-01-02: ছোট গল্পের 3D কার্টুন ভিডিও (নতুন ধরন, AGC-র বাইরের বিষয়)
+- রেফারেন্স: x.com/vaibon06 status 2138990400023265631 ("Stop pointing. Lift your foot", 35.6s, 1.4M views) ও 2139027019371515983 ("Luck or skills?", 39.3s, 1.17M views)। দুটোই 720x1280 লম্বা, 60fps।
+- ধরন: কালো outline দেওয়া toon 3D কাঠি-মানুষ (মূল চরিত্র সাদা, বাকিরা ধূসর), কথা নেই, এক রূপক গল্প, শেষে মোচড় + ছোট লেখা, আলো রাত→ভোর।
+- ব্যবহারকারীর চাওয়া: রঙিন, 16:9 (1920x1080), বিষয় আলাদা, বিষয় আমাকে খুঁজে দিতে হবে।
+- ডেমো ১: "ALONE, IT'S A PLANK. TOGETHER, IT'S A BRIDGE." (42.5s, 1080p60)। three.js + Playwright + ffmpeg, শব্দ numpy দিয়ে বানানো (কপিরাইট নেই)। অনুমোদন বাকি।
+- টুইট/ভিডিওর তথ্য: api.fxtwitter.com/status/<id> কাজ করে; cdn.syndication.twimg.com ব্লক।
