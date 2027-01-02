@@ -1,0 +1,13 @@
+{
+ "name": "story-characters",
+ "private": true,
+ "scripts": {
+  "build": "esbuild film.js --bundle --minify --outfile=bundle.js"
+ },
+ "dependencies": {
+  "three": "0.188.0"
+ },
+ "devDependencies": {
+  "esbuild": "0.28.2"
+ }
+}

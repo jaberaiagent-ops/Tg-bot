@@ -1,0 +1,8 @@
+node_modules
+bundle.js
+package-lock.json
+st
+seg
+*.mp4
+*.wav
+voice.mp3
