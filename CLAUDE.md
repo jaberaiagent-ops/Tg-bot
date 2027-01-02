@@ -15,3 +15,4 @@ Telegram bot @vondopaybot and its mini app. Talk to the owner in simple Bengali,
   build them only after the owner says yes.
 - **No scheduled looks at offers** (owner 2026-12-30, saves the limit): the owner says when an offer has come or has started.
   Only then look at it from the start: speed, orders, sales, whether the shown rate is what gets paid; tell the owner all of it.
+- **When the owner brings an offer himself** (his own referral link): skill `own-offer`, tool `miniapp/project/ownoffer.py`. No page in the app for it.
