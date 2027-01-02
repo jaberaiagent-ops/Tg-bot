@@ -501,3 +501,5 @@ mechanics, relation(stake/burn/hold/reward/none), relationNote, contract, verify
 - ব্যবহারকারীর নির্দেশ: কপি নয়, নিজেদের কাহিনী; সাউন্ড ওই ধরনের; তিনি MP3 এনে দেবেন, সেটা অনুযায়ী ভিডিও হবে; HD; দরকারে বিটকয়েন/ক্রিপ্টো নিয়ে।
 - প্রোফাইলের অন্য ভিডিওর তালিকা পাওয়া যায়নি: syndication.twitter.com খালি পাতা, api.vxtwitter.com error (অনুমতি নিয়ে allowlist-এ যোগ করা হয়েছিল, কাজে লাগেনি)। একেকটা পোস্টের লিংক দিলে api.fxtwitter.com + video.twimg.com দিয়ে দেখা যায়।
 - ডেমো: 1080×1920, 12 সে., 30fps, 120 BPM: "A THOUSAND ROBOTS. ONE NOTE. / THEN ONE OF THEM PLAYED WRONG. / NOW EVERYONE HAS A SONG." ব্যবহারকারীর মতামতের অপেক্ষায়।
+- রোবটের চেহারা (ব্যবহারকারীর নির্দেশ): **গোলগাল** (গোল মাথা, গোল মুখের স্ক্রিন, গোল শরীর, ডিম্বাকার পা)। চৌকো ডেমোটাও তিনি পোস্ট করছেন।
+- রেফারেন্স ভিডিওর ভেতরের লেখা: "THEY CUT EVERY WING." → "THEY MISSED THIS ONE." → "ONE FEATHER IS ENOUGH.", পাশে মিটার ও শেষে সিল "GRIT"; পোস্টের ক্যাপশন এক লাইন।
